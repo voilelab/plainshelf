@@ -28,7 +28,30 @@ export const CONTRAST_PAIRS = [
   { fg: '--accent', bg: '--bg', min: DISTINGUISHABLE },
   { fg: '--accent', bg: '--surface', min: DISTINGUISHABLE },
   { fg: '--danger', bg: '--bg', min: DISTINGUISHABLE },
-  { fg: '--danger', bg: '--surface', min: DISTINGUISHABLE }
+  { fg: '--danger', bg: '--surface', min: DISTINGUISHABLE },
+  { fg: '--text', bg: '--surface-subtle', min: AA_TEXT },
+  { fg: '--text', bg: '--surface-strong', min: AA_TEXT },
+  { fg: '--text', bg: '--button-bg', min: AA_TEXT },
+  { fg: '--text-secondary', bg: '--surface-subtle', min: AA_TEXT },
+  { fg: '--text-secondary', bg: '--surface-sunken', min: AA_TEXT },
+  { fg: '--text-secondary', bg: '--paper-sunken', min: AA_TEXT },
+  { fg: '--text-emphasis', bg: '--surface-subtle', min: AA_TEXT },
+  { fg: '--text-emphasis', bg: '--surface-sunken', min: AA_TEXT },
+  { fg: '--surface-strong', bg: '--text', min: AA_TEXT },
+  { fg: '--accent-text', bg: '--accent-soft', min: AA_TEXT },
+  { fg: '--accent-text', bg: '--accent-tint', min: AA_TEXT },
+  { fg: '--danger-ink', bg: '--danger-soft', min: AA_TEXT },
+  { fg: '--success-text', bg: '--success-soft', min: AA_TEXT },
+  { fg: '--info-text', bg: '--info-soft', min: AA_TEXT },
+  { fg: '--warning-text', bg: '--warning-soft', min: AA_TEXT },
+  { fg: '--on-accent', bg: '--danger-strong', min: AA_TEXT },
+  { fg: '--on-accent', bg: '--warning-strong', min: AA_TEXT },
+  { fg: '--accent', bg: '--accent-soft', min: DISTINGUISHABLE },
+  ...['--bg', '--surface', '--surface-subtle', '--surface-sunken', '--surface-strong', '--button-bg'].map((bg) => ({
+    fg: '--focus-border',
+    bg,
+    min: DISTINGUISHABLE
+  }))
 ];
 
 function shelfBackdropPairs(tokens) {
@@ -47,17 +70,30 @@ const READER_CONTRAST_PAIRS = ['--reader-ink', '--reader-heading', '--reader-ink
 const LITERAL_COLOR =
   /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl)a?\(\s*[\d.]|\b(?:white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|brown)\b/;
 
-async function styleFiles(base, dir = 'src') {
+async function styleFiles(base, dir = 'src', extensions = /\.(css|vue)$/) {
   const found = [];
   for (const entry of await readdir(join(base, dir), { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      found.push(...(await styleFiles(base, path)));
-    } else if (/\.(css|vue)$/.test(entry.name)) {
+      found.push(...(await styleFiles(base, path, extensions)));
+    } else if (extensions.test(entry.name)) {
       found.push(path);
     }
   }
   return found;
+}
+
+export async function findUndefinedTokens(base = '.') {
+  const named = new Set();
+  const uses = [];
+  for (const file of await styleFiles(base, 'src', /\.(css|vue|ts)$/)) {
+    const source = await readFile(join(base, file), 'utf8');
+    for (const [, name] of source.matchAll(/(?<!var\(\s*)(--[a-zA-Z][\w-]*)/g)) named.add(name);
+    if (!file.endsWith('.ts')) {
+      for (const [, name] of source.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) uses.push([file, name]);
+    }
+  }
+  return uses.filter(([, name]) => !named.has(name)).map(([file, name]) => `${file}: var(${name}) has no definition`);
 }
 
 function isTokenDefinition(file, selector, property) {
