@@ -1,6 +1,8 @@
 package shelf
 
 import (
+	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -152,5 +154,54 @@ func TestNewShelfOpensLocalSource(t *testing.T) {
 
 	if _, err := NewShelf(&ShelfConf{Source: &SourceConf{Type: SourceWebDAV, URL: "https://nas.example/"}}); err == nil {
 		t.Error("NewShelf opened a virtual source it has no ReadFS for")
+	}
+}
+
+func TestDownloadIgnoresDotEntriesFromWebDAV(t *testing.T) {
+	libRoot := seedExportedShelf(t, "Dune")
+	h := &webdav.Handler{Prefix: "/dav", FileSystem: webdav.Dir(libRoot), LockSystem: webdav.NewMemLS()}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "PROPFIND" || r.Header.Get("Depth") != "1" || !strings.HasPrefix(r.URL.Path, "/dav/books/") {
+			h.ServeHTTP(w, r)
+			return
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		var extra strings.Builder
+		for _, name := range []string{"./", "%2e/", "../"} {
+			extra.WriteString(`<D:response><D:href>` + r.URL.EscapedPath() + name + `</D:href><D:propstat><D:prop>` +
+				`<D:resourcetype><D:collection/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`)
+		}
+		body := strings.Replace(rec.Body.String(), "</D:multistatus>", extra.String()+"</D:multistatus>", 1)
+		maps.Copy(w.Header(), rec.Header())
+		w.Header().Del("Content-Length")
+		w.WriteHeader(rec.Code)
+		_, _ = io.WriteString(w, body)
+	}))
+	t.Cleanup(srv.Close)
+
+	root, err := davfs.New(srv.URL+"/dav/", davfs.Options{})
+	if err != nil {
+		t.Fatalf("davfs.New: %v", err)
+	}
+	s, err := NewShelfFromFS(&ShelfConf{ScanInterval: "1h"}, root, t.TempDir())
+	if err != nil {
+		t.Fatalf("NewShelfFromFS: %v", err)
+	}
+	t.Cleanup(func() { s.Close() })
+	if err := s.WaitReady(t.Context()); err != nil {
+		t.Fatalf("WaitReady: %v", err)
+	}
+	books, err := s.ListBooks()
+	if err != nil || len(books) != 1 {
+		t.Fatalf("ListBooks = %d books, %v; want Dune", len(books), err)
+	}
+
+	download, err := s.DownloadBook(books[0].ID())
+	if err != nil {
+		t.Fatalf("DownloadBook: %v", err)
+	}
+	if download.State != DownloadDownloaded {
+		t.Errorf("download = %+v, want downloaded", download)
 	}
 }

@@ -447,3 +447,38 @@ func TestChunkedGetStillReportsSize(t *testing.T) {
 		t.Errorf("Seek end = %d, %v; want 8", end, err)
 	}
 }
+
+func TestReadDirSkipsInvalidChildNames(t *testing.T) {
+	hrefs := []string{
+		"/x/", "/x/.", "/x/%2e/", "/x/../", "/x//", "/x/a%5Cb", "/x/a%00b", "/x/a%2Fb",
+		"/x/%E6%9B%B8%20%E5%90%8D.md", "/x/100%25.txt", "/x/sub/",
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/xml")
+		w.WriteHeader(http.StatusMultiStatus)
+		_, _ = io.WriteString(w, `<?xml version="1.0"?><D:multistatus xmlns:D="DAV:">`)
+		for _, href := range hrefs {
+			kind := ""
+			if strings.HasSuffix(href, "/") {
+				kind = "<D:collection/>"
+			}
+			_, _ = io.WriteString(w, `<D:response><D:href>`+href+`</D:href><D:propstat><D:prop><D:resourcetype>`+kind+
+				`</D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`)
+		}
+		_, _ = io.WriteString(w, `</D:multistatus>`)
+	}))
+	defer srv.Close()
+	f := newTestFS(t, srv.URL+"/x/", nil)
+
+	entries, err := f.ReadDir(".")
+	if err != nil {
+		t.Fatalf("ReadDir: %v", err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	if want := []string{"100%.txt", "sub", "書 名.md"}; !slices.Equal(names, want) {
+		t.Errorf("ReadDir(.) = %q, want %q", names, want)
+	}
+}

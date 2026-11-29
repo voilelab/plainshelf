@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/voilelab/plainshelf/internal/fsutil"
 	"github.com/voilelab/plainshelf/internal/util"
 )
 
@@ -157,7 +159,24 @@ func (c *Client) listFolder(ctx context.Context, folderID int64, recursive bool)
 	if reply.Metadata == nil || !reply.Metadata.IsFolder {
 		return nil, &Error{Method: "listfolder", Message: "success reported for folder " + strconv.FormatInt(folderID, 10) + " but no folder returned"}
 	}
+	reply.Metadata.Contents = validItems(reply.Metadata.Contents)
 	return reply.Metadata, nil
+}
+
+func validItems(items []item) []item {
+	if items == nil {
+		return nil
+	}
+	kept := items[:0]
+	for _, it := range items {
+		if !fsutil.ValidEntryName(it.Name) {
+			slog.Warn("skipping pCloud entry with an invalid name", "name", it.Name)
+			continue
+		}
+		it.Contents = validItems(it.Contents)
+		kept = append(kept, it)
+	}
+	return kept
 }
 
 func (c *Client) listFolderRecursive(ctx context.Context, folderID int64) (*item, error) {
