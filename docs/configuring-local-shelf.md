@@ -127,18 +127,9 @@ match paths that exist inside the container.
 
 ## Backup guidance
 
-The shelf is plain files, so backing it up is a directory copy:
-
-1. Stop PlainShelf or make sure no imports, edits, moves, or deletes are
-   running.
-2. Back up the entire `lib_root` directory.
-3. Back up `store_path` if you want to preserve server settings. Back up client
-   profiles separately for reading progress, history, and time.
-
-Do not back up only individual `.bookpkg` folders unless you intentionally want
-a partial library backup.
-
-[Backup and restore](backup-and-restore.md) has the full procedure for each
+Back up the whole `lib_root` directory, not individual `.bookpkg` folders, and
+`store_path`, with PlainShelf stopped.
+[Backup and restore](backup-and-restore.md) has the procedure for each
 installation, what a shelf-only copy leaves behind, and how to restore.
 
 ## Open a shelf read-only
@@ -232,7 +223,7 @@ not erase files a device has already downloaded. Saved enabled settings can
 start the listener again on restart, so switch sharing off when finished.
 
 For the alternatives, scope and security tradeoffs, see the
-[desktop LAN sharing decision record](deployment-and-threat-model.md#desktop-lan-sharing-decision-record).
+[desktop LAN sharing decision record](development/design/desktop-lan-sharing.md).
 
 ### The QR code
 
@@ -288,7 +279,7 @@ The share publisher's existing `lan_share.token` storage is separate from
 imported credentials. For Android, use **Add a shelf → Scan a QR code to add them all**,
 then preview and confirm the shelves. The Android reader uses this same parser and import
 semantics, with tokens in Android Keystore; see
-[Android QR import](development/android.md#scan-a-lan-share-qr-code) for camera
+[Android QR import](android-app.md#scan-a-lan-share-qr-code) for camera
 permissions, results and device verification.
 
 The first time it is turned on, the operating system's firewall may ask whether

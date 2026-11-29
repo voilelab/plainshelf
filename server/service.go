@@ -87,6 +87,7 @@ func MainService(confPath string) error {
 	rootLogger.Info("Create App...done")
 
 	app.SetInsecureNetworkWarning(app.security.InsecureNetworkExposure(conf.ServerConf.Addr))
+	app.AllowListenHost(conf.ServerConf.Addr)
 
 	rootLogger.Info("Start App...")
 	err = app.Start()
@@ -111,6 +112,7 @@ func MainService(confPath string) error {
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
+	defer func() { _ = ln.Close() }()
 	serveErr := make(chan error, 2)
 	go func() {
 		rootLogger.Info("Starting http server on", "addr", conf.ServerConf.Addr)

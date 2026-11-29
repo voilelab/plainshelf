@@ -8,6 +8,7 @@ Every tagged release publishes:
 - A Homebrew cask for the macOS desktop client
 - Prebuilt server archives for Linux and macOS
 - A multi-architecture Docker image on the GitHub Container Registry (GHCR)
+- An experimental Android APK for arm64 phones
 
 Release artifacts live on the
 [GitHub Releases](https://github.com/voilelab/plainshelf/releases) page.
@@ -218,21 +219,30 @@ For custom configuration and the bundled defaults, see the
 
 ---
 
+## Option 4 — Android APK (experimental)
+
+The Android client is experimental; see [Android](development/android.md) for
+what it does. It needs **Android 7.0 or later on a 64-bit ARM (`arm64-v8a`)
+device**, which covers current phones. x86_64 emulators, most Chromebooks and
+32-bit phones are not supported.
+
+1. Download `plainshelf-android_<tag>_arm64.apk` and `SHA256SUMS` from the
+   [Releases](https://github.com/voilelab/plainshelf/releases) page and check
+   it as in [Verify the download](#2-verify-the-download-recommended).
+2. Open the APK on the phone and allow the browser or file manager to install
+   unknown apps when Android asks.
+3. To upgrade, install the next release's APK over it; local shelves and
+   downloads are kept.
+
+Every release is signed with the same key, and Android refuses an update signed
+with any other. A copy you built yourself or downloaded from a CI run is signed
+with a different key, so uninstall it before the first release install. That
+deletes its local shelves unless the uninstall dialog keeps the app's data:
+[export them](backup-and-restore.md#android-local-shelf) first.
+
+---
+
 ## Upgrading
-
-!!! warning "v0.8 reading history and reading time do not carry into v0.9.0 or later"
-    Starting with v0.9.0, PlainShelf keeps these records per-device. v0.8's
-    server-side values are not migrated and no longer appear after upgrading.
-    PlainShelf provides no export, import, or recovery path for them. See
-    [v0.8 reading-data breaking change](concepts/data-format-versioning.md#v08-reading-data-breaking-change)
-    for details.
-
-!!! warning "Reading progress does not carry into v0.10.0 or later"
-    v0.10.0 changed the per-device reading-progress file to a timestamped format
-    so that the desktop app and the standalone reader can reconcile concurrent
-    writes. The older format is not migrated: on first run of v0.10.0 or later,
-    web and desktop books start at the beginning again on that device. Android's
-    per-book progress files are unaffected.
 
 1. Stop the running server (or `docker stop plainshelf`).
 2. Download/pull the new version using the steps above.
@@ -242,3 +252,22 @@ Because PlainShelf keeps data in human-readable files, back up your shelf and
 application store directories before upgrading across breaking changes. See
 [Backup and restore](backup-and-restore.md) for what to copy, what a shelf-only
 copy leaves behind, and how to roll back to an older release.
+
+### Mixing versions
+
+Upgrade every PlainShelf that writes to the same shelf together: for example a
+NAS server and a desktop app pointed at the same share. An older build does not
+know formats added after its release, and a released build cannot be changed.
+
+Comics are the case you are most likely to hit. A comic is a book whose source
+holds page images (`format: "images"`), which builds before v0.13.0 do not know.
+On a comic, such a build:
+
+- shows the source as plain text: a list of image file names instead of pages;
+- refuses every edit to the book's details, such as title, authors or tags, with
+  `format must be "txt" or "md"`.
+
+The newer build still reads and edits the comic normally. Upgrade the older
+build to fix it, and until then do not edit comics from it. The general rule,
+and what else an older build can drop when it writes to a newer shelf, is in
+[Running two versions against one shelf](concepts/data-format-versioning.md#running-two-versions-against-one-shelf).

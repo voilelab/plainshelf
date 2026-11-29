@@ -243,8 +243,9 @@ export function mockUpdateBook(id: string, payload: BookUpdateRequest): Book {
   if (payload.star !== undefined) book.star = payload.star;
   if (payload.published_at !== undefined) book.published_at = payload.published_at;
   if (payload.identifiers !== undefined) book.identifiers = payload.identifiers;
-  if (payload.format !== undefined) book.format = payload.format;
   if (payload.nsfw !== undefined) book.nsfw = payload.nsfw;
+  if (payload.series === null) delete book.series;
+  else if (payload.series !== undefined) book.series = { ...payload.series };
   book.updated_at = new Date().toISOString();
   return { ...book };
 }
@@ -295,7 +296,7 @@ export function mockImportBook(payload: BookCreateRequest): Book {
     .filter((segment) => segment.length > 0) ?? [];
 
   const isEpub = /\.epub$/i.test(payload.file.name);
-  const epubFormat = payload.strategy?.preset === 'plain' ? 'txt' : 'md';
+  const epubFormat = { markdown: 'md', plain: 'txt', images: 'images' }[payload.strategy?.preset ?? 'markdown'];
 
   const created: Book = {
     id,
@@ -511,7 +512,7 @@ export function mockStartBookBatch(request: BookBatchRequest): string {
 
   return registerMockTaskChain({
     name: 'book_batch',
-    title: request.operation === 'move' ? 'Move books' : 'Move books to trash',
+    title: { move: 'Move books', trash: 'Move books to trash', set_series: 'Set book series' }[request.operation],
     total: ids.length,
     onItem: (index) => {
       const id = ids[index];
@@ -523,6 +524,9 @@ export function mockStartBookBatch(request: BookBatchRequest): string {
       if (request.operation === 'move') {
         book.folders = [...(request.target_folder ?? [])];
         book.updated_at = new Date().toISOString();
+      } else if (request.operation === 'set_series') {
+        if (request.clear) delete book.series;
+        else book.series = { name: (request.series_name ?? '').trim(), index: (request.start_index ?? 0) + index };
       } else {
         mockDeleteBook(id);
       }

@@ -74,6 +74,10 @@ func NewApp(conf *AppConf) (*App, error) {
 		}
 	}()
 
+	if storeDB.HasUnimportedBadger() {
+		logger.Warn("legacy Badger settings were not imported; reapply them in Settings, see docs/backup-and-restore.md", "store_path", conf.StorePath)
+	}
+
 	settingsSvc := &settings{Logger: logger, db: storeDB, conf: conf}
 	settingsSvc.applyLogRetention()
 
@@ -138,6 +142,10 @@ func (app *App) Start() error {
 
 func (app *App) Conf() *AppConf {
 	return app.conf
+}
+
+func (app *App) AllowListenHost(listenAddr string) {
+	app.security.AllowListenHost(listenAddr)
 }
 
 func (app *App) SetInsecureNetworkWarning(v bool) {
@@ -262,8 +270,8 @@ func (app *App) Handler() http.Handler {
 	return app.security.Middleware(loggerHandler)
 }
 
-func (app *App) ImportFromLocalPath(shelfID string, localPath string, folderParts shelf.FolderPath) (*shelf.Book, error) {
-	return app.handlers.imports.fromLocalPath(shelfID, localPath, folderParts)
+func (app *App) ImportFromLocalPath(shelfID string, localPath string, folderParts shelf.FolderPath, strategy string) (*shelf.Book, error) {
+	return app.handlers.imports.fromLocalPath(shelfID, localPath, folderParts, strategy)
 }
 
 func (app *App) GetBookFolderPath(shelfID, bookID string) (string, error) {

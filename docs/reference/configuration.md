@@ -63,8 +63,10 @@ Durations use Go syntax: `60s`, `5m`, `1h30m`.
 On SIGINT or SIGTERM the server stops accepting connections and gives requests
 still in flight 5 seconds to finish, then closes them. The `dav_export`
 listener shuts down at the same time, within the same 5 seconds. The server then
-stops background tasks, saves each shelf's caches and closes the settings store,
-which takes longer on an SMB or pCloud shelf.
+stops background tasks, cancels shelf scans and refreshes between folders or
+books, saves completed caches, and closes the settings store. Shutdown still
+waits for any filesystem operation already in progress, which can take longer
+on an SMB or pCloud shelf.
 
 `addr` is also read by the security check: it must be a loopback address unless
 `app_conf.security.mode` is set explicitly. See
@@ -196,7 +198,7 @@ can.
 | `logger` | [logger block](#logger-blocks) | see below | The application log: API requests, imports, background tasks. |
 | `shelves` | list | empty | The shelves this server serves. See [`shelves[]`](#shelves). |
 | `worker` | mapping | all defaults | Background task queue. See [`worker`](#app_confworker). |
-| `store_path` | string | none (required) | Directory for the application store: a Badger DB of server settings, plus virtual shelves' offline copies under `offline/`. Created if missing; an empty value fails startup. |
+| `store_path` | string | none (required) | Directory for the application store: `settings.json` for server settings, plus virtual shelves' offline copies under `offline/`. Created if missing; an empty value fails startup. |
 | `cover_to_jpg` | bool | `false` | Convert every cover PlainShelf stores to JPEG — both uploads and covers extracted from an EPUB — instead of keeping the original encoding. It also makes the upload endpoint accept image types it otherwise rejects. Overridden by a value saved from **Settings**. |
 | `epub_import_strategy` | mapping | built-in default | Default EPUB conversion options. See [`epub_import_strategy`](#app_confepub_import_strategy). |
 | `read_only` | bool | `false` | Serve every shelf read-only, whatever each shelf's own `read_only` says. Mutating API requests are refused with 403 before they reach a shelf; the one exception is the rescan, which only reads. |
@@ -249,7 +251,10 @@ The default `allowed_origins` in `local_token` mode:
 Listing any origin of your own **replaces** this list rather than adding to it,
 so include the loopback entries you still need. Open the UI on a different host
 port, a LAN address or a domain name and that exact origin has to be listed, or
-the origin check rejects writes.
+the origin check rejects writes. A host name that is neither in this list nor in
+`server_conf.addr` is refused for every request, reads included, with `421`;
+see [DNS rebinding and the `Host`
+check](../deployment-and-threat-model.md#dns-rebinding-and-the-host-check).
 
 `mode` values:
 
@@ -459,7 +464,7 @@ See [EPUB import](../epub-import.md) for what each one produces.
 
 | Key | Type | Default | What it does |
 |---|---|---|---|
-| `preset` | string | `markdown` | Output layout. `markdown` writes headings and keeps inline emphasis, storing the book as `md`. `plain` writes bare title lines and stores it as `txt`. Any other value is rejected and the built-in default is used. |
+| `preset` | string | `markdown` | Output layout. `markdown` writes headings and keeps inline emphasis, storing the book as `md`. `plain` writes bare title lines and stores it as `txt`. Any other value, including the import-only `images`, is rejected and the built-in default is used. |
 | `include_description` | bool | `true` when the section is absent | Also write the book description at the top of the text. It is always saved to the book's metadata regardless. |
 | `keep_images` | bool | `true` | Store the EPUB's illustrations beside the text and link them. Ignored by the `plain` preset, whose output would show the link markup literally. |
 

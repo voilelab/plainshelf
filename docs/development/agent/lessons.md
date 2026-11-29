@@ -12,9 +12,6 @@ Read the relevant section before working in that area. Add entries according to
   assets it was compiled with until restarted. Keep `//go:embed all:dist`; plain
   `dist/*` silently omits underscore-prefixed Rolldown chunks and produces a
   white-screen SPA. (`frontend/web.go`)
-- **Restricted dependency installs:** if `sharp` cannot download libvips, use
-  `npm --prefix frontend ci --ignore-scripts` for web-only work. Do not use that
-  install for Capacitor asset generation.
 - **Cold end-to-end startup:** the first `go run` may exceed the e2e server wait
   while downloading/building modules; build the frontend and run `go build ./...`
   once before diagnosing a timeout as a test failure.
@@ -124,7 +121,9 @@ Read the relevant section before working in that area. Add entries according to
   source-text offset and `useSourceCodeMirror` converts at its own edge; never
   hand a `markdownChapters` offset straight to a CodeMirror API, and cover a
   change here with a CRLF case, because an LF-only test cannot see the
-  difference. (`frontend/src/features/sources/composables/useSourceCodeMirror.test.ts`)
+  difference. A source mixing CRLF and LF is shown as LF but keeps its own
+  breaks until the first edit, so the conversion weighs each break; a
+  rename there once rewrote the wrong range (`formal/Formal/SourceOffsets.lean`). (`frontend/src/features/sources/composables/useSourceCodeMirror.test.ts`)
 - **Dimming under highlighting:** a `Decoration.mark` that dims by `color` is
   overridden wherever syntax highlighting paints a nested span. Dim with
   `opacity`, which applies to the whole subtree.
@@ -220,7 +219,7 @@ Read the relevant section before working in that area. Add entries according to
   now reads as absent, and `setMeta` rewrites `book.json` whole, so the next
   save drops it; that is accepted, and a planned unknown-member passthrough is
   what changes it. Proposing a compatibility layer here has already been
-  rejected once. (`docs/concepts/data-format-versioning.md`)
+  rejected once. (`docs/concepts/compatibility-policy.md`)
 - **Network shelves:** SMB latency amplifies directory walks and stat calls;
   preserve scan/check intervals, finite lock timeouts, atomic writes, and clear
   error propagation. See `docs/concepts/shelf-cache-and-io.md`.

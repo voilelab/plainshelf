@@ -91,11 +91,8 @@ const en = {
       admin: 'Toggle sidebar administration'
     },
     folderOrder: {
-      action: 'Reorder folders',
-      done: 'Finish reordering',
-      hint: 'Drag before a sibling, or use the up/down buttons. Folder locations stay the same.',
-      up: 'Move {name} up',
-      down: 'Move {name} down',
+      up: 'Move up',
+      down: 'Move down',
       failed:
         'Could not save the complete order. The saved order was reloaded; try the move again.',
       reloadFailed:
@@ -133,7 +130,7 @@ const en = {
       notEmpty:
         'Cannot delete this folder because it is not empty.\nMove books out and delete child folders first.',
       notEmptyEntries:
-        'Cannot delete this folder because it still holds:\n{entries}\nItems PlainShelf does not show, such as .DS_Store, must be removed from the shelf folder on disk.',
+        'Cannot delete this folder because it still holds:\n{entries}\nItems PlainShelf does not show, such as .gitkeep, must be removed from the shelf folder on disk.',
       moreEntries: '…and {count} more'
     },
     renameFolder: {
@@ -149,7 +146,12 @@ const en = {
       failed: 'Failed to rename folder'
     },
     moveFolder: {
-      failed: 'Failed to move folder. Drag a folder onto an existing target folder.'
+      failed: 'Failed to move folder. Drag a folder onto an existing target folder.',
+      moved: 'Moved “{name}” into “{target}”.',
+      movedToTop: 'Moved “{name}” to the top level.',
+      undo: 'Undo',
+      undoFailed: 'Could not move the folder back.',
+      undoShelfChanged: 'The folder was not moved back because another shelf is open now.'
     },
     folderReveal: {
       title: 'Make hidden content visible?',
@@ -225,6 +227,7 @@ const en = {
     dashboard: 'Home',
     library: 'Library',
     recentlyRead: 'Recently Read',
+    series: 'Series',
     trash: 'Trash',
     downloads: 'Downloads',
     adminLogs: 'Logs',
@@ -782,6 +785,7 @@ const en = {
     root: 'All books',
     folderPath: 'Book folder path',
     ratingLabel: 'Rated {rating} stars',
+    seriesValue: '{name} #{index}',
     emptyDetails: 'No additional details are available for this book.',
     sections: {
       publication: 'Publication',
@@ -797,6 +801,7 @@ const en = {
       format: 'Format',
       language: 'Language',
       publishedAt: 'Published',
+      series: 'Series',
       tags: 'Tags',
       lines: 'Lines',
       characters: 'Characters',
@@ -918,6 +923,11 @@ const en = {
       confirmTitle: 'Update book cover?',
       confirmQuestion: 'Use this image as the new book cover?',
       confirm: 'Update cover',
+      fromPage: {
+        open: 'Choose from pages',
+        title: 'Choose a page as cover',
+        missing: 'Missing'
+      },
       generator: {
         title: 'Generate cover',
         close: 'Close cover generator',
@@ -997,6 +1007,17 @@ const en = {
       confirmMove: 'Move {count} books',
       confirmMoveOne: 'Move 1 book',
       moving: 'Moving...',
+      seriesAction: 'Set series',
+      seriesTitle: 'Set series for selected books',
+      seriesName: 'Series name',
+      seriesNamePlaceholder: 'e.g. The Expanse',
+      seriesStartIndex: 'Starting number',
+      seriesHelp: 'Books are numbered in title order, adding 1 for each book.',
+      seriesClear: 'Remove series from these books',
+      seriesNameRequired: 'Enter a series name.',
+      seriesStartInvalid: 'Starting number must be 0 or more.',
+      confirmSeries: 'Apply to {count} books',
+      confirmSeriesOne: 'Apply to 1 book',
       trashTitle: 'Move selected books to trash',
       trashQuestion: 'Move {count} selected books to the trash?',
       trashDescription: 'You can restore these books later from Trash.',
@@ -1016,6 +1037,7 @@ const en = {
         unsupported_schema: 'Book was created by a newer PlainShelf version',
         move_failed: 'Could not move the book',
         trash_failed: 'Could not move the book to trash',
+        set_series_failed: 'Could not update the book series',
         download_failed: 'Could not download the book'
       }
     }
@@ -1034,6 +1056,15 @@ const en = {
     cancel: 'Cancel',
     busy: 'Deleting...',
     question: 'Delete {itemName}?'
+  },
+  series: {
+    title: 'Series',
+    count: '{count} series',
+    bookCountOne: '1 book',
+    bookCountMany: '{count} books',
+    empty: 'No series yet. Set a series name and number in a book\'s details to group it here.',
+    detailEmpty: 'No book on this shelf belongs to this series.',
+    backToAll: 'All series'
   },
   readHistory: {
     title: 'Recently Read',
@@ -1142,6 +1173,8 @@ const en = {
       zoomIn: 'Zoom in',
       zoomOut: 'Zoom out',
       resetZoom: 'Zoom {zoom}%, reset to 100%',
+      setCover: 'Set as cover',
+      coverSet: 'Page {page} is now the cover.',
     },
     title: 'Reader',
     progress: 'Progress: {percent}%',
@@ -1366,6 +1399,16 @@ const en = {
           'Marked by the folder rule "{path}" in shelf.json: {reason}. Edit that file to change it, or move the book out of the folder.'
       },
       publishedAt: 'Published At',
+      series: {
+        label: 'Series',
+        nameLabel: 'Series name',
+        namePlaceholder: 'Series name',
+        indexLabel: 'Number in series',
+        indexPlaceholder: 'No.',
+        help: 'Pick an existing series to keep the spelling consistent. A number like 1.5 places a side story between volumes. Clear the name to remove the book from its series.',
+        nameRequired: 'Enter a series name, or clear the number.',
+        indexInvalid: 'Enter a number of 0 or more for this book\'s place in the series.'
+      },
       languageLabel: 'Language',
       starRating: 'Star rating',
       starValueOne: '1 star',
@@ -1423,6 +1466,9 @@ const en = {
       convertTo: 'Convert to',
       presetMarkdown: 'Markdown (chapter headings)',
       presetPlain: 'Plain text',
+      presetImages: 'Comic pages (images)',
+      imagesHint:
+        'Each page image becomes a comic page, and cover pages are skipped. Import fails if any page contains text.',
       plainHint:
         'Plain text has no chapter navigation or Markdown illustrations. You can create a chapterized Markdown source afterwards without changing this TXT source.',
       includeDescription: 'Put the book description at the start of the text',

@@ -91,11 +91,8 @@ const zhHant = {
       admin: '切換側欄管理區塊'
     },
     folderOrder: {
-      action: '調整資料夾順序',
-      done: '完成排序',
-      hint: '拖曳到同層資料夾前方，或使用上下按鈕；資料夾位置不變。',
-      up: '將 {name} 往上排序',
-      down: '將 {name} 往下排序',
+      up: '上移',
+      down: '下移',
       failed: '未能儲存完整順序。已重新讀取儲存結果，請重試排序。',
       reloadFailed: '未能重新讀取儲存結果。請重新載入資料夾後再試。'
     },
@@ -130,7 +127,7 @@ const zhHant = {
       failed: '刪除資料夾失敗',
       notEmpty: '此資料夾尚未清空，無法刪除。\n請先移出書籍並刪除子資料夾。',
       notEmptyEntries:
-        '此資料夾尚未清空，無法刪除。裡面還有：\n{entries}\nPlainShelf 不會顯示的項目（例如 .DS_Store）需要到磁碟上的書架資料夾中手動刪除。',
+        '此資料夾尚未清空，無法刪除。裡面還有：\n{entries}\nPlainShelf 不會顯示的項目（例如 .gitkeep）需要到磁碟上的書架資料夾中手動刪除。',
       moreEntries: '…還有 {count} 項'
     },
     renameFolder: {
@@ -146,7 +143,12 @@ const zhHant = {
       failed: '重新命名資料夾失敗'
     },
     moveFolder: {
-      failed: '移動資料夾失敗。請將資料夾拖曳到既有的目標資料夾上。'
+      failed: '移動資料夾失敗。請將資料夾拖曳到既有的目標資料夾上。',
+      moved: '已將「{name}」移入「{target}」。',
+      movedToTop: '已將「{name}」移到最上層。',
+      undo: '復原',
+      undoFailed: '無法把資料夾移回原處。',
+      undoShelfChanged: '目前開啟的是另一個書架，資料夾沒有移回原處。'
     },
     folderReveal: {
       title: '要讓隱藏的內容變成可見嗎？',
@@ -218,6 +220,7 @@ const zhHant = {
     dashboard: '首頁',
     library: '書庫',
     recentlyRead: '最近閱讀',
+    series: '系列',
     trash: '垃圾桶',
     downloads: '已下載',
     adminLogs: '日誌',
@@ -767,6 +770,7 @@ const zhHant = {
     root: '所有書籍',
     folderPath: '書籍所在資料夾',
     ratingLabel: '評分 {rating} 顆星',
+    seriesValue: '{name} 第 {index} 集',
     emptyDetails: '這本書目前沒有其他詳細資料。',
     sections: {
       publication: '出版資訊',
@@ -782,6 +786,7 @@ const zhHant = {
       format: '格式',
       language: '語言',
       publishedAt: '出版日期',
+      series: '系列',
       tags: '標籤',
       lines: '行數',
       characters: '字數',
@@ -902,6 +907,11 @@ const zhHant = {
       confirmTitle: '更新書籍封面？',
       confirmQuestion: '要使用這張圖片更新書籍封面嗎？',
       confirm: '更新封面',
+      fromPage: {
+        open: '從頁面選擇',
+        title: '選擇一頁作為封面',
+        missing: '遺失'
+      },
       generator: {
         title: '產生封面',
         close: '關閉產生封面對話框',
@@ -981,6 +991,17 @@ const zhHant = {
       confirmMove: '移動 {count} 本',
       confirmMoveOne: '移動 1 本',
       moving: '移動中…',
+      seriesAction: '設定系列',
+      seriesTitle: '設定已選書籍的系列',
+      seriesName: '系列名稱',
+      seriesNamePlaceholder: '例如：魔戒',
+      seriesStartIndex: '起始集數',
+      seriesHelp: '依書名順序編號，每本加 1。',
+      seriesClear: '移除這些書的系列',
+      seriesNameRequired: '請輸入系列名稱。',
+      seriesStartInvalid: '起始集數必須是 0 以上。',
+      confirmSeries: '套用到 {count} 本',
+      confirmSeriesOne: '套用到 1 本',
       trashTitle: '將已選書籍移到垃圾桶',
       trashQuestion: '確定將已選的 {count} 本書移到垃圾桶嗎？',
       trashDescription: '之後仍可從垃圾桶還原這些書籍。',
@@ -1000,6 +1021,7 @@ const zhHant = {
         unsupported_schema: '書籍由較新的 PlainShelf 版本建立',
         move_failed: '無法移動書籍',
         trash_failed: '無法將書籍移到垃圾桶',
+        set_series_failed: '無法更新書籍的系列',
         download_failed: '無法下載書籍'
       }
     }
@@ -1018,6 +1040,15 @@ const zhHant = {
     cancel: '取消',
     busy: '刪除中...',
     question: '確定刪除「{itemName}」？'
+  },
+  series: {
+    title: '系列',
+    count: '{count} 個系列',
+    bookCountOne: '1 本',
+    bookCountMany: '{count} 本',
+    empty: '還沒有系列。在書籍資料裡填上系列名稱與集數，書就會出現在這裡。',
+    detailEmpty: '這個書架上沒有屬於這個系列的書。',
+    backToAll: '所有系列'
   },
   readHistory: {
     title: '最近閱讀',
@@ -1126,6 +1157,8 @@ const zhHant = {
       zoomIn: '放大',
       zoomOut: '縮小',
       resetZoom: '縮放 {zoom}%，重設為 100%',
+      setCover: '設為封面',
+      coverSet: '已將第 {page} 頁設為封面。',
     },
     title: '閱讀器',
     progress: '進度：{percent}%',
@@ -1350,6 +1383,16 @@ const zhHant = {
           '由 shelf.json 的資料夾規則「{path}」標記：{reason}。要更動請編輯該檔案，或把這本書移出該資料夾。'
       },
       publishedAt: '出版日期',
+      series: {
+        label: '系列',
+        nameLabel: '系列名稱',
+        namePlaceholder: '系列名稱',
+        indexLabel: '集數',
+        indexPlaceholder: '集數',
+        help: '從既有系列挑選可避免同一系列出現不同寫法。集數可填 1.5 這類小數，把外傳排在兩集之間。清空名稱即移出系列。',
+        nameRequired: '請填系列名稱，或清空集數。',
+        indexInvalid: '請填 0 以上的數字作為這本書在系列中的集數。'
+      },
       languageLabel: '語言',
       starRating: '星等',
       starValueOne: '1 星',
@@ -1406,6 +1449,8 @@ const zhHant = {
       convertTo: '轉換成',
       presetMarkdown: 'Markdown（章節標題）',
       presetPlain: '純文字',
+      presetImages: '漫畫頁面（圖片）',
+      imagesHint: '每張頁面圖片會變成一頁漫畫，並略過封面頁。只要有頁面含文字，匯入就會失敗。',
       plainHint:
         '純文字沒有章節導覽，也不支援 Markdown 圖片。日後仍可另外建立分章的 Markdown 來源，不會動到這份 TXT。',
       includeDescription: '正文開頭放入書籍簡介',

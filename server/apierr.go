@@ -49,10 +49,20 @@ var apiErrorTable = []struct {
 		status:  http.StatusBadRequest,
 		message: "language must be a BCP 47 tag",
 	}},
+	{shelf.ErrInvalidSeries, apiError{
+		code:    "INVALID_SERIES",
+		status:  http.StatusBadRequest,
+		message: "series needs a non-blank name and a finite, non-negative index",
+	}},
 	{shelf.ErrInvalidBookFormat, apiError{
 		code:    "INVALID_BOOK_FORMAT",
 		status:  http.StatusBadRequest,
 		message: `format must be "txt", "md" or "images"`,
+	}},
+	{errBookFormatReadOnly, apiError{
+		code:    "BOOK_FORMAT_READ_ONLY",
+		status:  http.StatusBadRequest,
+		message: "format follows the current source; switch the current source to change it",
 	}},
 	{shelf.ErrIgnoredFolderName, apiError{
 		code:    codeIgnoredFolderName,

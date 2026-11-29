@@ -12,8 +12,9 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
 - PDF, comic archives other than CBZ, DRM, OCR, multi-user accounts, cloud
   sync, public sharing, and plugins are outside the current scope unless the
   user changes it.
-- EPUB is an import format only: it is converted to text/Markdown at import and
-  the original file is not stored. Do not add EPUB rendering or storage.
+- EPUB is an import format only: it is converted to text/Markdown at import, or
+  to an `images` source when the user picks comic pages, and the original file
+  is not stored. Do not add EPUB rendering or storage.
 - CBZ is an import format only, the same way: it is unpacked into an `images`
   source and the archive is not stored. Pages keep their original image type;
   do not transcode them.
@@ -36,6 +37,7 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
 | `e2e/` | Playwright end-to-end tests |
 | `docs/` | user and contributor documentation |
 | `scripts/` | version and toolchain helpers called by `justfile` and CI |
+| `formal/` | Lean models and proofs of frontend logic |
 
 ## Commands
 
@@ -58,6 +60,7 @@ The Go build embeds `frontend/dist`; build the frontend before Go builds or test
 | All Go tests with frontend build | `just test-go` |
 | End-to-end tests | `just test-e2e` |
 | Wasm demo smoke | `just test-wasm-demo` |
+| Lean proofs and vectors (not in CI) | `(cd formal && lake build && lake exe vectors)` |
 | Mock frontend | `VITE_USE_MOCK_API=true npm --prefix frontend run dev` |
 
 The boundary, export, style-contract, license, version-resolver, CI change detection, docs build (`mkdocs build
@@ -65,9 +68,7 @@ The boundary, export, style-contract, license, version-resolver, CI change detec
 Go library jobs are not gates yet.
 
 `just` uses `zsh`. If either is unavailable, run the underlying commands from
-the `justfile`. In restricted environments where `sharp` cannot download its
-optional binary, `npm --prefix frontend ci --ignore-scripts` is sufficient for
-web builds; do not use it for Capacitor asset generation.
+the `justfile`.
 
 ## Working rules
 

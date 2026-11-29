@@ -92,6 +92,12 @@ Two things to get right on this tier:
   so on a network where you do not trust every device, this setting is not the
   control you want — the network boundary is.
 
+Every device on this tier talks to the one server process, so they share one
+in-memory shelf cache and never disagree about the library. A change made to the
+shelf folder outside PlainShelf still waits for the next scan; **Update book
+list** pressed on any device refreshes what all of them see. See [Shelf cache
+limitations](known-issue.md#shelf-cache-limitations).
+
 !!! warning "Do not reach for `mode: none`"
     `mode: none` on a non-loopback address disables the token and the origin
     checks entirely, and any website open in any browser on that network can
@@ -123,8 +129,8 @@ not the API; see [the read-only WebDAV export](#the-read-only-webdav-export). Wh
 
 - The **desktop app** runs the same server in-process with `security.mode: none`
   hard-coded (`desktop/app.go`). Under `none` the middleware returns before the
-  token check, the origin allowlist and CORS (`server/security.go`), so its API
-  has no token and no origin check. The static browser-hardening headers
+  `Host` check, the token check, the origin allowlist and CORS
+  (`server/security.go`), so its API has no token and no origin check. The static browser-hardening headers
   (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) are still set.
 - The **standalone reader** does not go through `server/security.go` at all. It
   serves its own `readerapi` handler from the Wails asset server
@@ -179,57 +185,10 @@ local shelves, through a Capacitor plugin rather than an HTTP route. It runs onl
 while a foreground service shows a notification, binds the phone's Wi-Fi IPv4
 address, and closes itself after 30 minutes without a request the token admitted
 or when that network changes. See
-[Share local shelves on the local network](development/android.md#share-local-shelves-on-the-local-network).
+[Share local shelves on the local network](android-app.md#share-local-shelves-on-the-local-network).
 
-### Desktop LAN sharing decision record
-
-**Recorded retrospectively on 2026-10-20 (Asia/Taipei).** This is the date this
-record was written, not the original decision date, which has not been
-established. The implementation is traceable to
-[the separate WebDAV export (#741)](https://github.com/voilelab/plainshelf/pull/741)
-and [the desktop sharing switch (#745)](https://github.com/voilelab/plainshelf/pull/745),
-both committed on 2026-10-17, followed by
-[per-shelf QR URLs (#757)](https://github.com/voilelab/plainshelf/pull/757)
-on 2026-10-18.
-
-The requirement is to let another trusted device read selected local shelves
-while their owner uses the desktop app, without a second server installation
-or remote control of the desktop. The alternatives were:
-
-| Option | Benefit | Cost and decision |
-|---|---|---|
-| No desktop sharing; run a separate server or Docker | Keeps the desktop entirely in-process and offers an independently managed service. | Requires separate setup and shelf configuration for a simple device-to-device read. Still available for NAS or always-on use, but not the chosen desktop experience. |
-| Expose the complete desktop API on the network | Reuses the UI API and its management operations. | Exposes writes and management beyond the reading requirement. The desktop's hard-coded `SecurityModeNone` relies on its process boundary and cannot secure a network listener. Rejected. |
-| Separate, read-only WebDAV listener | Reuses the shelf-file export, restricts the shared shelves, and gives remote readers only the access they need. | Adds listener lifecycle and bearer-token handling; HTTP provides no transport confidentiality. Chosen within the trusted-network boundary. |
-
-The decision applies to the desktop's optional shelf-file export, not to its
-complete UI API, which remains inside Wails. The export has its own bearer
-token; it neither inherits `SecurityModeNone` as network protection nor uses
-`local_token` as access control. A token holder can read the selected shelf
-files but cannot write, manage shelves, or call the desktop API.
-
-The deployment tiers above remain the framework: the desktop API stays
-in-process; an enabled export belongs only on **Tier B**, a trusted LAN or VPN.
-Its single local IPv4 bind is not a guarantee that the network is trusted;
-choose the interface and firewall rules accordingly. HTTP transmits both token
-and content in cleartext. This decision adds no TLS, login, write access or
-**Tier C** public deployment support, and preserves single-user operation on
-trusted devices.
-
-The operational contract is documented in
-[Share shelves on your local network](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app):
-sharing starts disabled with no selected shelves; an enabled share binds one
-local LAN IPv4 address (never `0.0.0.0`), defaults to port `20001`, and exposes
-only the selected local shelves. The settings page reports errors and shows
-the URL, token and QR while running. Turning sharing off closes the listener,
-including active transfers. Saved settings and the token survive restarts;
-replacing the token revokes the old token for subsequent requests.
-
-This record documents the implemented boundary. It does not establish that
-native Wails interaction, firewall prompts, cross-device reading, or port
-release after switching off have been verified on a physical desktop. Those
-remain separate device-validation work. Broader source-credential storage is
-covered by [Shelf sources and credentials](concepts/shelf-sources.md).
+Why the desktop share works this way, and the alternatives it rejected, are in
+the [desktop LAN sharing decision record](development/design/desktop-lan-sharing.md).
 
 ## What `local_token` actually protects
 
@@ -253,6 +212,38 @@ reading or writing your shelf. What it defends is narrower and still worth havin
 Read `mode: local_token` as "CSRF protection for a machine you already control,"
 never as "a login." When you need a login, that is Tier C, and it is not built
 yet.
+
+### DNS rebinding and the `Host` check
+
+The same-origin policy compares names, not addresses. A page at
+`http://evil.example:20000` can point `evil.example` at `127.0.0.1` once it has
+loaded, and from then on its requests reach your PlainShelf while the browser
+still treats them as same-origin: they carry no foreign `Origin`, and the page
+can read the answers. Without a further check it could read every book and
+reading record, and load `index.html` to take the token and read `/api/logs`
+too. Chrome asks for permission before a public page reaches a local address;
+Firefox and Safari do not.
+
+What gives the attack away is the `Host` header, which still names the
+attacker's domain. So under `local_token` every request, the UI and static
+files included, must carry a `Host` the server recognises, and any other is
+answered `421 Misdirected Request` before the page or the token is sent
+(`server/security.go`). Allowed are:
+
+- any IP address, on any port: a rebinding attack needs a domain name of its own;
+- `localhost`, on any port;
+- the host name in `server_conf.addr`, when it is a name rather than an address;
+- the host and port of each entry in `allowed_origins`.
+
+So a name you open the UI or point the Android app at must be in
+`allowed_origins` (or be the name in `server_conf.addr`), the same list that
+writes already needed; with only an IP address, nothing changes. Behind a
+reverse proxy, the proxy either forwards the public name, which is in
+`allowed_origins` for the UI to write anyway, or sends its upstream address,
+which is an IP or `localhost`. `mode: none` skips this check along with the
+others, which leaves the desktop app's in-process server unaffected. The
+read-only WebDAV export is a separate listener behind its own bearer token, and
+does not check `Host`.
 
 ### Exactly which requests need the token
 

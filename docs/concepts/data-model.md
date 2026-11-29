@@ -143,7 +143,7 @@ book. Each installation writes its own file, named after an ID generated on
 first start, so several machines sharing a shelf do not overwrite each other; a
 file no installation has refreshed for 30 days is removed. Deleting them is
 safe: they are rebuilt, and a client that finds none simply scans instead. See
-[Shelf cache and disk I/O](shelf-cache-and-io.md#the-exported-book-cache).
+[Shelf cache and disk I/O](exported-book-cache.md).
 
 `scan-cache.json` records the modification time of each directory under `books/`
 alongside the entries found there, so a scan can skip listing the folders that
@@ -162,8 +162,8 @@ library at roughly 1.5 KB per source, so on a big shelf it reaches a few
 megabytes and you will notice it in a backup. Deleting it is safe: the next time
 you build fingerprints, the ones that are gone are simply read and computed
 again. It is also discarded and rebuilt whenever the similarity algorithm
-changes. See [Data format
-versioning](data-format-versioning.md#fingerprint-cache).
+changes. See [Similarity
+fingerprints](similarity-fingerprints.md#fingerprint-cache).
 
 `page-hash-cache.json` stores the MD5 of every comic page, so the [Duplicate
 Content](../finding-similar-books.md#duplicate-comics) page can compare comics
@@ -171,8 +171,8 @@ by their images without reading them. Like the fingerprint cache it is one
 shared file keyed by book and source ID, and each page record keeps the image's
 size and modification time, so the next hashing run reads only pages that
 changed. Deleting it is safe: comics drop out of duplicate detection until you
-hash their pages again. See [Data format
-versioning](data-format-versioning.md#page-hash-cache).
+hash their pages again. See [Page hash
+cache](similarity-fingerprints.md#page-hash-cache).
 
 Older shelves may still contain `app/stats/reading/{YYYY-MM}.json`. That is
 reading-time history from before it moved onto each device; nothing reads it any
@@ -306,7 +306,10 @@ Each book is stored as a directory whose name ends with `.bookpkg`:
 For schema-versioned sources, `sources/{source-id}/meta.json` records `format`
 as `txt`, `md` or `images` (see [Image sources](#image-sources)).
 `book.json.format` is only a compatibility mirror of the current source for
-older clients. Readers resolve format in this order:
+older clients. Switching the current source updates it; a metadata edit cannot,
+and the API refuses one with `BOOK_FORMAT_READ_ONLY` unless the current source is
+a legacy source, which has no `format` of its own. Readers resolve format in this
+order:
 
 1. current source `meta.json.format`;
 2. legacy `book.json.format`;
@@ -350,6 +353,36 @@ server serves the newest source the book does have and logs a warning. It does
 **not** rewrite `book.json` — the filesystem stays the source of truth, and only
 an explicit write may change it. A book with no source at all is reported as a
 missing source, not a server error.
+
+### Source statistics
+
+`sources/{source-id}/meta.json` also records three values measured from
+`source.txt`:
+
+| Field | Meaning |
+|---|---|
+| `md5_hash` | MD5 of `source.txt` |
+| `line_count` | Number of lines in `source.txt` |
+| `char_count` | Number of characters (runes) of text; `0` for an `images` source |
+
+They are a record of the last measurement, not a description that is kept
+true. PlainShelf measures and writes them whenever it writes the source itself:
+creating or importing it, saving it in the source editor, editing a comic's
+page list. Nothing else updates them. An edit made to `source.txt` outside
+PlainShelf, by hand or by a sync tool, leaves all three describing the old
+content, and a scan does not notice because it reads `meta.json` rather than
+measuring the text.
+
+Until the source is measured again, what reads these values reads the old
+ones: the character count on the library and detail pages, the Duplicate
+Content page's grouping of identical text, and the hash an offline copy
+compares to decide whether the text changed. **Update content stats** on the
+book's detail page measures the current source again and writes all three.
+Building [fingerprints](similarity-fingerprints.md) corrects `md5_hash` alone
+when it finds the stored value wrong.
+
+Comic duplicate detection does not depend on them: it hashes the page list
+itself each time.
 
 ### Source notes
 
@@ -547,10 +580,7 @@ reason a copy made within one shelf gets a new ID.
 ## Backing up a shelf
 
 Because it is all plain files, the shelf can be inspected with any file manager
-or text editor and copied with `cp -a` or `rsync`. Committing it to Git is *not*
-an equivalent option: Git does not track empty directories, so a folder holding
-no book is not in the commit and is not there after a checkout. See [Git does
-not back up empty
-folders](../backup-and-restore.md#git-does-not-back-up-empty-folders), and
-[Backup and restore](../backup-and-restore.md) for what a complete backup
-covers.
+or text editor and copied with `cp -a` or `rsync`. [Backup and
+restore](../backup-and-restore.md) covers what a complete backup includes, and
+why [Git is not an equivalent
+option](../backup-and-restore.md#git-does-not-back-up-empty-folders).

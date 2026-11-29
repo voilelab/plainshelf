@@ -64,6 +64,7 @@ schema v1, the first key in that file records the format version:
 | `language` | BCP-47 language tag |
 | `comments` | Free-form notes |
 | `star` | Rating, 0–5 |
+| `series` | The series this book belongs to, as `{"name": "Saga", "index": 2}`. Optional and omitted when the book is in no series. `name` must not be blank; `index` is the book's place in the series, a non-negative number that may be fractional, so `1.5` sorts a side story between volumes 1 and 2. A book belongs to at most one series. Written by the metadata editor's **Series** fields, or by hand |
 | `nsfw` | Marks this one book as adult content. Optional and omitted when `false`, so most `book.json` files do not carry it. Written by the metadata editor's **Adult content** switch, or by hand. It can only add: a shelf may also mark a whole folder in [`shelf.json`](data-model.md#shelfjson), and `false` here does not take a book out of a marked folder. See [Marking a folder as adult content](folders.md#marking-a-folder-as-adult-content) |
 | `created_at` | Creation timestamp (RFC 3339) |
 | `updated_at` | Last modification timestamp (RFC 3339) |
@@ -151,8 +152,9 @@ source untouched, so nothing about the original is lost. Making that new source
 the book's current source also switches `book.json`'s compatibility `format` to
 `md`; pointing the book back at the legacy source restores its text but not that
 format mirror, so correct the book's `format` back to `txt` as well if you want
-it read as plain text again. This per-source conversion is the only supported
-way to re-chapter a legacy source. There is no batch or in-place upgrade, and a
+it read as plain text again. That edit is accepted only while the current source
+is a legacy one; for any other source the format follows the source. This
+per-source conversion is the only supported way to re-chapter a legacy source. There is no batch or in-place upgrade, and a
 one-off migration tool that once did this shelf-wide has been removed.
 
 Two fields survive in older `meta.json` files and no longer do anything:
@@ -279,313 +281,9 @@ reads as none and refuses writes until it is renamed.
 
 ## Compatibility policy
 
-The on-disk format freezes at **`1.0.0-rc1`**, not at `1.0.0`. The first release
-candidate is the point from which the shelf's user-data files stop taking
-breaking changes; every release after it (a further `1.0.0-rc2` should one be
-needed, the stable `1.0.0`, and the rest of 1.x) inherits those commitments
-rather than starting them. What a shelf can rely on therefore depends on which
-side of that tag it runs on, and the two are described separately below: the 0.x
-series is still unstable, and everything from `1.0.0-rc1` on is covered.
-
-### Before the freeze — the 0.x series
-
-During the v0.x series the on-disk format may still change in breaking ways
-between releases. Such changes are announced in the release notes, under
-*Breaking changes*, by a pull request labelled `breaking` — v0.8's reading data
-([below](#v08-reading-data-breaking-change)) is one of them. That marker is
-retired for the on-disk format at `1.0.0-rc1`: from the freeze on there is no such change left to
-announce, so a new one appearing would be a bug rather than a documented break.
-Concretely, for a shelf you are running on a 0.x build today:
-
-- **Reading is not promised to survive a minor upgrade.** Moving from, say, 0.9
-  to 0.10 may change how the format is read. Nothing here commits a later 0.x
-  build to reading an earlier one's shelf unchanged.
-- **No data migration is promised.** PlainShelf does not undertake to carry 0.x
-  data forward across a breaking change. Where it drops data it says so in the
-  release notes, as it did for v0.8's server-side reading history and reading time.
-- **The refusal to write a newer format already protects you.** This is the one
-  guarantee that holds today rather than at the freeze: PlainShelf will not
-  write a `book.json`, source `meta.json`, or `trash.json` whose on-disk
-  `schema_version` is higher than the running build understands
-  (`bookpkg.Book.EnsureWritable`, `bookpkg.Source.EnsureWritable`, and `shelf`'s
-  `trashMetaWritable`). Such an object stays readable on a best-effort basis,
-  and every attempt to modify it fails with an explicit error instead of
-  overwriting the file. So an older build cannot silently rewrite an object
-  whose `schema_version` a newer build actually raised, because its guard
-  refuses it (see [When PlainShelf refuses to
-  write](#when-plainshelf-refuses-to-write)). It does **not** cover a field a
-  newer build added *without* raising the version: that object still reads as a
-  version the older build accepts, so the guard does not fire and the field is
-  dropped on the older build's next write. See [What we do not
-  promise](#what-we-do-not-promise).
-
-Beyond that write refusal, treat the 0.x on-disk format as unstable: keep a
-backup before each upgrade, and do not rely on the frozen commitments below.
-
-### From PlainShelf 1.0.0-rc1 on
-
-**These commitments take effect with the `1.0.0-rc1` tag** and hold for every
-release after it — any further release candidate, the stable `1.0.0`, and the
-rest of the 1.x line. From that tag on, for any shelf whose books are at
-`book.json` schema v1, PlainShelf makes the commitments below.
-
-#### What the freeze covers
-
-Four files, the shelf's user data:
-
-- `books/**/book.json`
-- `books/**/sources/{id}/meta.json`
-- `trash/**/trash.json`
-- `books/**/folder.json`
-
-It covers the **on-disk format of those four files** and nothing else. Three
-exclusions are deliberate:
-
-- **The HTTP API and the user interface**, which may still change. The freeze is
-  a promise about your files, not about the application around them.
-- **The derived caches under `app/`:** `scan-cache.json`,
-  `fingerprint-cache.json`, `page-hash-cache.json`, and
-  `book-cache-{writer-id}.json`. Their
-  `schema_version` is the opposite kind: no migration, discarded and rebuilt on
-  any mismatch. Nothing of yours is lost when one is thrown away, so nothing
-  about them is frozen. See [What is versioned today](#what-is-versioned-today).
-- **Per-device reading state**, which is not shelf data at all: the desktop and
-  standalone reader's `reading_progress.json`, `read_history.json` and
-  `reading_stats.json` in the application store, the
-  browser's `localStorage`, and the Android client's WebView storage and
-  app-private files.
-  [Backup and restore](../backup-and-restore.md#reading-progress-history-and-time)
-  says where each one lives.
-
-Releases before the freeze are not covered either: v0.8's server-side reading
-history and reading time, in particular, are a documented breaking change, not
-data the freeze undertakes to migrate.
-
-#### What backward compatible means
-
-Every later change to those four files is backward compatible, which here is a
-narrow and checkable statement rather than a general intention:
-
-- **A new field is always an optional addition.** It may be absent, and a build
-  that does not know it still reads the file correctly. No existing field
-  changes meaning or type, none is removed, and none becomes required.
-  `book.json`'s [`nsfw`](#bookjson-schema-v1) is the first field added under this
-  rule: it is written only when `true`, so a shelf that marks nothing carries the
-  same bytes it carried at the freeze, and a build predating it reads every other
-  field exactly as before.
-- **`schema_version` is not raised again.** Raising it is exactly what a
-  breaking change would need, and there is no longer such a change to make, so
-  `book.json` stays at schema v1, source `meta.json` at schema v1,
-  `trash.json` at schema v2, and `folder.json` at schema v1 for the life of the
-  promise. A build that meets a higher version on disk is meeting a file
-  PlainShelf did not write.
-
-Both halves point one way: a **newer build reads an older shelf**. That is the
-direction the freeze protects, and it is not the same as making mixed-version
-use safe — see
-[Running two versions against one shelf](#running-two-versions-against-one-shelf).
-
-#### Unknown fields are not covered
-
-`book.json`, source `meta.json` and `trash.json` do not pass unknown fields
-through; `folder.json` does, and is described [on its
-own](#folderjson-schema-v1). PlainShelf reads each of the other three into a
-fixed set of fields (`book.json` into [the table above](#bookjson-schema-v1),
-source `meta.json` and `trash.json` into their own) and rewrites the whole file
-from those fields, so a top-level key it does not recognize is gone the next
-time it writes that file: a key you added by hand and a key a newer build wrote
-alike. What counts as "next time" differs per file:
-
-- `book.json` is rewritten by any change to the book: its metadata, its cover,
-  its current source. This is where `nsfw` is lost: a build that predates the
-  field drops it the first time it writes that book, and the book stops being
-  marked. That is accepted rather than worked around, since the alternative
-  would be passthrough, which none of these files does. It is one more reason to
-  mark a whole folder in [`shelf.json`](data-model.md#shelfjson), which no build
-  rewrites at all.
-- Source `meta.json` is rewritten by any change to that source: editing its
-  comment, replacing its content, or a background hash repair.
-  [`split_config`](#giving-a-legacy-source-chapters-again) is the worked
-  example — a field PlainShelf itself once wrote, now dropped like any other
-  key it does not know.
-- `trash.json` is written once, when the book is moved to the trash, and never
-  by listing or restoring it. A key added to an existing record therefore
-  survives until that book is trashed again.
-
-This is the commitment most easily read as its opposite. The freeze says
-PlainShelf will not break the fields *it* defines; it does not say a field of
-your own survives. None of those three files is a place to keep data PlainShelf
-does not know about. Passthrough for such fields is itself an optional addition
-(`folder.json` is written that way from its first release), so nothing here
-rules it out for the others later; but until a file gains it, assume it holds
-only the fields this page documents.
-
-#### What we promise
-
-- A shelf whose books are at schema v1 stays readable by every later PlainShelf
-  release, from `1.0.0-rc1` through the 1.x line. Read support for schema v1 is
-  not removed.
-- The schema version is not raised again. Only a change that an older build
-  cannot read correctly would raise it (a field changing meaning or type, a
-  field being removed, or a new field becoming required), and the freeze rules
-  all three out. Additive changes never raised it in the first place.
-- Upgrades are lazy and per-book. Opening a library never rewrites a book; a
-  book is written in the new format only when you next change something about
-  that book. Source `meta.json` is the one exception to the *upgrade* half: it
-  is never raised as a side effect of an ordinary write. A legacy source keeps
-  its unversioned metadata even when something else about it is written, because
-  the write preserves the version it found rather than stamping the current one.
-  A legacy source is therefore never upgraded in place; to get a schema v1
-  source with chapters, convert it in the source editor. See [Giving a legacy
-  source chapters again](#giving-a-legacy-source-chapters-again).
-- PlainShelf will never write a `book.json`, source `meta.json`, or `trash.json`
-  whose on-disk `schema_version` is higher than the running build understands.
-  Such data stays visible and readable on a best-effort basis, and every attempt
-  to modify it fails with an explicit error rather than overwriting the file.
-  For a trashed book that covers restoring, permanently deleting, and moving a
-  book into the trash on top of such a record.
-- The server is no longer the only thing that reads the format. The Android
-  client reads a pCloud-held shelf directly, without a server in between. That
-  reader is read-only, so it inherits the read half of these promises and never
-  the write half: it cannot raise a version, cannot drop a field, and cannot
-  rewrite a book it does not fully understand, because it does not write at all.
-
-#### What we do not promise
-
-- **Top-level keys PlainShelf does not recognize are removed the next time it
-  writes that file**, in `book.json`, source `meta.json` and `trash.json` alike;
-  see [Unknown fields are not covered](#unknown-fields-are-not-covered) above.
-  That is why editing such a book from an older build loses the values only a
-  newer one knows about: run one version against a shelf, or upgrade both. A
-  read-only reader, such as the Android client on a pCloud shelf, is exempt from
-  the losing half of this, since it never rewrites a book, but it can still be
-  built against an older schema than the shelf and show stale or missing fields
-  (see [What a version mismatch costs a remote
-  shelf](#what-a-version-mismatch-costs-a-remote-shelf)). [Hand-editing
-  `book.json`](#hand-editing-bookjson) below says which edits do survive.
-- Reading a book whose `schema_version` is higher than the build supports is
-  best-effort. Fields may be missing or misinterpreted, and the displayed
-  metadata may be wrong. It is shown so you can see the book exists, not so you
-  can rely on it.
-- There is no downgrade path. PlainShelf will not rewrite a schema v2 book back
-  to schema v1.
-  To go back to an older release, restore from a backup taken before the
-  upgrade — see [Rolling back to an older
-  release](../backup-and-restore.md#rolling-back-to-an-older-release).
-- Nothing outside the four files listed in
-  [What the freeze covers](#what-the-freeze-covers) is promised — not the caches
-  under `app/`, and not per-device reading state. A file that gains user-data
-  versioning later gets these promises from then on, not retroactively.
-- Hand-edited `book.json` files are read on a best-effort basis. Malformed JSON,
-  which includes a duplicated key and invalid UTF-8 as well as a missing brace,
-  makes that book unopenable; the error names the file and the key at fault. See
-  [How the file is parsed](#how-the-file-is-parsed).
-
-### Hand-editing `book.json`
-
-`book.json` is a plain file and nothing stops you from opening it in an editor.
-Two things decide what happens to your edit: whether the file still parses, and
-whether PlainShelf knows the field.
-
-#### How the file is parsed
-
-PlainShelf reads its metadata files strictly, and says so rather than guessing:
-
-- **Field names are matched exactly, including case.** `"Title"` is not
-  `"title"` — it is a key PlainShelf does not know, so the title you typed is
-  not read, and the key itself is dropped by the next write to that book (see
-  below). The same goes for `"Star"`, `"AUTHORS"`, and every other variant. There
-  is no fuzzy matching and no auto-correction: check the spelling against the
-  [schema table](#bookjson-schema-v1).
-- **A key written twice is refused.** `"title"` appearing two times does not
-  quietly resolve to the last one; the file is rejected and the book will not
-  open until you delete one of them.
-- **Invalid UTF-8 is refused.** Save the file as UTF-8. An editor that wrote
-  Big5 or Shift-JIS bytes into it makes the book unopenable.
-- **Anything after the closing brace is refused.** A half-finished edit that
-  leaves a second object, or stray text, behind is not read as the first object
-  plus junk.
-
-A file that fails any of these makes that one book unopenable. It does not stop
-the rest of the shelf from loading: the other books list as usual, and the error
-names the file and the key at fault (`books/Dune.bookpkg/book.json: duplicate
-object member name "title"`) in the log, and in the message PlainShelf answers
-with when you act on that book.
-
-The same rules apply to a source's `meta.json`, to `trash.json`, and to
-[`shelf.json`](folders.md) — except that a `shelf.json` PlainShelf cannot read
-is reported and then ignored, leaving the built-in defaults in place, rather than
-stopping anything. The caches under `app/` are the exception in the other
-direction: they are rebuildable, so an unreadable one is silently discarded and
-recomputed.
-
-#### What survives a write
-
-**Any top-level key outside the schema is gone after the next write to that
-book.** Add `"series": "The Tale of Genji"` or `"douban_id": "1770782"` next to
-`"title"` and it stays there — until something writes the file. Then the file is
-rebuilt from the known fields and your key is not one of them. There is no
-warning, no log line, and no copy of the previous file.
-
-The actions that write `book.json` go well beyond what looks like metadata
-editing:
-
-- setting or clearing a star rating;
-- editing the title, authors, tags, identifiers, language, published date, or
-  comments;
-- uploading, replacing, or deleting the cover;
-- importing a file into the book, or converting a source between TXT and
-  Markdown;
-- switching the current source, or deleting the source that is currently active;
-- moving the book to another folder.
-
-Treat that list as illustrative rather than complete: assume every change you
-make to a book rewrites its `book.json`. Rating one book does not touch any
-other, so a hand-added key disappears one book at a time — the shelf keeps
-looking fine while the book you just rated has quietly lost it.
-
-None of this is a reason to leave the file alone. These edits are safe:
-
-- **Changing the value of any field in the [schema table](#bookjson-schema-v1),
-  within the type and range that table gives**: title, authors, tags,
-  identifiers, language, comments, star, published date. A value that fits is
-  read back exactly as written. A value that does not is worse than a typo,
-  because PlainShelf validates on write rather than on read: `"star": 6`, a
-  `language` that is not a BCP-47 tag, or a blank key in `identifiers` all load
-  fine, and then every later edit to that book is refused until you repair the
-  file by hand. A `published_at` that is neither `YYYY-MM-DD` nor an RFC 3339
-  timestamp is worse still: it fails at read time and makes the book unopenable,
-  exactly like malformed JSON. `schema_version` is its own exception: it is
-  managed by PlainShelf, and raising it locks you out of the book.
-- **Renaming the `.bookpkg` directory, or moving it into another folder with a
-  file manager.** Identity lives in the `id` field, not in the path — see
-  [Book IDs](data-model.md#book-ids).
-- **Deleting `CURRENT_SOURCE.txt`.** It is a hint that is never read back; see
-  [Book folder](data-model.md#book-folder-bookpkg).
-
-If you have custom data you want to keep, put it somewhere PlainShelf owns or
-somewhere PlainShelf never touches, not in an invented key:
-
-- **An external identifier belongs in `identifiers`.** Its keys are free-form,
-  so `douban_id` goes there and survives every write. The book edit screen
-  exposes it, so you do not have to hand-edit the file at all.
-- **A short note or a grouping belongs in `comments` or `tags`.** A series name
-  works as a tag today.
-- **Anything larger belongs in a file of your own.** PlainShelf neither reads nor
-  deletes files it does not know about, so a `notes.md` you drop in the
-  `.bookpkg` directory itself travels with the book, including into `trash/`.
-  Keep it out of `sources/`, which is deleted along with its source, and give it
-  a distinctive name — the book folder is also where PlainShelf writes. A file
-  outside the shelf is the fully independent option.
-- **Text that belongs to the book itself belongs in the source.** Content you
-  edit in the source editor is stored verbatim.
-
-PlainShelf does not promise to preserve unknown keys, and no build implements
-passthrough today. Carrying a key through means writing back data this build
-cannot validate, into the file the promises above rest on. A narrower scheme,
-reserving a prefix such as `x_` for keys PlainShelf preserves untouched, is
-still under consideration, but nothing is committed and nothing has been built.
-Until that changes, assume any key outside the table is temporary.
+What the format promises before and after the `1.0.0-rc1` freeze, and what
+hand-editing `book.json` can and cannot rely on, is on its own page:
+[Compatibility policy](compatibility-policy.md).
 
 ---
 
@@ -605,20 +303,6 @@ how to put it back. Two points matter specifically for an upgrade:
   the three stored server settings are in the application store, not the shelf.
   See [What a shelf-only backup
   loses](../backup-and-restore.md#what-a-shelf-only-backup-loses).
-
-## v0.8 reading-data breaking change
-
-!!! warning "v0.8 reading data does not carry into v0.9.0 or later"
-    Starting with v0.9.0, PlainShelf keeps a new, empty reading history and
-    reading-time record on each device. Web and desktop reading progress also
-    starts at zero instead of importing v0.8's server-side bookmarks. Existing
-    Android progress was already on-device and remains available. The old
-    server-side history, dashboard activity, and bookmarks are not migrated or
-    read by v0.9.0 or any later release. This is an intentional pre-1.0 breaking
-    change.
-
-PlainShelf provides no export, import, or recovery path for these values.
-Upgrade from v0.8 only if you accept that they will no longer be accessible.
 
 ## Restoring from a backup
 
@@ -667,152 +351,6 @@ returns `409 Conflict` with
 trashed book uses a newer on-disk format than this PlainShelf build supports;
 upgrade PlainShelf to modify it
 ```
-
----
-
-## Fingerprint cache
-
-`app/fingerprint-cache.json`, the cache behind the
-[Similar Books](../finding-similar-books.md) page, also carries a
-`schema_version` — but it is versioned the opposite way to everything above,
-because it is rebuildable cache rather than your data.
-
-The file records both its `schema_version` and an `algo` block naming the exact
-rules its fingerprints were produced under (the text normalization, the shingle
-size, the hash, and how many hashes each fingerprint keeps). When a build meets a
-`schema_version` it does not read, **or** an `algo` block that does not match the
-rules it fingerprints by, it throws the whole file away and rebuilds it. There is
-no migration and, deliberately, no field-level salvage: changing how text is
-normalized invalidates every fingerprint built on top of it, so keeping "the
-parts that did not change" would mean trusting entries nobody can vouch for.
-
-That is the right trade only because the file is a cache. Discarding it costs
-one recomputation (the next similarity build reads the sources again) and never
-loses anything, which is exactly what the migration promises above exist to
-avoid for `books/` and `trash/`. See [the `app/` directory](data-model.md#app)
-for what the file holds.
-
-The file has two levels of key:
-
-- **index**, `{book_id}/{source_id}` to the size, mtime and MD5 of that
-  `source.txt`. One stat decides whether the record still describes the file, so
-  an unchanged source is answered without being opened. It is keyed on the book
-  ID rather than the path, so a retitle or a move between folders keeps the
-  fingerprint. When two machines' records disagree, the one first observed later
-  (`seen_at`) wins, not the newer mtime: restoring a source from a backup gives
-  new content an older mtime.
-- **entries**, the MD5 of `source.txt` to the fingerprint of that content. An
-  entry is never updated, only added, so two copies of a book share one and
-  merging two machines' files is a set union that cannot conflict.
-
-It lives under `app/` rather than in `book.json` or `meta.json` because a
-fingerprint belongs to a source's content, an entry is about 1.4 kB of base64,
-and a change of rules invalidates every fingerprint at once: one file to delete
-here, a full-library rewrite there.
-
-Saving merges what the run learned into the file on disk and writes it
-atomically. It is not a transaction: under `lock_mode: none` two simultaneous
-saves can both replace the same older file, which costs a later recomputation
-and never a wrong answer, because entries are keyed by content. Saving also
-drops records for books that are gone, but not a record for a source deleted
-from a book that still exists (deciding that would need a listing per book);
-such a record is about 1.5 kB and is never served.
-
-!!! note "Building fingerprints can write one source file"
-    The Similar Books page reads like pure analysis, but building fingerprints
-    has one write side effect on `books/`. When it reads a source whose stored
-    `md5_hash` no longer matches the source's actual bytes (content changed
-    outside PlainShelf, or an older import that recorded a different hash), it
-    corrects that source's `meta.json` in place (`Source.RepairContentHash`). It deliberately leaves the
-    UI-visible line and character counts at their stale values rather than
-    recomputing them, but the write still rebuilds the whole file from the
-    fields PlainShelf knows, so, like any `meta.json` write, it drops top-level
-    keys outside that set. It goes through the same write refusal as any other
-    write, so it never touches a read-only shelf or a source whose schema
-    version is newer than this build.
-
----
-
-## Page hash cache
-
-`app/page-hash-cache.json`, the cache behind comic duplicate detection on the
-Duplicate Content page, is versioned the same throw-away way as the fingerprint
-cache. It records a `schema_version` and the page hash it uses (`"hash":
-"md5"`); a build that reads either differently discards the whole file, and the
-next hashing run reads every page again.
-
-`sources` maps `{book_id}/{source_id}` to two things:
-
-- `list_md5`, the `md5_hash` of the `source.txt` page list the record was built
-  from. The Duplicate Content page uses a record only while the source's current
-  `md5_hash` still equals it, so adding, removing or reordering pages takes that
-  comic out of the comparison until it is hashed again, without a stat per page.
-- `pages`, each listed page's asset name to its size, mtime and MD5. The hashing
-  task stats every page and reads only those whose size or mtime changed. A page
-  written within the last two seconds is stored without an mtime, so the next
-  run reads it again instead of trusting a stat that could still change.
-
-A comic whose page list names an image that is missing gets no record: an
-incomplete page set could match a shorter comic exactly. The task reports it as
-failed with `missing_pages`.
-
-Saving starts from the file on disk and replaces only the records this run
-recomputed, so a concurrent run's newer records survive. It also drops
-records for books that are gone, and writes atomically only when the bytes
-differ. It writes nothing under `books/`.
-
----
-
-## The exported book cache
-
-`app/book-cache-{writer-id}.json` carries a `schema_version` too
-(`BookCacheSchemaVersion` in `shelf/shelf_cache_export.go`), and like the fingerprint
-cache it is versioned the throw-away way: there is no migration path, and a
-reader that meets a version it does not recognize discards the whole file and
-falls back to walking the shelf.
-
-The server and desktop app export the file so that a shelf opened from a remote,
-read-only source such as the Android app's pCloud shelf does not have to be
-walked book by book. It is also where such a reader learns which books are
-[adult content](folders.md#marking-a-folder-as-adult-content): each entry
-carries the finished `nsfw` answer, and `current_source_md5`, which tells an
-offline copy that a source's text changed; `folder_meta` carries each folder's
-icon. Being a cache, such a field is an ordinary addition. Nothing here is
-frozen, and a reader that does not know it simply does not read it. [Shelf cache
-and disk I/O](shelf-cache-and-io.md#the-exported-book-cache) describes what the
-file holds and when it is written; this section adds only what happens when its
-version does not match.
-
-### One reader
-
-Every shelf is read by the Go shelf, including the Android app's pCloud shelf,
-which the app opens in its embedded Go server (`shelf.NewShelfFromFS` over
-`internal/pcloud`). The frontend parses none of the format: it once
-carried a second, TypeScript reader, kept in step with Go only by the shared
-fixture in `shelf/testdata/conformance/`. A format change is therefore made in
-Go alone, and `BookCacheSchemaVersion` and `book.json`'s version have no
-hand-maintained copy elsewhere.
-
-### What a version mismatch costs a remote shelf
-
-A cache whose `schema_version` the reader does not know is no cache at all
-(`newestExportedBookCache` skips it): a half-understood payload would surface as
-a silently truncated library rather than the cache miss it really is.
-
-That refusal is safe but not free. Without a usable exported file, a pCloud
-shelf is walked, which reads each book's `book.json` over the network in place
-of the single download the cache would have been. Nothing is wrong and nothing
-is lost, but on a metered or high-latency connection that is a real performance
-cliff, and it is the everyday shape of "the server upgraded, the phone did not":
-a build that raises `BookCacheSchemaVersion` starts exporting a file the older
-app declines, until that app is updated too.
-
-This is the one sense in which "deleting the book cache is safe" needs a
-qualifier. From the server's side it is exactly as safe as the caches above: the
-next export rebuilds it, and [Data model](data-model.md#app) says as much. From
-a remote reader's side, deleting or invalidating it is the difference between
-one download and a full per-book walk — still safe, still never an error, but no
-longer free.
 
 ---
 
@@ -938,7 +476,7 @@ versioned files into three kinds:
   away on a mismatch like the caches above, but read on another device (the
   Android app's pCloud shelf, possibly built from an older release), so a
   mismatch has a real cost there even though it is never an error. See [The
-  exported book cache](#the-exported-book-cache).
+  exported book cache](exported-book-cache.md#when-its-version-does-not-match).
 
 | Path | Versioned? | Kind |
 |---|---|---|
@@ -948,8 +486,8 @@ versioned files into three kinds:
 | `books/**/folder.json` | Yes — `schema_version`; written member by member, so unknown members survive a write — see [`folder.json` schema v1](#folderjson-schema-v1) | User data |
 | `app/scan-cache.json` | Yes — `schema_version` (`schemaVersion` in `shelf/scancache/scancache.go`); v2 added the kept files such as `folder.json`, so a v1 snapshot is not reused; no migration, discarded and rebuilt on any mismatch, unlike `books/` and `trash/` which are upgraded in place | Local cache |
 | `app/fingerprint-cache.json` | Yes — `schema_version` and an `algo` block, but discarded and rebuilt on any mismatch, never migrated (it is a cache) | Local cache |
-| `app/page-hash-cache.json` | Yes — `schema_version` and a `hash` name, discarded and rebuilt on any mismatch, never migrated — see [Page hash cache](#page-hash-cache) | Local cache |
-| `app/book-cache-{writer-id}.json` | Yes — `schema_version` (`BookCacheSchemaVersion`); v2 renamed `layers` to `folders`; no migration, discarded and rebuilt on any mismatch, but read across devices — see [The exported book cache](#the-exported-book-cache) | Cross-device contract |
+| `app/page-hash-cache.json` | Yes — `schema_version` and a `hash` name, discarded and rebuilt on any mismatch, never migrated — see [Page hash cache](similarity-fingerprints.md#page-hash-cache) | Local cache |
+| `app/book-cache-{writer-id}.json` | Yes — `schema_version` (`BookCacheSchemaVersion`); v2 renamed `layers` to `folders`; no migration, discarded and rebuilt on any mismatch, but read across devices — see [The exported book cache](exported-book-cache.md#when-its-version-does-not-match) | Cross-device contract |
 | `shelf.json` | Yes — `schema_version` versions this file's own contents; optional, never written by PlainShelf, and a higher version is still read for the fields this build knows. It carries no statement about the shelf's layout — see [`shelf.json` is not that manifest](#shelfjson-is-not-that-manifest) | User settings |
 | `books/` directory layout | No — the folder tree and the `.bookpkg` folder naming carry no version marker. An older layout is handled by detecting the old path at startup and moving it (`shelf/trash.go`'s `migrateLegacyTrash`, `.trash/` → `trash/`), not by a layout schema version. This is a decision, not an oversight — see [Shelf layout changes are not versioned](#shelf-layout-changes-are-not-versioned) | — |
 | Application store | No | — |
@@ -963,7 +501,7 @@ directions.
 - **A newer build reading an older shelf** is what the freeze protects. Every
   field the older build wrote is still read the same way, and every field the
   newer build adds is optional — see
-  [What backward compatible means](#what-backward-compatible-means).
+  [What backward compatible means](compatibility-policy.md#what-backward-compatible-means).
 - **An older build reading a shelf a newer one writes** is what mixed-version
   use actually runs into, and the freeze says nothing about it. Two things can
   happen. A file whose `schema_version` the older build does not support is
@@ -973,7 +511,7 @@ directions.
   *does* accept, carrying a field only the newer one knows, hits no guard at
   all: the field is simply dropped the next time the older build writes that
   book, because unknown keys are not carried over — see
-  [Unknown fields are not covered](#unknown-fields-are-not-covered).
+  [Unknown fields are not covered](compatibility-policy.md#unknown-fields-are-not-covered).
 
 So "backward compatible from `1.0.0-rc1` on" does not read as "mixed versions are
 now safe". Unversioned files and optional fields still cannot make mixed-version
