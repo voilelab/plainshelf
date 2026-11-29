@@ -320,3 +320,56 @@ func TestNewClientAndHosts(t *testing.T) {
 }
 
 var _ fs.ReadDirFS = (*FS)(nil)
+
+type cannedListing map[string]string
+
+func (c cannedListing) RoundTrip(req *http.Request) (*http.Response, error) {
+	body, ok := c[req.URL.Query().Get("folderid")]
+	if !ok {
+		body = `{"result":2005,"error":"Directory does not exist."}`
+	}
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+}
+
+func TestListingSkipsInvalidNames(t *testing.T) {
+	hostile := `{"name":".","isfolder":true,"folderid":9,"contents":[]},` +
+		`{"name":"..","isfolder":true,"folderid":8,"contents":[]},` +
+		`{"name":"","isfolder":false,"fileid":7},` +
+		`{"name":"a/b","isfolder":false,"fileid":6},` +
+		`{"name":"a\\b","isfolder":false,"fileid":5},` +
+		`{"name":"a\u0000b","isfolder":false,"fileid":4}`
+	listing := cannedListing{
+		"0": `{"result":0,"metadata":{"name":"/","isfolder":true,"folderid":0,"contents":[{"name":"Books","isfolder":true,"folderid":1}]}}`,
+		"1": `{"result":0,"metadata":{"name":"Books","isfolder":true,"folderid":1,"contents":[{"name":"Shelf","isfolder":true,"folderid":2}]}}`,
+		"2": `{"result":0,"metadata":{"name":"Shelf","isfolder":true,"folderid":2,"contents":[` + hostile + `,` +
+			`{"name":"書 名.md","isfolder":false,"fileid":11},{"name":"100%.txt","isfolder":false,"fileid":12},` +
+			`{"name":"sub","isfolder":true,"folderid":3,"contents":[` + hostile + `]}]}}`,
+	}
+	client, err := NewClient("https://"+pcloudtest.APIHost+"/", pcloudtest.Token, &http.Client{Transport: listing})
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	f := NewFS(client, mount)
+
+	for dir, want := range map[string][]string{".": {"100%.txt", "sub", "書 名.md"}, "sub": nil} {
+		entries, err := f.ReadDir(dir)
+		if err != nil {
+			t.Fatalf("ReadDir(%s): %v", dir, err)
+		}
+		var names []string
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		if !slices.Equal(names, want) {
+			t.Errorf("ReadDir(%s) = %q, want %q", dir, names, want)
+		}
+	}
+
+	folders, err := client.ListFolders(t.Context(), 2)
+	if err != nil {
+		t.Fatalf("ListFolders: %v", err)
+	}
+	if len(folders) != 1 || folders[0].Name != "sub" {
+		t.Errorf("ListFolders = %+v, want only sub", folders)
+	}
+}
