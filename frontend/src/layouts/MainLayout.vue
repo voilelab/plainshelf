@@ -861,14 +861,14 @@ onMounted(async () => {
 /* Source type of a shelf, shown only on the mobile shell where one list can
    hold both PlainShelf servers and pCloud folders. */
 .sidebar-shelf-type {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 11px;
   margin-left: auto;
   padding-left: 8px;
 }
 
 .sidebar-shelf-manage {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 12px;
   margin-top: 6px;
 }

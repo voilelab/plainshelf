@@ -83,7 +83,7 @@ function removeRow(index: number): void {
 }
 
 .identifier-remove:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-border);
   outline-offset: 2px;
 }
 

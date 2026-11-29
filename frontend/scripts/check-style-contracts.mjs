@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { rules, styleSource } from './css-rules.mjs';
-import { findRawColors, findThemeViolations } from './theme-colors.mjs';
+import { findRawColors, findThemeViolations, findUndefinedTokens } from './theme-colors.mjs';
 
 export { rules, styleSource };
 
@@ -39,6 +39,14 @@ export const CONTRACTS = [
     property: 'border-color',
     must: /var\(--danger\)/,
     why: 'ToastHost builds this class from ToastVariant when a danger toast is raised.'
+  },
+  {
+    name: 'keyboard focus shows a themed ring',
+    file: 'src/styles.css',
+    selector: ':focus-visible',
+    property: 'outline',
+    must: /var\(--focus-border\)/,
+    why: 'theme-colors.mjs checks --focus-border against every surface; a ring in another color escapes that check.'
   },
   {
     name: 'hidden settings panels collapse',
@@ -220,6 +228,16 @@ async function main() {
     console.error(
       '\nUse a token from src/styles.css, or add one there with a light and a dark value.\n'
     );
+  }
+
+  const undefinedTokens = await findUndefinedTokens();
+  if (undefinedTokens.length > 0) {
+    failed = true;
+    console.error('Style contract broken: every var() names a defined token\n');
+    for (const violation of undefinedTokens) {
+      console.error(`  ${violation}`);
+    }
+    console.error('\nAn undefined var() makes the declaration invalid, and the browser drops it silently.\n');
   }
 
   const themeViolations = await findThemeViolations();

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { contrastRatio, findRawColors, findThemeViolations } from './theme-colors.mjs';
+import { contrastRatio, findRawColors, findThemeViolations, findUndefinedTokens } from './theme-colors.mjs';
 
 const DARK = `
   --bg: #11161d;
@@ -16,6 +16,25 @@ const DARK = `
   --danger: #c93c37;
   --danger-text: #ffa198;
   --danger-soft: #3a1e20;
+  --surface-subtle: #1e2631;
+  --surface-sunken: #252e3a;
+  --surface-strong: #2e3846;
+  --button-bg: #222a35;
+  --paper-sunken: #2a2722;
+  --text-emphasis: #cbd3de;
+  --focus-border: #5d93e6;
+  --accent-text: #8cb6ff;
+  --accent-soft: #1a2a43;
+  --accent-tint: #203558;
+  --danger-ink: #ffb4ab;
+  --danger-strong: #8e2323;
+  --success-text: #7ee2a0;
+  --success-soft: #15301f;
+  --info-text: #7cc7f2;
+  --info-soft: #12293a;
+  --warning-text: #f0b45b;
+  --warning-soft: #362a14;
+  --warning-strong: #8a3a12;
 `;
 
 const READER_DARK = `
@@ -61,6 +80,25 @@ function tokens(dark = DARK, systemDark = DARK, readerDark = READER_DARK) {
   --danger: #cf3d3d;
   --danger-text: #991b1b;
   --danger-soft: #fef2f2;
+  --surface-subtle: #f8fafc;
+  --surface-sunken: #f1f5f9;
+  --surface-strong: #e2e8f0;
+  --button-bg: #f9fbfd;
+  --paper-sunken: #f1efe9;
+  --text-emphasis: #334155;
+  --focus-border: #2f7ae5;
+  --accent-text: #1e3a8a;
+  --accent-soft: #eff6ff;
+  --accent-tint: #dbeafe;
+  --danger-ink: #991b1b;
+  --danger-strong: #7f1d1d;
+  --success-text: #166534;
+  --success-soft: #dcfce7;
+  --info-text: #075985;
+  --info-soft: #e0f2fe;
+  --warning-text: #92400e;
+  --warning-soft: #fef3c7;
+  --warning-strong: #7c2d12;
   --z-modal: 80;
 }
 
@@ -170,6 +208,47 @@ describe('findThemeViolations', () => {
     const dim = DARK.replace('--accent: #2f72db', '--accent: #1c2a40');
     const found = await findThemeViolations(await tree({ 'src/styles.css': tokens(dim, dim) }));
     expect(found.some((line) => line.startsWith('dark: --accent #1c2a40 on --bg'))).toBe(true);
+  });
+
+  it('reports a light focus ring too faint against the page', async () => {
+    const found = await findThemeViolations(
+      await tree({ 'src/styles.css': tokens().replace('--focus-border: #2f7ae5', '--focus-border: #6b9fe4') })
+    );
+    expect(found).toContain('light: --focus-border #6b9fe4 on --bg #f4f6f8 is 2.52:1, want at least 3:1');
+  });
+
+  it('reports status text below WCAG AA on its tinted background', async () => {
+    const found = await findThemeViolations(
+      await tree({ 'src/styles.css': tokens().replace('--success-text: #166534', '--success-text: #2f8f5b') })
+    );
+    expect(found).toContain('light: --success-text #2f8f5b on --success-soft #dcfce7 is 3.68:1, want at least 4.5:1');
+  });
+});
+
+describe('findUndefinedTokens', () => {
+  it('reports a var() naming a token nothing defines', async () => {
+    const found = await findUndefinedTokens(
+      await tree({ 'src/A.vue': '<style scoped>\n.a { outline: 2px solid var(--primary); }\n</style>' })
+    );
+    expect(found).toEqual(['src/A.vue: var(--primary) has no definition']);
+  });
+
+  it('accepts a token from the token file', async () => {
+    expect(await findUndefinedTokens(await tree({ 'src/a.css': '.a { color: var(--text); }' }))).toEqual([]);
+  });
+
+  it('accepts a var() that carries its own fallback', async () => {
+    expect(await findUndefinedTokens(await tree({ 'src/a.css': '.a { zoom: var(--app-zoom, 1); }' }))).toEqual([]);
+  });
+
+  it('accepts a token that script sets at runtime', async () => {
+    const found = await findUndefinedTokens(
+      await tree({
+        'src/a.ts': "el.style.setProperty('--reader-font-size', '18px');",
+        'src/a.css': '.a { font-size: var(--reader-font-size); }'
+      })
+    );
+    expect(found).toEqual([]);
   });
 });
 
