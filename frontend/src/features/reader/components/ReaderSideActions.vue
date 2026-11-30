@@ -78,6 +78,23 @@
         </TooltipPortal>
       </TooltipRoot>
 
+      <TooltipRoot v-if="showBookDetail">
+        <TooltipTrigger as-child>
+          <ToolbarButton
+            class="button reader-icon-button"
+            :aria-label="t('reader.showBookDetail')"
+            @click="emit('openBookDetail')"
+          >
+            <Icon name="info" />
+          </ToolbarButton>
+        </TooltipTrigger>
+        <TooltipPortal>
+          <TooltipContent class="reka-tooltip" :side-offset="6">
+            {{ t('reader.showBookDetail') }}
+          </TooltipContent>
+        </TooltipPortal>
+      </TooltipRoot>
+
     </ToolbarRoot>
   </TooltipProvider>
 </template>
@@ -100,6 +117,7 @@ defineProps<{
   isAtMinFontSize: boolean;
   isAtMaxFontSize: boolean;
   hasSections: boolean;
+  showBookDetail: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -107,6 +125,7 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  openBookDetail: [];
 }>();
 
 const { t } = useI18n();

@@ -2,8 +2,9 @@
   <section class="comic-reader" data-reader-variant="comic" :data-page-direction="direction">
     <header class="comic-toolbar">
       <button v-if="showBackNavigation" class="button" type="button" @click="emit('back')">{{ t('common.back') }}</button>
+      <button v-if="showBackNavigation" class="button" type="button" @click="emit('openBookDetail')">{{ t('reader.showBookDetail') }}</button>
       <strong>{{ title }}</strong>
-      <span class="comic-count" aria-live="polite">{{ pages.length ? index + 1 : 0 }} / {{ pages.length }}</span>
+      <span class="comic-count" aria-live="polite">{{ atEnd ? t('reader.seriesEnd.label') : `${pages.length ? index + 1 : 0} / ${pages.length}` }}</span>
       <div class="comic-size" role="group" :aria-label="t('reader.comic.pageSize')">
         <select class="input comic-fit" :value="fit" :aria-label="t('reader.comic.pageSize')" @change="setFit(($event.target as HTMLSelectElement).value)">
           <option v-for="option in fitOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
@@ -40,9 +41,10 @@
       @touchcancel="cancelTouch"
     >
       <p v-if="!pages.length" class="comic-status">{{ t('reader.comic.empty') }}</p>
+      <div v-if="atEnd" class="comic-end"><slot name="end" /></div>
       <ComicPageImage
         v-for="pageIndex in windowIndices"
-        v-show="pageIndex === displayedIndex"
+        v-show="!atEnd && pageIndex === displayedIndex"
         :key="`${pageIndex}:${pages[pageIndex].name}`"
         :book-id="bookId"
         :source-id="sourceId"
@@ -56,7 +58,7 @@
     </div>
     <footer class="comic-navigation">
       <div class="comic-buttons" :class="{ 'comic-buttons-rtl': direction === 'rtl' }">
-        <button class="button" type="button" :disabled="loading || !!error || !pages.length || index <= 0" @click="emit('previous')">{{ t('common.prev') }}</button>
+        <button class="button" type="button" :disabled="loading || !!error || !pages.length || (index <= 0 && !atEnd)" @click="turn(false)">{{ t('common.prev') }}</button>
         <label class="comic-progress">
           <span>{{ t('reader.progress', { percent }) }}</span>
           <input
@@ -65,7 +67,7 @@
             @input="emit('select', Number(($event.target as HTMLInputElement).value))"
           />
         </label>
-        <button class="button" type="button" :disabled="loading || !!error || !pages.length || index >= pages.length - 1" @click="emit('next')">{{ t('common.next') }}</button>
+        <button class="button" type="button" :disabled="loading || !!error || !pages.length || (isLastPage && (atEnd || !$slots.end))" @click="turn(true)">{{ t('common.next') }}</button>
       </div>
       <span class="comic-hint">{{ t(direction === 'rtl' ? 'reader.comic.hintRtl' : 'reader.comic.hintLtr') }}</span>
     </footer>
@@ -73,12 +75,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue';
 import ComicPageImage from './ComicPageImage.vue';
 import type { SourcePage } from '@/types/source';
 import { useComicPageSize } from '@/features/reader/composables/useComicPageSize';
 import { COMIC_ZOOM_MAX, COMIC_ZOOM_MIN } from '@/features/reader/utils/comicPageSize';
-import { classifyReaderGesture } from '@/features/reader/utils/mobileReaderGestures';
+import { classifyReaderGesture, isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
 import { useI18n } from '@/i18n';
 
 const props = defineProps<{
@@ -86,7 +88,7 @@ const props = defineProps<{
   direction: 'ltr' | 'rtl'; percent: number; loading: boolean; error: string; saveError: string;
   showBackNavigation: boolean; canSetCover?: boolean; settingCover?: boolean; coverStatus?: string;
 }>();
-const emit = defineEmits<{ back: []; retry: []; previous: []; next: []; select: [index: number]; 'set-cover': [index: number] }>();
+const emit = defineEmits<{ back: []; openBookDetail: []; retry: []; previous: []; next: []; select: [index: number]; 'set-cover': [index: number] }>();
 const { t } = useI18n();
 const viewport = ref<HTMLElement | null>(null);
 const displayedIndex = ref(props.index);
@@ -160,13 +162,22 @@ function pageReady(index: number): void {
   displayedIndex.value = index;
   void nextTick(scrollToPageStart);
 }
+const slots = useSlots();
+const atEnd = ref(false);
+const isLastPage = computed(() => props.index >= props.pages.length - 1);
+watch(() => props.index, () => { atEnd.value = false; });
 function turn(next: boolean): void {
   if (props.loading || props.error) return;
-  if (next) { if (props.index < props.pages.length - 1) emit('next'); }
-  else if (props.index > 0) emit('previous');
+  if (atEnd.value) { if (!next) atEnd.value = false; return; }
+  if (next) {
+    if (!isLastPage.value) emit('next');
+    else if (props.pages.length && slots.end) atEnd.value = true;
+  } else if (props.index > 0) emit('previous');
 }
+defineExpose({ turn });
 function onClick(event: MouseEvent): void {
   if (performance.now() < ignoreClickUntil || !viewport.value || browserZoomed()) return;
+  if (isReaderInteractiveTarget(event.target)) return;
   const bounds = viewport.value.getBoundingClientRect();
   const x = (event.clientX - bounds.left) / bounds.width;
   if (x < 0.3 || x > 0.7) turn((x < 0.3) === (props.direction === 'rtl'));
@@ -191,7 +202,7 @@ function onTouchEnd(event: TouchEvent): void {
   cancelTouch();
   if (!start || event.touches.length) return;
   const end = Array.from(event.changedTouches).find((item) => item.identifier === start.id);
-  if (!end || !viewport.value || browserZoomed()) return;
+  if (!end || !viewport.value || browserZoomed() || isReaderInteractiveTarget(event.target)) return;
   const dx = end.clientX - start.x;
   const dy = end.clientY - start.y;
   const gesture = classifyReaderGesture({ deltaX: dx, deltaY: dy, maxMovement: Math.max(start.maxMovement, Math.hypot(dx, dy)), durationMs: performance.now() - start.time });
@@ -225,6 +236,7 @@ function onTouchEnd(event: TouchEvent): void {
 .comic-size .button { min-width: 36px; }
 .comic-zoom { font-variant-numeric: tabular-nums; }
 .comic-status { margin: auto; text-align: center; }
+.comic-end { margin: auto; width: 100%; }
 .comic-buttons { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .comic-buttons-rtl { flex-direction: row-reverse; }
 .comic-buttons .button { min-height: 44px; }

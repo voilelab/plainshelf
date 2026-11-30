@@ -204,3 +204,42 @@ jobs:
           else
             gh issue create --title "$title" --body "$body"
           fi
+
+  vulncheck:
+    name: Go vulnerability scan
+    if: github.repository == 'voilelab/plainshelf'
+    uses: ./.github/workflows/vulncheck.yml
+    with:
+      darwin: true
+
+  vulncheck-report:
+    name: Report the vulnerability scan
+    needs: vulncheck
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Open or comment on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          title='Nightly vulnerability scan is failing on main'
+          body=$(printf '%s\n' \
+            'govulncheck reported a reachable vulnerability, or a scan job did not finish, on `main`.' \
+            '' \
+            "- Run: $RUN_URL" \
+            "- Commit: \`$COMMIT_SHA\`" \
+            '' \
+            'A new advisory can fail this with no change on `main`; update the affected' \
+            'dependency. Prepare release refuses to run until the nightly is green.')
+          existing=$(gh issue list --state open --limit 100 --json number,title \
+            --jq "[.[] | select(.title == \"$title\")] | .[0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

@@ -55,7 +55,7 @@ import { useRoute } from 'vue-router';
 import BookCollectionPage from '@/components/BookCollectionPage.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
-import { booksInSeries } from '@/features/library/utils/series';
+import { booksInSeries } from '@/utils/series';
 import { DELETE_BOOK_DESCRIPTION } from '@/composables/useBookActions';
 import { useBookCollectionActions } from '@/composables/useBookCollectionActions';
 import { useBookCollectionRoute } from '@/composables/useBookCollectionRoute';

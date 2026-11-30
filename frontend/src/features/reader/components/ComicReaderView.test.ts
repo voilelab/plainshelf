@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick, reactive } from 'vue';
+import { h, nextTick, reactive } from 'vue';
 import { mount } from '#testing/mount';
 import ComicReaderView from './ComicReaderView.vue';
 
@@ -15,16 +15,17 @@ beforeEach(() => {
   vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:comic'), revokeObjectURL: vi.fn() });
 });
 
-function setup(direction: 'ltr' | 'rtl' = 'ltr', missing = false) {
+function setup(direction: 'ltr' | 'rtl' = 'ltr', missing = false, withEnd = false) {
   const state = reactive({ index: 2 });
   const pages = Array.from({ length: 8 }, (_, index) => ({ name: `${index}.png`, missing: missing && index === 2 }));
   const next = vi.fn(() => { state.index += 1; });
   const previous = vi.fn(() => { state.index -= 1; });
+  const openBookDetail = vi.fn();
   const view = mount(ComicReaderView, { props: () => ({
     bookId: 'comic', sourceId: 'pages', title: 'Comic', pages, index: state.index,
     direction, percent: 38, loading: false, error: '', saveError: '', showBackNavigation: true,
-    onNext: next, onPrevious: previous
-  }) });
+    onNext: next, onPrevious: previous, onOpenBookDetail: openBookDetail
+  }), slots: withEnd ? { end: () => h('button', { class: 'end-card' }, 'Continue') } : undefined });
   const viewport = view.host.querySelector<HTMLElement>('.comic-viewport')!;
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 400 } as DOMRect);
   const box = { clientWidth: 400, clientHeight: 300, scrollWidth: 400, scrollTop: 0, scrollLeft: 0 };
@@ -32,7 +33,7 @@ function setup(direction: 'ltr' | 'rtl' = 'ltr', missing = false) {
     Object.defineProperty(viewport, key, { configurable: true, get: () => box[key], set: (value: number) => { box[key] = value; } });
   }
   resize();
-  return { ...view, viewport, box, state, next, previous };
+  return { ...view, viewport, box, state, next, previous, openBookDetail };
 }
 
 function loadPage(host: Element, alt: string, width = 200, height = 300): HTMLImageElement {
@@ -64,6 +65,13 @@ function touch(viewport: HTMLElement, from: number, to: number, multi = false): 
 }
 
 describe('ComicReaderView', () => {
+  it('opens book detail from the toolbar', () => {
+    const { host, openBookDetail } = setup();
+    [...host.querySelectorAll<HTMLButtonElement>('.comic-toolbar button')]
+      .find((button) => button.textContent === 'Book details')?.click();
+    expect(openBookDetail).toHaveBeenCalledOnce();
+  });
+
   it.each(['ltr', 'rtl'] as const)('uses %s edge taps and swipes, without a synthetic click turning a second page', async (direction) => {
     const { viewport, next, previous } = setup(direction);
     viewport.dispatchEvent(new MouseEvent('click', { clientX: direction === 'ltr' ? 390 : 10 }));
@@ -255,5 +263,42 @@ describe('ComicReaderView', () => {
     await nextTick();
     coverButton().click();
     expect(setCover).toHaveBeenCalledWith(1);
+  });
+
+  describe('end page', () => {
+    function buttons(host: Element) {
+      const [previous, next] = host.querySelectorAll<HTMLButtonElement>('.comic-buttons .button');
+      return { previous, next };
+    }
+
+    it('turns past the last page onto the end slot and back', async () => {
+      const { host, viewport, state, next, previous } = setup('ltr', false, true);
+      state.index = 7;
+      await settle();
+      expect(buttons(host).next.disabled).toBe(false);
+
+      buttons(host).next.click();
+      await settle();
+      expect(next).not.toHaveBeenCalled();
+      expect(host.querySelector('.end-card')).not.toBeNull();
+      expect(buttons(host).next.disabled).toBe(true);
+
+      host.querySelector<HTMLButtonElement>('.end-card')!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 390 }));
+      viewport.dispatchEvent(new MouseEvent('click', { clientX: 10 }));
+      await settle();
+      expect(previous).not.toHaveBeenCalled();
+      expect(host.querySelector('.end-card')).toBeNull();
+      expect(host.querySelector('.comic-count')?.textContent).toBe('8 / 8');
+    });
+
+    it('stops at the last page when there is no end slot', async () => {
+      const { host, state, next } = setup();
+      state.index = 7;
+      await settle();
+      expect(buttons(host).next.disabled).toBe(true);
+      const view = host.querySelector('.comic-viewport')!;
+      view.dispatchEvent(new MouseEvent('click', { clientX: 390 }));
+      expect(next).not.toHaveBeenCalled();
+    });
   });
 });

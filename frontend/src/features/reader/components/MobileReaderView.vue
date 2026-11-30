@@ -31,7 +31,9 @@
           :section="currentSection"
           @scroll="emit('scroll')"
           @ready="emit('readerReady', $event)"
-        />
+        >
+          <template v-if="$slots.end" #end><slot name="end" /></template>
+        </ReaderContent>
       </article>
     </main>
 
@@ -97,6 +99,15 @@
           <Icon name="menu" />
         </button>
         <button
+          v-if="showBackNavigation"
+          class="button mobile-reader-tool"
+          type="button"
+          :aria-label="t('reader.showBookDetail')"
+          @click="emit('openBookDetail')"
+        >
+          <Icon name="info" />
+        </button>
+        <button
           class="button mobile-reader-tool mobile-reader-help-tool"
           type="button"
           :aria-label="t('reader.mobile.showGestureHint')"
@@ -133,6 +144,7 @@ import {
   isInReaderCenter,
   isReaderInteractiveTarget
 } from '@/features/reader/utils/mobileReaderGestures';
+import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
 import type { ReaderSection } from '@/types/book';
 import { useI18n } from '@/i18n';
 
@@ -168,6 +180,7 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  openBookDetail: [];
 }>();
 
 interface ActivePointer {
@@ -330,7 +343,7 @@ function finishGesture(pointer: ActivePointer, clientX: number, clientY: number)
   if (gesture === 'next') {
     clearHint();
     if (props.currentSectionIndex >= props.sections.length - 1) {
-      showBoundary(t('reader.mobile.lastSection'));
+      if (!revealSeriesEnd(pageRef.value)) showBoundary(t('reader.mobile.lastSection'));
     } else {
       emit('nextSection');
     }
@@ -520,7 +533,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-evenly;
-  gap: 6px;
+  gap: 4px;
   padding: 8px;
   border-radius: 14px;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Book } from '@/types/book';
-import { booksInSeries, orderForNumbering, summarizeSeries } from './series';
+import { booksInSeries, orderForNumbering, seriesPosition, summarizeSeries } from './series';
 
 function book(title: string, series?: Book['series']): Book {
   return { id: title, title, authors: [], tags: [], folders: [], series };
@@ -91,5 +91,30 @@ describe('orderForNumbering', () => {
       'xxx 2',
       'xxx 10'
     ]);
+  });
+});
+
+describe('seriesPosition', () => {
+  const vol = (id: string, index: number, name = 'Saga'): Book => ({ ...book(id, { name, index }), id });
+
+  it('finds the next volume by index, then title', () => {
+    const books = [vol('Vol 3', 3), vol('Vol 1', 1), vol('Vol 2b', 2), vol('Vol 2a', 2), vol('Other', 1, 'Atlas')];
+    expect(seriesPosition(books, books[3])).toMatchObject({ name: 'Saga', position: 2, total: 4, next: { id: 'Vol 2b' } });
+    expect(seriesPosition(books, books[1])?.next?.id).toBe('Vol 2a');
+  });
+
+  it('has no next volume after the last one', () => {
+    const books = [vol('Vol 1', 1), vol('Vol 2', 2)];
+    expect(seriesPosition(books, books[1])).toMatchObject({ position: 2, total: 2, next: null });
+  });
+
+  it('places the current book by its own series when the list is stale or lacks it', () => {
+    const books = [vol('Vol 1', 1), vol('Vol 3', 3), { ...vol('Vol 2', 9) }];
+    expect(seriesPosition(books, vol('Vol 2', 2))).toMatchObject({ position: 2, total: 3, next: { id: 'Vol 3' } });
+    expect(seriesPosition([vol('Vol 1', 1)], vol('New', 1.5))).toMatchObject({ position: 2, total: 2, next: null });
+  });
+
+  it('is null for a book outside any series', () => {
+    expect(seriesPosition([vol('Vol 1', 1)], book('Loose'))).toBeNull();
   });
 });

@@ -115,9 +115,12 @@ See the [mutation testing pilot results](mutation-testing.md) for the historical
 reader and Markdown measurements.
 
 Dependency vulnerability scanning is CI-only and not in the table either.
-`govulncheck ./...` runs in each of the three Go modules under both `GOOS=linux`
-and `GOOS=darwin`, and gates the merge. The desktop and reader darwin scans run on
-macOS runners, because Wails v3 cannot load for darwin without cgo; npm advisories come from GitHub's
+`.github/workflows/vulncheck.yml` runs `govulncheck ./...` in each of the three
+Go modules under both `GOOS=linux` and `GOOS=darwin`. The nightly runs all of it
+and gates the release; a pull request that changes a `go.mod` or `go.sum`, and
+every push to `main`, run the Linux job and gate the merge. The desktop and
+reader darwin scans run on macOS runners, because Wails v3 cannot load for
+darwin without cgo; npm advisories come from GitHub's
 Dependabot alerts instead of a CI job. To reproduce a `govulncheck` failure
 locally, install it with a Go at least as new as the one `go.mod` targets — built by an older Go it
 fails while loading packages, with `requires newer Go version`, before it scans
