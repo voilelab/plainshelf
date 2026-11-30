@@ -13,6 +13,7 @@ import IconCopy from '~icons/tabler/copy';
 import IconDownload from '~icons/tabler/download';
 import IconFileText from '~icons/tabler/file-text';
 import IconHistory from '~icons/tabler/history';
+import IconInfoCircle from '~icons/tabler/info-circle';
 import IconLayoutDashboard from '~icons/tabler/layout-dashboard';
 import IconLayoutGrid from '~icons/tabler/layout-grid';
 import IconListDetails from '~icons/tabler/list-details';
@@ -37,6 +38,7 @@ export const ICONS = {
   'view-card': IconLayoutGrid,
   'view-title': IconBaselineDensityMedium,
   menu: IconMenu2,
+  info: IconInfoCircle,
   back: IconArrowLeft,
   check: IconCheck,
   'chevron-right': IconChevronRight,

@@ -13,6 +13,11 @@ such as `·` and `・` match a space. It does not search book contents.
 
 ## The book detail page
 
+Selecting a book in the library opens its detail page. From inside the reader,
+the **Book details** button in the reader's controls opens it too, and going
+back returns to the reader. The standalone `.bookpkg` reader has no detail page,
+so the button is absent there.
+
 The book detail page shows the current source's size, including `source.txt`
 and all files in its `assets/` directory. Other sources, metadata and the cover
 are excluded. Images sources show their listed page count instead of line and
