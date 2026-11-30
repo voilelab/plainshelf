@@ -47,6 +47,11 @@ turn pages while the browser itself is pinch-zoomed; use the buttons or arrow
 keys then. The size and zoom are saved on the device for every comic, not in the
 shelf.
 
+Turning one page slides the new page in from the reading side; jumping with the
+page slider does not animate. **Settings → Reading → Page turns** turns the
+animation off on that device, and it never plays while the system asks to reduce
+motion.
+
 The reader preloads two pages in each direction. Missing or unreadable images
 show their page number, and you can continue reading.
 

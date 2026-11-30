@@ -305,6 +305,12 @@ const en = {
     cover: {
       title: 'Cover'
     },
+    pageTurn: {
+      title: 'Page turns',
+      label: 'Animate page turns',
+      description:
+        'Slides the next chapter in when you swipe in the phone reader, and the next page in when you turn a comic page. It is always off when the system asks to reduce motion. This preference is stored only on this device.'
+    },
     importNotifications: {
       title: 'Notifications',
       label: 'Notify when an import finishes',
@@ -1206,6 +1212,8 @@ const en = {
       sample: 'A quiet place to read, between mountains and sea.',
       themeHeading: 'Reading theme',
       themeOptionsLabel: 'Reading themes',
+      pageTurnHeading: 'Page turns',
+      pageTurnLabel: 'Animate page turns',
       themes: {
         light: 'Light',
         sepia: 'Sepia',

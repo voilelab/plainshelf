@@ -46,6 +46,7 @@
         v-for="pageIndex in windowIndices"
         v-show="!atEnd && pageIndex === displayedIndex"
         :key="`${pageIndex}:${pages[pageIndex].name}`"
+        :data-page-index="pageIndex"
         :book-id="bookId"
         :source-id="sourceId"
         :page="pages[pageIndex]"
@@ -80,6 +81,8 @@ import ComicPageImage from './ComicPageImage.vue';
 import type { SourcePage } from '@/types/source';
 import { useComicPageSize } from '@/features/reader/composables/useComicPageSize';
 import { COMIC_ZOOM_MAX, COMIC_ZOOM_MIN } from '@/features/reader/utils/comicPageSize';
+import { playPageTurn } from '@/features/reader/utils/pageTurn';
+import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { classifyReaderGesture, isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
 import { useI18n } from '@/i18n';
 
@@ -120,6 +123,17 @@ function scrollToPageStart(): void {
   element.scrollLeft = props.direction === 'rtl' ? element.scrollWidth - element.clientWidth : 0;
 }
 watch([displayedIndex, fit], () => { void nextTick(scrollToPageStart); });
+const { animatePageTurns } = usePageTurnPreference();
+let requestedTurn: 'forward' | 'backward' | null = null;
+watch(displayedIndex, (index) => {
+  const turned = requestedTurn;
+  requestedTurn = null;
+  if (!turned || !animatePageTurns.value) return;
+  void nextTick(() => {
+    const content = viewport.value?.querySelector(`[data-page-index="${index}"] > *`) ?? null;
+    playPageTurn(content, (turned === 'forward') === (props.direction === 'ltr') ? 'from-right' : 'from-left');
+  });
+});
 function isTextEntry(element: Element | null): boolean {
   return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
     || element?.getAttribute('contenteditable') === 'true';
@@ -170,9 +184,14 @@ function turn(next: boolean): void {
   if (props.loading || props.error) return;
   if (atEnd.value) { if (!next) atEnd.value = false; return; }
   if (next) {
-    if (!isLastPage.value) emit('next');
-    else if (props.pages.length && slots.end) atEnd.value = true;
-  } else if (props.index > 0) emit('previous');
+    if (!isLastPage.value) {
+      requestedTurn = 'forward';
+      emit('next');
+    } else if (props.pages.length && slots.end) atEnd.value = true;
+  } else if (props.index > 0) {
+    requestedTurn = 'backward';
+    emit('previous');
+  }
 }
 defineExpose({ turn });
 function onClick(event: MouseEvent): void {

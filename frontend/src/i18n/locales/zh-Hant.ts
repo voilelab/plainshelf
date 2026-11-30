@@ -353,6 +353,12 @@ const zhHant = {
       rotate: '更換 token',
       firewall: '第一次開啟分享時，作業系統可能會詢問是否允許 PlainShelf 接受連入連線。請只在私人網路上允許。'
     },
+    pageTurn: {
+      title: '翻頁',
+      label: '翻頁動畫',
+      description:
+        '在手機閱讀器滑動切換章節、或在漫畫翻頁時，以滑入動畫顯示下一章或下一頁。系統開啟「減少動態效果」時一律不播放。此偏好只保存在這台裝置。'
+    },
     readerLaunch: {
       title: '閱讀開啟方式',
       label: '按下「閱讀」時',
@@ -1190,6 +1196,8 @@ const zhHant = {
       sample: '山海之間，靜靜讀一本好書。',
       themeHeading: '閱讀主題',
       themeOptionsLabel: '閱讀主題',
+      pageTurnHeading: '翻頁',
+      pageTurnLabel: '翻頁動畫',
       themes: {
         light: '淺色',
         sepia: '米黃',
