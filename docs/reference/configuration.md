@@ -49,12 +49,12 @@ its own block names.
 
 ## `server_conf`
 
-The HTTP listener. Both timeouts are required: an empty duration is a parse
-error, not a default, and the server refuses to start.
+The HTTP listener. All three keys are required: a missing `addr` or an empty
+duration is an error, not a default, and the server refuses to start.
 
 | Key | Type | Default | What it does |
 |---|---|---|---|
-| `addr` | string | `:80`, on every interface | Listen address, `host:port`. Always set it, and keep it on loopback (`127.0.0.1:20000`) unless a real access boundary fronts the server — see the warning below. |
+| `addr` | string | none (required) | Listen address, `host:port`. Keep it on loopback (`127.0.0.1:20000`) unless a real access boundary fronts the server. |
 | `read_timeout` | duration | none (required) | Maximum time to read a request, including its body. Bounds how long a slow upload may hold a connection. |
 | `write_timeout` | duration | none (required) | Maximum time to write a response. Raise it (e.g. `300s`) when large books are served over a slow mount, or transfers are cut off mid-response. |
 
@@ -71,14 +71,6 @@ on an SMB or pCloud shelf.
 `addr` is also read by the security check: it must be a loopback address unless
 `app_conf.security.mode` is set explicitly. See
 [Deployment and threat model](../deployment-and-threat-model.md).
-
-!!! warning "An omitted `addr` is not a startup error"
-    Leaving `addr` out does not fail. The Go HTTP server falls back to `:http`,
-    so PlainShelf binds **port 80 on every interface** — the widest exposure
-    there is. The loopback requirement above does not catch it either: an
-    explicit `security.mode` satisfies that check whatever `addr` says, and an
-    empty `addr` is not a loopback address, so the two together let the
-    omission through. Set `addr` explicitly in every config file.
 
 ```yaml
 server_conf:
@@ -518,11 +510,10 @@ runs; see [Logs](../logs.md#retention).
 
 ## A complete example
 
-Every key on this page in one file, at the value it takes by default. Two
-exceptions, both because the default is not what you want written down:
-`addr`, whose default binds port 80 on every interface, and the log
-destinations, whose default `stderr` leaves the **Logs** page nothing to list.
-Both follow the shipped example instead. Copy the parts you need rather than
+Every key on this page in one file, at the value it takes by default. Required
+keys such as `addr` have no default and take the shipped example's value, and
+so do the log destinations, whose default `stderr` leaves the **Logs** page
+nothing to list. Copy the parts you need rather than
 running this as it stands — the paths are relative to the working directory.
 
 ```yaml
