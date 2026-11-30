@@ -88,7 +88,8 @@ Point the tap at `main` once:
 
 ```bash
 cd "$(brew --repo voilelab/plainshelf)"
-git fetch origin
+git remote set-branches origin '*'
+git fetch --prune origin
 git branch -m dev main
 git branch -u origin/main main
 git remote set-head origin -a
