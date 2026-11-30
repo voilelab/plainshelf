@@ -10,7 +10,7 @@ tag is created on the PR's merge commit, never pushed by hand.
 | 2 | `prepare-release.yml` | Opens the release PR `release-prep/<tag>` → `release/<major>.x` |
 | 3 | you | Review and merge the release PR with a merge commit |
 | 4 | `publish-release.yml` | Builds, tags the merge commit, publishes the Release, Android APK and Docker image; for a stable tag, opens the cask bump PR |
-| 5 | you | For a stable release, merge the cask bump PR into `dev` |
+| 5 | you | For a stable release, merge the cask bump PR into `main` |
 
 ## What Prepare release checks
 
@@ -22,12 +22,12 @@ It stops before creating anything when:
   `rc.N`, or a MINOR or PATCH of 100 or more), or its code is not above the
   latest release tag's (`scripts/resolve-version.sh validate-next-android`;
   [Release builds](android.md#release-builds));
-- `ci.yml` on `dev`'s current commit, or the latest completed nightly on `dev`,
+- `ci.yml` on `main`'s current commit, or the latest completed nightly on `main`,
   is not green (a CI run still in progress, as right after a merge, is waited
   for);
 - a `release-prep/<tag>` branch already exists at another commit.
 
-The release PR's head is `dev`'s current commit, under a branch name that carries
+The release PR's head is `main`'s current commit, under a branch name that carries
 the version. Because a bot opens it, no CI runs on the PR itself; the gates above are what
 stand in for it. If `release/<major>.x` does not exist yet, it is created from
 the latest release tag, so the first PR into a new branch shows everything since
@@ -56,12 +56,12 @@ a failed one. The same deploy puts the browser-only demo at `/demo/`
 (`cmd/plainshelf-wasm/README.md`), so the demo is the released build too.
 
 For a stable tag it then runs `scripts/update-cask.sh` against the assets it
-just published and opens a PR from `cask-bump/<tag>` into `dev`, labelled
-`internal`: `brew` reads the tap from `dev`, so users get the release once that
+just published and opens a PR from `cask-bump/<tag>` into `main`, labelled
+`internal`: `brew` reads the tap from `main`, so users get the release once that
 PR merges. A prerelease leaves the casks alone. A bot opens this PR too, so no
-CI runs on it; close and reopen it if `dev` requires checks.
+CI runs on it; close and reopen it if `main` requires checks.
 
-Apart from the casks, nothing needs to go back to `dev`: `release/<major>.x` only ever gains merge
+Apart from the casks, nothing needs to go back to `main`: `release/<major>.x` only ever gains merge
 commits, so the next release PR merges cleanly as long as each one is merged
 with a merge commit.
 
@@ -72,7 +72,7 @@ available to the run.
 ## Release notes labels
 
 The notes list pull request titles, grouped by label (`.github/release.yml`), so
-a PR's title should state its user-visible effect. Every PR into `dev` needs at
+a PR's title should state its user-visible effect. Every PR into `main` needs at
 least one of these labels, which the `Release notes label` check enforces:
 
 | Label | Section | Use for |
@@ -111,9 +111,9 @@ a breaking feature carries both `breaking` and `feature`.
   Publish release fails before building the APK without them.
 - **Labels:** create the six labels above; the check and the release notes
   match their names exactly.
-- **Branch protection on `dev`:** make `Release notes label` a required check.
+- **Branch protection on `main`:** make `Release notes label` a required check.
 - **Repository settings → Environments → `github-pages`:** if its deployment
-  branches are limited, allow `dev`: a deploy started by a finished workflow
+  branches are limited, allow `main`: a deploy started by a finished workflow
   runs on the default branch, whichever commit it builds.
 
 ## When something fails

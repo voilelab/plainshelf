@@ -190,7 +190,7 @@ Read the relevant section before working in that area. Add entries according to
   held the directory after half a second, not this race.
   (`e2e/tests/support/server.ts`)
 - **A green pull request is not a green E2E suite:** `ci.yml` runs `--grep
-  @smoke` (13 of 37 cases) and `nightly.yml` runs the rest on `dev`. A change
+  @smoke` (13 of 37 cases) and `nightly.yml` runs the rest on `main`. A change
   outside the smoke set is unproven until `just test-e2e` runs locally or the
   night after it merges reports; a nightly failure opens one issue rather than
   landing on whoever pushes next. The whole suite took 1m21s wall clock in the
@@ -231,5 +231,5 @@ Read the relevant section before working in that area. Add entries according to
   `configuration.md` has a test that notices (`server/conf_docs_test.go`).
   `ci.yml`'s docs job runs `mkdocs build --strict`, which fails on a broken
   in-page anchor since `validation.anchors: warn`, but a dropped heading that
-  nothing links to still passes, so read every removed line with `git diff origin/dev -- docs | grep
+  nothing links to still passes, so read every removed line with `git diff origin/main -- docs | grep
   '^-[^-]'`. (`mkdocs.yml`)

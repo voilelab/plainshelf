@@ -26,10 +26,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ inputs.version }}
     steps:
-      - name: Checkout dev
+      - name: Checkout main
         uses: actions/checkout@v7
         with:
-          ref: dev
+          ref: main
           fetch-depth: 0
 
       - name: Validate version
@@ -45,25 +45,25 @@ jobs:
             echo "sha=$(git rev-parse HEAD)"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Require green CI and nightly on dev
+      - name: Require green CI and nightly on main
         env:
           SHA: ${{ steps.version.outputs.sha }}
         run: |
           set -euo pipefail
-          ci=$(gh run list --workflow ci.yml --branch dev --event push --commit "$SHA" \
+          ci=$(gh run list --workflow ci.yml --branch main --event push --commit "$SHA" \
             --limit 1 --json databaseId,url --jq '.[0] // empty | "\(.databaseId) \(.url)"')
           if [ -z "$ci" ]; then
-            echo "::error::no ci.yml run for dev ${SHA}"
+            echo "::error::no ci.yml run for main ${SHA}"
             exit 1
           fi
           if ! gh run watch "${ci%% *}" --exit-status --interval 30 >/dev/null; then
-            echo "::error::ci.yml on dev ${SHA} did not pass: ${ci#* }"
+            echo "::error::ci.yml on main ${SHA} did not pass: ${ci#* }"
             exit 1
           fi
-          nightly=$(gh run list --workflow nightly.yml --branch dev --status completed \
+          nightly=$(gh run list --workflow nightly.yml --branch main --status completed \
             --limit 1 --json conclusion,url --jq '.[0] // empty | "\(.conclusion) \(.url)"')
           if [ "${nightly%% *}" != "success" ]; then
-            echo "::error::latest nightly on dev is not green: ${nightly:-no run found}"
+            echo "::error::latest nightly on main is not green: ${nightly:-no run found}"
             exit 1
           fi
           {
@@ -104,12 +104,12 @@ jobs:
             echo "Too many changes to list here: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${LATEST}...${SHA}" > notes.md
           fi
           {
-            echo "Releases \`${VERSION}\` from dev \`${SHA:0:7}\`."
+            echo "Releases \`${VERSION}\` from main \`${SHA:0:7}\`."
             echo
             echo "Merging this PR (merge commit only) tags the merge commit, builds the"
             echo "artifacts, publishes the GitHub Release and pushes the Docker image."
             echo
-            echo "No CI runs on this PR because a bot opened it; these gates passed on dev:"
+            echo "No CI runs on this PR because a bot opened it; these gates passed on main:"
             echo
             cat gates.md
             echo
