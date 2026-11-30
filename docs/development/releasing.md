@@ -27,6 +27,11 @@ It stops before creating anything when:
   for);
 - a `release-prep/<tag>` branch already exists at another commit.
 
+These gates are the release's only test run: `release.yml` builds and does not
+test. `ci.yml`'s push run covers every area, the Dockerfile included, on the
+exact commit the release PR carries; the nightly is the latest one, which may
+be a commit or two behind.
+
 The release PR's head is `main`'s current commit, under a branch name that carries
 the version. Because a bot opens it, no CI runs on the PR itself; the gates above are what
 stand in for it. If `release/<major>.x` does not exist yet, it is created from
@@ -66,7 +71,7 @@ commits, so the next release PR merges cleanly as long as each one is merged
 with a merge commit.
 
 A manual run of **Release** (`release.yml`) builds every artifact from the chosen
-ref and publishes nothing. Its APK is unsigned when the signing secrets are not
+ref, runs no tests, and publishes nothing. Its APK is unsigned when the signing secrets are not
 available to the run.
 
 ## Release notes labels

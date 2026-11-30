@@ -21,6 +21,7 @@ var ciJobNames = map[string]string{
 	"android":     "Android build",
 	"android-lib": "Android Go library",
 	"vulncheck":   "Go vulnerability scan",
+	"docker":      "Docker image (${{ matrix.platform }})",
 
 	"vulncheck-reader-darwin":  "Go vulnerability scan (reader darwin)",
 	"vulncheck-desktop-darwin": "Go vulnerability scan (desktop darwin)",
@@ -36,6 +37,7 @@ var blockingCIJobs = map[string]bool{
 	"android":     false,
 	"android-lib": false,
 	"vulncheck":   true,
+	"docker":      true,
 
 	"vulncheck-reader-darwin":  true,
 	"vulncheck-desktop-darwin": true,
