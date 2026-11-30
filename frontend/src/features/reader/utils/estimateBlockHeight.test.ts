@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  IMAGE_RESERVE_PX,
   estimateMarkdownBlockHeight,
   estimateTextBlockHeight
 } from './estimateBlockHeight';
@@ -19,6 +20,17 @@ describe('estimateMarkdownBlockHeight', () => {
     const emptyish = estimateMarkdownBlockHeight({ type: 'html', html: '<p></p>', images: [] });
     expect(image).toBeGreaterThan(300);
     expect(image).toBeGreaterThan(emptyish * 3);
+  });
+
+  it('adds IMAGE_RESERVE_PX per image', () => {
+    const html = '<p class="reader-text-block">caption</p>';
+    const one = estimateMarkdownBlockHeight({ type: 'html', html, images: [asset('a')] });
+    const two = estimateMarkdownBlockHeight({
+      type: 'html',
+      html,
+      images: [asset('a'), asset('b')]
+    });
+    expect(two - one).toBe(IMAGE_RESERVE_PX);
   });
 
   it('does not treat a long single code line as wrapped prose', () => {

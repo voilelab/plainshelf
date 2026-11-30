@@ -6,7 +6,7 @@ const CODE_LINE_PX = 26;
 const BLOCK_MARGIN_PX = 18;
 const CODE_PADDING_PX = 24;
 const CHARS_PER_LINE = 40;
-const IMAGE_RESERVE_PX = 320;
+export const IMAGE_RESERVE_PX = 320;
 
 const CODE_BLOCK_RE = /<pre class="reader-md-code"><code>([\s\S]*?)<\/code><\/pre>/g;
 

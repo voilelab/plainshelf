@@ -8,7 +8,12 @@
       @error="handleError"
     />
     <p v-else-if="failed" class="reader-md-image-fallback">{{ fallbackText }}</p>
-    <div v-else class="reader-md-image-placeholder" aria-hidden="true" />
+    <div
+      v-else
+      class="reader-md-image-placeholder"
+      :style="{ minHeight: `${IMAGE_RESERVE_PX}px` }"
+      aria-hidden="true"
+    />
     <figcaption v-if="alt && !failed" class="reader-md-figcaption">{{ alt }}</figcaption>
   </figure>
 </template>
@@ -16,6 +21,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useAssetSrc } from '@/composables/useAssetSrc';
+import { IMAGE_RESERVE_PX } from '@/features/reader/utils/estimateBlockHeight';
 import { useI18n } from '@/i18n';
 
 const props = defineProps<{
@@ -54,7 +60,6 @@ const fallbackText = computed(() => props.alt || t('reader.imageUnavailable'));
 
 .reader-md-image-placeholder {
   width: 100%;
-  min-height: 2rem;
 }
 
 .reader-md-image-fallback,

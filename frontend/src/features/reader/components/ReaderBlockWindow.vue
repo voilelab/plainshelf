@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="ts" generic="TItem">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, readonly, ref, watch } from 'vue';
 
 const props = withDefaults(
   defineProps<{
@@ -32,8 +32,10 @@ const heights = ref<number[]>([]);
 
 const wrappers = new Map<number, HTMLElement>();
 let observer: IntersectionObserver | null = null;
+let resizeObserver: ResizeObserver | null = null;
 
 const supportsObserver = typeof IntersectionObserver !== 'undefined';
+const supportsResizeObserver = typeof ResizeObserver !== 'undefined';
 
 function estimateFor(index: number): number {
   const item = props.items[index];
@@ -46,6 +48,13 @@ function measure(index: number): void {
   const el = wrappers.get(index);
   if (el && el.offsetHeight > 0) {
     heights.value[index] = el.offsetHeight;
+  }
+}
+
+function onResizes(entries: ResizeObserverEntry[]): void {
+  for (const entry of entries) {
+    const index = Number((entry.target as HTMLElement).dataset.windowIndex);
+    if (Number.isInteger(index) && active.value[index]) measure(index);
   }
 }
 
@@ -74,33 +83,44 @@ function onIntersections(entries: IntersectionObserverEntry[]): void {
 function setWrapper(index: number, el: unknown): void {
   const element = el instanceof HTMLElement ? el : null;
   const previous = wrappers.get(index);
-  if (previous && previous !== element && observer) {
-    observer.unobserve(previous);
+  if (previous && previous !== element) {
+    observer?.unobserve(previous);
+    resizeObserver?.unobserve(previous);
   }
   if (element) {
     wrappers.set(index, element);
-    if (observer) observer.observe(element);
+    observer?.observe(element);
+    resizeObserver?.observe(element);
   } else if (previous) {
     wrappers.delete(index);
   }
 }
 
 function connect(): void {
-  if (!supportsObserver) return;
-  observer = new IntersectionObserver(onIntersections, {
-    rootMargin: `${props.overscan}px 0px`
-  });
+  if (supportsObserver) {
+    observer = new IntersectionObserver(onIntersections, {
+      rootMargin: `${props.overscan}px 0px`
+    });
+  }
+  if (supportsResizeObserver) {
+    resizeObserver = new ResizeObserver(onResizes);
+  }
   for (const el of wrappers.values()) {
-    observer.observe(el);
+    observer?.observe(el);
+    resizeObserver?.observe(el);
   }
 }
 
 function disconnect(): void {
   observer?.disconnect();
   observer = null;
+  resizeObserver?.disconnect();
+  resizeObserver = null;
 }
 
 reset();
+
+defineExpose({ heights: readonly(heights) });
 
 onMounted(connect);
 onBeforeUnmount(disconnect);
