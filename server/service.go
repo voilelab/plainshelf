@@ -44,6 +44,9 @@ func loadAppConf(confPath string) (*SrvConf, error) {
 	if conf.ServerConf == nil {
 		return nil, util.Errorf("invalid config: missing server_conf")
 	}
+	if conf.ServerConf.Addr == "" {
+		return nil, util.Errorf("invalid config: server_conf.addr is required")
+	}
 
 	if err := ValidateSecurityForListenAddr(conf.AppConf.Security, conf.ServerConf.Addr); err != nil {
 		return nil, util.Errorf("%w", err)
@@ -104,11 +107,7 @@ func MainService(confPath string) error {
 	}
 	server.Handler = app.Handler()
 
-	addr := server.Addr
-	if addr == "" {
-		addr = ":http"
-	}
-	ln, err := net.Listen("tcp", addr)
+	ln, err := net.Listen("tcp", server.Addr)
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
