@@ -1180,7 +1180,6 @@ const en = {
       label: 'End of book',
       finished: 'The End',
       position: '{name}: book {position} of {total}',
-      next: 'Next:',
       continue: 'Continue reading',
       resume: 'Resume where you left off',
       last: 'This is the last book in the series.',

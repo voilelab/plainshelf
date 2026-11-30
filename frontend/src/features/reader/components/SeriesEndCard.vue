@@ -4,18 +4,24 @@
     <p class="series-end-position">
       {{ t('reader.seriesEnd.position', { name: position.name, position: position.position, total: position.total }) }}
     </p>
-    <template v-if="position.next">
-      <p class="series-end-next">
-        <span>{{ t('reader.seriesEnd.next') }}</span>
-        <strong>{{ position.next.title }}</strong>
+    <button
+      v-if="position.next"
+      class="series-end-next"
+      type="button"
+      data-testid="series-continue"
+      @click="emit('continue')"
+    >
+      <span class="series-end-next-text">
+        <span class="series-end-next-label">
+          {{ t('reader.nextBook') }} · {{ nextHasProgress ? t('reader.seriesEnd.resume') : t('reader.seriesEnd.continue') }}
+        </span>
+        <strong class="series-end-next-title">{{ position.next.title }}</strong>
         <BookDownloadBadge :state="position.next.download_state" />
-      </p>
-      <button class="button primary" type="button" data-testid="series-continue" @click="emit('continue')">
-        {{ nextHasProgress ? t('reader.seriesEnd.resume') : t('reader.seriesEnd.continue') }}
-      </button>
-    </template>
-    <p v-else class="series-end-next">{{ t('reader.seriesEnd.last') }}</p>
-    <button class="button series-end-series" type="button" @click="emit('openSeries')">
+      </span>
+      <span class="series-end-arrow" aria-hidden="true">→</span>
+    </button>
+    <p v-else class="series-end-last">{{ t('reader.seriesEnd.last') }}</p>
+    <button class="series-end-link" type="button" @click="emit('openSeries')">
       {{ t('reader.seriesEnd.openSeries') }}
     </button>
   </section>
@@ -43,11 +49,11 @@ const { t } = useI18n();
 .series-end {
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 48px auto 24px;
-  padding: 24px 16px;
-  max-width: 520px;
-  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  padding: 28px 16px 8px;
+  max-width: 420px;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   text-align: center;
 }
 
@@ -56,26 +62,96 @@ const { t } = useI18n();
 }
 
 .series-end-mark {
-  font-size: 0.85rem;
-  letter-spacing: 0.2em;
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
   opacity: 0.7;
 }
 
 .series-end-position {
   font-size: 0.9rem;
-  opacity: 0.8;
+  opacity: 0.75;
 }
 
 .series-end-next {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 4px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.series-end-next:hover {
+  border-color: color-mix(in srgb, currentColor 40%, transparent);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.series-end-next-text {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.series-end-next-label {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.series-end-next-title {
+  font-size: 1.05rem;
   overflow-wrap: anywhere;
 }
 
-.series-end .button {
+.series-end-arrow {
+  font-size: 1.25rem;
+  opacity: 0.6;
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+.series-end-next:hover .series-end-arrow {
+  opacity: 1;
+  transform: translateX(3px);
+}
+
+.series-end-last {
+  font-size: 0.95rem;
+}
+
+.series-end-link {
   min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  opacity: 0.7;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.series-end-link:hover {
+  opacity: 1;
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .series-end-next,
+  .series-end-arrow {
+    transition: none;
+  }
 }
 </style>

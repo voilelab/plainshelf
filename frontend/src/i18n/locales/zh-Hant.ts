@@ -1164,7 +1164,6 @@ const zhHant = {
       label: '書末',
       finished: '本書完',
       position: '《{name}》第 {position} / {total} 本',
-      next: '下一本：',
       continue: '繼續閱讀',
       resume: '從上次位置繼續',
       last: '已是系列最後一本',
