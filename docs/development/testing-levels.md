@@ -128,12 +128,12 @@ your diff.
 #### L4 runs in two tiers
 
 A pull request does not run the whole suite. It runs the cases tagged
-`@smoke`, and the rest run once a night on `dev`:
+`@smoke`, and the rest run once a night on `main`:
 
 | Tier | What runs | Browsers | Where | What it gates |
 |---|---|---|---|---|
 | Smoke | `@smoke` cases | chromium | `ci.yml`, pull requests touching `frontend/`, Go or `e2e/` | the merge |
-| Full | every case | chromium, webkit | `nightly.yml`, 03:00 UTC on `dev` | the release |
+| Full | every case | chromium, webkit | `nightly.yml`, 03:00 UTC on `main` | the release |
 
 The split exists because the wait before a merge should not grow with the
 suite. It costs one thing, and this is it: **a green pull request no longer
@@ -148,7 +148,7 @@ is red, the workflow opens (or comments on) one issue on this repository.
 `ci.yml` job or step runs only for the areas it checks. A docs-only change runs
 the docs build and the Go tests, which read the whole repository; a desktop-only
 change skips the E2E and wasm jobs. A path the script does not know, including
-anything under `.github/`, runs everything, and so does every push to `dev`. A
+anything under `.github/`, runs everything, and so does every push to `main`. A
 skipped job still reports success, so branch protection keeps the same required
 checks. Add a path to the script, with a case in `scripts/test-ci-changes.sh`,
 when a new directory belongs to one area.
@@ -233,7 +233,7 @@ checked by eye when the surface around them changes:
 | Dashboard with one recent book | The "recent reading" cover stays capped rather than stretching the row | `read-history.spec.ts` |
 | Library toolbar at 1600/1280/1024/800 | The last control ("Update book list") stays inside the header | `library-rescan.spec.ts` |
 | Mobile shelf editor at 360×480 | The page itself scrolls, so "Save and continue" is reachable | `mobile-shelves.spec.ts` |
-| Mobile reader at 320×844, toolbar open | The five controls stay thumb-sized rather than squeezing, and a recalled gesture hint clears the toolbar instead of sitting behind it | `mobile-reader.spec.ts` |
+| Mobile reader at 320×844, toolbar open | The six controls stay thumb-sized rather than squeezing, and a recalled gesture hint clears the toolbar instead of sitting behind it | `mobile-reader.spec.ts` |
 | Mobile reader, a chapter with a wide code block | The block scrolls sideways on its own without turning the chapter, and does not stretch the column | `mobile-reader.spec.ts` |
 
 Two of these were regressions once, so this is a real cost, not a tidy-up. If
@@ -354,7 +354,7 @@ smoke/nightly split left it the smoke tier at two workers, which ran in 20s on a
 4-core container against 2:47–2:55 for the whole suite on CI, so both the
 measurement and the cap above it are stale in the same direction. The cap is
 provisionally 10, enough for a 3:05 browser-cache miss plus setup, and has to be
-re-measured over three `dev` runs and tightened, along with this row.
+re-measured over three `main` runs and tightened, along with this row.
 `nightly.yml` now carries the rest of the suite; it has no measured
 baseline either and starts at 25.
 

@@ -78,7 +78,7 @@ func TestDependabotCoversEveryManifest(t *testing.T) {
 	for _, update := range readDependabot(t, root).Updates {
 		switch {
 		case update.Limit == nil:
-			t.Errorf("Dependabot entry for %s has no open-pull-requests-limit; unbounded updates flood dev",
+			t.Errorf("Dependabot entry for %s has no open-pull-requests-limit; unbounded updates flood main",
 				update.Ecosystem)
 		case update.Ecosystem != versionUpdatedEcosystem && *update.Limit != 0:
 			t.Errorf("Dependabot entry for %s must set open-pull-requests-limit: 0; only security updates open PRs",

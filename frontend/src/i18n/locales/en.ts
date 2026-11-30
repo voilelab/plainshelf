@@ -1227,6 +1227,7 @@ const en = {
       }
     },
     showChapters: 'Show chapters',
+    showBookDetail: 'Book details',
     chapterDialog: {
       title: 'Chapters',
       closeLabel: 'Close chapter dialog'

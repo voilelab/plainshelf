@@ -8,7 +8,7 @@
 # manifest and still honour the `ignore` rules below. `schedule` is required by
 # the file format even though nothing runs on it.
 #
-# The repository default branch is `dev`, so these pull requests target `dev`
+# The repository default branch is `main`, so these pull requests target `main`
 # without a `target-branch` override — which also keeps Dependabot's own
 # security updates enabled, as those only ever open against the default branch.
 #

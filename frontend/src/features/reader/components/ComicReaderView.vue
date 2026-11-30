@@ -2,6 +2,7 @@
   <section class="comic-reader" data-reader-variant="comic" :data-page-direction="direction">
     <header class="comic-toolbar">
       <button v-if="showBackNavigation" class="button" type="button" @click="emit('back')">{{ t('common.back') }}</button>
+      <button v-if="showBackNavigation" class="button" type="button" @click="emit('openBookDetail')">{{ t('reader.showBookDetail') }}</button>
       <strong>{{ title }}</strong>
       <span class="comic-count" aria-live="polite">{{ atEnd ? t('reader.seriesEnd.label') : `${pages.length ? index + 1 : 0} / ${pages.length}` }}</span>
       <div class="comic-size" role="group" :aria-label="t('reader.comic.pageSize')">
@@ -87,7 +88,7 @@ const props = defineProps<{
   direction: 'ltr' | 'rtl'; percent: number; loading: boolean; error: string; saveError: string;
   showBackNavigation: boolean; canSetCover?: boolean; settingCover?: boolean; coverStatus?: string;
 }>();
-const emit = defineEmits<{ back: []; retry: []; previous: []; next: []; select: [index: number]; 'set-cover': [index: number] }>();
+const emit = defineEmits<{ back: []; openBookDetail: []; retry: []; previous: []; next: []; select: [index: number]; 'set-cover': [index: number] }>();
 const { t } = useI18n();
 const viewport = ref<HTMLElement | null>(null);
 const displayedIndex = ref(props.index);

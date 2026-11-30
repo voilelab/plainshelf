@@ -25,10 +25,12 @@
           :is-at-min-font-size="isAtMinFontSize"
           :is-at-max-font-size="isAtMaxFontSize"
           :has-sections="sections.length > 0"
+          :show-book-detail="showBackNavigation"
           @decrease-font-size="emit('decreaseFontSize')"
           @increase-font-size="emit('increaseFontSize')"
           @open-font-modal="emit('openFontModal')"
           @open-chapter-modal="emit('openChapterModal')"
+          @open-book-detail="emit('openBookDetail')"
         />
 
         <main class="reader-main">
@@ -128,6 +130,7 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  openBookDetail: [];
 }>();
 
 const { t } = useI18n();

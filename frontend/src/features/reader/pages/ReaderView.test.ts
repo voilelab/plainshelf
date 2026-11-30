@@ -155,7 +155,7 @@ vi.mock('@/features/reader/components/ComicReaderView.vue', () => ({
 vi.mock('@/features/reader/components/DesktopReaderView.vue', () => ({
   default: defineComponent({
     props: READER_PROPS,
-    emits: ['back', 'open-chapter-modal', 'open-font-modal', 'previous-section', 'next-section', 'next-book'],
+    emits: ['back', 'open-book-detail', 'open-chapter-modal', 'open-font-modal', 'previous-section', 'next-section', 'next-book'],
     setup(props, { emit, slots }) {
       return () =>
         h('div', { class: 'desktop-reader' }, [
@@ -165,6 +165,7 @@ vi.mock('@/features/reader/components/DesktopReaderView.vue', () => ({
           h('button', { class: 'nav-prev', onClick: () => emit('previous-section') }, 'prev'),
           h('button', { class: 'nav-next', onClick: () => emit('next-section') }, 'next'),
           h('button', { class: 'open-chapter', onClick: () => emit('open-chapter-modal') }, 'chapters'),
+          h('button', { class: 'open-book-detail', onClick: () => emit('open-book-detail') }, 'detail'),
           Reflect.get(props, 'hasNextBook')
             ? h('button', { class: 'nav-next-book', onClick: () => emit('next-book') }, 'next book')
             : null,
@@ -177,13 +178,14 @@ vi.mock('@/features/reader/components/DesktopReaderView.vue', () => ({
 vi.mock('@/features/reader/components/MobileReaderView.vue', () => ({
   default: defineComponent({
     props: READER_PROPS,
-    emits: ['back'],
+    emits: ['back', 'open-book-detail'],
     setup(props, { emit }) {
       return () =>
         h('div', { class: 'mobile-reader' }, [
           Reflect.get(props, 'showBackNavigation')
             ? h('button', { class: 'reader-back-stub', onClick: () => emit('back') }, 'back')
-            : null
+            : null,
+          h('button', { class: 'open-book-detail', onClick: () => emit('open-book-detail') }, 'detail')
         ]);
     }
   })
@@ -276,6 +278,19 @@ describe('ReaderView navigation chrome', () => {
     await flush();
 
     expect(host.querySelector('.reader-back-stub')).toBeNull();
+  });
+
+  it.each([
+    ['desktop', false],
+    ['mobile', true]
+  ])('opens book detail from the %s reader', async (_, mobile) => {
+    runtime.mobilePresentation = mobile;
+    const host = mount();
+    await flush();
+
+    host.querySelector<HTMLButtonElement>('.open-book-detail')?.click();
+
+    expect(router.push).toHaveBeenCalledWith('/books/book-1');
   });
 
   it('changes chapters without navigating browser history', async () => {

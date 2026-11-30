@@ -20,7 +20,7 @@ let host: HTMLElement | null = null;
 
 const emitted: string[] = [];
 
-function mount(currentSectionIndex = 0): HTMLElement {
+function mount(currentSectionIndex = 0, showBackNavigation = false): HTMLElement {
   host = document.createElement('div');
   document.body.append(host);
   const sections = [section(0, 'A'), section(1, 'B')];
@@ -38,11 +38,12 @@ function mount(currentSectionIndex = 0): HTMLElement {
         loading: false,
         error: '',
         saveError: '',
-        showBackNavigation: false,
+        showBackNavigation,
         isAtMinFontSize: false,
         isAtMaxFontSize: false,
         onPreviousSection: () => emitted.push('previousSection'),
-        onNextSection: () => emitted.push('nextSection')
+        onNextSection: () => emitted.push('nextSection'),
+        onOpenBookDetail: () => emitted.push('openBookDetail')
       })
   });
   app.mount(host);
@@ -188,6 +189,19 @@ describe('MobileReaderView gesture hint', () => {
       'Show chapters',
       'Show reading gestures'
     ]);
+  });
+
+  it('offers book detail when the library is reachable', async () => {
+    window.localStorage.setItem(HINT_KEY, '1');
+    const root = mount(0, true);
+    await openChrome(root);
+
+    const button = root.querySelector<HTMLButtonElement>(
+      '.mobile-reader-toolbar [aria-label="Book details"]'
+    );
+    button?.click();
+
+    expect(emitted).toEqual(['openBookDetail']);
   });
 });
 
