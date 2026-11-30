@@ -31,7 +31,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'dev' }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -91,9 +91,9 @@ jobs:
           set -euo pipefail
           # GitHub Actions github.sha describes the triggering event; actions/checkout@v7 can check out a different ref (Events that trigger workflows; checkout README).
           commit_sha=$(git rev-parse HEAD)
-          title='Nightly E2E suite is failing on dev'
+          title='Nightly E2E suite is failing on main'
           body=$(printf '%s\n' \
-            'The full E2E suite failed on `dev`.' \
+            'The full E2E suite failed on `main`.' \
             '' \
             "- Run: $RUN_URL" \
             "- Commit: \`$commit_sha\`" \
@@ -125,7 +125,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'dev' }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -190,7 +190,7 @@ jobs:
           commit_sha=$(git rev-parse HEAD)
           title="Nightly wasm demo smoke is failing in $BROWSER"
           body=$(printf '%s\n' \
-            "The wasm demo smoke test failed in $BROWSER on \`dev\`." \
+            "The wasm demo smoke test failed in $BROWSER on \`main\`." \
             '' \
             "- Run: $RUN_URL" \
             "- Commit: \`$commit_sha\`" \

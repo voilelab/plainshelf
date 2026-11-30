@@ -11,7 +11,7 @@ Adapted from the `no-comments` skill and `comment-sicko` agent in
 ## Scope
 
 Use the files or directories the user or ticket names. Without a target, use
-the current diff against `origin/dev`, working tree included. A large target is
+the current diff against `origin/main`, working tree included. A large target is
 split into disjoint packages or directories, one reviewer each.
 
 ## Steps
@@ -69,7 +69,7 @@ split into disjoint packages or directories, one reviewer each.
 1. Run the checks `judgment.md` lists for every area touched, lint included.
    `unused` fails on a helper whose last caller a fix removed.
 2. Confirm no directive was removed:
-   `git diff origin/dev | grep -E '^-.*(//go:|//nolint|eslint-|@ts-|prettier-ignore|Code generated)'`
+   `git diff origin/main | grep -E '^-.*(//go:|//nolint|eslint-|@ts-|prettier-ignore|Code generated)'`
    lists only suppressions the report deleted on purpose.
 3. Search `docs/` and `lessons.md` for the touched paths and confirm each cited
    detail still exists somewhere.

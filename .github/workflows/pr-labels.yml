@@ -3,7 +3,7 @@ name: PR labels
 on:
   pull_request:
     branches:
-      - dev
+      - main
     types: [opened, reopened, labeled, unlabeled, synchronize]
 
 permissions: {}
