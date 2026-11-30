@@ -20,10 +20,11 @@ function setup(direction: 'ltr' | 'rtl' = 'ltr', missing = false) {
   const pages = Array.from({ length: 8 }, (_, index) => ({ name: `${index}.png`, missing: missing && index === 2 }));
   const next = vi.fn(() => { state.index += 1; });
   const previous = vi.fn(() => { state.index -= 1; });
+  const openBookDetail = vi.fn();
   const view = mount(ComicReaderView, { props: () => ({
     bookId: 'comic', sourceId: 'pages', title: 'Comic', pages, index: state.index,
     direction, percent: 38, loading: false, error: '', saveError: '', showBackNavigation: true,
-    onNext: next, onPrevious: previous
+    onNext: next, onPrevious: previous, onOpenBookDetail: openBookDetail
   }) });
   const viewport = view.host.querySelector<HTMLElement>('.comic-viewport')!;
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 400 } as DOMRect);
@@ -32,7 +33,7 @@ function setup(direction: 'ltr' | 'rtl' = 'ltr', missing = false) {
     Object.defineProperty(viewport, key, { configurable: true, get: () => box[key], set: (value: number) => { box[key] = value; } });
   }
   resize();
-  return { ...view, viewport, box, state, next, previous };
+  return { ...view, viewport, box, state, next, previous, openBookDetail };
 }
 
 function loadPage(host: Element, alt: string, width = 200, height = 300): HTMLImageElement {
@@ -64,6 +65,13 @@ function touch(viewport: HTMLElement, from: number, to: number, multi = false): 
 }
 
 describe('ComicReaderView', () => {
+  it('opens book detail from the toolbar', () => {
+    const { host, openBookDetail } = setup();
+    [...host.querySelectorAll<HTMLButtonElement>('.comic-toolbar button')]
+      .find((button) => button.textContent === 'Book details')?.click();
+    expect(openBookDetail).toHaveBeenCalledOnce();
+  });
+
   it.each(['ltr', 'rtl'] as const)('uses %s edge taps and swipes, without a synthetic click turning a second page', async (direction) => {
     const { viewport, next, previous } = setup(direction);
     viewport.dispatchEvent(new MouseEvent('click', { clientX: direction === 'ltr' ? 390 : 10 }));

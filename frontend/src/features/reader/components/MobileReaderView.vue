@@ -97,6 +97,15 @@
           <Icon name="menu" />
         </button>
         <button
+          v-if="showBackNavigation"
+          class="button mobile-reader-tool"
+          type="button"
+          :aria-label="t('reader.showBookDetail')"
+          @click="emit('openBookDetail')"
+        >
+          <Icon name="info" />
+        </button>
+        <button
           class="button mobile-reader-tool mobile-reader-help-tool"
           type="button"
           :aria-label="t('reader.mobile.showGestureHint')"
@@ -168,6 +177,7 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  openBookDetail: [];
 }>();
 
 interface ActivePointer {
@@ -520,7 +530,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-evenly;
-  gap: 6px;
+  gap: 4px;
   padding: 8px;
   border-radius: 14px;
 }

@@ -1201,6 +1201,7 @@ const zhHant = {
       }
     },
     showChapters: '顯示章節',
+    showBookDetail: '書籍詳情',
     chapterDialog: {
       title: '章節',
       closeLabel: '關閉章節對話框'

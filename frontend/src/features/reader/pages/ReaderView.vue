@@ -7,7 +7,7 @@
     :percent="progress?.percent ?? 0" :loading="loading" :error="error" :save-error="saveError"
     :show-back-navigation="showBackNavigation"
     :can-set-cover="writesEnabled" :setting-cover="settingCover" :cover-status="coverStatus"
-    @back="goBack" @retry="loadBookAndApplySectionDeepLink"
+    @back="goBack" @open-book-detail="openBookDetail" @retry="loadBookAndApplySectionDeepLink"
     @previous="goPrevSection" @next="goNextSection" @select="goToSection"
     @set-cover="setCurrentPageAsCover"
   />
@@ -40,6 +40,7 @@
     @increase-font-size="increaseFontSize"
     @open-font-modal="openFontModal"
     @open-chapter-modal="openChapterModal"
+    @open-book-detail="openBookDetail"
   />
 
   <MobileReaderView
@@ -71,6 +72,7 @@
     @increase-font-size="increaseFontSize"
     @open-font-modal="openFontModal"
     @open-chapter-modal="openChapterModal"
+    @open-book-detail="openBookDetail"
   />
 
   <ChapterModal
@@ -94,7 +96,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { onBeforeRouteLeave, useRoute } from 'vue-router';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import ComicReaderView from '@/features/reader/components/ComicReaderView.vue';
 import ChapterModal from '@/features/reader/components/ChapterModal.vue';
 import DesktopReaderView from '@/features/reader/components/DesktopReaderView.vue';
@@ -119,8 +121,13 @@ import { isReaderRuntime } from '@/providers/runtime';
 
 const route = useRoute();
 const id = computed(() => String(route.params.id));
+const router = useRouter();
 const { goBack } = useSafeBackNavigation(() => `/books/${id.value}`);
 const showBackNavigation = !isReaderRuntime();
+
+function openBookDetail(): void {
+  void router.push(`/books/${id.value}`);
+}
 const isMobileReader = useMobileReaderPresentation();
 const {
   title,
