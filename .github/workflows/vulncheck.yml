@@ -1,0 +1,133 @@
+name: Go vulnerability scan
+
+on:
+  workflow_call:
+    inputs:
+      darwin:
+        description: "Also scan the Wails modules as darwin on macOS runners"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  GOVULNCHECK: golang.org/x/vuln/cmd/govulncheck@v1.10.0
+
+jobs:
+  linux:
+    name: Go vulnerability scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # govulncheck default symbol scanning uses call-graph reachability and can report conservative false positives (govulncheck doc.go).
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # govulncheck source mode loads and type-checks packages before scanning, requiring go:embed inputs (internal/scan/source.go).
+      - name: Stub frontend dist
+        run: mkdir -p frontend/dist && touch frontend/dist/index.html
+
+      # govulncheck go/types cannot check packages using a newer Go language version than the scanner was built with (Go 1.27 go/types.Checker).
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install govulncheck
+        run: go install "$GOVULNCHECK"
+
+      # govulncheck source mode analyzes the selected build configuration, including GOOS build constraints (govulncheck doc.go).
+      - name: Scan main module (linux)
+        if: ${{ !cancelled() }}
+        env:
+          GOOS: linux
+          GOARCH: amd64
+        run: govulncheck ./...
+
+      - name: Scan main module (darwin)
+        if: ${{ !cancelled() }}
+        env:
+          GOOS: darwin
+          GOARCH: arm64
+        run: govulncheck ./...
+
+      - name: Install Wails v3 Linux dependencies
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/setup-wails-linux
+
+      - name: Scan desktop module (linux)
+        if: ${{ !cancelled() }}
+        env:
+          GOOS: linux
+          GOARCH: amd64
+        run: cd desktop && govulncheck ./...
+
+      - name: Scan reader module (linux)
+        if: ${{ !cancelled() }}
+        env:
+          GOOS: linux
+          GOARCH: amd64
+        run: cd reader && govulncheck ./...
+
+  reader-darwin:
+    name: Go vulnerability scan (reader darwin)
+    runs-on: macos-15
+    timeout-minutes: 10
+    if: inputs.darwin
+    # Wails v3 has no cgo-free darwin backend outside its experimental purego tag, so a scan cross-compiled without cgo cannot load the reader (wails v3.1.0 internal/buildguard).
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Stub frontend dist
+        run: mkdir -p frontend/dist && touch frontend/dist/index.html
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: reader/go.mod
+          cache: true
+          cache-dependency-path: reader/go.sum
+
+      - name: Install govulncheck
+        run: go install "$GOVULNCHECK"
+
+      - name: Scan reader module (darwin)
+        if: ${{ !cancelled() }}
+        env:
+          GOOS: darwin
+          GOARCH: arm64
+        run: cd reader && govulncheck ./...
+
+  desktop-darwin:
+    name: Go vulnerability scan (desktop darwin)
+    runs-on: macos-15
+    timeout-minutes: 10
+    if: inputs.darwin
+    # Wails v3 has no cgo-free darwin backend outside its experimental purego tag, so a scan cross-compiled without cgo cannot load the desktop app (wails v3.1.0 internal/buildguard).
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Stub frontend dist
+        run: mkdir -p frontend/dist && touch frontend/dist/index.html
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: desktop/go.mod
+          cache: true
+          cache-dependency-path: desktop/go.sum
+
+      - name: Install govulncheck
+        run: go install "$GOVULNCHECK"
+
+      - name: Scan desktop module (darwin)
+        if: ${{ !cancelled() }}
+        env:
+          GOOS: darwin
+          GOARCH: arm64
+        run: cd desktop && govulncheck ./...

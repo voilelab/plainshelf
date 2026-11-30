@@ -15,7 +15,7 @@ expect() {
   fi
 }
 
-everything='frontend go desktop reader e2e android docs'
+everything='frontend go desktop reader e2e android docs deps'
 
 expect '' ''
 expect 'docs/index.md' 'docs'
@@ -31,9 +31,13 @@ expect 'e2e/tests/library.spec.ts' 'e2e'
 expect 'server/api.go
 shelf/testdata/conformance/a/book.json' 'go'
 expect 'cmd/plainshelf-wasm/web/boot.js' 'go'
-expect 'go.mod' 'go'
+expect 'go.mod' 'go deps'
+expect 'go.sum' 'go deps'
+expect 'internal/hash/hash.go' 'go'
 expect 'desktop/main.go' 'desktop'
-expect 'reader/go.sum' 'reader'
+expect 'reader/go.sum' 'reader deps'
+expect 'reader/main.go' 'reader'
+expect 'desktop/go.mod' 'desktop deps'
 expect 'mobile/mobile.go' 'go android'
 expect 'scripts/build-android-lib.sh' 'android'
 expect 'docs/index.md
@@ -43,7 +47,7 @@ expect 'Dockerfile
 docs/index.md' "$everything"
 
 actual=$("$detector" --all </dev/null | grep -c '=true$')
-if [ "$actual" != 7 ]; then
-  echo "--all: got $actual areas, want 7" >&2
+if [ "$actual" != 8 ]; then
+  echo "--all: got $actual areas, want 8" >&2
   exit 1
 fi

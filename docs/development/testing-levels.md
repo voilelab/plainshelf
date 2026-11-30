@@ -144,8 +144,11 @@ is red, the workflow opens (or comments on) one issue on this repository.
 #### The gate skips what a pull request cannot break
 
 `scripts/ci-changes.sh` maps a pull request's changed files to areas
-(`frontend`, `go`, `desktop`, `reader`, `e2e`, `android`, `docs`), and each
-`ci.yml` job or step runs only for the areas it checks. A docs-only change runs
+(`frontend`, `go`, `desktop`, `reader`, `e2e`, `android`, `docs`, `deps`), and
+each `ci.yml` job or step runs only for the areas it checks. `deps` is a change
+to any module's `go.mod` or `go.sum`, and is the only area the vulnerability
+scan runs for: a new advisory should fail the nightly, not every pull request
+that touches Go. A docs-only change runs
 the docs build and the Go tests, which read the whole repository; a desktop-only
 change skips the E2E and wasm jobs. A path the script does not know, including
 anything under `.github/`, runs everything, and so does every push to `main`. A
@@ -345,8 +348,6 @@ parallel behind it.
 | Android build | 1:29 | 1:24 | 1:05 | **1:24** | 5 |
 | Android Go library | — | — | — | — | 10 § |
 | Go vulnerability scan | 0:43 | 0:42 | 0:45 | **0:43** | 10 ‖ |
-| Go vulnerability scan (reader darwin) | — | — | — | — | 10 ‖ |
-| Go vulnerability scan (desktop darwin) | — | — | — | — | 10 ‖ |
 | **Whole run** | 5:09 | 7:52 | 5:28 | **5:28** | — |
 
 † The E2E row measures the job as it was: the whole suite, one worker. The
@@ -377,9 +378,10 @@ cloud container; unlike the others it does not wait on `frontend`.
 WebKitGTK 6.0 to compile on Linux; the desktop module needs them too since it
 moved. Installing them took 1:55 on one run and
 was cancelled at the 5-minute cap after over four minutes on the next, so the
-measured medians above no longer describe these jobs. The reader's and the desktop's darwin
-vulnerability scans run on `macos-15` and have no baseline; the caps are
-provisional on the same terms as E2E's.
+measured medians above no longer describe these jobs. The reader's and the
+desktop's darwin vulnerability scans moved to `nightly.yml` and run on
+`macos-15`, where on 2026-11-30 three scans waited about 15 minutes for a
+runner and were cancelled without starting.
 
 One caveat before reading the two kinds of row together: `timeout-minutes`
 counts a job's *execution*, while the whole-run row also counts its wait for a
