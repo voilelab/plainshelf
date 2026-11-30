@@ -1176,6 +1176,17 @@ const en = {
       setCover: 'Set as cover',
       coverSet: 'Page {page} is now the cover.',
     },
+    seriesEnd: {
+      label: 'End of book',
+      finished: 'The End',
+      position: '{name}: book {position} of {total}',
+      next: 'Next:',
+      continue: 'Continue reading',
+      resume: 'Resume where you left off',
+      last: 'This is the last book in the series.',
+      openSeries: 'View series'
+    },
+    nextBook: 'Next book',
     title: 'Reader',
     progress: 'Progress: {percent}%',
     loadingContent: 'Loading content...',

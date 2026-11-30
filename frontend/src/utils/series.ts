@@ -46,3 +46,18 @@ export function booksInSeries(books: readonly Book[], name: string): Book[] {
   const wanted = name.trim();
   return books.filter((book) => book.series?.name.trim() === wanted).sort(compareSeriesOrder);
 }
+
+export interface SeriesPosition {
+  name: string;
+  position: number;
+  total: number;
+  next: Book | null;
+}
+
+export function seriesPosition(books: readonly Book[], current: Book): SeriesPosition | null {
+  const name = current.series?.name.trim();
+  if (!name) return null;
+  const members = booksInSeries([...books.filter((book) => book.id !== current.id), current], name);
+  const at = members.findIndex((book) => book.id === current.id);
+  return { name, position: at + 1, total: members.length, next: members[at + 1] ?? null };
+}

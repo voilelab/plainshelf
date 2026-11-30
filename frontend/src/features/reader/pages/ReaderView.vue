@@ -1,6 +1,7 @@
 <template>
   <ComicReaderView
     v-if="bookFormat === 'images'"
+    ref="comicView"
     :key="`${id}:${currentSourceId}`"
     :book-id="id" :source-id="currentSourceId" :title="title"
     :pages="pages" :index="currentSectionIndex" :direction="pageDirection"
@@ -10,7 +11,16 @@
     @back="goBack" @retry="loadBookAndApplySectionDeepLink"
     @previous="goPrevSection" @next="goNextSection" @select="goToSection"
     @set-cover="setCurrentPageAsCover"
-  />
+  >
+    <template v-if="seriesEnd" #end>
+      <SeriesEndCard
+        :position="seriesEnd"
+        :next-has-progress="nextHasProgress"
+        @continue="continueSeries"
+        @open-series="openSeries"
+      />
+    </template>
+  </ComicReaderView>
   <DesktopReaderView
     v-else-if="!isMobileReader"
     class="reading-surface"
@@ -30,17 +40,28 @@
     :show-back-navigation="showBackNavigation"
     :is-at-min-font-size="isAtMinFontSize"
     :is-at-max-font-size="isAtMaxFontSize"
+    :has-next-book="!!nextBook"
     @retry="loadBookAndApplySectionDeepLink"
     @scroll="onScroll"
     @reader-ready="handleReaderReady"
     @back="goBack"
     @previous-section="goPrevSection"
     @next-section="goNextSection"
+    @next-book="continueSeries"
     @decrease-font-size="decreaseFontSize"
     @increase-font-size="increaseFontSize"
     @open-font-modal="openFontModal"
     @open-chapter-modal="openChapterModal"
-  />
+  >
+    <template v-if="seriesEnd" #end>
+      <SeriesEndCard
+        :position="seriesEnd"
+        :next-has-progress="nextHasProgress"
+        @continue="continueSeries"
+        @open-series="openSeries"
+      />
+    </template>
+  </DesktopReaderView>
 
   <MobileReaderView
     v-else
@@ -71,7 +92,16 @@
     @increase-font-size="increaseFontSize"
     @open-font-modal="openFontModal"
     @open-chapter-modal="openChapterModal"
-  />
+  >
+    <template v-if="seriesEnd" #end>
+      <SeriesEndCard
+        :position="seriesEnd"
+        :next-has-progress="nextHasProgress"
+        @continue="continueSeries"
+        @open-series="openSeries"
+      />
+    </template>
+  </MobileReaderView>
 
   <ChapterModal
     :open="isChapterModalOpen"
@@ -94,12 +124,13 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { onBeforeRouteLeave, useRoute } from 'vue-router';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import ComicReaderView from '@/features/reader/components/ComicReaderView.vue';
 import ChapterModal from '@/features/reader/components/ChapterModal.vue';
 import DesktopReaderView from '@/features/reader/components/DesktopReaderView.vue';
 import FontSelectionModal from '@/features/reader/components/FontSelectionModal.vue';
 import MobileReaderView from '@/features/reader/components/MobileReaderView.vue';
+import SeriesEndCard from '@/features/reader/components/SeriesEndCard.vue';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { setCoverFromPage } from '@/composables/setCoverFromPage';
 import { useWriteAccess } from '@/composables/useWriteAccess';
@@ -113,16 +144,20 @@ import {
   useReaderSettings
 } from '@/features/reader/composables/useReaderSettings';
 import { useReadingHeartbeat } from '@/features/reader/composables/useReadingHeartbeat';
+import { useSeriesContinuation } from '@/features/reader/composables/useSeriesContinuation';
+import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
 import { parseSectionQuery } from '@/features/reader/utils/sectionDeepLink';
 import { useI18n } from '@/i18n';
 import { isReaderRuntime } from '@/providers/runtime';
 
 const route = useRoute();
+const router = useRouter();
 const id = computed(() => String(route.params.id));
 const { goBack } = useSafeBackNavigation(() => `/books/${id.value}`);
 const showBackNavigation = !isReaderRuntime();
 const isMobileReader = useMobileReaderPresentation();
 const {
+  book,
   title,
   bookFormat,
   pages,
@@ -142,10 +177,28 @@ const {
   goNextSection,
   goToSection,
   syncCurrentScroll,
+  markFinished,
   flushReadingProgress,
   startProgressAutosave,
   stopProgressAutosave
 } = useReader(() => id.value);
+
+const { position: seriesPosition, nextBook, nextHasProgress } = useSeriesContinuation(() => book.value);
+const isLastSection = computed(() => sections.value.length > 0 && currentSectionIndex.value >= sections.value.length - 1);
+const seriesEnd = computed(() => (isLastSection.value || bookFormat.value === 'images' ? seriesPosition.value : null));
+const comicView = ref<InstanceType<typeof ComicReaderView> | null>(null);
+
+async function continueSeries(): Promise<void> {
+  const next = nextBook.value;
+  if (!next) return;
+  await markFinished();
+  await router.push({ name: 'reader', params: { id: next.id } });
+}
+
+function openSeries(): void {
+  const name = seriesPosition.value?.name;
+  if (name) void router.push({ name: 'series-detail', params: { name } });
+}
 
 const isChapterModalOpen = ref(false);
 const isFontModalOpen = ref(false);
@@ -246,10 +299,14 @@ function onDocumentKeydown(event: KeyboardEvent): void {
   event.preventDefault();
 
   const previousKey = bookFormat.value === 'images' && pageDirection.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-  if (event.key === previousKey && currentSectionIndex.value > 0) {
+  if (bookFormat.value === 'images') {
+    comicView.value?.turn(event.key !== previousKey);
+  } else if (event.key === previousKey && currentSectionIndex.value > 0) {
     void goPrevSection();
   } else if (event.key !== previousKey && currentSectionIndex.value < sections.value.length - 1) {
     void goNextSection();
+  } else if (event.key !== previousKey) {
+    revealSeriesEnd(readerRef.value);
   }
 }
 

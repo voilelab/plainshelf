@@ -31,6 +31,18 @@ image is copied into the book's cover file, so later edits to the pages, or
 deleting the source, leave the cover as it is. **Settings → Import & covers →
 Convert uploaded covers to JPG** applies here as it does to an uploaded cover.
 
+## Continuing a series
+
+When a book belongs to a series, the end of its last chapter shows the book's
+place in the series and the next book by series number. **Continue reading**
+marks the current book as read to 100% and opens the next one; the browser's
+back button returns to the book you finished. In the desktop reader the **Next**
+button becomes **Next book** on the last chapter. Pressing → there, or swiping
+left on a phone, scrolls to the end of the book instead of opening the next one.
+A comic shows the same card one page past its last page. The last book in a
+series offers **View series** instead. The standalone `.bookpkg` reader has no
+shelf, so it shows no series card.
+
 ## Reading on a phone or narrow screen
 
 On the Android app and narrow browser screens, the reader uses an immersive

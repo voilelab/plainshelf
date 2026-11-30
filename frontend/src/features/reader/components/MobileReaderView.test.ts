@@ -67,7 +67,7 @@ function pointerEvent(type: string, clientX = 200, clientY = 400): MouseEvent {
 function readerPage(root: HTMLElement): HTMLElement {
   const page = root.querySelector<HTMLElement>('.mobile-reader-page');
   if (!page) throw new Error('reader page is not rendered');
-  page.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 }) as DOMRect;
+  page.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800, bottom: 800 }) as DOMRect;
   return page;
 }
 
@@ -258,4 +258,21 @@ describe('MobileReaderView chapter boundaries', () => {
     expect(emitted).toEqual([]);
     expect(boundaryMessage(root)).toBe('You are at the last chapter');
   });
+
+  it('brings the end-of-book card into view instead of announcing the last chapter', async () => {
+    window.localStorage.setItem(HINT_KEY, '1');
+    const root = mount(1);
+    const card = document.createElement('section');
+    card.dataset.seriesEnd = '';
+    card.scrollIntoView = vi.fn();
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ bottom: 2000 } as DOMRect);
+    readerPage(root).append(card);
+
+    await swipe(root, 'next');
+
+    expect(card.scrollIntoView).toHaveBeenCalledOnce();
+    expect(emitted).toEqual([]);
+    expect(boundaryMessage(root)).toBe('');
+  });
 });
+

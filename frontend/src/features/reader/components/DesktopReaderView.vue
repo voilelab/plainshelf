@@ -53,6 +53,15 @@
                 <span class="reader-nav-title">{{ currentSection?.title }}</span>
               </div>
               <button
+                v-if="hasNextBook && currentSectionIndex >= sections.length - 1"
+                class="button reader-nav-button"
+                type="button"
+                @click="emit('nextBook')"
+              >
+                {{ t('reader.nextBook') }}
+              </button>
+              <button
+                v-else
                 class="button reader-nav-button"
                 type="button"
                 :disabled="currentSectionIndex >= sections.length - 1"
@@ -73,7 +82,9 @@
               :section="currentSection"
               @scroll="emit('scroll')"
               @ready="emit('readerReady', $event)"
-            />
+            >
+              <template v-if="$slots.end" #end><slot name="end" /></template>
+            </ReaderContent>
           </article>
         </main>
       </div>
@@ -102,6 +113,7 @@ defineProps<{
   showBackNavigation: boolean;
   isAtMinFontSize: boolean;
   isAtMaxFontSize: boolean;
+  hasNextBook?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -111,6 +123,7 @@ const emit = defineEmits<{
   readerReady: [element: HTMLDivElement | null];
   previousSection: [];
   nextSection: [];
+  nextBook: [];
   decreaseFontSize: [];
   increaseFontSize: [];
   openFontModal: [];

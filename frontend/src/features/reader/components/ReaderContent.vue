@@ -43,6 +43,7 @@
         <p v-else class="reader-text-block">{{ section?.text ?? '' }}</p>
       </template>
     </div>
+    <slot name="end" />
   </div>
 </template>
 

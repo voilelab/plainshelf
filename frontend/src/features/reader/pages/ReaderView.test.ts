@@ -9,9 +9,16 @@ const reader = vi.hoisted(() => {
     currentSectionIndex: undefined as unknown as Ref<number>,
     sections: undefined as unknown as Ref<unknown[]>,
     goPrevSection: vi.fn(),
-    goNextSection: vi.fn()
+    goNextSection: vi.fn(),
+    markFinished: vi.fn(),
+    comicTurn: vi.fn()
   };
 });
+
+const series = vi.hoisted(() => ({
+  position: undefined as unknown as Ref<unknown>,
+  nextBook: undefined as unknown as Ref<unknown>
+}));
 
 const runtime = vi.hoisted(() => ({ reader: false, mobilePresentation: false }));
 const router = vi.hoisted(() => ({
@@ -28,6 +35,7 @@ vi.mock('@/features/reader/composables/useReader', async () => {
   reader.sections = makeRef([{}, {}, {}]);
   return {
     useReader: () => ({
+      book: makeRef(null),
       title: makeRef(''),
       bookFormat: reader.bookFormat,
       pages: makeRef([]),
@@ -47,9 +55,23 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       goNextSection: reader.goNextSection,
       goToSection: vi.fn().mockResolvedValue(undefined),
       syncCurrentScroll: vi.fn().mockResolvedValue(undefined),
+      markFinished: reader.markFinished,
       flushReadingProgress: vi.fn().mockResolvedValue(undefined),
       startProgressAutosave: vi.fn(),
       stopProgressAutosave: vi.fn().mockResolvedValue(undefined)
+    })
+  };
+});
+
+vi.mock('@/features/reader/composables/useSeriesContinuation', async () => {
+  const { ref: makeRef } = await vi.importActual<typeof import('vue')>('vue');
+  series.position = makeRef(null);
+  series.nextBook = makeRef(null);
+  return {
+    useSeriesContinuation: () => ({
+      position: series.position,
+      nextBook: series.nextBook,
+      nextHasProgress: makeRef(false)
     })
   };
 });
@@ -117,14 +139,24 @@ const READER_PROPS = vi.hoisted(() => [
   'saveError',
   'showBackNavigation',
   'isAtMinFontSize',
-  'isAtMaxFontSize'
+  'isAtMaxFontSize',
+  'hasNextBook'
 ]);
+
+vi.mock('@/features/reader/components/ComicReaderView.vue', () => ({
+  default: defineComponent({
+    setup(_, { expose, slots }) {
+      expose({ turn: reader.comicTurn });
+      return () => h('div', { class: 'comic-reader' }, slots.end?.());
+    }
+  })
+}));
 
 vi.mock('@/features/reader/components/DesktopReaderView.vue', () => ({
   default: defineComponent({
     props: READER_PROPS,
-    emits: ['back', 'open-chapter-modal', 'open-font-modal', 'previous-section', 'next-section'],
-    setup(props, { emit }) {
+    emits: ['back', 'open-chapter-modal', 'open-font-modal', 'previous-section', 'next-section', 'next-book'],
+    setup(props, { emit, slots }) {
       return () =>
         h('div', { class: 'desktop-reader' }, [
           Reflect.get(props, 'showBackNavigation')
@@ -132,7 +164,11 @@ vi.mock('@/features/reader/components/DesktopReaderView.vue', () => ({
             : null,
           h('button', { class: 'nav-prev', onClick: () => emit('previous-section') }, 'prev'),
           h('button', { class: 'nav-next', onClick: () => emit('next-section') }, 'next'),
-          h('button', { class: 'open-chapter', onClick: () => emit('open-chapter-modal') }, 'chapters')
+          h('button', { class: 'open-chapter', onClick: () => emit('open-chapter-modal') }, 'chapters'),
+          Reflect.get(props, 'hasNextBook')
+            ? h('button', { class: 'nav-next-book', onClick: () => emit('next-book') }, 'next book')
+            : null,
+          slots.end?.()
         ]);
     }
   })
@@ -201,6 +237,10 @@ beforeEach(() => {
   router.replace.mockReset();
   reader.goPrevSection.mockReset();
   reader.goNextSection.mockReset();
+  reader.markFinished.mockReset().mockResolvedValue(undefined);
+  reader.comicTurn.mockReset();
+  series.position.value = null;
+  series.nextBook.value = null;
   reader.bookFormat.value = 'txt';
   reader.pageDirection.value = 'ltr';
   reader.currentSectionIndex.value = 1;
@@ -350,21 +390,70 @@ describe('ReaderView keyboard chapter navigation', () => {
 });
 
 
-it('reverses comic arrow keys for rtl while retaining page boundaries', async () => {
+it.each([
+  ['ltr', 'ArrowRight', 'ArrowLeft'],
+  ['rtl', 'ArrowLeft', 'ArrowRight']
+] as const)('hands %s comic arrow keys to the comic reader as page turns', async (direction, nextKey, previousKey) => {
   reader.bookFormat.value = 'images';
-  reader.pageDirection.value = 'rtl';
+  reader.pageDirection.value = direction;
   mount();
   await flush();
-  press('ArrowLeft');
-  expect(reader.goNextSection).toHaveBeenCalledOnce();
-  press('ArrowRight');
-  expect(reader.goPrevSection).toHaveBeenCalledOnce();
-  reader.currentSectionIndex.value = 0;
-  press('ArrowRight');
-  expect(reader.goPrevSection).toHaveBeenCalledOnce();
-  reader.currentSectionIndex.value = 2;
-  press('ArrowLeft');
-  expect(reader.goNextSection).toHaveBeenCalledOnce();
+  press(nextKey);
+  expect(reader.comicTurn).toHaveBeenLastCalledWith(true);
+  press(previousKey);
+  expect(reader.comicTurn).toHaveBeenLastCalledWith(false);
+  expect(reader.goNextSection).not.toHaveBeenCalled();
+  expect(reader.goPrevSection).not.toHaveBeenCalled();
+});
+
+describe('ReaderView series continuation', () => {
+  const next = { id: 'book-2', title: 'Saga 2', authors: [], tags: [], folders: [] };
+  const atSagaOne = () => {
+    series.position.value = { name: 'Saga', position: 1, total: 2, next };
+    series.nextBook.value = next;
+  };
+
+  it('shows the end-of-book card only on the last chapter', async () => {
+    atSagaOne();
+    const host = mount();
+    await flush();
+    expect(host.querySelector('[data-series-end]')).toBeNull();
+
+    reader.currentSectionIndex.value = 2;
+    await flush();
+    expect(host.querySelector('[data-series-end]')?.textContent).toContain('Saga 2');
+  });
+
+  it.each([
+    ['the card', '[data-testid="series-continue"]'],
+    ['the next-book button', '.nav-next-book']
+  ])('marks the book finished, then opens the next one from %s', async (_, selector) => {
+    atSagaOne();
+    reader.currentSectionIndex.value = 2;
+    const host = mount();
+    await flush();
+
+    host.querySelector<HTMLButtonElement>(selector)!.click();
+    await flush();
+
+    expect(reader.markFinished).toHaveBeenCalledOnce();
+    expect(router.push).toHaveBeenCalledWith({ name: 'reader', params: { id: 'book-2' } });
+    expect(reader.markFinished.mock.invocationCallOrder[0]).toBeLessThan(router.push.mock.invocationCallOrder[0]);
+  });
+
+  it('opens the series page from the card', async () => {
+    series.position.value = { name: 'Saga', position: 2, total: 2, next: null };
+    reader.currentSectionIndex.value = 2;
+    const host = mount();
+    await flush();
+
+    const buttons = host.querySelectorAll<HTMLButtonElement>('[data-series-end] button');
+    expect(buttons).toHaveLength(1);
+    buttons[0].click();
+
+    expect(reader.markFinished).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith({ name: 'series-detail', params: { name: 'Saga' } });
+  });
 });
 
 describe('ReaderView Escape key', () => {
