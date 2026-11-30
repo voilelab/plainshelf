@@ -103,6 +103,18 @@ describe('useReader section navigation', () => {
     expect(reader.currentSectionIndex.value).toBe(0);
     expect(reader.progress.value?.char_offset).toBe(0);
   });
+
+  it('saves the end of the book when marked finished', async () => {
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+    expect(reader.book.value?.id).toBe('book-1');
+
+    await reader.markFinished();
+
+    const total = '## One\nBody\n## Two\nMore'.length;
+    expect(reader.progress.value).toMatchObject({ char_offset: total, percent: 100 });
+    expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('book-1', expect.objectContaining({ char_offset: total }));
+  });
 });
 
 describe('useReader overlapping fetches', () => {

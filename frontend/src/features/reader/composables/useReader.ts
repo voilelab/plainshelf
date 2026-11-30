@@ -12,7 +12,7 @@ import {
   scrollAtOffset,
   type MeasuredReadingBlocks
 } from '@/features/reader/utils/readingPosition';
-import type { ReaderSection, ReadingProgress } from '@/types/book';
+import type { Book, ReaderSection, ReadingProgress } from '@/types/book';
 import { t } from '@/i18n';
 
 function clampOffset(offset: number, total: number): number {
@@ -79,6 +79,7 @@ function findSectionIndexByOffset(sections: ReaderSection[], offset: number): nu
 }
 
 export function useReader(bookID: () => string) {
+  const book = ref<Book | null>(null);
   const title = ref('');
   const bookFormat = ref('txt');
   const currentSourceId = ref('');
@@ -209,6 +210,7 @@ export function useReader(bookID: () => string) {
     const generation = ++fetchGeneration;
     loading.value = true;
     error.value = '';
+    book.value = null;
     let restoredOffset: number | null = null;
 
     try {
@@ -218,12 +220,12 @@ export function useReader(bookID: () => string) {
       }
 
       const provider = getBookshelfProvider();
-      const book = await provider.getBook(requestedBookID);
+      const loaded = await provider.getBook(requestedBookID);
       if (generation !== fetchGeneration) {
         return;
       }
 
-      const sourceID = book.current_source ?? '';
+      const sourceID = loaded.current_source ?? '';
       const bookContent = () => provider.getBookContent(requestedBookID).then((result) => result.content);
       const [sourceContent, currentProgress, sourceMeta] = await Promise.all([
         sourceID
@@ -238,11 +240,12 @@ export function useReader(bookID: () => string) {
         return;
       }
 
-      title.value = book.title ?? (book as { meta?: { title?: string } }).meta?.title ?? requestedBookID;
+      book.value = loaded;
+      title.value = loaded.title ?? (loaded as { meta?: { title?: string } }).meta?.title ?? requestedBookID;
       currentSourceId.value = sourceID;
       content.value = sourceContent;
 
-      bookFormat.value = resolveReadingFormat(sourceMeta?.format, book.format);
+      bookFormat.value = resolveReadingFormat(sourceMeta?.format, loaded.format);
 
       pageDirection.value = sourceMeta?.page_direction === 'rtl' ? 'rtl' : 'ltr';
       const pageList = bookFormat.value === 'images'
@@ -328,11 +331,17 @@ export function useReader(bookID: () => string) {
     await goToSection(currentSectionIndex.value + 1);
   }
 
+  async function markFinished(): Promise<void> {
+    updateProgressByOffset(totalOffset.value);
+    await flushReadingProgress();
+  }
+
   async function syncCurrentScroll(): Promise<void> {
     await syncScrollToOffset(currentOffset.value);
   }
 
   return {
+    book,
     title,
     bookFormat,
     currentSourceId,
@@ -353,6 +362,7 @@ export function useReader(bookID: () => string) {
     goNextSection,
     goToSection,
     syncCurrentScroll,
+    markFinished,
     flushReadingProgress,
     startProgressAutosave,
     stopProgressAutosave

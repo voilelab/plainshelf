@@ -31,7 +31,9 @@
           :section="currentSection"
           @scroll="emit('scroll')"
           @ready="emit('readerReady', $event)"
-        />
+        >
+          <template v-if="$slots.end" #end><slot name="end" /></template>
+        </ReaderContent>
       </article>
     </main>
 
@@ -142,6 +144,7 @@ import {
   isInReaderCenter,
   isReaderInteractiveTarget
 } from '@/features/reader/utils/mobileReaderGestures';
+import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
 import type { ReaderSection } from '@/types/book';
 import { useI18n } from '@/i18n';
 
@@ -340,7 +343,7 @@ function finishGesture(pointer: ActivePointer, clientX: number, clientY: number)
   if (gesture === 'next') {
     clearHint();
     if (props.currentSectionIndex >= props.sections.length - 1) {
-      showBoundary(t('reader.mobile.lastSection'));
+      if (!revealSeriesEnd(pageRef.value)) showBoundary(t('reader.mobile.lastSection'));
     } else {
       emit('nextSection');
     }

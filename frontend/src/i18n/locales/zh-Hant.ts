@@ -1160,6 +1160,16 @@ const zhHant = {
       setCover: '設為封面',
       coverSet: '已將第 {page} 頁設為封面。',
     },
+    seriesEnd: {
+      label: '書末',
+      finished: '本書完',
+      position: '《{name}》第 {position} / {total} 本',
+      continue: '繼續閱讀',
+      resume: '從上次位置繼續',
+      last: '已是系列最後一本',
+      openSeries: '查看系列'
+    },
+    nextBook: '下一本',
     title: '閱讀器',
     progress: '進度：{percent}%',
     loadingContent: '內容載入中...',

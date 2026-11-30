@@ -6,7 +6,7 @@ import { useBookSelection } from '@/composables/useBookSelection';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
 import { handleLibraryMobileBack } from '@/features/library/utils/mobileBack';
 import { retrySelection, runDownloadBatch } from '@/features/library/utils/downloadBatch';
-import { orderForNumbering } from '@/features/library/utils/series';
+import { orderForNumbering } from '@/utils/series';
 import type { SeriesBatchDraft } from '@/features/library/components/SetSeriesModal.vue';
 import { useI18n } from '@/i18n';
 import { getBookshelfProvider } from '@/providers';
