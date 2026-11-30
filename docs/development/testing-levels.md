@@ -348,6 +348,7 @@ parallel behind it.
 | Android build | 1:29 | 1:24 | 1:05 | **1:24** | 5 |
 | Android Go library | — | — | — | — | 10 § |
 | Go vulnerability scan | 0:43 | 0:42 | 0:45 | **0:43** | 10 ‖ |
+| Docker image (per platform) | — | — | — | — | 20 ※ |
 | **Whole run** | 5:09 | 7:52 | 5:28 | **5:28** | — |
 
 † The E2E row measures the job as it was: the whole suite, one worker. The
@@ -369,6 +370,12 @@ runs the smoke again there. The cap is provisional on the same terms as E2E's.
 § Added after this measurement, with no baseline. It installs gomobile and binds `mobile/`
 for `android/arm64` with the runner's NDK; the cap is provisional on the same
 terms as E2E's.
+
+※ Added after this measurement, with no baseline. It builds `Dockerfile`
+without pushing, once per platform `release.yml` publishes, each on a native
+runner (`ubuntu-24.04`, `ubuntu-24.04-arm`) instead of the release's QEMU
+emulation, and runs when the `go` or `frontend` area changes. The cap is
+provisional on the same terms as E2E's.
 
 ¶ Added after this measurement, with no baseline. It installs
 `requirements.txt` and runs `mkdocs build --strict`, which took about 1s in the
