@@ -396,4 +396,66 @@ describe('useReader reading position', () => {
 
     expect(blockAt(estimated, el.scrollTop), `restored scrollTop ${el.scrollTop}`).toBe(1);
   });
+
+  describe('with an illustration', () => {
+    const before = 'a'.repeat(1000);
+    const after = 'b'.repeat(1000);
+    const content = `${before}\n\n![fig](assets/fig.png)\n\n${after}`;
+    const afterStart = content.indexOf(after);
+
+    function illustratedWindow(): HTMLDivElement {
+      const el = document.createElement('div');
+      let scrollTop = 0;
+      Object.defineProperty(el, 'scrollTop', { get: () => scrollTop, set: (value: number) => { scrollTop = value; } });
+      Object.defineProperty(el, 'clientHeight', { get: () => 100 });
+      Object.defineProperty(el, 'scrollHeight', { get: () => 1500 });
+      el.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+      const item = document.createElement('div');
+      item.dataset.windowIndex = '0';
+      item.dataset.windowWeight = String(content.length);
+      item.getBoundingClientRect = () => ({ top: -scrollTop, bottom: 1500 - scrollTop }) as DOMRect;
+      const slot = document.createElement('span');
+      slot.dataset.readingStart = String(before.length + 2);
+      slot.dataset.readingEnd = String(afterStart);
+      const figure = document.createElement('figure');
+      figure.getBoundingClientRect = () => ({ top: 400 - scrollTop, bottom: 1100 - scrollTop }) as DOMRect;
+      slot.append(figure);
+      item.append(slot);
+      el.append(item);
+      return el;
+    }
+
+    beforeEach(() => {
+      mocks.getBook.mockResolvedValue({ id: 'book-1', title: 'Book', format: 'md', current_source: '' });
+      mocks.getBookContent.mockResolvedValue({ content });
+    });
+
+    it('saves the start of the paragraph after it', async () => {
+      const el = illustratedWindow();
+      const reader = useReader(() => 'book-1');
+      await reader.fetchReaderData();
+      reader.readerRef.value = el;
+
+      el.scrollTop = 1100;
+      reader.onScroll();
+
+      expect(reader.progress.value?.char_offset).toBe(afterStart);
+    });
+
+    it('reopens inside the paragraph after it', async () => {
+      const el = illustratedWindow();
+      const reader = useReader(() => 'book-1');
+      await reader.fetchReaderData();
+      reader.readerRef.value = el;
+
+      el.scrollTop = 1300;
+      reader.onScroll();
+      const saved = reader.progress.value?.char_offset ?? -1;
+      el.scrollTop = 0;
+      await reader.syncCurrentScroll();
+
+      expect(saved).toBeGreaterThan(afterStart);
+      expect(el.scrollTop).toBe(1300);
+    });
+  });
 });

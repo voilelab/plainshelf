@@ -10,7 +10,9 @@ import {
   measureReadingBlocks,
   offsetAtScroll,
   scrollAtOffset,
-  type MeasuredReadingBlocks
+  withReadingAnchors,
+  type MeasuredReadingBlocks,
+  type ReadingAnchor
 } from '@/features/reader/utils/readingPosition';
 import type { Book, ReaderSection, ReadingProgress } from '@/types/book';
 import { t } from '@/i18n';
@@ -49,17 +51,31 @@ async function nextLayout(): Promise<void> {
   await nextTick();
 }
 
+function readAnchors(el: HTMLElement, origin: number): ReadingAnchor[] {
+  return [...el.querySelectorAll<HTMLElement>('[data-reading-start]')].flatMap((slot) => {
+    const rect = (slot.firstElementChild ?? slot).getBoundingClientRect();
+    if (!(rect.bottom > rect.top)) return [];
+    return [{
+      charStart: Number(slot.dataset.readingStart),
+      charEnd: Number(slot.dataset.readingEnd),
+      top: rect.top - origin,
+      bottom: rect.bottom - origin
+    }];
+  });
+}
+
 function readBlockLayout(el: HTMLElement, length: number): MeasuredReadingBlocks | null {
   const items = [...el.querySelectorAll<HTMLElement>('[data-window-index]')];
   if (items.length === 0) return null;
   const origin = el.getBoundingClientRect().top - el.scrollTop;
   const rects = items.map((item) => item.getBoundingClientRect());
-  return measureReadingBlocks(
+  const measured = measureReadingBlocks(
     items.map((item) => Number(item.dataset.windowWeight)),
     rects.map((rect) => rect.top - origin),
     rects[rects.length - 1].bottom - origin,
     length
   );
+  return measured && withReadingAnchors(measured, readAnchors(el, origin));
 }
 
 function findSectionIndexByOffset(sections: ReaderSection[], offset: number): number {

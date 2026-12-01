@@ -61,7 +61,9 @@ describe('renderMarkdownBlocks', () => {
     expect(blocks).toEqual([{
       type: 'html',
       html: '<pre class="reader-md-code"><code>&lt;script&gt;alert(1)&lt;/script&gt;\n</code></pre>\n',
-      images: []
+      images: [],
+      startOffset: 0,
+      endOffset: 37
     }]);
   });
 
@@ -332,5 +334,37 @@ describe('renderMarkdownBlocks section chunking', () => {
     expect(withA[0]).not.toBe(withB[0]);
     expect(withA[0].images).toHaveLength(1);
     expect(withB[0].images).toHaveLength(1);
+  });
+});
+
+describe('renderMarkdownBlocks source spans', () => {
+  it('tiles the original source with block spans', () => {
+    const source = [
+      '<plot>',
+      paragraph('S1_', READER_BLOCK_CHAR_BUDGET),
+      '</plot>',
+      '![fig](assets/a.png)',
+      paragraph('S2_', READER_BLOCK_CHAR_BUDGET)
+    ].join('\r\n\r\n');
+    const blocks = renderMarkdownBlocks(source);
+
+    expect(blocks.length).toBeGreaterThan(1);
+    expect(blocks[0].startOffset).toBe(0);
+    expect(blocks[blocks.length - 1].endOffset).toBe(source.length);
+    blocks.slice(1).forEach((block, i) => expect(block.startOffset).toBe(blocks[i].endOffset));
+    for (const tag of ['S1_', 'S2_']) {
+      const owner = blocks.find((block) => block.html.includes(tag));
+      const span = source.slice(owner?.startOffset, owner?.endOffset);
+      expect(span, `${tag} block span`).toContain(tag);
+    }
+  });
+
+  it('spans an illustration from its line to the next text', () => {
+    const source = '<plot>\r\nBefore.\r\n\r\n  ![fig](assets/a.png)\r\n\r\nAfter.\r\n</plot>';
+    const [block] = renderMarkdownBlocks(source);
+
+    expect(block.images).toMatchObject([
+      { name: 'a.png', startOffset: source.indexOf('  ![fig]'), endOffset: source.indexOf('After.') }
+    ]);
   });
 });

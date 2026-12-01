@@ -4,6 +4,7 @@ import {
   measureReadingBlocks,
   offsetAtScroll,
   scrollAtOffset,
+  withReadingAnchors,
   type MeasuredReadingBlocks
 } from './readingPosition';
 
@@ -85,5 +86,50 @@ describe('measureReadingBlocks', () => {
     expect(offsetAtScroll(measured, 5000)).toBe(20);
     expect(scrollAtOffset(measured, -3)).toBe(0);
     expect(scrollAtOffset(measured, 99)).toBe(200);
+  });
+});
+
+describe('withReadingAnchors', () => {
+  const text = layout([1000], [1500]);
+  const figure = { charStart: 400, charEnd: 410, top: 300, bottom: 1000 };
+
+  it('advances only through the illustration span while scrolling over it', () => {
+    const measured = withReadingAnchors(text, [figure]);
+    expect(offsetAtScroll(measured, 300)).toBe(400);
+    expect(offsetAtScroll(measured, 650)).toBe(405);
+    expect(offsetAtScroll(measured, 1000)).toBe(410);
+  });
+
+  it('round-trips an offset after the illustration', () => {
+    const measured = withReadingAnchors(text, [figure]);
+    const scrollTop = scrollAtOffset(measured, 700);
+    expect(scrollTop).toBeGreaterThanOrEqual(1000);
+    expect(Math.abs(offsetAtScroll(measured, scrollTop) - 700)).toBeLessThanOrEqual(1);
+  });
+
+  it('keeps block starts over anchors that contradict them', () => {
+    const blocks = layout([500, 500], [750, 750]);
+    const measured = withReadingAnchors(blocks, [
+      { charStart: 600, charEnd: 610, top: 100, bottom: 200 },
+      { charStart: 800, charEnd: 810, top: 900, bottom: 1200 }
+    ]);
+    expect(measured.blocks).toEqual([
+      { charStart: 0, top: 0 },
+      { charStart: 500, top: 750 },
+      { charStart: 800, top: 900 },
+      { charStart: 810, top: 1200 }
+    ]);
+  });
+
+  it('ignores anchors at or past the section end', () => {
+    const measured = withReadingAnchors(text, [{ charStart: 990, charEnd: 1000, top: 1400, bottom: 1500 }]);
+    expect(measured.blocks).toEqual([{ charStart: 0, top: 0 }, { charStart: 990, top: 1400 }]);
+  });
+
+  it('ignores an anchor with no height or a non-numeric span', () => {
+    const measured = withReadingAnchors(text, [
+      { charStart: Number.NaN, charEnd: Number.NaN, top: 300, bottom: 1000 }
+    ]);
+    expect(measured).toBe(text);
   });
 });

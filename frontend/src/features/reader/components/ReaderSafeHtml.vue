@@ -42,6 +42,8 @@ async function refreshImageSlots(): Promise<void> {
     const target = candidates.find((candidate) => candidate.title === image.token);
     if (!target) return [];
     target.removeAttribute('title');
+    target.dataset.readingStart = String(image.startOffset);
+    target.dataset.readingEnd = String(image.endOffset);
     return [{ image, target }];
   });
 }

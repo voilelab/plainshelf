@@ -39,6 +39,43 @@ export function measureReadingBlocks(
   return { blocks, length, bottom };
 }
 
+export interface ReadingAnchor {
+  charStart: number;
+  charEnd: number;
+  top: number;
+  bottom: number;
+}
+
+export function withReadingAnchors(
+  measured: MeasuredReadingBlocks,
+  anchors: readonly ReadingAnchor[]
+): MeasuredReadingBlocks {
+  const inside = (point: ReadingBlock): boolean => {
+    const { blocks } = measured;
+    let i = 0;
+    while (i + 1 < blocks.length && point.top >= blocks[i + 1].top) i += 1;
+    const block = blocks[i];
+    return (
+      point.top > block.top && point.top < pixelEnd(measured, i) &&
+      point.charStart > block.charStart && point.charStart < charEnd(measured, i)
+    );
+  };
+  const points = anchors
+    .flatMap((anchor) => [
+      { charStart: anchor.charStart, top: anchor.top },
+      { charStart: anchor.charEnd, top: anchor.bottom }
+    ])
+    .filter(inside);
+  if (points.length === 0) return measured;
+
+  const blocks: ReadingBlock[] = [];
+  for (const point of [...measured.blocks, ...points].sort((a, b) => a.top - b.top)) {
+    const previous = blocks[blocks.length - 1];
+    if (!previous || (point.charStart > previous.charStart && point.top > previous.top)) blocks.push(point);
+  }
+  return { ...measured, blocks };
+}
+
 function charEnd(measured: MeasuredReadingBlocks, i: number): number {
   return measured.blocks[i + 1]?.charStart ?? measured.length;
 }

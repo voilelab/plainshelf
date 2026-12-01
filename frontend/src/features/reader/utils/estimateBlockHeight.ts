@@ -16,7 +16,7 @@ function wrappedProseHeight(chars: number): number {
   return lines * PROSE_LINE_PX + BLOCK_MARGIN_PX;
 }
 
-export function estimateMarkdownBlockHeight(block: ReaderMarkdownBlock): number {
+export function estimateMarkdownBlockHeight(block: Pick<ReaderMarkdownBlock, 'type' | 'html' | 'images'>): number {
   let height = block.images.length * IMAGE_RESERVE_PX;
 
   const withoutCode = block.html.replace(CODE_BLOCK_RE, (_match, code: string) => {
@@ -34,8 +34,8 @@ export function estimateTextBlockHeight(block: ReaderTextBlock): number {
   return Math.max(wrappedProseHeight(block.text.length), PROSE_LINE_PX);
 }
 
-export function markdownBlockWeight(block: ReaderMarkdownBlock): number {
-  return block.html.replace(/<[^>]+>/g, '').length + block.images.length;
+export function markdownBlockWeight(block: Pick<ReaderMarkdownBlock, 'startOffset' | 'endOffset'>): number {
+  return block.endOffset - block.startOffset;
 }
 
 export function textBlockWeight(block: ReaderTextBlock): number {
