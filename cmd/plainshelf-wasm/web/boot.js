@@ -15,7 +15,10 @@
     ? Promise.resolve({
       status: 200,
       headers: { 'Content-Type': 'application/json' },
-      body: new TextEncoder().encode(JSON.stringify({ persistent: window.plainshelfStorage?.persistent === true })),
+      body: new TextEncoder().encode(JSON.stringify({
+        persistent: window.plainshelfStorage?.persistent === true,
+        folder: window.plainshelfStorage?.folderName ?? null,
+      })),
     })
     : window.plainshelfFetch(r.method, r.url, r.headers, r.body));
 
@@ -156,10 +159,11 @@
   window.plainshelfDemo = {
     persistEvent: PERSIST_EVENT,
 
-    async hasStorage() {
+    async storage() {
       const res = await call({ method: 'GET', url: '/_demo/storage', headers: {} });
-      return JSON.parse(new TextDecoder().decode(res.body)).persistent === true;
+      return JSON.parse(new TextDecoder().decode(res.body));
     },
+    hasStorage: async () => (await window.plainshelfDemo.storage()).persistent === true,
     canPersist: () => typeof navigator.storage?.persist === 'function',
     persisted: async () => (await navigator.storage?.persisted?.()) === true,
     async persist() {

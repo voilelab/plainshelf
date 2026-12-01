@@ -376,6 +376,137 @@ await tabD.waitForFunction(() => document.title.startsWith('Trash'), null, { tim
 const landed = await tabD.evaluate(() => location.pathname + location.search);
 check('a deep link opens its route', landed === `${base}trash`, `status ${linked.status()}, at ${landed}`);
 
+if (engine === 'chromium') await folderSmoke();
+
+async function folderSmoke() {
+  const ctx = await browser.newContext();
+  ctx.on('page', (tab) => tab.on('console', (m) => consoleLog.push(`[folder ${m.type()}] ${m.text()}`)));
+  await ctx.addInitScript(() => {
+    window.plainshelfSeed = async (serve) => {
+      for (let i = 0; i < 50; i++) {
+        const r = await serve('/api/shelves/demo/books');
+        if (r.status === 503) {
+          await new Promise((ok) => setTimeout(ok, 100));
+          continue;
+        }
+        if ((await r.json()).length > 0) return;
+        await serve('/api/shelves/demo/books', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: localStorage.getItem('seed-title') ?? '瀏覽器裡的書', folder: [] }),
+        });
+        return;
+      }
+    };
+    window.showDirectoryPicker = async () => (await navigator.storage.getDirectory())
+      .getDirectoryHandle(localStorage.getItem('picked') ?? 'picked-folder', { create: true });
+    const query = FileSystemHandle.prototype.queryPermission;
+    FileSystemHandle.prototype.queryPermission = function (opts) {
+      return localStorage.getItem('permission') === 'prompt' ? Promise.resolve('prompt') : query.call(this, opts);
+    };
+    FileSystemHandle.prototype.requestPermission = async () => 'granted';
+  });
+  const tab = await ctx.newPage();
+  const dialogs = [];
+  tab.on('dialog', (d) => {
+    dialogs.push(d.message());
+    d.accept();
+  });
+  const writeIn = (path, text) => tab.evaluate(async ([path, text]) => {
+    const parts = path.split('/');
+    let dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('picked-folder', { create: true });
+    for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
+    const w = await (await dir.getFileHandle(parts.at(-1), { create: true })).createWritable();
+    await w.write(text);
+    await w.close();
+  }, [path, text]);
+  const tree = () => tab.evaluate(async () => {
+    const out = [];
+    const walk = async (h, p) => {
+      for await (const [name, child] of h.entries()) {
+        out.push(`${p}${name}${child.kind === 'directory' ? '/' : ''}`);
+        if (child.kind === 'directory') await walk(child, `${p}${name}/`);
+      }
+    };
+    await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('picked-folder', { create: true }), '');
+    return out.sort();
+  });
+  const titlesHere = async () => (await tab.evaluate(async () => (await (await fetch('/api/shelves/demo/books')).json())))
+    .map((b) => b.meta.title).sort();
+  const open = async () => {
+    await tab.getByText('Total Books').first().waitFor({ timeout: 30000 });
+  };
+
+  await tab.goto(app);
+  await open();
+  check('folder: the browser shelf starts with its own book', JSON.stringify(await titlesHere()) === '["瀏覽器裡的書"]');
+
+  await tab.evaluate(() => localStorage.setItem('picked', 'not-a-shelf'));
+  await tab.evaluate(async () => {
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('not-a-shelf', { create: true });
+    await dir.getFileHandle('photo.jpg', { create: true });
+  });
+  await tab.getByRole('button', { name: 'Open folder…' }).click();
+  await tab.waitForTimeout(500);
+  check('folder: a folder that is not a shelf is refused', dialogs.some((m) => m.includes('neither empty nor')), dialogs.join(' | '));
+  await tab.evaluate(() => localStorage.removeItem('picked'));
+
+  await writeIn('books/.keep', '');
+  await writeIn('notes-from-elsewhere.txt', 'keep me');
+  await tab.evaluate(() => localStorage.setItem('seed-title', '資料夾裡的書'));
+  const reloaded = tab.waitForEvent('load');
+  await tab.getByRole('button', { name: 'Open folder…' }).click();
+  await reloaded;
+  await open();
+  check('folder: opening a folder switches the shelf', JSON.stringify(await titlesHere()) === '["資料夾裡的書"]',
+    (await titlesHere()).join(','));
+  const noted = await tab.locator('#plainshelf-demo-note').filter({ hasText: 'Saved in the folder "picked-folder"' })
+    .waitFor({ timeout: 5000 }).then(() => true, () => false);
+  check('folder: the demo bar names the folder and hides import', noted &&
+    !(await tab.getByRole('button', { name: 'Import shelf…' }).isVisible()));
+  await tab.waitForTimeout(1000);
+  const written = await tree();
+  check('folder: the book is written with its raw name', written.includes('books/資料夾裡的書.bookpkg/book.json'), written.join(','));
+
+  await writeIn('books/added-later.txt', 'added by another program');
+  const ids = await tab.evaluate(async () => (await (await fetch('/api/shelves/demo/books')).json()).map((b) => b.meta.id));
+  const moved = await tab.evaluate(async (id) => (await fetch(`/api/shelves/demo/books/${id}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder: ['收藏'] }),
+  })).status, ids[0]);
+  const second = await tab.evaluate(async () => (await (await fetch('/api/shelves/demo/books', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: '要丟掉的書', folder: [] }),
+  })).json()).meta.id);
+  const trashedStatus = await tab.evaluate(async (id) => (await fetch(`/api/shelves/demo/books/${id}`, { method: 'DELETE' })).status, second);
+  await tab.evaluate(() => window.plainshelfFlush());
+  const afterMoves = await tree();
+  check('folder: move and trash reach the folder', moved === 200 && trashedStatus < 300 &&
+    afterMoves.includes('books/收藏/資料夾裡的書.bookpkg/book.json') &&
+    !afterMoves.includes('books/資料夾裡的書.bookpkg/') &&
+    afterMoves.includes(`trash/books/${second}.bookpkg/book.json`) &&
+    !afterMoves.includes('books/要丟掉的書.bookpkg/'), afterMoves.join(','));
+  check('folder: files another program wrote are kept', afterMoves.includes('books/added-later.txt') &&
+    afterMoves.includes('notes-from-elsewhere.txt'));
+
+  await tab.evaluate(() => localStorage.setItem('permission', 'prompt'));
+  await tab.reload();
+  const reconnect = tab.getByRole('button', { name: 'Open "picked-folder"' });
+  await reconnect.waitFor({ timeout: 30000 });
+  await reconnect.click();
+  await open();
+  await tab.evaluate(() => localStorage.removeItem('permission'));
+  const restoredIds = await tab.evaluate(async () => (await (await fetch('/api/shelves/demo/books')).json()).map((b) => b.meta.id));
+  check('folder: a reload asks again and restores the folder shelf', JSON.stringify(restoredIds) === JSON.stringify(ids),
+    restoredIds.join(','));
+
+  const back = tab.waitForEvent('load');
+  await tab.getByRole('button', { name: 'Use browser storage' }).click();
+  await back;
+  await open();
+  check('folder: going back restores the browser shelf', JSON.stringify(await titlesHere()) === '["瀏覽器裡的書"]',
+    (await titlesHere()).join(','));
+  check('folder: and leaves the folder as it was', JSON.stringify(await tree()) === JSON.stringify(afterMoves));
+  await ctx.close();
+}
+
 await browser.close();
 srv.close();
 process.exit(failed ? 1 : 0);

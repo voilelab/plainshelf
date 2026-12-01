@@ -100,6 +100,38 @@ removes the demo's), and every open tab reloads onto
 the imported shelf. A file that is not a shelf zip is refused and changes nothing.
 The zip may be at most 512 MiB.
 
+## Use a folder on your computer (experimental)
+
+In Chrome or Edge on a computer, the **Demo** bar also shows **Open folder…**.
+It keeps the demo shelf in a folder you choose instead of the browser's
+storage. The folder is an ordinary shelf directory, the same layout a
+[local shelf](configuring-local-shelf.md) uses, so its books stay where you can
+see and back them up. Other browsers do not offer it.
+
+1. Click **Open folder…** and choose an empty folder or an existing shelf
+   directory (one with a `books/` folder or a `shelf.json`). Any other folder,
+   or one larger than 512 MiB, is refused.
+2. Confirm. Every open tab reloads onto the folder.
+
+The bar then names the folder. Settings stay in the browser. The shelf the
+demo kept in the browser is left as it was, and **Use browser storage** switches
+back to it; the folder keeps its books.
+
+On a later visit the browser may ask for permission again before the demo
+opens: click **Open "*folder name*"**, or **Use browser storage**.
+
+Keep in mind:
+
+- **Do not open the same folder in the PlainShelf app or server while the demo
+  uses it.** The demo cannot see the lock they take, and two programs writing
+  one shelf can lose changes.
+- **The folder is read once, when the demo opens.** Changes another program
+  makes afterwards appear only after a reload, and a file the demo later
+  rewrites replaces them. Files the demo did not write are never deleted.
+- **The last moment of edits can be lost** when the tab closes, as with browser
+  storage, and a change that touches several files can be left half written.
+- **Import shelf…** is hidden, because it would replace the whole folder.
+
 ## Limits
 
 - **The whole shelf is held in memory** while the demo runs, so a large library
