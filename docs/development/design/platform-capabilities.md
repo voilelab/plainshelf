@@ -129,7 +129,8 @@ app use the browser implementation. The wasm demo's host page adds `shelves`
 and `chooseShelfDirectory` to it through `window.plainshelfDemoPlatform`
 (`cmd/plainshelf-wasm/web/shelves.js`), with `shelves.browserStorage` set so the
 form offers browser storage and a picked folder instead of paths and remote
-sources. The Demo bar still manages Demo Shelf's zip export and import itself.
+sources. It reports Demo Shelf with `fixed: true`, which hides that row's
+actions. The Demo bar still manages Demo Shelf's zip export and import itself.
 
 ```ts
 interface PlatformCapabilities {

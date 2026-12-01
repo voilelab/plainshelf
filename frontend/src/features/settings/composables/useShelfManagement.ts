@@ -33,7 +33,8 @@ export function useShelfManagement() {
           ...shelf,
           source: '',
           url: '',
-          open_error: ''
+          open_error: '',
+          fixed: false
         }))
   );
 

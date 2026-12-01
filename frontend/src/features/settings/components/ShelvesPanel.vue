@@ -284,41 +284,43 @@
             </td>
             <td class="shelf-id-cell">{{ shelf.id }}</td>
             <td v-if="isDesktopEnv" class="shelf-action-cell">
-              <button
-                type="button"
-                class="shelf-modify-btn"
-                :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
-                v-if="!shelf.source && canOpenShelfFolder"
-                @click="openShelfFolder(shelf.id)"
-              >
-                {{ t('settings.shelves.openFolder') }}
-              </button>
-              <button
-                v-if="shelf.open_error"
-                type="button"
-                class="shelf-modify-btn"
-                :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
-                @click="retryShelf(shelf.id)"
-              >
-                {{ t('common.retry') }}
-              </button>
-              <button
-                v-else
-                type="button"
-                class="shelf-modify-btn"
-                :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
-                @click="requestModifyShelf(shelf)"
-              >
-                {{ t('settings.shelves.modify') }}
-              </button>
-              <button
-                type="button"
-                class="shelf-remove-btn"
-                :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
-                @click="requestRemoveShelf(shelf)"
-              >
-                {{ t('settings.shelves.remove') }}
-              </button>
+              <template v-if="!shelf.fixed">
+                <button
+                  type="button"
+                  class="shelf-modify-btn"
+                  :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
+                  v-if="!shelf.source && canOpenShelfFolder"
+                  @click="openShelfFolder(shelf.id)"
+                >
+                  {{ t('settings.shelves.openFolder') }}
+                </button>
+                <button
+                  v-if="shelf.open_error"
+                  type="button"
+                  class="shelf-modify-btn"
+                  :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
+                  @click="retryShelf(shelf.id)"
+                >
+                  {{ t('common.retry') }}
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  class="shelf-modify-btn"
+                  :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
+                  @click="requestModifyShelf(shelf)"
+                >
+                  {{ t('settings.shelves.modify') }}
+                </button>
+                <button
+                  type="button"
+                  class="shelf-remove-btn"
+                  :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
+                  @click="requestRemoveShelf(shelf)"
+                >
+                  {{ t('settings.shelves.remove') }}
+                </button>
+              </template>
             </td>
           </tr>
         </tbody>

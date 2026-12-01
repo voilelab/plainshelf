@@ -140,7 +140,7 @@ Last, a link straight to a route opens it.
   `shelves` capability with `browserStorage: true`, which turns the desktop
   form's new-folder and existing-folder tiles into **In this browser** and
   **Folder on this computer** and drops the remote ones. Demo Shelf stays
-  fixed; added shelves live at `/plainshelf/shelves/<id>`, an ID never reused
+  fixed, reported with `fixed: true` so the form offers no Modify or Delete; added shelves live at `/plainshelf/shelves/<id>`, an ID never reused
   while its OPFS data remains. Their list, with each folder's handle, is kept
   in IndexedDB rather than OPFS, because a handle cannot be written to a file.
   Platform calls go to the serving tab as `/_demo/shelves` requests, since only

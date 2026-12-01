@@ -443,6 +443,8 @@ async function folderSmoke() {
   };
 
   await openShelvesSettings();
+  check('folder: Demo Shelf offers no Modify or Delete',
+    await tab.locator('tr', { hasText: 'Demo Shelf' }).getByRole('button').count() === 0);
   await startAdding('new', 'Novels');
   check('folder: the picker offers this browser and a folder, nothing remote',
     await tab.getByTestId('shelf-location-remote').count() === 0);

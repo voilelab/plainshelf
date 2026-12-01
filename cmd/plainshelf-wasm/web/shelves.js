@@ -83,7 +83,7 @@
 
   function details() {
     const demo = {
-      id: DEMO_ID, name: 'Demo Shelf', path: 'In this browser', read_only: false, open_error: '',
+      id: DEMO_ID, name: 'Demo Shelf', path: 'In this browser', read_only: false, open_error: '', fixed: true,
     };
     const rest = [...open.values()].map(({ entry, error }) => ({
       id: entry.id, name: entry.name, path: describe(entry), read_only: entry.readOnly, open_error: error,

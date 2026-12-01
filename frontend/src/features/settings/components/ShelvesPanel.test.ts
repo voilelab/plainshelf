@@ -622,6 +622,26 @@ describe('ShelvesPanel in the browser demo', () => {
     app.unmount();
   });
 
+  it('offers no actions on a fixed shelf', () => {
+    demo(true);
+    mgmt.value = buildManagement({
+      shelves: ref([
+        { id: 'demo', name: 'Demo Shelf', source: '', open_error: '', fixed: true },
+        { id: 'novels', name: 'Novels', source: '', open_error: '' }
+      ])
+    });
+    const { host, app } = mount();
+
+    const cells = host.querySelectorAll('.shelf-action-cell');
+    expect(cells[0].querySelectorAll('button')).toHaveLength(0);
+    expect(Array.from(cells[1].querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
+      'Modify',
+      'Delete'
+    ]);
+
+    app.unmount();
+  });
+
   it('asks again for a folder the browser has not reopened, without an Open folder button', () => {
     demo(true);
     mgmt.value = buildManagement({
