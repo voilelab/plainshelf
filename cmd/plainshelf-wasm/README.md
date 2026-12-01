@@ -72,9 +72,10 @@ Last, a link straight to a route opens it.
 
 | Piece | Role |
 |---|---|
-| `main.go` | Builds `server.App` (security `none`, lock mode `none`) and exposes `App.Handler()` as `plainshelfFetch(method, url, headers, body)` |
+| `main.go` | Builds `server.App` (security `none`, lock mode `none`) and exposes `App.Handler()` as `plainshelfFetch(method, url, headers, body)`, and `AddShelf`, `UpdateShelf` and `RemoveShelf` as `plainshelfShelves` |
 | `web/memfs.js` | In-memory stand-in for the Node `fs` API that Go's `syscall/fs_js.go` calls. It provides `/tmp` for `os.TempDir()`, which CBZ import unpacks into, and leaves it out of OPFS |
-| `web/opfs.js` | Restores the memfs tree from OPFS before Go starts, then writes changed paths back within 200 ms of a change, and tries once more on `pagehide` |
+| `web/opfs.js` | Restores the memfs tree from OPFS before Go starts, then writes changed paths back within 200 ms of a change, and tries once more on `pagehide`. A folder shelf (below) is mounted at its own path, restored from and written to that folder instead |
+| `web/shelves.js` | Shelves added in **Settings → Shelves**. In the serving tab it keeps their list in IndexedDB, opens them through `plainshelfShelves` and answers `/_demo/shelves`; in every tab it defines `window.plainshelfDemoPlatform`, the shared app's `shelves` capability and folder picker, which call that route |
 | `web/opfs-writer.js` | Worker that writes each file with `createSyncAccessHandle`, which every engine with OPFS has; the main-thread `createWritable` only reached Safari in version 26 |
 | `web/sw.js` | Service worker, served as `plainshelf-sw.js` at the base. It relays `/api` requests that bypass `fetch` (`<img src>` covers, asset links) to the page's server over a `MessageChannel` |
 | `web/toolbar.js` | The Demo bar, on the app page only: **Export shelf** downloads `GET /_demo/shelf.zip`, **Import shelf…** sends a zip to `PUT /_demo/shelf.zip` and reloads every tab. A note says the shelf lives only in this browser, or that it is not saved when `/_demo/storage` reports no persistence; until the browser keeps the storage, a prompt offers to ask, and **Not now** or a decline hides it for that browser |
@@ -135,6 +136,35 @@ Last, a link straight to a route opens it.
   reconciling the running server: the serving tab flushes to OPFS and announces
   it is going, and the others wait for that before reloading, or they would
   reload into the old server and see the shelf as it was before the import.
+- **Settings → Shelves** works here: `shelves.js` gives the shared app a
+  `shelves` capability with `browserStorage: true`, which turns the desktop
+  form's new-folder and existing-folder tiles into **In this browser** and
+  **Folder on this computer** and drops the remote ones. Demo Shelf stays
+  fixed, reported with `fixed: true` so the form offers no Modify or Delete; added shelves live at `/plainshelf/shelves/<id>`, an ID never reused
+  while its OPFS data remains. Their list, with each folder's handle, is kept
+  in IndexedDB rather than OPFS, because a handle cannot be written to a file.
+  Platform calls go to the serving tab as `/_demo/shelves` requests, since only
+  it runs Go; the picking tab hands a folder over by saving its handle in
+  IndexedDB under a one-time key.
+- A folder shelf (Chromium only, experimental) comes from
+  `showDirectoryPicker`. When the browser no longer grants write access, the
+  shelf is listed with `open_error` and left closed; **Retry** asks
+  `requestPermission` in the clicking tab, which needs that click, then has the
+  serving tab open it. Files are written with `createWritable` on the main
+  thread, because `createSyncAccessHandle` exists only in OPFS. The OPFS
+  backend's sweep of entries memfs does not know would delete files another
+  program put in the folder, so memfs records every path it unlinks, removes or
+  renames away, and the folder backend removes only those, children first,
+  after the writes, and never recursively: a directory that still holds a
+  foreign file stays. If any write of a round fails, its removals wait for the
+  retry, so a move never deletes the only complete copy, and a file the failed
+  write created is removed again rather than left empty. Deleting the shelf
+  forgets the mounted tree without touching the folder. The folder must be
+  empty or a shelf and at most 512 MiB, since it is held in memory like OPFS.
+  Nothing stops `plainshelf-srv` or the desktop app from opening the same
+  folder: the browser cannot take their `flock`. `smoke.mjs` covers it in
+  chromium through the Settings form with the picker stubbed to return an OPFS
+  directory, so the real permission prompt and a disk folder are untested.
 - Only the shelf list, book creation, move, trash, zip export and import, CBZ
   import, and the home page were exercised. EPUB import, the reader and the
   source editor are untested here.

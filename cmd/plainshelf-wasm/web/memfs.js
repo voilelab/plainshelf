@@ -15,6 +15,7 @@
   let nextFd = 3;
 
   const dirty = new Set();
+  const removed = new Set();
   let onChange = () => {};
   function touch(...changed) {
     for (const n of changed) if (n) dirty.add(n);
@@ -179,12 +180,14 @@
       if (lookup(p).type !== 'dir') throw fsError('ENOTDIR');
       if (childrenOf(p).length) throw fsError('ENOTEMPTY');
       nodes.delete(p);
+      removed.add(p);
       touch(nodes.get(parentOf(p)));
     }),
     unlink: wrap((path) => {
       const p = norm(path);
       if (lookup(p).type === 'dir') throw fsError('EISDIR');
       nodes.delete(p);
+      removed.add(p);
       touch(nodes.get(parentOf(p)));
     }),
     rename: wrap((from, to) => {
@@ -203,7 +206,10 @@
       for (const [key, node] of nodes) {
         if (key === src || key.startsWith(src + '/')) moved.push([key, node]);
       }
-      for (const [key] of moved) nodes.delete(key);
+      for (const [key] of moved) {
+        nodes.delete(key);
+        removed.add(key);
+      }
       for (const [key, node] of moved) nodes.set(dst + key.slice(src.length), node);
       touch(nodes.get(parentOf(src)), nodes.get(parentOf(dst)), ...moved.map(([, node]) => node));
     }),
@@ -267,6 +273,21 @@
       }
       dirty.clear();
       return parentsFirst(out);
+    },
+
+    takeRemovedChildrenFirst() {
+      const out = [...removed].filter((p) => persisted(p) && !nodes.has(p));
+      removed.clear();
+      return parentsFirst(out.map((path) => ({ path }))).reverse().map((e) => e.path);
+    },
+    forget(path) {
+      const p = norm(path);
+      const under = (key) => key === p || key.startsWith(`${p}/`);
+      for (const key of [...nodes.keys()]) if (under(key)) nodes.delete(key);
+      for (const key of [...removed]) if (under(key)) removed.delete(key);
+    },
+    requeueRemoved(path) {
+      removed.add(norm(path));
     },
   };
 

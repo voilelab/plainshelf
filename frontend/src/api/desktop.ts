@@ -20,6 +20,7 @@ export interface DesktopShelfDetails {
   url: string;
   username: string;
   open_error?: string;
+  fixed?: boolean;
 }
 
 export interface DesktopShelfSourceParams {

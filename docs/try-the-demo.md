@@ -100,13 +100,54 @@ removes the demo's), and every open tab reloads onto
 the imported shelf. A file that is not a shelf zip is refused and changes nothing.
 The zip may be at most 512 MiB.
 
+## Add more shelves
+
+**Settings → Shelves → Add a shelf** adds shelves beside **Demo Shelf**. Switch
+between them with the shelf menu at the top of the sidebar. Choose where the new
+shelf lives:
+
+- **In this browser** keeps it in the browser's storage, like Demo Shelf, with
+  the [same limits](#where-your-library-is-kept).
+- **Folder on this computer** (experimental) keeps it in a folder you choose.
+  Only Chrome and Edge on a computer offer it.
+
+### Use a folder on your computer
+
+The folder is an ordinary shelf directory, the same layout a
+[local shelf](configuring-local-shelf.md) uses, so its books stay where you can
+see and back them up.
+
+1. Choose **Folder on this computer** and give the shelf a name.
+2. Click **Browse...** and pick an empty folder or an existing shelf directory
+   (one with a `books/` folder or a `shelf.json`). Any other folder, or one
+   larger than 512 MiB, is refused.
+3. Click **Add shelf**.
+
+On a later visit the browser may need your permission again. The shelf is then
+listed in **Settings → Shelves** with a note, and stays closed until you click
+**Retry** and allow it. The other shelves open as usual.
+
+**Delete** removes the shelf from the demo only; the folder keeps its books.
+
+Keep in mind:
+
+- **Do not open the same folder in the PlainShelf app or server while the demo
+  uses it.** The demo cannot see the lock they take, and two programs writing
+  one shelf can lose changes.
+- **The folder is read once, when the demo opens.** Changes another program
+  makes afterwards appear only after a reload, and a file the demo later
+  rewrites replaces them. Files the demo did not write are never deleted.
+- **The last moment of edits can be lost** when the tab closes, as with browser
+  storage, and a change that touches several files can be left half written.
+- **Export shelf** and **Import shelf…** work on Demo Shelf only.
+
 ## Limits
 
 - **The whole shelf is held in memory** while the demo runs, so a large library
   is slow to open and costs memory in proportion to its size. Your browser's
   storage quota also applies.
-- **One shelf only.** The demo has no config file, so it cannot add shelves or
-  use an [SMB shelf](configuring-smb-shelf.md).
+- **No network shelves.** The demo cannot use an
+  [SMB shelf](configuring-smb-shelf.md) or read another PlainShelf.
 - **The demo needs HTTPS and a service worker.** Covers are loaded through the
   service worker. If the browser blocks service workers, the demo still works
   without covers.

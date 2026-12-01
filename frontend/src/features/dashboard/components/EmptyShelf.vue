@@ -19,6 +19,7 @@
     <p v-if="shelfPath" class="empty-shelf-path">
       <span class="empty-shelf-path-label">{{ t('dashboard.empty.pathLabel') }}</span>
       <button
+        v-if="canOpenShelfFolder"
         type="button"
         class="empty-shelf-path-value"
         :aria-label="t('dashboard.empty.openFolderLabel')"
@@ -26,6 +27,7 @@
       >
         {{ shelfPath }}
       </button>
+      <span v-else class="empty-shelf-path-text">{{ shelfPath }}</span>
     </p>
   </div>
 </template>
@@ -42,6 +44,7 @@ const { writesEnabled } = useWriteAccess();
 const { selectedShelfID } = useShelvesStore();
 
 const shelfPath = ref('');
+const canOpenShelfFolder = Boolean(getPlatformCapabilities().openShelfFolder);
 
 async function loadShelfPath(shelfID: string): Promise<void> {
   const platform = getPlatformCapabilities();
@@ -128,6 +131,10 @@ const GETTING_STARTED_URL = 'https://github.com/voilelab/plainshelf/blob/HEAD/do
   justify-content: center;
   margin: 4px 0 0;
   max-width: 100%;
+}
+
+.empty-shelf-path-text {
+  overflow-wrap: anywhere;
 }
 
 .empty-shelf-path-value {
