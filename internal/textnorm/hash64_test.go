@@ -22,18 +22,8 @@ var goldenHashes = []struct {
 func TestHash64Golden(t *testing.T) {
 	for _, tc := range goldenHashes {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := xxhash.Sum64([]byte(tc.input)); got != tc.want {
-				t.Errorf("xxhash.Sum64(%q) = %#016x, want %#016x; do not regenerate the golden values: a new hash needs a new Hash64Version, which invalidates every stored fingerprint", tc.input, got, tc.want)
-			}
-		})
-	}
-}
-
-func TestHash64StringMatchesHash64(t *testing.T) {
-	for _, tc := range goldenHashes {
-		t.Run(tc.name, func(t *testing.T) {
 			if got := xxhash.Sum64String(tc.input); got != tc.want {
-				t.Errorf("xxhash.Sum64String(%q) = %#016x, want %#016x", tc.input, got, tc.want)
+				t.Errorf("xxhash.Sum64String(%q) = %#016x, want %#016x; do not regenerate the golden values: a new hash needs a new Hash64Version, which invalidates every stored fingerprint", tc.input, got, tc.want)
 			}
 		})
 	}

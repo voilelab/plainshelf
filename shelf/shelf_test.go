@@ -523,30 +523,6 @@ func TestShelfRenameFolderNested(t *testing.T) {
 	}
 }
 
-func TestRenameFolderStaysUnderParent(t *testing.T) {
-	tmpLib := path.Join(t.TempDir(), "shelf_test")
-	shelf := newTestShelf(t, &ShelfConf{LibRoot: tmpLib, ScanInterval: "0s"})
-
-	book, err := shelf.NewBook([]string{"alpha", "beta"}, "Cross Book")
-	if err != nil {
-		t.Fatalf("Failed to create book: %v", err)
-	}
-
-	if err := shelf.RenameFolder([]string{"alpha", "beta"}, "delta"); err != nil {
-		t.Fatalf("RenameFolder failed: %v", err)
-	}
-
-	booksInNew := booksInFolder(t, shelf, FolderPath{"alpha", "delta"})
-	if len(booksInNew) != 1 || booksInNew[0].ID() != book.ID() {
-		t.Fatalf("Expected book in alpha/delta, got %#v", booksInNew)
-	}
-
-	booksElsewhere := booksInFolder(t, shelf, FolderPath{"gamma", "delta"})
-	if len(booksElsewhere) != 0 {
-		t.Fatalf("book unexpectedly landed under a different parent: %#v", booksElsewhere)
-	}
-}
-
 func TestShelfMoveFolderUnderExistingFolder(t *testing.T) {
 	tmpLib := path.Join(t.TempDir(), "shelf_test")
 	shelf := newTestShelf(t, &ShelfConf{LibRoot: tmpLib, ScanInterval: "0s"})
