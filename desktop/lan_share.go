@@ -96,6 +96,7 @@ type lanShare struct {
 	mu   sync.Mutex
 	conf lanShareConfig
 	srv  *http.Server
+	ln   net.Listener
 
 	requested, bound string
 
@@ -242,7 +243,7 @@ func (s *lanShare) listen(host string) error {
 			log.Println("LAN share stopped:", err)
 		}
 	}()
-	s.srv = srv
+	s.srv, s.ln = srv, ln
 	s.requested, s.bound = addr, ln.Addr().String()
 	return nil
 }
@@ -255,7 +256,8 @@ func (s *lanShare) close() {
 	if err := s.srv.Close(); err != nil {
 		log.Println("Failed to close LAN share:", err)
 	}
-	s.srv = nil
+	_ = s.ln.Close()
+	s.srv, s.ln = nil, nil
 	s.requested, s.bound = "", ""
 }
 
