@@ -56,7 +56,7 @@ duration is an error, not a default, and the server refuses to start.
 |---|---|---|---|
 | `addr` | string | none (required) | Listen address, `host:port`. Keep it on loopback (`127.0.0.1:20000`) unless a real access boundary fronts the server. |
 | `read_timeout` | duration | none (required) | Maximum time to read a request, including its body. Bounds how long a slow upload may hold a connection. |
-| `write_timeout` | duration | none (required) | Maximum time to write a response. Raise it (e.g. `300s`) when large books are served over a slow mount, or transfers are cut off mid-response. |
+| `write_timeout` | duration | none (required) | Maximum time to write a response. A book import starts this clock once its upload has arrived. Raise it (e.g. `300s`) when large books are served over a slow mount, or transfers are cut off mid-response. |
 
 Durations use Go syntax: `60s`, `5m`, `1h30m`.
 

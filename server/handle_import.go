@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/shelf"
@@ -212,7 +213,9 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxImportBodySize)
 
-	if err := r.ParseMultipartForm(importFormMemory); err != nil {
+	err := r.ParseMultipartForm(importFormMemory)
+	h.restartWriteTimeout(w, r)
+	if err != nil {
 		if isRequestBodyTooLarge(err) {
 			http.Error(w, "request body too large (max 100 MB)", http.StatusRequestEntityTooLarge)
 			return
@@ -293,6 +296,17 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.writeImportedBook(w, shelfData, newBook, folderParts)
+}
+
+func (h *importHandlers) restartWriteTimeout(w http.ResponseWriter, r *http.Request) {
+	srv, ok := r.Context().Value(http.ServerContextKey).(*http.Server)
+	if !ok || srv.WriteTimeout <= 0 {
+		return
+	}
+	err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(srv.WriteTimeout))
+	if err != nil && !errors.Is(err, http.ErrNotSupported) {
+		h.Warn("failed to restart the import response deadline", "error", err)
+	}
 }
 
 func (h *importHandlers) writeEPUBImportError(w http.ResponseWriter, r *http.Request, err error) {

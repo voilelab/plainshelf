@@ -428,15 +428,15 @@ release refuses any upload over 100 MiB with `413`
 server held the first 32 MiB in memory and peaked near 206 MiB for every upload
 over that size.
 
-Upload time counts against both timeouts in
-[`server_conf`](../reference/configuration.md#server_conf): `read_timeout`
-bounds the whole request including its body, and Go's server starts the
-`write_timeout` clock as soon as it has read the request headers. At the
-sample's 60 s, a 300 MiB upload needs more than 5 MB/s. When `read_timeout`
-expires during the upload, the import is refused and nothing is written. When
-`write_timeout` expires before the response is sent, the connection closes but
-the import still finishes, and the book appears on the next refresh; look for
-it before importing again.
+The upload is bounded by `read_timeout` in
+[`server_conf`](../reference/configuration.md#server_conf), which covers the
+whole request including its body. At the sample's 60 s, a 300 MiB upload needs
+more than 5 MB/s; when `read_timeout` expires during the upload, the import is
+refused with `400` and nothing is written. Once the upload has arrived, the
+import restarts the `write_timeout` clock, so `write_timeout` covers unpacking
+the book and sending the response, not the upload. If that work outlasts it on
+a slow mount, the connection closes but the book is still created; raise
+`write_timeout` for such a shelf.
 
 The Android app downloads an `images` source for offline reading in bundles of
 16 pages. The server streams each bundle without holding it in memory; the app
