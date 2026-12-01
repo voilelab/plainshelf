@@ -30,7 +30,35 @@ class MockIntersectionObserver {
   }
 }
 
+class MockResizeObserver {
+  static instances: MockResizeObserver[] = [];
+  readonly elements = new Set<Element>();
+  constructor(private readonly callback: ResizeObserverCallback) {
+    MockResizeObserver.instances.push(this);
+  }
+  observe(el: Element): void {
+    this.elements.add(el);
+  }
+  unobserve(el: Element): void {
+    this.elements.delete(el);
+  }
+  disconnect(): void {
+    this.elements.clear();
+  }
+  emit(target: Element): void {
+    this.callback(
+      [{ target } as unknown as ResizeObserverEntry],
+      this as unknown as ResizeObserver
+    );
+  }
+}
+
+interface WindowHandle {
+  heights: readonly number[];
+}
+
 let app: App | null = null;
+let handle: WindowHandle | null = null;
 let host: HTMLElement | null = null;
 
 function mount(items: Item[]): HTMLElement {
@@ -41,12 +69,22 @@ function mount(items: Item[]): HTMLElement {
     setup: () => () =>
       h(
         ReaderBlockWindow,
-        { items: list.value, estimate: (item: unknown) => 100 + (item as Item).label.length },
+        {
+          items: list.value,
+          estimate: (item: unknown) => 100 + (item as Item).label.length,
+          ref: (instance: unknown) => {
+            handle = instance as WindowHandle | null;
+          }
+        },
         { default: ({ item }: { item: Item }) => h('div', { class: 'content' }, item.label) }
       )
   });
   app.mount(host);
   return host;
+}
+
+function setOffsetHeight(el: HTMLElement, px: number): void {
+  Object.defineProperty(el, 'offsetHeight', { configurable: true, value: px });
 }
 
 function wrappers(root: HTMLElement): HTMLElement[] {
@@ -58,8 +96,11 @@ afterEach(() => {
   host?.remove();
   app = null;
   host = null;
+  handle = null;
   MockIntersectionObserver.instances.length = 0;
+  MockResizeObserver.instances.length = 0;
   delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+  delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
 });
 
 describe('ReaderBlockWindow', () => {
@@ -99,5 +140,42 @@ describe('ReaderBlockWindow', () => {
     await nextTick();
 
     expect(second.querySelector('.content')).toBeNull();
+  });
+
+  it('re-measures an active block when its content resizes', async () => {
+    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver =
+      MockIntersectionObserver;
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver;
+    const root = mount([{ label: 'A' }, { label: 'B' }, { label: 'C' }]);
+    const intersections = MockIntersectionObserver.instances[0];
+    const resizes = MockResizeObserver.instances[0];
+    const [, second] = wrappers(root);
+
+    setOffsetHeight(second, 320);
+    intersections.emit(second, true);
+    await nextTick();
+    await nextTick();
+    expect(handle?.heights[1]).toBe(320);
+
+    setOffsetHeight(second, 540);
+    resizes.emit(second);
+    expect(handle?.heights[1], 'grown after the image loaded').toBe(540);
+
+    setOffsetHeight(second, 40);
+    resizes.emit(second);
+    expect(handle?.heights[1], 'shrunk to the alt-text fallback').toBe(40);
+  });
+
+  it('ignores resizes of a block outside the window', () => {
+    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver =
+      MockIntersectionObserver;
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver;
+    const root = mount([{ label: 'A' }, { label: 'B' }, { label: 'C' }]);
+    const [, , third] = wrappers(root);
+
+    setOffsetHeight(third, 999);
+    MockResizeObserver.instances[0].emit(third);
+
+    expect(handle?.heights[2]).toBe(101);
   });
 });
