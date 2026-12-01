@@ -2,6 +2,7 @@
 import { createApp, defineComponent, h, nextTick, reactive, type App } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReaderFont, ReaderTheme } from '@/features/reader/composables/useReaderSettings';
+import { setAnimatePageTurns, usePageTurnPreference } from '@/composables/usePageTurnPreference';
 
 vi.mock('@/components/BaseDialog.vue', async () => {
   const { defineComponent, h } = await import('vue');
@@ -178,5 +179,23 @@ describe('FontSelectionModal', () => {
 
     expect(selectedThemes).toEqual(['dark']);
     expect(selected).toEqual([]);
+  });
+
+  it('turns the page turn animation off and on for this device', async () => {
+    setAnimatePageTurns(true);
+    const { host } = mountModal();
+    await nextTick();
+
+    const toggle = host.querySelector<HTMLElement>('.reader-page-turn-option [role="switch"]')!;
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+
+    toggle.click();
+    await nextTick();
+    expect(usePageTurnPreference().animatePageTurns.value).toBe(false);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+
+    toggle.click();
+    await nextTick();
+    expect(usePageTurnPreference().animatePageTurns.value).toBe(true);
   });
 });

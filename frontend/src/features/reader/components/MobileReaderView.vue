@@ -19,7 +19,7 @@
         <button class="button" type="button" @click="emit('retry')">{{ t('common.retry') }}</button>
       </div>
 
-      <article v-else class="mobile-reader-document">
+      <article v-else ref="documentRef" class="mobile-reader-document">
         <p v-if="saveError" class="mobile-reader-warning" role="status">
           {{ t('reader.autosaveFailed') }}
         </p>
@@ -144,7 +144,9 @@ import {
   isInReaderCenter,
   isReaderInteractiveTarget
 } from '@/features/reader/utils/mobileReaderGestures';
+import { playPageTurn, type PageTurnEntry } from '@/features/reader/utils/pageTurn';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
+import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import type { ReaderSection } from '@/types/book';
 import { useI18n } from '@/i18n';
 
@@ -194,6 +196,8 @@ interface ActivePointer {
 
 const { t } = useI18n();
 const pageRef = ref<HTMLElement | null>(null);
+const documentRef = ref<HTMLElement | null>(null);
+const { animatePageTurns } = usePageTurnPreference();
 const chromeVisible = ref(false);
 const showGestureHint = ref(false);
 const boundaryMessage = ref('');
@@ -226,6 +230,10 @@ function showBoundary(message: string): void {
     boundaryMessage.value = '';
     boundaryTimer = undefined;
   }, BOUNDARY_MESSAGE_DURATION_MS);
+}
+
+function turnPage(entry: PageTurnEntry): void {
+  if (animatePageTurns.value) playPageTurn(documentRef.value, entry);
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -346,6 +354,7 @@ function finishGesture(pointer: ActivePointer, clientX: number, clientY: number)
       if (!revealSeriesEnd(pageRef.value)) showBoundary(t('reader.mobile.lastSection'));
     } else {
       emit('nextSection');
+      turnPage('from-right');
     }
     return;
   }
@@ -356,6 +365,7 @@ function finishGesture(pointer: ActivePointer, clientX: number, clientY: number)
       showBoundary(t('reader.mobile.firstSection'));
     } else {
       emit('previousSection');
+      turnPage('from-left');
     }
     return;
   }

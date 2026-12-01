@@ -44,6 +44,7 @@
           :disabled="loading || saving"
           @change="onReaderLaunchModeChange"
         />
+        <PageTurnPanel />
         <ReadHistoryPanel
           :value="readHistoryLimit"
           :disabled="loading || saving"
@@ -98,6 +99,7 @@ import LanSharePanel from '@/features/settings/components/LanSharePanel.vue';
 import LanguagePanel from '@/features/settings/components/LanguagePanel.vue';
 import LogRetentionPanel from '@/features/settings/components/LogRetentionPanel.vue';
 import NsfwPanel from '@/features/settings/components/NsfwPanel.vue';
+import PageTurnPanel from '@/features/settings/components/PageTurnPanel.vue';
 import ReadHistoryPanel from '@/features/settings/components/ReadHistoryPanel.vue';
 import ReaderLaunchPanel from '@/features/settings/components/ReaderLaunchPanel.vue';
 import ShelvesPanel from '@/features/settings/components/ShelvesPanel.vue';

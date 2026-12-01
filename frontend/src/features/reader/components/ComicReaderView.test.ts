@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick, reactive } from 'vue';
 import { mount } from '#testing/mount';
 import ComicReaderView from './ComicReaderView.vue';
+import { setAnimatePageTurns } from '@/composables/usePageTurnPreference';
 
 const { getSourceAsset } = vi.hoisted(() => ({ getSourceAsset: vi.fn() }));
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ getSourceAsset }) }));
@@ -300,5 +301,90 @@ describe('ComicReaderView', () => {
       view.dispatchEvent(new MouseEvent('click', { clientX: 390 }));
       expect(next).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ComicReaderView page turn animation', () => {
+  const animate = vi.fn(() => ({ id: '', cancel: vi.fn() }));
+
+  beforeEach(() => {
+    animate.mockClear();
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate });
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })));
+    setAnimatePageTurns(true);
+  });
+
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    setAnimatePageTurns(true);
+  });
+
+  async function loadShownPage(host: Element, index: number): Promise<void> {
+    const img = await vi.waitFor(() => {
+      const rendered = host.querySelector<HTMLImageElement>(`img[alt="Page ${index + 1}"]`);
+      if (!rendered) throw new Error(`page ${index + 1} is not rendered`);
+      return rendered;
+    });
+    img.dispatchEvent(new Event('load'));
+    await settle();
+  }
+
+  async function openAtPage3(direction: 'ltr' | 'rtl' = 'ltr') {
+    const view = setup(direction);
+    await settle();
+    loadPage(view.host, 'Page 3');
+    await settle();
+    return view;
+  }
+
+  function tapEdge(viewport: HTMLElement, side: 'left' | 'right'): void {
+    viewport.dispatchEvent(new MouseEvent('click', { clientX: side === 'right' ? 390 : 10 }));
+  }
+
+  function entering(): { element: unknown; transform: unknown } {
+    const calls = animate.mock.calls as unknown as [Keyframe[]][];
+    return { element: animate.mock.contexts.at(-1), transform: calls.at(-1)![0][0].transform };
+  }
+
+  it.each([['ltr', 'right', 'translateX(32%)'], ['rtl', 'left', 'translateX(-32%)']] as const)(
+    'slides the next %s page in from the reading side',
+    async (direction, nextSide, transform) => {
+      const { host, viewport } = await openAtPage3(direction);
+
+      tapEdge(viewport, nextSide);
+      await loadShownPage(host, 3);
+
+      expect(animate).toHaveBeenCalledOnce();
+      expect(entering()).toEqual({ element: host.querySelector('[data-page-index="3"] > img'), transform });
+    }
+  );
+
+  it('slides the previous page in from the other side', async () => {
+    const { host, viewport } = await openAtPage3();
+
+    tapEdge(viewport, 'left');
+    await loadShownPage(host, 1);
+
+    expect(entering().transform).toBe('translateX(-32%)');
+  });
+
+  it('does not animate a page chosen without turning', async () => {
+    const { host, state } = await openAtPage3();
+
+    state.index = 3;
+    await loadShownPage(host, 3);
+
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('turns without animating when the preference is off', async () => {
+    setAnimatePageTurns(false);
+    const { host, viewport, next } = await openAtPage3();
+
+    tapEdge(viewport, 'right');
+    await loadShownPage(host, 3);
+
+    expect(next).toHaveBeenCalledOnce();
+    expect(animate).not.toHaveBeenCalled();
   });
 });

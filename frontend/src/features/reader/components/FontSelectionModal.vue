@@ -50,6 +50,16 @@
         </RadioGroupItem>
       </RadioGroupRoot>
 
+      <h4 class="reader-theme-heading">{{ t('reader.fontDialog.pageTurnHeading') }}</h4>
+      <div class="reader-page-turn-option">
+        <span :id="pageTurnLabelId">{{ t('reader.fontDialog.pageTurnLabel') }}</span>
+        <BaseSwitch
+          :model-value="animatePageTurns"
+          :aria-labelledby="pageTurnLabelId"
+          @update:model-value="setAnimatePageTurns"
+        />
+      </div>
+
       <button class="button font-selection-done" type="button" @click="emit('close')">
         {{ t('reader.fontDialog.done') }}
       </button>
@@ -58,8 +68,11 @@
 </template>
 
 <script setup lang="ts">
+import { useId } from 'vue';
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import BaseDialog from '@/components/BaseDialog.vue';
+import BaseSwitch from '@/components/BaseSwitch.vue';
+import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import {
   READER_FONT_OPTIONS,
   READER_THEMES,
@@ -81,6 +94,8 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { animatePageTurns, setAnimatePageTurns } = usePageTurnPreference();
+const pageTurnLabelId = `page-turn-label-${useId()}`;
 
 const fontOptions = READER_FONT_OPTIONS.map((option) => ({
   ...option,

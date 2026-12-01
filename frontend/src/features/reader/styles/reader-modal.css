@@ -156,6 +156,14 @@
   font-size: 1.1rem;
 }
 
+.reader-page-turn-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--reader-ink);
+}
+
 .font-selection-done {
   justify-self: end;
 }
