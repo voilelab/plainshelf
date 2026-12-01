@@ -2,14 +2,19 @@ package server
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/base64"
 	"encoding/binary"
+	"errors"
 	"hash/crc32"
 	"image"
 	"image/gif"
 	"image/jpeg"
 	"io"
 	"io/fs"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -155,5 +160,48 @@ func TestCBZLocalImport(t *testing.T) {
 	}
 	if book.GetMeta().Title != "Fallback" || book.GetMeta().Format != "images" {
 		t.Fatalf("meta = %+v", book.GetMeta())
+	}
+}
+
+func TestImportSpoolsAndRemovesUpload(t *testing.T) {
+	app := newTestApp(t)
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	filler := make([]byte, 2<<20)
+	if _, err := rand.Read(filler); err != nil {
+		t.Fatal(err)
+	}
+	archive := testutil.BuildCBZ(t, map[string][]byte{"1.png": testutil.OnePixelPNG(), "notes.txt": filler})
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, err := form.CreateFormFile("file", "comic.cbz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write(archive); err != nil {
+		t.Fatal(err)
+	}
+	if err := form.Close(); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/shelves/default_shelf/books/import", &body)
+	req.Header.Set("Content-Type", form.FormDataContentType())
+	req.SetPathValue("shelf_id", "default_shelf")
+	rec := httptest.NewRecorder()
+
+	app.handlers.imports.importBook(rec, req)
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())
+	}
+	upload, err := req.MultipartForm.File["file"][0].Open()
+	if !errors.Is(err, fs.ErrNotExist) {
+		if upload != nil {
+			upload.Close()
+		}
+		t.Fatalf("upload open: %T, %v; want a spooled file that was removed", upload, err)
+	}
+	if left, err := os.ReadDir(tmp); err != nil || len(left) != 0 {
+		t.Fatalf("temporary files remain: %v, %v", left, err)
 	}
 }

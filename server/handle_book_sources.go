@@ -106,13 +106,7 @@ func (h *sourceHandlers) createSource(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid multipart form: "+err.Error(), http.StatusBadRequest)
 			return
 		}
-		if r.MultipartForm != nil {
-			defer func() {
-				if err := r.MultipartForm.RemoveAll(); err != nil {
-					h.Warn("failed to remove multipart temporary files", "error", err)
-				}
-			}()
-		}
+		defer h.removeMultipartFiles(r)
 
 		file, _, err := r.FormFile("content")
 		if err == nil {

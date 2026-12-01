@@ -111,4 +111,9 @@ partial book. The error identifies the failed check. Images are checked one at
 a time in temporary storage before the book is published; temporary files are
 removed on success or failure.
 
+A large import needs free space in the system temporary directory of about
+twice the archive's size; [Importing a large
+book](concepts/shelf-cache-and-io.md#importing-a-large-book) has the measured
+memory, disk and timeout behavior.
+
 CBR, CB7, PDF, and encrypted archives are not supported.

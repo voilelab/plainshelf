@@ -16,6 +16,8 @@ import (
 
 const maxImportBodySize = 100 << 20
 
+const importFormMemory = 1 << 20
+
 const importTextMediaType = "text/plain"
 const importMarkdownMediaType = "text/markdown"
 const importXMarkdownMediaType = "text/x-markdown"
@@ -210,7 +212,7 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxImportBodySize)
 
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
+	if err := r.ParseMultipartForm(importFormMemory); err != nil {
 		if isRequestBodyTooLarge(err) {
 			http.Error(w, "request body too large (max 100 MB)", http.StatusRequestEntityTooLarge)
 			return
@@ -218,6 +220,7 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid multipart form: "+err.Error(), http.StatusBadRequest)
 		return
 	}
+	defer h.removeMultipartFiles(r)
 
 	f, header, err := r.FormFile("file")
 	if err != nil {
