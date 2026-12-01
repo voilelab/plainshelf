@@ -37,9 +37,8 @@
   };
 
   const pathOf = (id) => `${ROOT}/${id}`;
-  const describe = (entry) => (entry.kind === 'folder'
-    ? `Folder "${entry.handle.name}" on this computer`
-    : 'In this browser');
+  const BROWSER_STORAGE = 'This browser’s storage';
+  const describe = (entry) => (entry.kind === 'folder' ? `"${entry.handle.name}" on this computer` : BROWSER_STORAGE);
 
   function slug(name) {
     const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -83,7 +82,7 @@
 
   function details() {
     const demo = {
-      id: DEMO_ID, name: 'Demo Shelf', path: 'In this browser', read_only: false, open_error: '', fixed: true,
+      id: DEMO_ID, name: 'Demo Shelf', path: BROWSER_STORAGE, read_only: false, open_error: '', fixed: true,
     };
     const rest = [...open.values()].map(({ entry, error }) => ({
       id: entry.id, name: entry.name, path: describe(entry), read_only: entry.readOnly, open_error: error,

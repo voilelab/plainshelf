@@ -93,6 +93,19 @@ describe('EmptyShelf', () => {
     expect(openDesktopShelfFolder).toHaveBeenCalledWith('my-books');
   });
 
+  it('shows the path as plain text where the folder cannot be revealed', async () => {
+    state.selectedShelfID!.value = 'novels';
+    state.provider = {
+      getDesktopShelfDetails: vi.fn(() => Promise.resolve({ id: 'novels', name: 'Novels', path: 'this browser’s storage' }))
+    };
+    const { host } = mountShelf();
+
+    await vi.waitFor(() =>
+      expect(host.querySelector('.empty-shelf-path-text')?.textContent).toBe('this browser’s storage')
+    );
+    expect(host.querySelector('.empty-shelf-path button')).toBeNull();
+  });
+
   it('omits the folder path off the desktop', async () => {
     state.selectedShelfID!.value = 'my-books';
     state.provider = {};
