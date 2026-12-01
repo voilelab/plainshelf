@@ -486,6 +486,31 @@ async function folderSmoke() {
   check('folder: files another program wrote are kept', afterMoves.includes('books/added-later.txt') &&
     afterMoves.includes('notes-from-elsewhere.txt'));
 
+  await tab.evaluate(() => {
+    const create = FileSystemFileHandle.prototype.createWritable;
+    FileSystemFileHandle.prototype.createWritable = function (...args) {
+      if (window.failWrites) return Promise.reject(new DOMException('disk full', 'QuotaExceededError'));
+      return create.apply(this, args);
+    };
+    window.failWrites = true;
+  });
+  const movedBack = await tab.evaluate(async (id) => (await fetch(`/api/shelves/demo/books/${id}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder: [] }),
+  })).status, ids[0]);
+  await tab.evaluate(() => window.plainshelfFlush());
+  const duringFailure = await tree();
+  await tab.evaluate(() => {
+    window.failWrites = false;
+    return window.plainshelfFlush();
+  });
+  const afterRetry = await tree();
+  check('folder: a failed write keeps the source until the retry succeeds', movedBack === 200 &&
+    duringFailure.includes('books/收藏/資料夾裡的書.bookpkg/book.json') &&
+    !duringFailure.includes('books/資料夾裡的書.bookpkg/book.json') &&
+    afterRetry.includes('books/資料夾裡的書.bookpkg/book.json') &&
+    !afterRetry.includes('books/收藏/資料夾裡的書.bookpkg/'),
+  `during: ${duringFailure.filter((p) => p.endsWith('book.json')).join(',')}; after: ${afterRetry.filter((p) => p.endsWith('book.json')).join(',')}`);
+
   await tab.evaluate(() => localStorage.setItem('permission', 'prompt'));
   await tab.reload();
   const reconnect = tab.getByRole('button', { name: 'Open "picked-folder"' });
@@ -503,7 +528,7 @@ async function folderSmoke() {
   await open();
   check('folder: going back restores the browser shelf', JSON.stringify(await titlesHere()) === '["瀏覽器裡的書"]',
     (await titlesHere()).join(','));
-  check('folder: and leaves the folder as it was', JSON.stringify(await tree()) === JSON.stringify(afterMoves));
+  check('folder: and leaves the folder as it was', JSON.stringify(await tree()) === JSON.stringify(afterRetry));
   await ctx.close();
 }
 

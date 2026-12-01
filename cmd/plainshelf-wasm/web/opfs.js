@@ -104,14 +104,21 @@
           return;
         }
         const dir = await dirAt(root, parts.slice(0, -1), true);
-        const file = await (await dir.getFileHandle(parts[parts.length - 1], { create: true })).createWritable();
+        const name = parts[parts.length - 1];
+        const existed = await dir.getFileHandle(name).then(() => true, () => false);
         try {
-          await file.write(data);
+          const file = await (await dir.getFileHandle(name, { create: true })).createWritable();
+          try {
+            await file.write(data);
+          } catch (err) {
+            await file.abort();
+            throw err;
+          }
+          await file.close();
         } catch (err) {
-          await file.abort();
+          if (!existed) await dir.removeEntry(name).catch(() => {});
           throw err;
         }
-        await file.close();
       },
       async remove(path) {
         const parts = splitPath(path);
@@ -228,6 +235,7 @@
   async function drain() {
     const writes = memfs.takeDirtyParentsFirst();
     const removals = memfs.takeRemovedChildrenFirst();
+    let writesFailed = false;
     for (const entry of writes) {
       const { backend, path } = route(entry.path);
       try {
@@ -235,7 +243,12 @@
       } catch (err) {
         console.error('plainshelf: could not persist', entry.path, err);
         memfs.requeueDirty(entry.path);
+        writesFailed = true;
       }
+    }
+    if (writesFailed) {
+      for (const removal of removals) memfs.requeueRemoved(removal);
+      return;
     }
     for (const removal of removals) {
       const { backend, path } = route(removal);

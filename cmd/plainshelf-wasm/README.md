@@ -147,6 +147,9 @@ Last, a link straight to a route opens it.
   folder, so memfs records every path it unlinks, removes or renames away, and
   the folder backend removes only those, children first, after the writes,
   and never recursively: a directory that still holds a foreign file stays.
+  If any write of a round fails, its removals wait for the retry, so a move
+  never deletes the only complete copy, and a file the failed write created
+  is removed again rather than left empty.
   The folder must be empty or a shelf and at most 512 MiB, since it is held in
   memory like OPFS. Nothing stops `plainshelf-srv` or the desktop app from
   opening the same folder: the browser cannot take their `flock`.
