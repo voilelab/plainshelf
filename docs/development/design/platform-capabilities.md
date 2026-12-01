@@ -125,8 +125,11 @@ response, as [the source design](../../concepts/shelf-sources.md#rules) requires
 The interface is implemented in `frontend/src/providers/platformCapabilities.ts`.
 Wails supplies its host operations in `providers/wailsBookshelfProvider.ts`;
 Capacitor supplies its object in `shells/mobile/platform.ts`. Web and the wasm
-app use the browser implementation. The wasm toolbar continues to manage its
-own engine outside the shared app; it does not expose `shelves` to that app.
+app use the browser implementation. The wasm demo's host page adds `shelves`
+and `chooseShelfDirectory` to it through `window.plainshelfDemoPlatform`
+(`cmd/plainshelf-wasm/web/shelves.js`), with `shelves.browserStorage` set so the
+form offers browser storage and a picked folder instead of paths and remote
+sources. The Demo bar still manages Demo Shelf's zip export and import itself.
 
 ```ts
 interface PlatformCapabilities {
@@ -171,7 +174,7 @@ in one place instead of spread over the provider.
 | Server (browser) | absent: shelves come only from the YAML file | absent | browser `window.open` |
 | Desktop (Wails) | Wails bindings | Wails bindings | Wails `Browser.OpenURL` |
 | Android (Capacitor) | absent from the shared desktop management form; the mobile entry editor uses its existing Go plugin | Documents export, storage estimate, blob covers | Capacitor `Browser` (browser preview uses `window.open`) |
-| wasm demo | absent in the shared app; the host toolbar manages the engine | absent | `window.open` |
+| wasm demo | host page (`shelves.js`): browser storage and picked folders | folder picker in Chromium | `window.open` |
 
 **None of this goes over the HTTP API.** Shelf management stays a host
 capability, as [Who holds the shelf list](../../concepts/shelf-sources.md#who-holds-the-shelf-list)

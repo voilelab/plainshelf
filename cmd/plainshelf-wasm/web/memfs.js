@@ -280,6 +280,12 @@
       removed.clear();
       return parentsFirst(out.map((path) => ({ path }))).reverse().map((e) => e.path);
     },
+    forget(path) {
+      const p = norm(path);
+      const under = (key) => key === p || key.startsWith(`${p}/`);
+      for (const key of [...nodes.keys()]) if (under(key)) nodes.delete(key);
+      for (const key of [...removed]) if (under(key)) removed.delete(key);
+    },
     requeueRemoved(path) {
       removed.add(norm(path));
     },

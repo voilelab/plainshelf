@@ -162,7 +162,7 @@
       <template v-if="newShelfLocationMode === 'existing'">
         <div class="shelf-field">
           <label class="shelf-field-label" :for="addShelfDirectoryId">
-            {{ t('settings.shelves.addShelfDirectoryLabel') }}
+            {{ browserStorage ? t('settings.shelves.addShelfFolderLabel') : t('settings.shelves.addShelfDirectoryLabel') }}
           </label>
           <div class="shelf-add-dir-row">
             <input
@@ -170,7 +170,8 @@
               v-model="newShelfDirectory"
               class="shelf-add-input shelf-add-dir-input"
               type="text"
-              :placeholder="t('settings.shelves.addShelfDirectoryPlaceholder')"
+              :placeholder="browserStorage ? t('settings.shelves.addShelfFolderPlaceholder') : t('settings.shelves.addShelfDirectoryPlaceholder')"
+              :readonly="browserStorage"
               :disabled="addingShelf"
               data-testid="shelf-directory-input"
             />
@@ -263,6 +264,13 @@
           <tr v-for="shelf in shelves" :key="shelf.id">
             <td>
               {{ shelf.name }}
+              <p
+                v-if="shelf.open_error && !shelf.source"
+                class="settings-message settings-message-error"
+                role="alert"
+              >
+                {{ t('settings.shelves.folderNeedsPermission') }}
+              </p>
               <template v-if="shelf.source">
                 <p class="setting-description">{{ shelf.source }} · {{ shelf.url }}</p>
                 <p
@@ -280,7 +288,7 @@
                 type="button"
                 class="shelf-modify-btn"
                 :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
-                v-if="!shelf.source"
+                v-if="!shelf.source && canOpenShelfFolder"
                 @click="openShelfFolder(shelf.id)"
               >
                 {{ t('settings.shelves.openFolder') }}
@@ -379,6 +387,8 @@ const MobileShelvesPanel = defineAsyncComponent(
 const { t } = useI18n();
 const { serverSettingsEditable } = useWriteAccess();
 const isDesktopEnv = computed(() => Boolean(getPlatformCapabilities().shelves));
+const browserStorage = computed(() => getPlatformCapabilities().shelves?.browserStorage === true);
+const canOpenShelfFolder = computed(() => Boolean(getPlatformCapabilities().openShelfFolder));
 const isMobileEnv = computed(() => isMobileRuntime());
 
 const addShelfQRId = `shelf-add-qr-${useId()}`;
@@ -457,7 +467,42 @@ interface LocationOption {
   testId: string;
 }
 
-const locationGroups = computed<Array<{ label: string; local?: boolean; options: LocationOption[] }>>(() => [
+type LocationGroup = { label: string; local?: boolean; options: LocationOption[] };
+
+const browserLocationGroups = computed<LocationGroup[]>(() => [
+  {
+    label: t('shelfSource.groupThisBrowser'),
+    local: true,
+    options: [
+      {
+        value: 'new',
+        label: t('settings.shelves.addShelfLocationBrowser'),
+        help: t('settings.shelves.addShelfLocationBrowserHelp'),
+        icon: 'folder-plus',
+        testId: 'shelf-location-new'
+      }
+    ]
+  },
+  ...(getPlatformCapabilities().chooseShelfDirectory
+    ? [
+        {
+          label: t('shelfSource.groupThisComputer'),
+          local: true,
+          options: [
+            {
+              value: 'existing' as const,
+              label: t('settings.shelves.addShelfLocationFolder'),
+              help: t('settings.shelves.addShelfLocationFolderHelp'),
+              icon: 'folder' as IconName,
+              testId: 'shelf-location-existing'
+            }
+          ]
+        }
+      ]
+    : [])
+]);
+
+const locationGroups = computed<LocationGroup[]>(() => browserStorage.value ? browserLocationGroups.value : [
   {
     label: t('shelfSource.groupThisComputer'),
     local: true,

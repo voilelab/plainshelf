@@ -44,6 +44,7 @@ func main() {
 		panic(err)
 	}
 	handler := shelfzip.Handler(libRoot, app.Handler())
+	exposeShelves(app, stderrLog)
 
 	js.Global().Set("plainshelfFetch", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		method, url, hdrs := args[0].String(), args[1].String(), args[2]
@@ -78,6 +79,40 @@ func main() {
 	}))
 	js.Global().Call("plainshelfReady")
 	select {}
+}
+
+func exposeShelves(app *server.App, logger logutil.LogConf) {
+	conf := func(args []js.Value) shelf.ShelfConfWithID {
+		return shelf.ShelfConfWithID{
+			ID:   args[0].String(),
+			Name: args[1].String(),
+			ShelfConf: shelf.ShelfConf{
+				LibRoot:  args[2].String(),
+				ReadOnly: args[3].Bool(),
+				LockMode: "none",
+				Logger:   logger,
+			},
+		}
+	}
+	shelves := js.Global().Get("Object").New()
+	shelves.Set("add", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		c := conf(args)
+		return newPromise(func() (any, error) {
+			if err := os.MkdirAll(c.LibRoot, 0o755); err != nil {
+				return nil, err
+			}
+			return nil, app.AddShelf(c)
+		})
+	}))
+	shelves.Set("update", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		c := conf(args)
+		return newPromise(func() (any, error) { return nil, app.UpdateShelf(c) })
+	}))
+	shelves.Set("remove", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		id := args[0].String()
+		return newPromise(func() (any, error) { return nil, app.RemoveShelf(id) })
+	}))
+	js.Global().Set("plainshelfShelves", shelves)
 }
 
 // syscall/js.FuncOf callbacks must return to the JS event loop before an async

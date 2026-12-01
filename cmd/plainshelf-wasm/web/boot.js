@@ -11,16 +11,17 @@
 
   window.plainshelfFlush = () => window.plainshelfStorage?.flush() ?? Promise.resolve();
 
-  const callLocal = (r) => (r.url === '/_demo/storage'
-    ? Promise.resolve({
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-      body: new TextEncoder().encode(JSON.stringify({
-        persistent: window.plainshelfStorage?.persistent === true,
-        folder: window.plainshelfStorage?.folderName ?? null,
-      })),
-    })
-    : window.plainshelfFetch(r.method, r.url, r.headers, r.body));
+  const callLocal = (r) => {
+    if (r.url === '/_demo/storage') {
+      return Promise.resolve({
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: new TextEncoder().encode(JSON.stringify({ persistent: window.plainshelfStorage?.persistent === true })),
+      });
+    }
+    if (window.plainshelfDemoShelves?.matches(r.url)) return window.plainshelfDemoShelves.handle(r);
+    return window.plainshelfFetch(r.method, r.url, r.headers, r.body);
+  };
 
   let serving = null;
   const pending = new Map();
@@ -99,6 +100,7 @@
     const { instance } = await WebAssembly.instantiate(await (await wasm).arrayBuffer(), go.importObject);
     go.run(instance);
     await started;
+    await window.plainshelfDemoShelves?.start();
     await window.plainshelfSeed?.(asFetch(callLocal));
   }
 
@@ -159,11 +161,10 @@
   window.plainshelfDemo = {
     persistEvent: PERSIST_EVENT,
 
-    async storage() {
+    async hasStorage() {
       const res = await call({ method: 'GET', url: '/_demo/storage', headers: {} });
-      return JSON.parse(new TextDecoder().decode(res.body));
+      return JSON.parse(new TextDecoder().decode(res.body)).persistent === true;
     },
-    hasStorage: async () => (await window.plainshelfDemo.storage()).persistent === true,
     canPersist: () => typeof navigator.storage?.persist === 'function',
     persisted: async () => (await navigator.storage?.persisted?.()) === true,
     async persist() {

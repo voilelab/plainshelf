@@ -2,7 +2,7 @@
 import { createApp, defineComponent, h, nextTick, ref, watch } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ desktop: false, mobile: false }));
+const state = vi.hoisted(() => ({ desktop: false, mobile: false, demo: undefined as unknown }));
 
 vi.mock('@/providers', () => ({
   isWailsRuntime: () => state.desktop,
@@ -136,6 +136,7 @@ beforeEach(() => {
   setLocale('en');
   state.desktop = false;
   state.mobile = false;
+  state.demo = undefined;
   mgmt.value = buildManagement();
 });
 
@@ -481,7 +482,11 @@ describe('ShelvesPanel', () => {
 });
 
 vi.mock('@/providers/platformCapabilities', () => ({
-  getPlatformCapabilities: () => ({ shelves: state.desktop ? { previewLANShareQR: vi.fn() } : undefined })
+  getPlatformCapabilities: () =>
+    state.demo ??
+    (state.desktop
+      ? { shelves: { previewLANShareQR: vi.fn() }, openShelfFolder: vi.fn() }
+      : { shelves: undefined })
 }));
 
 it('shows source and safe failure state with retry and remove, without local-only actions', async () => {
@@ -555,4 +560,82 @@ it('renders the QR preview and per-source results in the add dialog', async () =
   const preview = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Preview shelves');
   preview!.click();
   expect(previewQR).toHaveBeenCalledOnce();
+});
+
+describe('ShelvesPanel in the browser demo', () => {
+  function demo(withFolders: boolean) {
+    state.demo = {
+      shelves: {
+        browserStorage: true,
+        previewShelfID: vi.fn(),
+        addShelf: vi.fn(),
+        checkShelfSource: vi.fn(),
+        getShelfDetails: vi.fn(),
+        modifyShelf: vi.fn(),
+        removeShelf: vi.fn()
+      },
+      ...(withFolders ? { chooseShelfDirectory: vi.fn() } : {})
+    };
+  }
+
+  const tiles = (host: HTMLElement) =>
+    Array.from(host.querySelectorAll<HTMLElement>('[data-testid^="shelf-location-"]')).map(
+      (tile) => tile.dataset.testid
+    );
+
+  it('offers this browser and a folder, and nothing remote', () => {
+    demo(true);
+    mgmt.value = buildManagement({ showAddShelfModal: ref(true), addShelfStep: ref('pick') });
+    const { host, app } = mount();
+
+    expect(tiles(host)).toEqual(['shelf-location-new', 'shelf-location-existing']);
+    expect(host.textContent).toContain('In this browser');
+    expect(host.textContent).toContain('Folder on this computer');
+
+    app.unmount();
+  });
+
+  it('offers only this browser where folders cannot be picked', () => {
+    demo(false);
+    mgmt.value = buildManagement({ showAddShelfModal: ref(true), addShelfStep: ref('pick') });
+    const { host, app } = mount();
+
+    expect(tiles(host)).toEqual(['shelf-location-new']);
+
+    app.unmount();
+  });
+
+  it('shows a picked folder by name in a box that cannot be typed into', () => {
+    demo(true);
+    mgmt.value = buildManagement({
+      showAddShelfModal: ref(true),
+      newShelfLocationMode: ref('existing'),
+      newShelfDirectory: ref('My Books')
+    });
+    const { host, app } = mount();
+
+    const input = host.querySelector<HTMLInputElement>('[data-testid="shelf-directory-input"]')!;
+    expect(input.readOnly).toBe(true);
+    expect(input.value).toBe('My Books');
+    expect(input.placeholder).toBe('No folder chosen');
+
+    app.unmount();
+  });
+
+  it('asks again for a folder the browser has not reopened, without an Open folder button', () => {
+    demo(true);
+    mgmt.value = buildManagement({
+      shelves: ref([
+        { id: 'demo', name: 'Demo Shelf', source: '', open_error: '' },
+        { id: 'mine', name: 'Mine', source: '', open_error: 'permission' }
+      ])
+    });
+    const { host, app } = mount();
+
+    expect(host.textContent).toContain('needs your permission');
+    expect(hasButton(host, 'Retry')).toBe(true);
+    expect(hasButton(host, 'Open folder')).toBe(false);
+
+    app.unmount();
+  });
 });

@@ -1,11 +1,9 @@
 (() => {
   const ROOT = 'plainshelf-demo';
-  const SHELF = '/plainshelf/shelf';
   const DEBOUNCE_MS = 200;
   const MAX_FOLDER_BYTES = 512 << 20;
 
   const supported = typeof navigator !== 'undefined' && navigator.storage?.getDirectory && typeof Worker !== 'undefined';
-  const folderSupported = typeof window.showDirectoryPicker === 'function' && typeof indexedDB !== 'undefined';
   const writerUrl = new URL('opfs-writer.js', document.currentScript.src);
 
   // Names are stored percent-encoded: Chromium 141 resolves a non-ASCII OPFS
@@ -50,11 +48,10 @@
     }
 
     return {
-      async restore(into, skip) {
+      async restore(into) {
         const walk = async (h, path) => {
           for await (const [name, child] of h.entries()) {
             const p = `${path}/${fromOPFS(name)}`;
-            if (p === skip) continue;
             if (child.kind === 'directory') {
               memfs.restoreDir(p);
               await walk(child, p);
@@ -137,28 +134,6 @@
     };
   }
 
-  const db = () => new Promise((resolve, reject) => {
-    const req = indexedDB.open(ROOT, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore('folder');
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-  async function idb(mode, fn) {
-    const conn = await db();
-    try {
-      return await new Promise((resolve, reject) => {
-        const req = fn(conn.transaction('folder', mode).objectStore('folder'));
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    } finally {
-      conn.close();
-    }
-  }
-  const savedFolder = () => (folderSupported ? idb('readonly', (s) => s.get('handle')) : Promise.resolve(undefined));
-  const saveFolder = (handle) => idb('readwrite', (s) => s.put(handle, 'handle'));
-  const forgetFolder = () => idb('readwrite', (s) => s.delete('handle'));
-
   async function folderBytes(handle) {
     let total = 0;
     for await (const child of handle.values()) {
@@ -177,58 +152,15 @@
     return null;
   }
 
-  function askToReconnect(handle, message) {
-    return new Promise((resolve) => {
-      const box = document.createElement('div');
-      box.id = 'plainshelf-demo-reconnect';
-      box.setAttribute('role', 'dialog');
-      box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;' +
-        'background:rgba(17,24,39,.5);font:14px system-ui,sans-serif;color:#1f2937';
-      const panel = document.createElement('div');
-      panel.style.cssText = 'max-width:min(420px,calc(100vw - 32px));padding:16px;border-radius:8px;background:#fff;display:flex;flex-wrap:wrap;gap:8px';
-      const text = document.createElement('p');
-      text.style.cssText = 'flex-basis:100%;margin:0 0 4px';
-      text.textContent = message;
-      const button = (label, onClick) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.style.cssText = 'font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #9aa4b2;background:#fff;color:#1f2937;cursor:pointer';
-        b.addEventListener('click', onClick);
-        return b;
-      };
-      const done = (result) => {
-        box.remove();
-        resolve(result);
-      };
-      const reconnect = button(`Open "${handle.name}"`, async () => {
-        if ((await handle.requestPermission({ mode: 'readwrite' }).catch(() => 'denied')) === 'granted') done(true);
-      });
-      panel.append(text, reconnect, button('Use browser storage', () => forgetFolder().finally(() => done(false))));
-      box.append(panel);
-      const mount = () => document.body.append(box);
-      if (document.body) mount();
-      else document.addEventListener('DOMContentLoaded', mount);
-    });
-  }
-
-  async function grantedFolder() {
-    const handle = await savedFolder().catch(() => undefined);
-    if (!handle) return null;
-    if ((await handle.queryPermission({ mode: 'readwrite' })) === 'granted') return handle;
-    const ok = await askToReconnect(handle,
-      `The demo shelf is the folder "${handle.name}" on this computer. The browser needs your permission to open it again.`);
-    return ok ? handle : null;
-  }
-
   let opfs;
-  let folder;
+  const mounts = new Map();
   let timer;
   let queue = Promise.resolve();
 
-  const inShelf = (path) => path === SHELF || path.startsWith(`${SHELF}/`);
   function route(path) {
-    if (folder && inShelf(path)) return { backend: folder, path: path.slice(SHELF.length) || '/' };
+    for (const [at, backend] of mounts) {
+      if (path === at || path.startsWith(`${at}/`)) return { backend, path: path.slice(at.length) || '/' };
+    }
     return { backend: opfs, path };
   }
 
@@ -261,11 +193,6 @@
     }
   }
 
-  function discardRestoredMarks() {
-    memfs.takeDirtyParentsFirst();
-    memfs.takeRemovedChildrenFirst();
-  }
-
   function scheduleWriteBehind() {
     timer ??= setTimeout(flush, DEBOUNCE_MS);
   }
@@ -284,18 +211,9 @@
         return;
       }
       opfs = opfsBackend(await (await navigator.storage.getDirectory()).getDirectoryHandle(ROOT, { create: true }));
-      const handle = await grantedFolder();
-      if (handle) {
-        folder = folderBackend(handle);
-        await opfs.restore('', SHELF);
-        memfs.restoreDir(SHELF.slice(0, SHELF.lastIndexOf('/')));
-        memfs.restoreDir(SHELF);
-        await folder.restore(SHELF);
-        window.plainshelfStorage.folderName = handle.name;
-      } else {
-        await opfs.restore('');
-      }
-      discardRestoredMarks();
+      await opfs.restore('');
+      memfs.takeDirtyParentsFirst();
+      memfs.takeRemovedChildrenFirst();
       window.plainshelfStorage.persistent = true;
 
       memfs.onChange(scheduleWriteBehind);
@@ -305,15 +223,19 @@
       });
     },
     flush,
-    folder: {
-      supported: folderSupported,
-      async choose() {
-        const handle = await window.showDirectoryPicker({ id: 'plainshelf-shelf', mode: 'readwrite' });
-        const refusal = await checkFolder(handle);
-        if (refusal) return { handle, refusal };
-        return { handle, refusal: null, save: () => saveFolder(handle) };
-      },
-      forget: forgetFolder,
+    checkFolder,
+    async mountFolder(path, handle) {
+      if (!opfs) throw new Error('This browser has no storage for the demo, so it cannot open a folder.');
+      for (let p = path.slice(0, path.lastIndexOf('/')); p; p = p.slice(0, p.lastIndexOf('/'))) memfs.restoreDir(p);
+      memfs.restoreDir(path);
+      const backend = folderBackend(handle);
+      await backend.restore(path);
+      mounts.set(path, backend);
+    },
+    async unmount(path) {
+      await flush();
+      mounts.delete(path);
+      memfs.forget(path);
     },
   };
 })();

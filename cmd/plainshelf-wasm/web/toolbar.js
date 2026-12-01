@@ -36,13 +36,8 @@
       const file = input.files?.[0];
       if (!file) return;
 
-      const storage = await window.plainshelfDemo.storage();
-      if (!storage.persistent) {
+      if (!(await window.plainshelfDemo.hasStorage())) {
         alert('This browser cannot keep the demo shelf (no OPFS), so an imported shelf would be lost on reload.');
-        return;
-      }
-      if (storage.folder) {
-        alert(`Import replaces a whole shelf, so it is refused while the shelf is the folder "${storage.folder}".`);
         return;
       }
       if (file.size > MAX_IMPORT_BYTES) {
@@ -63,34 +58,6 @@
     input.click();
   }
 
-  const folderStorage = window.plainshelfStorage?.folder;
-
-  async function openFolder() {
-    let picked;
-    try {
-      picked = await folderStorage.choose();
-    } catch (err) {
-      if (err.name !== 'AbortError') alert(`Could not open the folder: ${err.message}`);
-      return;
-    }
-    const { name } = picked.handle;
-    if (picked.refusal) {
-      alert(`Cannot use "${name}": ${picked.refusal}`);
-      return;
-    }
-    if (!confirm(`Use the folder "${name}" as the demo shelf? This is experimental.\n\n` +
-      'Do not open this folder in the PlainShelf app or server while the demo uses it. ' +
-      'The shelf kept in this browser stays, and "Use browser storage" brings it back.')) return;
-    await picked.save();
-    await window.plainshelfReloadAll();
-  }
-
-  async function useBrowserStorage() {
-    if (!confirm('Go back to the shelf kept in this browser? The folder keeps its books.')) return;
-    await folderStorage.forget();
-    await window.plainshelfReloadAll();
-  }
-
   const DISMISS_KEY = 'plainshelf-demo-persist-dismissed';
   const demo = window.plainshelfDemo;
 
@@ -106,17 +73,8 @@
     el.style.display = visible ? 'flex' : 'none';
   }
 
-  async function refresh(note, prompt, buttons) {
-    const storage = await demo.storage();
-    buttons.importShelf.style.display = storage.folder ? 'none' : '';
-    buttons.openFolder.style.display = folderStorage?.supported && storage.persistent && !storage.folder ? '' : 'none';
-    buttons.browserStorage.style.display = storage.folder ? '' : 'none';
-    if (storage.folder) {
-      note.textContent = `Saved in the folder "${storage.folder}" on this computer (experimental). Do not open it in another PlainShelf at the same time.`;
-      setShown(prompt, false);
-      return;
-    }
-    if (!storage.persistent) {
+  async function refresh(note, prompt) {
+    if (!(await demo.hasStorage())) {
       note.textContent = 'Not saved: this browser has no storage for the demo, so a reload starts over.';
       note.style.color = '#92400e';
       note.style.fontWeight = '600';
@@ -172,16 +130,9 @@
     note.id = 'plainshelf-demo-note';
     note.textContent = 'Kept only in this browser, which may clear it. Export to keep a copy.';
     note.style.cssText = 'flex-basis:100%;font-size:12px;color:#4b5563';
-    const buttons = {
-      importShelf: button('Import shelf…', importShelf),
-      openFolder: button('Open folder…', openFolder),
-      browserStorage: button('Use browser storage', useBrowserStorage),
-    };
-    buttons.openFolder.style.display = 'none';
-    buttons.browserStorage.style.display = 'none';
-    const update = () => refresh(note, prompt, buttons).catch(() => {});
+    const update = () => refresh(note, prompt).catch(() => {});
     const prompt = persistPrompt(update);
-    bar.append(label, button('Export shelf', exportShelf), ...Object.values(buttons), note, prompt);
+    bar.append(label, button('Export shelf', exportShelf), button('Import shelf…', importShelf), note, prompt);
     document.body.append(bar);
     addEventListener(demo.persistEvent, update);
     update();
