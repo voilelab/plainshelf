@@ -351,6 +351,9 @@ const zhHant = {
       tokenLabel: '存取權杖',
       qrAlt: '含網址和 token 的 QR code',
       rotate: '更換 token',
+      keepAwakeLabel: '分享期間讓這台 Mac 保持喚醒',
+      keepAwakeDescription:
+        '閒置時不讓 Mac 進入睡眠，其他裝置才能繼續讀取。螢幕仍可關閉。筆電闔上螢幕仍會睡眠，除非接著電源和外接螢幕。',
       firewall: '第一次開啟分享時，作業系統可能會詢問是否允許 PlainShelf 接受連入連線。請只在私人網路上允許。'
     },
     pageTurn: {

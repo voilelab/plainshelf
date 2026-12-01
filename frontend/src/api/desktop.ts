@@ -61,12 +61,15 @@ export interface DesktopLANShareStatus {
   token: string;
   qr_code: string;
   error: string;
+  keep_awake: boolean;
+  keep_awake_available: boolean;
 }
 
 interface DesktopLANShareParams {
   enabled: boolean;
   host: string;
   shelfIDs: string[];
+  keepAwake: boolean;
 }
 
 export interface DesktopQRShelf {

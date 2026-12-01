@@ -368,6 +368,9 @@ const en = {
       tokenLabel: 'Token',
       qrAlt: 'QR code with the address and token',
       rotate: 'Replace token',
+      keepAwakeLabel: 'Keep this Mac awake while sharing',
+      keepAwakeDescription:
+        'Stops the Mac from sleeping when idle, so other devices can keep reading. The display can still turn off. Closing the lid still puts a laptop to sleep unless it is on power with an external display.',
       firewall:
         'The first time sharing is turned on, your operating system may ask whether PlainShelf may accept incoming connections. Allow it on private networks only.'
     },
