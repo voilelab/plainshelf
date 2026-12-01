@@ -115,6 +115,33 @@ describe('Android QR import', () => {
     expect(host.textContent).toContain('Could not import');
     expect(host.textContent).not.toContain('secret-token');
   });
+  it('previews pasted share text without the camera, then clears it', async () => {
+    const { host } = mountComponent(MobileQRImport);
+    const area = host.querySelector('textarea')!;
+    expect(button(host, 'Preview shelves').disabled).toBe(true);
+    area.value = '  private JSON\n';
+    area.dispatchEvent(new Event('input'));
+    await flush();
+    button(host, 'Preview shelves').click(); await flush();
+    expect(mocks.scan).not.toHaveBeenCalled();
+    expect(mocks.parse).toHaveBeenCalledWith({ text: 'private JSON' });
+    expect(host.textContent).toContain(one.url);
+    expect(area.value).toBe('');
+    expect(mocks.check).not.toHaveBeenCalled();
+    button(host, 'Import shelves').click(); await flush();
+    expect(mocks.save).toHaveBeenCalledWith({ id: 'new', type: 'dav', name: 'One', davSource: 'plainshelf', davUrl: one.url }, 'secret-token');
+  });
+  it('shows a parser rejection of pasted text', async () => {
+    mocks.parse.mockRejectedValue(new Error('invalid QR JSON'));
+    const { host } = mountComponent(MobileQRImport);
+    const area = host.querySelector('textarea')!;
+    area.value = 'not json';
+    area.dispatchEvent(new Event('input'));
+    await flush();
+    button(host, 'Preview shelves').click(); await flush();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('invalid QR JSON');
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
   it('drops a scan answering after the form is closed', async () => {
     let resolve!: (value: { cancelled: boolean; text: string }) => void;
     mocks.scan.mockReturnValue(new Promise((r) => { resolve = r; }));

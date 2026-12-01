@@ -90,7 +90,16 @@
           <dd class="setting-value lan-share-token" data-testid="lan-share-token">
             {{ status.token }}
           </dd>
-          <dd>
+          <dd class="lan-share-actions">
+            <button
+              v-if="status.share_text"
+              class="button"
+              type="button"
+              data-testid="lan-share-copy"
+              @click="onCopy"
+            >
+              {{ copied ? t('settings.lanShare.copied') : t('settings.lanShare.copy') }}
+            </button>
             <button class="button" type="button" :disabled="busy" @click="onRotate">
               {{ t('settings.lanShare.rotate') }}
             </button>
@@ -148,6 +157,10 @@ const { t } = useI18n();
 const status = ref<DesktopLANShareStatus | null>(null);
 const busy = ref(false);
 const error = ref('');
+const copied = ref(false);
+watch(() => status.value?.share_text, () => {
+  copied.value = false;
+});
 
 const sharedCount = computed(() => status.value?.shelves.filter((s) => s.shared).length ?? 0);
 
@@ -219,6 +232,17 @@ async function onShelf(id: string, event: Event): Promise<void> {
   el.checked = status.value?.shelves.find((s) => s.id === id)?.shared ?? false;
 }
 
+async function onCopy(): Promise<void> {
+  const text = status.value?.share_text;
+  if (!text || !navigator.clipboard) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied.value = true;
+  } catch (err) {
+    error.value = message(err);
+  }
+}
+
 function onRotate(): void {
   void run(rotateDesktopLANShareToken);
 }
@@ -252,6 +276,12 @@ watch(shelves, () => {
   gap: 6px;
   margin: 0;
   padding: 0;
+}
+
+.lan-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .lan-share-shelf {

@@ -75,10 +75,11 @@ type LANShareStatus struct {
 	KeepAwake          bool `json:"keep_awake"`
 	KeepAwakeAvailable bool `json:"keep_awake_available"`
 
-	URL    string `json:"url"`
-	Token  string `json:"token"`
-	QRCode string `json:"qr_code"`
-	Error  string `json:"error"`
+	URL       string `json:"url"`
+	Token     string `json:"token"`
+	QRCode    string `json:"qr_code"`
+	ShareText string `json:"share_text"`
+	Error     string `json:"error"`
 }
 
 const lanShareQRVersion = lanshare.Version
@@ -390,7 +391,12 @@ func (s *lanShare) statusLocked(shelves *desktopShelvesConfig) LANShareStatus {
 		return st
 	}
 	st.Token = strings.TrimSpace(string(token))
-	qrCode, err := lanShareQRCode(newLANShareQRPayload(st))
+	payload := newLANShareQRPayload(st)
+	if st.ShareText, err = lanshareqr.Text(payload); err != nil {
+		st.Error = err.Error()
+		return st
+	}
+	qrCode, err := lanShareQRCode(payload)
 	if err != nil {
 		st.Error = err.Error()
 		return st
