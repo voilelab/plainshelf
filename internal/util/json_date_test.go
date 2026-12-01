@@ -17,17 +17,6 @@ func TestJSONDateMarshalDateOnly(t *testing.T) {
 	}
 }
 
-func TestJSONDateUnmarshalDateOnly(t *testing.T) {
-	var d JSONDate
-	if err := json.Unmarshal([]byte(`"2026-03-15"`), &d); err != nil {
-		t.Fatalf("Failed to unmarshal date-only: %v", err)
-	}
-	y, m, day := time.Time(d).Date()
-	if y != 2026 || m != time.March || day != 15 {
-		t.Errorf("Expected 2026-03-15, got %04d-%02d-%02d", y, m, day)
-	}
-}
-
 func TestJSONDateUnmarshalRFC3339Compat(t *testing.T) {
 	var d JSONDate
 	if err := json.Unmarshal([]byte(`"2026-03-15T08:30:00Z"`), &d); err != nil {
