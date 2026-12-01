@@ -398,6 +398,52 @@ Each write lands complete, but the later one replaces the earlier one. See
 
 ---
 
+## Importing a large book
+
+An upload is spooled to the system temporary directory (`TMPDIR`, usually
+`/tmp`) once it passes 1 MiB, and the importer reads a CBZ one page at a time
+from that file. Server memory during an import therefore stays flat whatever
+the book's size. The spooled upload is deleted when the request ends, whether
+the import succeeded or not.
+
+Disk is a different matter. A CBZ import writes the book's bytes three times:
+the spooled upload, each page checked in a temporary directory, and the staged
+book under `app/tmp/` that is then renamed into `books/`. The first two live in
+`TMPDIR`, so plan for free space there of about twice the archive's size. On a
+NAS where `/tmp` is a `tmpfs`, that space is RAM; point `TMPDIR` at a disk
+before importing large comics.
+
+Measured on 2026-12-01 with generated CBZ files of 1.29 MiB JPEG pages, a local
+server and a loopback upload:
+
+| Archive | Pages | Import time | Server peak RSS | Peak temporary and shelf disk |
+|---:|---:|---:|---:|---:|
+| 31 MiB | 24 | 0.2 s | 22 MiB | 32 MiB |
+| 95 MiB | 74 | 0.5 s | 22 MiB | 236 MiB |
+| 310 MiB | 240 | 2.8 s | 26 MiB | 845 MiB |
+
+The 310 MiB row needed an experimental build with a larger upload cap; a
+release refuses any upload over 100 MiB with `413`
+([limits](../cbz-import.md#limits)). Before the upload was spooled at 1 MiB, the
+server held the first 32 MiB in memory and peaked near 206 MiB for every upload
+over that size.
+
+Upload time counts against both timeouts in
+[`server_conf`](../reference/configuration.md#server_conf): `read_timeout`
+bounds the whole request including its body, and Go's server starts the
+`write_timeout` clock as soon as it has read the request headers. At the
+sample's 60 s, a 300 MiB upload needs more than 5 MB/s. When `read_timeout`
+expires during the upload, the import is refused and nothing is written. When
+`write_timeout` expires before the response is sent, the connection closes but
+the import still finishes, and the book appears on the next refresh; look for
+it before importing again.
+
+The Android app downloads an `images` source for offline reading in bundles of
+16 pages. The server streams each bundle without holding it in memory; the app
+holds one bundle in memory while it unpacks it.
+
+---
+
 ## Opening a shelf read-only
 
 Opening a shelf normally writes to it before anything is read: the folder layout

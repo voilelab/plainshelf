@@ -27,6 +27,15 @@ func (c *apiCore) requestLogger(r *http.Request) *logutil.Logger {
 	return c.With("request_id", logutil.RequestIDFrom(r.Context()))
 }
 
+func (c *apiCore) removeMultipartFiles(r *http.Request) {
+	if r.MultipartForm == nil {
+		return
+	}
+	if err := r.MultipartForm.RemoveAll(); err != nil {
+		c.Warn("failed to remove multipart temporary files", "error", err)
+	}
+}
+
 func (c *apiCore) resolveShelf(w http.ResponseWriter, r *http.Request) (*shelf.ShelfData, bool) {
 	shelfID, err := readShelfID(r)
 	if err != nil {
