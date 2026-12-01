@@ -213,6 +213,13 @@ read-only, to other devices on the same network. It is the server's
   **Stop Sharing** and **Open PlainShelf**. It never shows the token. The icon
   lives only as long as the app: closing the last window still quits
   PlainShelf and stops sharing.
+- On macOS, **Keep this Mac awake while sharing** (off by default) stops the
+  Mac from sleeping when idle for as long as the share is running, by running
+  the system's `caffeinate -i`. The display can still turn off. Closing a
+  laptop's lid still sleeps it unless it runs on power with an external
+  display. The choice is kept in `lan_share.json` as `keep_awake`; if
+  `caffeinate` cannot start, sharing stays on and the page says why. The
+  option is not shown on Windows or Linux.
 
 The URL reveals the computer's network address and shelf identifiers; the token
 and QR payload grant read access to the selected shelves. Treat the connection

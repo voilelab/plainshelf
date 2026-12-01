@@ -42,6 +42,13 @@ the URL, token and QR while running. Turning sharing off closes the listener,
 including active transfers. Saved settings and the token survive restarts;
 replacing the token revokes the old token for subsequent requests.
 
+On macOS an opt-in option holds `caffeinate -i -w <app pid>` for exactly as
+long as the listener runs, so idle sleep does not cut readers off. A
+subprocess was chosen over an IOKit power assertion through cgo because it is
+testable on the Linux CI and `-w` releases it even if the app crashes. It
+prevents idle sleep only, not display or lid-close sleep, and does not change
+the listener's network boundary.
+
 This record documents the implemented boundary. It does not establish that
 native Wails interaction, firewall prompts, cross-device reading, or port
 release after switching off have been verified on a physical desktop. Those

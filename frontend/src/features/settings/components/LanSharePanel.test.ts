@@ -26,7 +26,9 @@ function offStatus(): DesktopLANShareStatus {
     url: '',
     token: '',
     qr_code: '',
-    error: ''
+    error: '',
+    keep_awake: false,
+    keep_awake_available: false
   };
 }
 
@@ -35,6 +37,7 @@ function installBinding(state: DesktopLANShareStatus) {
     state.enabled = params.enabled;
     state.running = params.enabled;
     state.host = params.host;
+    state.keep_awake = params.keepAwake;
     state.shelves = state.shelves.map((s) => ({
       ...s,
       shared: params.shelfIDs.includes(s.id)
@@ -94,7 +97,8 @@ describe('LanSharePanel', () => {
     expect(setLANShare).toHaveBeenLastCalledWith({
       enabled: true,
       host: '192.168.1.20',
-      shelfIDs: []
+      shelfIDs: [],
+      keepAwake: false
     });
     expect(host.textContent).toContain('No shelf is ticked');
     expect(host.querySelector('[data-testid="lan-share-url"]')?.textContent).toBe(
@@ -108,7 +112,8 @@ describe('LanSharePanel', () => {
     expect(setLANShare).toHaveBeenLastCalledWith({
       enabled: true,
       host: '192.168.1.20',
-      shelfIDs: ['b']
+      shelfIDs: ['b'],
+      keepAwake: false
     });
 
     click(host, 'lan-share-enabled');
@@ -116,9 +121,49 @@ describe('LanSharePanel', () => {
     expect(setLANShare).toHaveBeenLastCalledWith({
       enabled: false,
       host: '192.168.1.20',
-      shelfIDs: ['b']
+      shelfIDs: ['b'],
+      keepAwake: false
     });
     expect(host.querySelector('[data-testid="lan-share-connect"]')).toBeNull();
+  });
+
+  it('hides the keep-awake option where the computer cannot offer it', async () => {
+    installBinding({ ...offStatus(), enabled: true, running: true });
+    const { host } = mount(LanSharePanel);
+    await settle();
+    expect(host.querySelector('[data-testid="lan-share-keep-awake"]')).toBeNull();
+  });
+
+  it('sends the keep-awake choice and keeps it on later changes', async () => {
+    const { setLANShare } = installBinding({
+      ...offStatus(),
+      enabled: true,
+      running: true,
+      keep_awake_available: true
+    });
+    const { host } = mount(LanSharePanel);
+    await settle();
+
+    click(host, 'lan-share-keep-awake');
+    await settle();
+    expect(setLANShare).toHaveBeenLastCalledWith({
+      enabled: true,
+      host: '192.168.1.20',
+      shelfIDs: [],
+      keepAwake: true
+    });
+    expect(
+      host.querySelector<HTMLInputElement>('[data-testid="lan-share-keep-awake"]')?.checked
+    ).toBe(true);
+
+    click(host, 'lan-share-shelf-a');
+    await settle();
+    expect(setLANShare).toHaveBeenLastCalledWith({
+      enabled: true,
+      host: '192.168.1.20',
+      shelfIDs: ['a'],
+      keepAwake: true
+    });
   });
 
   it('follows a stop made from the menu bar', async () => {

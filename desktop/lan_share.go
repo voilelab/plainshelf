@@ -44,16 +44,18 @@ var (
 )
 
 type lanShareConfig struct {
-	Enabled  bool     `json:"enabled,omitzero"`
-	Host     string   `json:"host,omitempty"`
-	Port     int      `json:"port,omitzero"`
-	ShelfIDs []string `json:"shelf_ids"`
+	Enabled   bool     `json:"enabled,omitzero"`
+	Host      string   `json:"host,omitempty"`
+	Port      int      `json:"port,omitzero"`
+	ShelfIDs  []string `json:"shelf_ids"`
+	KeepAwake bool     `json:"keep_awake,omitzero"`
 }
 
 type LANShareParams struct {
-	Enabled  bool     `json:"enabled"`
-	Host     string   `json:"host"`
-	ShelfIDs []string `json:"shelfIDs"`
+	Enabled   bool     `json:"enabled"`
+	Host      string   `json:"host"`
+	ShelfIDs  []string `json:"shelfIDs"`
+	KeepAwake bool     `json:"keepAwake"`
 }
 
 type LANShareShelf struct {
@@ -69,6 +71,9 @@ type LANShareStatus struct {
 	Host      string          `json:"host"`
 	Addresses []string        `json:"addresses"`
 	Shelves   []LANShareShelf `json:"shelves"`
+
+	KeepAwake          bool `json:"keep_awake"`
+	KeepAwakeAvailable bool `json:"keep_awake_available"`
 
 	URL    string `json:"url"`
 	Token  string `json:"token"`
@@ -93,7 +98,9 @@ type lanShare struct {
 
 	requested, bound string
 
-	startErr, saveErr string
+	startErr, saveErr, awakeErr string
+
+	releaseAwake func()
 
 	shared atomic.Pointer[map[string]bool]
 
@@ -174,6 +181,32 @@ func (s *lanShare) startSaved() {
 		log.Println("Failed to start LAN share:", err)
 		s.startErr = err.Error()
 	}
+	s.syncKeepAwake()
+}
+
+func (s *lanShare) syncKeepAwake() {
+	if s.srv == nil || !s.conf.KeepAwake || !keepAwakeAvailable() {
+		s.letSleep()
+		return
+	}
+	if s.releaseAwake != nil {
+		return
+	}
+	release, err := startKeepAwake()
+	if err != nil {
+		log.Println("Failed to keep the computer awake:", err)
+		s.awakeErr = "Sharing is on, but this Mac may still go to sleep: " + err.Error()
+		return
+	}
+	s.releaseAwake, s.awakeErr = release, ""
+}
+
+func (s *lanShare) letSleep() {
+	if s.releaseAwake != nil {
+		s.releaseAwake()
+		s.releaseAwake = nil
+	}
+	s.awakeErr = ""
 }
 
 func (s *lanShare) listen(host string) error {
@@ -214,6 +247,7 @@ func (s *lanShare) listen(host string) error {
 }
 
 func (s *lanShare) close() {
+	s.letSleep()
 	if s.srv == nil {
 		return
 	}
@@ -281,6 +315,7 @@ func (s *lanShare) apply(params LANShareParams) (LANShareStatus, error) {
 	next := s.conf
 	next.ShelfIDs = ids
 	next.Enabled = params.Enabled
+	next.KeepAwake = params.KeepAwake
 	if host := strings.TrimSpace(params.Host); host != "" {
 		next.Host = host
 	}
@@ -302,7 +337,9 @@ func (s *lanShare) apply(params LANShareParams) (LANShareStatus, error) {
 		s.close()
 	}
 
-	if err := s.applyThenSave(next); err != nil {
+	err = s.applyThenSave(next)
+	s.syncKeepAwake()
+	if err != nil {
 		return s.statusLocked(shelves), err
 	}
 	if listenErr != nil {
@@ -328,7 +365,10 @@ func (s *lanShare) statusLocked(shelves *desktopShelvesConfig) LANShareStatus {
 		Host:      s.conf.Host,
 		Addresses: []string{},
 		Shelves:   []LANShareShelf{},
-		Error:     strings.Join(slices.DeleteFunc([]string{s.saveErr, s.startErr}, func(e string) bool { return e == "" }), "\n"),
+		Error:     strings.Join(slices.DeleteFunc([]string{s.saveErr, s.startErr, s.awakeErr}, func(e string) bool { return e == "" }), "\n"),
+
+		KeepAwake:          s.conf.KeepAwake,
+		KeepAwakeAvailable: keepAwakeAvailable(),
 	}
 	if addrs, err := lanAddresses(); err == nil {
 		st.Addresses = addrs

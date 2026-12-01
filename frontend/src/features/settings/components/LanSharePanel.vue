@@ -98,6 +98,23 @@
         </dl>
       </div>
 
+      <label v-if="status.keep_awake_available" class="setting-item">
+        <div>
+          <div class="setting-label">{{ t('settings.lanShare.keepAwakeLabel') }}</div>
+          <p class="setting-description">
+            {{ t('settings.lanShare.keepAwakeDescription') }}
+          </p>
+        </div>
+        <input
+          class="setting-checkbox"
+          type="checkbox"
+          :checked="status.keep_awake"
+          :disabled="busy"
+          data-testid="lan-share-keep-awake"
+          @change="onKeepAwake($event)"
+        />
+      </label>
+
       <p class="setting-description">{{ t('settings.lanShare.firewall') }}</p>
     </template>
   </section>
@@ -155,14 +172,20 @@ async function run(action: () => Promise<DesktopLANShareStatus>): Promise<void> 
   }
 }
 
-function submit(change: { enabled?: boolean; host?: string; shelfIDs?: string[] }): Promise<void> {
+function submit(change: {
+  enabled?: boolean;
+  host?: string;
+  shelfIDs?: string[];
+  keepAwake?: boolean;
+}): Promise<void> {
   const current = status.value;
   if (!current) return Promise.resolve();
   return run(() =>
     setDesktopLANShare({
       enabled: change.enabled ?? current.enabled,
       host: change.host ?? current.host,
-      shelfIDs: change.shelfIDs ?? current.shelves.filter((s) => s.shared).map((s) => s.id)
+      shelfIDs: change.shelfIDs ?? current.shelves.filter((s) => s.shared).map((s) => s.id),
+      keepAwake: change.keepAwake ?? current.keep_awake
     })
   );
 }
@@ -175,6 +198,12 @@ async function onToggle(event: Event): Promise<void> {
   const el = checkbox(event);
   await submit({ enabled: el.checked });
   el.checked = status.value?.enabled ?? false;
+}
+
+async function onKeepAwake(event: Event): Promise<void> {
+  const el = checkbox(event);
+  await submit({ keepAwake: el.checked });
+  el.checked = status.value?.keep_awake ?? false;
 }
 
 function onHost(value: AcceptableValue): void {
