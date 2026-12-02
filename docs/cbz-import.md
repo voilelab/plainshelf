@@ -95,7 +95,7 @@ tool, the edit is refused and the editor asks you to reload the pages.
 
 | Limit | Maximum |
 |---|---:|
-| HTTP upload request, including form fields | 100 MiB |
+| HTTP upload request, including form fields | 512 MiB |
 | ZIP entries, including skipped entries and directories | 2,000 |
 | Uncompressed size of any entry, including skipped files | 20 MiB |
 | Total declared uncompressed size of all entries | 2 GiB |

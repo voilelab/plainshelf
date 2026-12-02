@@ -426,21 +426,22 @@ server and a loopback upload:
 | 95 MiB | 74 | 0.5 s | 22 MiB | 236 MiB |
 | 310 MiB | 240 | 2.8 s | 26 MiB | 845 MiB |
 
-The 310 MiB row needed an experimental build with a larger upload cap; a
-release refuses any upload over 100 MiB with `413`
-([limits](../cbz-import.md#limits)). Before the upload was spooled at 1 MiB, the
-server held the first 32 MiB in memory and peaked near 206 MiB for every upload
-over that size.
+The 310 MiB row was measured on a build whose upload cap was raised for the
+test. A CBZ upload may now be up to 512 MiB, and a TXT, Markdown or EPUB file up
+to 100 MiB; anything larger is refused with `413`
+([limits](../cbz-import.md#limits)). At 512 MiB, plan for about 1 GiB free in
+`TMPDIR`. Before the upload was spooled at 1 MiB, the server held the first
+32 MiB in memory and peaked near 206 MiB for every upload over that size.
 
 The upload is bounded by `read_timeout` in
 [`server_conf`](../reference/configuration.md#server_conf), which covers the
 whole request including its body. At the sample's 60 s, a 300 MiB upload needs
-more than 5 MB/s; when `read_timeout` expires during the upload, the import is
-refused with `400` and nothing is written. Once the upload has arrived, the
-import restarts the `write_timeout` clock, so `write_timeout` covers unpacking
-the book and sending the response, not the upload. If that work outlasts it on
-a slow mount, the connection closes but the book is still created; raise
-`write_timeout` for such a shelf.
+more than 5 MB/s and a 512 MiB one about 9 MB/s. When `read_timeout` expires
+during the upload, the import is refused with `400` and nothing is written.
+Once the upload has arrived, the import restarts the `write_timeout` clock, so
+`write_timeout` covers unpacking the book and sending the response, not the
+upload. If that work outlasts it on a slow mount, the connection closes but the
+book is still created; raise `write_timeout` for such a shelf.
 
 The Android app downloads an `images` source for offline reading in bundles of
 16 pages. The server streams each bundle without holding it in memory; the app

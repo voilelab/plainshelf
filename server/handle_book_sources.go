@@ -100,7 +100,7 @@ func (h *sourceHandlers) createSource(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, maxImportBodySize)
 		if err := r.ParseMultipartForm(32 << 20); err != nil {
 			if isRequestBodyTooLarge(err) {
-				http.Error(w, "request body too large (max 100 MB)", http.StatusRequestEntityTooLarge)
+				http.Error(w, bodyTooLargeMessage(maxImportBodySize), http.StatusRequestEntityTooLarge)
 				return
 			}
 			http.Error(w, "invalid multipart form: "+err.Error(), http.StatusBadRequest)
@@ -278,7 +278,7 @@ func (h *sourceHandlers) updateSourceContent(w http.ResponseWriter, r *http.Requ
 	utf8Reader, _, err := util.ReEncodeToUTF8(r.Body)
 	if err != nil {
 		if bodyExceededLimit(r.Body, err) {
-			http.Error(w, "request body too large (max 100 MB)", http.StatusRequestEntityTooLarge)
+			http.Error(w, bodyTooLargeMessage(maxImportBodySize), http.StatusRequestEntityTooLarge)
 			return
 		}
 		h.Error("failed to re-encode request body to UTF-8", "error", err)
@@ -288,7 +288,7 @@ func (h *sourceHandlers) updateSourceContent(w http.ResponseWriter, r *http.Requ
 
 	if err := source.UpdateContent(utf8Reader); err != nil {
 		if isRequestBodyTooLarge(err) {
-			http.Error(w, "request body too large (max 100 MB)", http.StatusRequestEntityTooLarge)
+			http.Error(w, bodyTooLargeMessage(maxImportBodySize), http.StatusRequestEntityTooLarge)
 			return
 		}
 		h.writeErr(w, r, err, "failed to update book source content")

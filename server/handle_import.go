@@ -17,6 +17,8 @@ import (
 
 const maxImportBodySize = 100 << 20
 
+const maxCBZImportSize = 512 << 20
+
 const importFormMemory = 1 << 20
 
 const importTextMediaType = "text/plain"
@@ -211,13 +213,13 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxImportBodySize)
+	r.Body = http.MaxBytesReader(w, r.Body, maxCBZImportSize)
 
 	err := r.ParseMultipartForm(importFormMemory)
 	h.restartWriteTimeout(w, r)
 	if err != nil {
 		if isRequestBodyTooLarge(err) {
-			http.Error(w, "request body too large (max 100 MB)", http.StatusRequestEntityTooLarge)
+			http.Error(w, bodyTooLargeMessage(maxCBZImportSize), http.StatusRequestEntityTooLarge)
 			return
 		}
 		http.Error(w, "invalid multipart form: "+err.Error(), http.StatusBadRequest)
@@ -235,6 +237,12 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 	if message, err := validateImportFileHeader(header); err != nil {
 		h.Warn("rejected import upload", "error", err)
 		http.Error(w, message, http.StatusBadRequest)
+		return
+	}
+
+	isCBZ := strings.EqualFold(filepath.Ext(header.Filename), ".cbz")
+	if !isCBZ && header.Size > maxImportBodySize {
+		http.Error(w, bodyTooLargeMessage(maxImportBodySize), http.StatusRequestEntityTooLarge)
 		return
 	}
 
@@ -262,7 +270,7 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if strings.EqualFold(filepath.Ext(header.Filename), ".cbz") {
+	if isCBZ {
 		book, err := h.importCBZ(shelfData, f, header.Size, header.Filename, r.FormValue("title"), folderParts)
 		if err != nil {
 			if _, ok := errors.AsType[*cbzInputError](err); ok {
