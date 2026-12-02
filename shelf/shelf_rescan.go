@@ -38,11 +38,21 @@ func (s *Shelf) RescanUnthrottled() (RescanResult, error) {
 }
 
 func (s *Shelf) rescan(rateLimited bool) (RescanResult, error) {
+	var result RescanResult
+	err := s.whileOpen(func(ctx context.Context) error {
+		var err error
+		result, err = s.rescanOpen(ctx, rateLimited)
+		return err
+	})
+	return result, err
+}
+
+func (s *Shelf) rescanOpen(ctx context.Context, rateLimited bool) (RescanResult, error) {
 	if !s.IsReady() && s.awaitingSource.Load() {
 		s.initRetryMu.Lock()
 		var err error
 		if !s.IsReady() {
-			err = s.retryInit(context.Background())
+			err = s.retryInit(ctx)
 		}
 		s.initRetryMu.Unlock()
 		if err != nil {
@@ -62,12 +72,12 @@ func (s *Shelf) rescan(rateLimited bool) (RescanResult, error) {
 	}
 	defer s.endRescan()
 
-	if err := s.shelfLock.RLock(); err != nil {
+	if err := s.rlockContext(ctx); err != nil {
 		return RescanResult{}, util.Errorf("%w", err)
 	}
 	defer s.shelfLock.Unlock()
 
-	if err := s.scanToBookCache(context.Background()); err != nil {
+	if err := s.scanToBookCache(ctx); err != nil {
 		return RescanResult{}, util.Errorf("%w", err)
 	}
 

@@ -284,11 +284,7 @@ func (s *Shelf) scheduleBookCacheRefreshIfNeeded() {
 		if ctx.Err() != nil {
 			return
 		}
-		lock := s.shelfLock.RLock
-		if flock, ok := s.shelfLock.(*flockLock); ok {
-			lock = func() error { return flock.rlockContext(ctx) }
-		}
-		if err := lock(); err != nil {
+		if err := s.rlockContext(ctx); err != nil {
 			if !errors.Is(err, context.Canceled) {
 				s.Warn("background book check skipped: failed to acquire lock", "error", err)
 			}
