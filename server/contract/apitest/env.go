@@ -17,6 +17,8 @@ const MaxBinaryUploadSize = 20 << 20
 
 const MaxTextUploadSize = 100 << 20
 
+const MaxCBZUploadSize = 512 << 20
+
 const MaxLogRetentionDays = 3650
 
 type Option func(*server.AppConf)
