@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/voilelab/plainshelf/internal/jsonopt"
+	"github.com/voilelab/plainshelf/internal/lanshare"
 	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/shelf"
 )
@@ -127,6 +128,10 @@ func TestLANShareStartStop(t *testing.T) {
 	}
 	if st.Token == "" || !strings.HasPrefix(st.QRCode, "data:image/png;base64,") {
 		t.Fatalf("missing token or QR code: %+v", st)
+	}
+	shared, err := lanshare.Parse(st.ShareText)
+	if err != nil || shared.Token != st.Token || len(shared.Shelves) != 1 || shared.Shelves[0].ID != "a" {
+		t.Fatalf("share text = %q (%v), want a payload for shelf a with the token", st.ShareText, err)
 	}
 
 	if code := lanGet(t, st, "a/", st.Token); code != http.StatusMultiStatus {

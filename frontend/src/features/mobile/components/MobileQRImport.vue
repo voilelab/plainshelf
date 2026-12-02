@@ -3,6 +3,19 @@
     <button type="button" class="button" :disabled="busy" @click="scan">
       {{ t('mobileQR.scan') }}
     </button>
+    <label :for="pasteId">{{ t('mobileQR.pasteLabel') }}</label>
+    <textarea
+      :id="pasteId"
+      v-model="pasted"
+      rows="4"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      :disabled="busy"
+    />
+    <button type="button" class="button" :disabled="busy || !pasted.trim()" @click="previewPasted">
+      {{ t('settings.shelves.qrPreview') }}
+    </button>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="preview">
       <p>{{ t('settings.shelves.qrHelp') }}</p>
@@ -24,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useI18n } from '@/i18n';
 import { LocalShelf } from '@/providers/localShelf';
@@ -41,6 +54,8 @@ const preview = shallowRef<Awaited<ReturnType<typeof LocalShelf.parseLANShareQR>
 const busy = ref(false);
 watch(busy, (value) => emit('busy', value), { flush: 'sync' });
 const error = ref('');
+const pasted = ref('');
+const pasteId = useId();
 const results = ref<Array<{ name: string; message: string }>>([]);
 const added = ref(false);
 let alive = true;
@@ -53,7 +68,31 @@ onBeforeUnmount(() => {
 function clear(): void {
   if (preview.value) preview.value.token = '';
   preview.value = null;
+  pasted.value = '';
   error.value = '';
+}
+
+async function parse(text: string): Promise<void> {
+  try {
+    const parsed = await LocalShelf.parseLANShareQR({ text });
+    if (alive) preview.value = parsed;
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : '';
+    error.value = message || t('mobileQR.invalid');
+  }
+}
+
+async function previewPasted(): Promise<void> {
+  if (busy.value) return;
+  const text = pasted.value.trim();
+  clear();
+  results.value = [];
+  busy.value = true;
+  try {
+    await parse(text);
+  } finally {
+    busy.value = false;
+  }
 }
 
 async function scan(): Promise<void> {
@@ -72,13 +111,7 @@ async function scan(): Promise<void> {
       error.value = t('mobileQR.failed');
       return;
     }
-    try {
-      const parsed = await LocalShelf.parseLANShareQR({ text: result.text });
-      if (alive) preview.value = parsed;
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : '';
-      error.value = message || t('mobileQR.invalid');
-    }
+    await parse(result.text);
   } catch {
     error.value = t('mobileQR.failed');
   } finally {
@@ -127,5 +160,6 @@ async function confirm(): Promise<void> {
 
 <style scoped>
 .mobile-qr-import { display: grid; gap: 8px; }
+textarea { width: 100%; box-sizing: border-box; font: inherit; }
 ul { padding-inline-start: 20px; overflow-wrap: anywhere; }
 </style>

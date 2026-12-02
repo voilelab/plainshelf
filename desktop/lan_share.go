@@ -75,10 +75,11 @@ type LANShareStatus struct {
 	KeepAwake          bool `json:"keep_awake"`
 	KeepAwakeAvailable bool `json:"keep_awake_available"`
 
-	URL    string `json:"url"`
-	Token  string `json:"token"`
-	QRCode string `json:"qr_code"`
-	Error  string `json:"error"`
+	URL       string `json:"url"`
+	Token     string `json:"token"`
+	QRCode    string `json:"qr_code"`
+	ShareText string `json:"share_text"`
+	Error     string `json:"error"`
 }
 
 const lanShareQRVersion = lanshare.Version
@@ -95,6 +96,7 @@ type lanShare struct {
 	mu   sync.Mutex
 	conf lanShareConfig
 	srv  *http.Server
+	ln   net.Listener
 
 	requested, bound string
 
@@ -241,7 +243,7 @@ func (s *lanShare) listen(host string) error {
 			log.Println("LAN share stopped:", err)
 		}
 	}()
-	s.srv = srv
+	s.srv, s.ln = srv, ln
 	s.requested, s.bound = addr, ln.Addr().String()
 	return nil
 }
@@ -254,7 +256,8 @@ func (s *lanShare) close() {
 	if err := s.srv.Close(); err != nil {
 		log.Println("Failed to close LAN share:", err)
 	}
-	s.srv = nil
+	_ = s.ln.Close()
+	s.srv, s.ln = nil, nil
 	s.requested, s.bound = "", ""
 }
 
@@ -390,7 +393,12 @@ func (s *lanShare) statusLocked(shelves *desktopShelvesConfig) LANShareStatus {
 		return st
 	}
 	st.Token = strings.TrimSpace(string(token))
-	qrCode, err := lanShareQRCode(newLANShareQRPayload(st))
+	payload := newLANShareQRPayload(st)
+	if st.ShareText, err = lanshareqr.Text(payload); err != nil {
+		st.Error = err.Error()
+		return st
+	}
+	qrCode, err := lanShareQRCode(payload)
 	if err != nil {
 		st.Error = err.Error()
 		return st

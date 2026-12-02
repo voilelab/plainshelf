@@ -338,25 +338,34 @@ It is a temporary share, not a server:
 The export is plain HTTP, so share only on a network you trust; see
 [the threat model](deployment-and-threat-model.md#the-read-only-webdav-export).
 
-## Scan a LAN share QR code
+## Scan or paste a LAN share
 
-On **Add a shelf**, choose **Scan a QR code to add them all** below the source
-list, tap **Scan a LAN share QR code**, and allow camera access.
-Scan the desktop publisher's QR code, check the listed names and URLs, then
-confirm **Import shelves**. Previewing makes no network request and saves no
+On **Add a shelf**, choose **Scan or paste a LAN share to add them all** below
+the source list, then either:
+
+- tap **Scan a LAN share QR code**, allow camera access, and scan the desktop
+  publisher's QR code; or
+- on a phone without a camera, click **Copy share text** on the desktop's
+  [share panel](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app),
+  send the text to the phone (a message to yourself, email, Nearby Share),
+  paste it into the box, and tap **Preview shelves**.
+
+Check the listed names and URLs, then confirm **Import shelves**. The pasted
+text holds the token, so delete the message you sent it in afterwards. Previewing makes no network request and saves no
 credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
 before becoming a read-only `plainshelf` entry. Results stay visible until you
 choose **Open imported shelf** or scan again. Failed sources are not saved;
-scan and confirm again to retry them. Existing PlainShelf URLs (ignoring trailing
+scan or paste and confirm again to retry them. Existing PlainShelf URLs (ignoring trailing
 slashes) are skipped without changing their names or tokens. The last successful
 import becomes active, as with manual setup. Names can repeat; device-local IDs
 are freshly generated.
 
 Cancelling scanning or the preview stores nothing. An unavailable scanner,
-missing camera permission, or scan failure leaves manual URL/token setup
-available. Invalid JSON, unsupported versions, missing fields and unsafe URLs
+missing camera permission, or scan failure leaves pasting and manual URL/token
+setup available. Invalid JSON, unsupported versions, missing fields and unsafe URLs
 are rejected as a whole by the same `internal/lanshare` parser used by desktop.
-The transient QR payload is discarded on cancel, import or leaving the form.
+Pasted text leaves the box once previewed, and the payload is discarded on
+cancel, import or leaving the form.
 Imported tokens go only through the existing SecureStorage/Android Keystore
 path, separately from the entry metadata in Preferences; they are not put into
 URLs, logs or `shelves.json`.

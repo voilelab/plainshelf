@@ -61,6 +61,7 @@ export interface DesktopLANShareStatus {
   url: string;
   token: string;
   qr_code: string;
+  share_text: string;
   error: string;
   keep_awake: boolean;
   keep_awake_available: boolean;

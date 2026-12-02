@@ -1,8 +1,9 @@
 const en = {
   mobileQR: {
     scan: 'Scan a LAN share QR code',
+    pasteLabel: 'Or paste the share text copied on the sharing device',
     open: 'Open imported shelf',
-    unavailable: 'QR scanning is unavailable on this device. Enter the address and token manually.',
+    unavailable: 'QR scanning is unavailable on this device. Paste the share text below, or enter the address and token manually.',
     failed: 'Could not scan. Allow camera access, check the camera, and try again, or enter the address and token manually.',
     invalid: 'Invalid LAN share QR payload.'
   },
@@ -368,6 +369,8 @@ const en = {
       tokenLabel: 'Token',
       qrAlt: 'QR code with the address and token',
       rotate: 'Replace token',
+      copy: 'Copy share text',
+      copied: 'Copied. Send it to the other device and paste it under Add a shelf.',
       keepAwakeLabel: 'Keep this Mac awake while sharing',
       keepAwakeDescription:
         'Stops the Mac from sleeping when idle, so other devices can keep reading. The display can still turn off. Closing the lid still puts a laptop to sleep unless it is on power with an external display.',
@@ -1298,7 +1301,7 @@ const en = {
     modeLocalHelp: 'Kept in this app; works offline and can be edited',
     modeServerHelp: 'A server you run yourself',
     modePCloudHelp: 'A shelf folder in your pCloud account',
-    modeQR: 'Scan a QR code to add them all',
+    modeQR: 'Scan or paste a LAN share to add them all',
     modeRemote: 'Another device',
     localHint: 'Kept in this app’s own storage and works offline. Uninstalling the app or removing the shelf deletes its books.',
     localNameRequired: 'Name the shelf first.',

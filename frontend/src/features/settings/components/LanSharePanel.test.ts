@@ -26,6 +26,7 @@ function offStatus(): DesktopLANShareStatus {
     url: '',
     token: '',
     qr_code: '',
+    share_text: '',
     error: '',
     keep_awake: false,
     keep_awake_available: false
@@ -45,6 +46,7 @@ function installBinding(state: DesktopLANShareStatus) {
     state.url = params.enabled ? 'http://192.168.1.20:20001/dav/' : '';
     state.token = params.enabled ? 'tok' : '';
     state.qr_code = params.enabled ? 'data:image/png;base64,AAAA' : '';
+    state.share_text = params.enabled ? '{"v":1}' : '';
     return { ...state };
   });
   const getLANShare = vi.fn(async () => ({ ...state }));
@@ -164,6 +166,21 @@ describe('LanSharePanel', () => {
       shelfIDs: ['a'],
       keepAwake: true
     });
+  });
+
+  it('copies the share text for a device without a camera', async () => {
+    installBinding(offStatus());
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { host } = mount(LanSharePanel);
+    await settle();
+    click(host, 'lan-share-enabled');
+    await settle();
+
+    click(host, 'lan-share-copy');
+    await settle();
+    expect(writeText).toHaveBeenCalledWith('{"v":1}');
+    expect(host.querySelector('[data-testid="lan-share-copy"]')?.textContent).toContain('Copied');
   });
 
   it('follows a stop made from the menu bar', async () => {
