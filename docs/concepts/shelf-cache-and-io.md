@@ -230,6 +230,10 @@ Its endpoint is `POST /api/shelves/{shelf_id}/scans`.
 - **The shelf stays readable while it runs.** The walk holds the same shared
   lock every read takes, so browsing is not blocked, and a large or slow shelf
   does not go unavailable for the duration.
+- **Closing the shelf stops it.** Shutting the server down or removing the
+  shelf cancels a walk in progress before its next folder or book, and the
+  shelf keeps the listing from its last complete walk. The request then fails
+  rather than reporting a partial count.
 - **One walk at a time.** If a rescan is already running on that shelf, a second
   request is refused with `409` naming the one in progress, rather than starting
   a duplicate walk. It is refused rather than attached to it because a walk that
