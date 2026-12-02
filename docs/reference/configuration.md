@@ -62,8 +62,13 @@ Durations use Go syntax: `60s`, `5m`, `1h30m`.
 
 On SIGINT or SIGTERM the server stops accepting connections and gives requests
 still in flight 5 seconds to finish, then closes them. The `dav_export`
-listener shuts down at the same time, within the same 5 seconds. The server then
-stops background tasks, cancels shelf scans (including an **Update book list**
+listener shuts down at the same time, within the same 5 seconds. Closing a
+connection does not stop its request, so before closing any shelf the server
+waits up to 2 more seconds for requests that are still running, answers any new
+one with `503`, and logs the method and path of each request still running
+when the wait ends. The 7 seconds together leave room for the steps below
+inside Docker's default 10-second stop timeout. The server then stops
+background tasks, cancels shelf scans (including an **Update book list**
 walk) and refreshes between folders or books, saves completed caches, and
 closes the settings store. Shutdown still waits for any filesystem operation
 already in progress, which can take longer on an SMB or pCloud shelf.
