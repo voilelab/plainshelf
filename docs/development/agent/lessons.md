@@ -170,6 +170,11 @@ Read the relevant section before working in that area. Add entries according to
   Playwright makes inside its own `dispatchEvent`. Keep the whole gesture in one
   `evaluate`: a tap needs touchstart and touchend within
   `MOBILE_READER_TAP_DURATION_MS`. (`e2e/tests/mobile-reader.spec.ts`)
+- **A visible `<img>` is not a loaded one:** `toBeVisible` accepts the
+  reader image's 1px border box before its pixels decode, so on webkit the
+  section did not overflow yet and `scrollIntoView` scrolled the document
+  instead of the reader. Await `img.decode()` before scrolling or measuring
+  around a figure. (`e2e/tests/import-epub.spec.ts`)
 - **Editing the source editor:** it is not a form control, so `fill`,
   `inputValue` and `selectionStart` do not apply, and only the lines near the
   viewport exist in the DOM. Drive it through `e2e/tests/support/sourceEditor.ts`,

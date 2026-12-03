@@ -117,8 +117,9 @@ test('reopens an illustrated EPUB on the paragraph after its figure', async ({ p
     const afterRange = [percent(content.indexOf(after.trim())), percent(content.indexOf(closing.trim()))];
 
     const paragraph = reader.locator('.reader-text-block', { hasText: 'After the figure.' });
+    const figure = reader.locator('img.reader-md-image');
     await reader.getByRole('article').getByRole('button', { name: 'Next' }).click();
-    await expect(reader.locator('img.reader-md-image')).toBeVisible();
+    await figure.evaluate((img: HTMLImageElement) => img.decode());
     await paragraph.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 
     const progress = reader.getByText(/^Progress: \d+%$/);
@@ -128,7 +129,7 @@ test('reopens an illustrated EPUB on the paragraph after its figure', async ({ p
     expect(saved, `saved ${saved}% for paragraph ${afterRange.join('-')}%`).toBeLessThan(afterRange[1]);
 
     await reader.reload();
-    await expect(reader.locator('img.reader-md-image')).toBeVisible();
+    await figure.evaluate((img: HTMLImageElement) => img.decode());
     await expect.poll(async () => {
       const [box, frame] = await Promise.all([
         paragraph.boundingBox(),
