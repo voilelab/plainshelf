@@ -170,6 +170,11 @@ Read the relevant section before working in that area. Add entries according to
   Playwright makes inside its own `dispatchEvent`. Keep the whole gesture in one
   `evaluate`: a tap needs touchstart and touchend within
   `MOBILE_READER_TAP_DURATION_MS`. (`e2e/tests/mobile-reader.spec.ts`)
+- **WebKit-only reader scroll failures are frame races:** `syncScrollToOffset`
+  settles over several `requestAnimationFrame` pairs, and webkit on a CI runner
+  draws frames slowly enough for a spec's scroll to land mid-settle. Reproduce
+  on chromium with an init script that delays `requestAnimationFrame` by 150ms
+  before blaming the browser or the assets. (`frontend/src/features/reader/composables/useReader.ts`)
 - **Editing the source editor:** it is not a form control, so `fill`,
   `inputValue` and `selectionStart` do not apply, and only the lines near the
   viewport exist in the DOM. Drive it through `e2e/tests/support/sourceEditor.ts`,
