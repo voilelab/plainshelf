@@ -1,5 +1,5 @@
 <template>
-  <img :src="src" :alt="alt" @error="handleError" />
+  <img :src="src" :alt="alt" draggable="false" @error="handleError" />
 </template>
 
 <script setup lang="ts">
