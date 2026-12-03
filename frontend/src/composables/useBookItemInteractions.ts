@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter } from 'vue';
 import type { Book } from '@/types/book';
 import type { BookActivation } from '@/types/bookSelection';
+import { createBookDragPreview, DRAG_PREVIEW_OFFSET } from './bookDragPreview';
 
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_MOVE_TOLERANCE = 10;
@@ -75,12 +76,15 @@ export function useBookItemInteractions(options: UseBookItemInteractionsOptions)
     if (!event.dataTransfer) return;
 
     event.dataTransfer.effectAllowed = 'move';
-    const preview = document.createElement('div');
-    preview.className = 'book-drag-preview';
-    preview.textContent = ids.length > 1 ? `${book.title} · ${ids.length}` : book.title;
+    cleanupDragPreview();
+    const source = event.currentTarget instanceof Element ? event.currentTarget : null;
+    const preview = createBookDragPreview(book, ids.length, source, { x: event.clientX, y: event.clientY });
     document.body.appendChild(preview);
     dragPreviewEl = preview;
-    event.dataTransfer.setDragImage(preview, 24, 24);
+    event.dataTransfer.setDragImage(preview, DRAG_PREVIEW_OFFSET, DRAG_PREVIEW_OFFSET);
+    setTimeout(() => {
+      if (dragPreviewEl === preview) cleanupDragPreview();
+    });
   }
 
   function onDragEnd(): void {
