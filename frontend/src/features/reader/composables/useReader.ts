@@ -1,4 +1,4 @@
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { stageDesktopReadingProgress } from '@/api/desktop';
 import { getBookshelfProvider } from '@/providers';
 import { useReadingProgressAutosave } from '@/features/reader/composables/useReadingProgressAutosave';
@@ -119,6 +119,7 @@ export function useReader(bookID: () => string) {
   let fetchGeneration = 0;
   let scrollSyncGeneration = 0;
   let syncingScroll = false;
+  let scrolledSinceSync = false;
 
   const {
     saveError,
@@ -172,6 +173,7 @@ export function useReader(bookID: () => string) {
     if (bookFormat.value === 'images') return;
     const generation = ++scrollSyncGeneration;
     syncingScroll = false;
+    scrolledSinceSync = false;
     await nextTick();
 
     const section = currentSection.value;
@@ -198,19 +200,27 @@ export function useReader(bookID: () => string) {
     }
 
     syncingScroll = true;
+    let scrolledElsewhere = false;
     try {
+      let settledTop: number | null = null;
       for (let pass = 0; pass < SCROLL_SETTLE_PASSES; pass += 1) {
+        if (settledTop !== null && Math.abs(el.scrollTop - settledTop) > 1) {
+          scrolledElsewhere = true;
+          break;
+        }
         const layout = readBlockLayout(el, sectionLength);
         if (!layout) break;
         const target = Math.min(el.scrollHeight - el.clientHeight, scrollAtOffset(layout, localOffset));
         if (pass > 0 && Math.abs(target - el.scrollTop) <= 1) break;
         el.scrollTop = target;
+        settledTop = el.scrollTop;
         await nextLayout();
         if (generation !== scrollSyncGeneration) return;
       }
     } finally {
       if (generation === scrollSyncGeneration) syncingScroll = false;
     }
+    if (scrolledElsewhere) onScroll();
   }
 
   async function syncSectionAndScrollByOffset(offset: number): Promise<void> {
@@ -314,6 +324,7 @@ export function useReader(bookID: () => string) {
     }
 
     if (syncingScroll) return;
+    scrolledSinceSync = true;
 
     const sectionLength = Math.max(0, section.endOffset - section.startOffset);
     const layout = readBlockLayout(el, sectionLength);
@@ -355,6 +366,15 @@ export function useReader(bookID: () => string) {
   async function syncCurrentScroll(): Promise<void> {
     await syncScrollToOffset(currentOffset.value);
   }
+
+  function onImageLoad(event: Event): void {
+    if (event.target instanceof HTMLImageElement && !scrolledSinceSync) void syncCurrentScroll();
+  }
+
+  watch(readerRef, (el, previous) => {
+    previous?.removeEventListener('load', onImageLoad, true);
+    el?.addEventListener('load', onImageLoad, true);
+  });
 
   return {
     book,

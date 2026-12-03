@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 const mocks = vi.hoisted(() => ({
   getBook: vi.fn(),
@@ -397,28 +398,53 @@ describe('useReader reading position', () => {
     expect(blockAt(estimated, el.scrollTop), `restored scrollTop ${el.scrollTop}`).toBe(1);
   });
 
+  it('keeps a scroll made while it settles', async () => {
+    const el = blockWindow({ current: [400, 400, 400, 400, 400, 400] });
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+    reader.readerRef.value = el;
+
+    const syncing = reader.syncCurrentScroll();
+    await nextTick();
+    await nextTick();
+    el.scrollTop = 1200;
+    await syncing;
+
+    const recorded = reader.progress.value?.char_offset;
+    reader.onScroll();
+    expect(el.scrollTop).toBe(1200);
+    expect(recorded).toBeGreaterThan(0);
+    expect(reader.progress.value?.char_offset).toBe(recorded);
+  });
+
   describe('with an illustration', () => {
     const before = 'a'.repeat(1000);
     const after = 'b'.repeat(1000);
     const content = `${before}\n\n![fig](assets/fig.png)\n\n${after}`;
     const afterStart = content.indexOf(after);
 
-    function illustratedWindow(): HTMLDivElement {
+    function illustratedWindow(image = { loaded: true }): HTMLDivElement {
       const el = document.createElement('div');
       let scrollTop = 0;
-      Object.defineProperty(el, 'scrollTop', { get: () => scrollTop, set: (value: number) => { scrollTop = value; } });
+      const figureHeight = () => (image.loaded ? 700 : 0);
+      const height = () => 800 + figureHeight();
+      Object.defineProperty(el, 'scrollTop', {
+        get: () => scrollTop,
+        set: (value: number) => { scrollTop = Math.max(0, Math.min(height() - 100, value)); }
+      });
       Object.defineProperty(el, 'clientHeight', { get: () => 100 });
-      Object.defineProperty(el, 'scrollHeight', { get: () => 1500 });
+      Object.defineProperty(el, 'scrollHeight', { get: height });
       el.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
       const item = document.createElement('div');
       item.dataset.windowIndex = '0';
       item.dataset.windowWeight = String(content.length);
-      item.getBoundingClientRect = () => ({ top: -scrollTop, bottom: 1500 - scrollTop }) as DOMRect;
+      item.getBoundingClientRect = () => ({ top: -scrollTop, bottom: height() - scrollTop }) as DOMRect;
       const slot = document.createElement('span');
       slot.dataset.readingStart = String(before.length + 2);
       slot.dataset.readingEnd = String(afterStart);
       const figure = document.createElement('figure');
-      figure.getBoundingClientRect = () => ({ top: 400 - scrollTop, bottom: 1100 - scrollTop }) as DOMRect;
+      figure.getBoundingClientRect = () => ({ top: 400 - scrollTop, bottom: 400 + figureHeight() - scrollTop }) as DOMRect;
+      figure.append(document.createElement('img'));
       slot.append(figure);
       item.append(slot);
       el.append(item);
@@ -456,6 +482,40 @@ describe('useReader reading position', () => {
 
       expect(saved).toBeGreaterThan(afterStart);
       expect(el.scrollTop).toBe(1300);
+    });
+
+    it('reopens inside the paragraph after it once it loads late', async () => {
+      const image = { loaded: true };
+      const el = illustratedWindow(image);
+      const reader = useReader(() => 'book-1');
+      await reader.fetchReaderData();
+      reader.readerRef.value = el;
+      el.scrollTop = 1300;
+      reader.onScroll();
+
+      image.loaded = false;
+      el.scrollTop = 0;
+      await reader.syncCurrentScroll();
+      image.loaded = true;
+      el.querySelector('img')?.dispatchEvent(new Event('load'));
+      await settle();
+
+      expect(el.scrollTop).toBe(1300);
+    });
+
+    it('leaves a scrolled reader in place when it loads', async () => {
+      const el = illustratedWindow();
+      const reader = useReader(() => 'book-1');
+      await reader.fetchReaderData();
+      reader.readerRef.value = el;
+      await reader.syncCurrentScroll();
+
+      el.scrollTop = 450;
+      reader.onScroll();
+      el.querySelector('img')?.dispatchEvent(new Event('load'));
+      await settle();
+
+      expect(el.scrollTop).toBe(450);
     });
   });
 });
