@@ -177,7 +177,7 @@ func (app *App) DAVExportHandler(tokenFile string) http.Handler {
 }
 
 func (app *App) DAVExportShelvesHandler(tokenFile string, exported func(shelfID string) bool) http.Handler {
-	return app.davExportHandler(tokenFile, exported, nil)
+	return app.requests.wrap(app.davExportHandler(tokenFile, exported, nil))
 }
 
 func (app *App) davExportCORSHandler(tokenFile string, allowedOrigins []string) (http.Handler, error) {
@@ -185,7 +185,7 @@ func (app *App) davExportCORSHandler(tokenFile string, allowedOrigins []string) 
 	if err != nil {
 		return nil, err
 	}
-	return app.davExportHandler(tokenFile, nil, origins), nil
+	return app.requests.wrap(app.davExportHandler(tokenFile, nil, origins)), nil
 }
 
 func (app *App) davExportHandler(tokenFile string, exported func(shelfID string) bool, origins map[string]struct{}) *davExport {
