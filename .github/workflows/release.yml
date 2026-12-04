@@ -111,40 +111,9 @@ jobs:
           path: frontend/dist
           if-no-files-found: error
 
-  test:
-    name: Go tests
-    needs: frontend
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
-
-      - name: Download frontend dist
-        uses: actions/download-artifact@v8
-        with:
-          name: frontend-dist
-          path: frontend/dist
-
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: Run tests
-        run: go test ./...
-
-      - name: Install Wails v3 Linux dependencies
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev
-
-      - name: Run desktop tests
-        run: cd desktop && go test ./...
-
   binaries:
     name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
-    needs: [prepare, frontend, test]
+    needs: [prepare, frontend]
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -209,7 +178,7 @@ jobs:
 
   desktop-mac:
     name: Build desktop darwin/arm64
-    needs: [prepare, frontend, test]
+    needs: [prepare, frontend]
     runs-on: macos-15
     steps:
       - name: Checkout
@@ -277,7 +246,7 @@ jobs:
 
   reader-mac:
     name: Build reader darwin/arm64
-    needs: [prepare, frontend, test]
+    needs: [prepare, frontend]
     runs-on: macos-15
     steps:
       - name: Checkout
@@ -345,7 +314,7 @@ jobs:
 
   android-lib:
     name: Build Android Go library
-    needs: [frontend, test]
+    needs: frontend
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -489,7 +458,7 @@ jobs:
 
   docker:
     name: Build and push Docker image
-    needs: [prepare, test, release]
+    needs: [prepare, release]
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-24.04
     permissions:

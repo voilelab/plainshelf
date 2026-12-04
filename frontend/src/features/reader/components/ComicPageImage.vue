@@ -50,6 +50,7 @@ watch(failed, (value) => { if (value) emit('ready'); }, { immediate: true });
 <style scoped>
 .comic-page-image {
   display: grid;
+  overflow: clip;
   color: var(--comic-text);
 }
 

@@ -21,6 +21,7 @@ export interface StorageEstimateResult {
 
 export interface PlatformCapabilities {
   shelves?: {
+    browserStorage?: boolean;
     previewLANShareQR?(text: string): Promise<DesktopQRShelf[]>;
     importLANShareQR?(text: string): Promise<DesktopQRResult[]>;
     previewShelfID(name: string): Promise<DesktopShelfIDPreview>;
@@ -50,6 +51,12 @@ export interface PlatformCapabilities {
   coversMustBeFetchedAsBlob?: boolean;
 }
 
+declare global {
+  interface Window {
+    plainshelfDemoPlatform?: Pick<PlatformCapabilities, 'shelves' | 'chooseShelfDirectory'>;
+  }
+}
+
 export function createBrowserPlatform(): PlatformCapabilities {
   return {
     async openExternalUrl(url) {
@@ -60,6 +67,19 @@ export function createBrowserPlatform(): PlatformCapabilities {
 
 let desktop: PlatformCapabilities | undefined;
 const browser = createBrowserPlatform();
+const wasmDemo = new WeakMap<object, PlatformCapabilities>();
+
+function wasmDemoPlatform(): PlatformCapabilities | undefined {
+  const host = typeof window === 'undefined' ? undefined : window.plainshelfDemoPlatform;
+  if (!host) return undefined;
+  let platform = wasmDemo.get(host);
+  if (!platform) {
+    platform = { ...browser, ...host };
+    wasmDemo.set(host, platform);
+  }
+  return platform;
+}
+
 export function getPlatformCapabilities(): PlatformCapabilities {
   const fromShell = getShell()?.platform;
   if (fromShell) return fromShell;
@@ -67,5 +87,5 @@ export function getPlatformCapabilities(): PlatformCapabilities {
     desktop ??= createWailsPlatform();
     return desktop;
   }
-  return browser;
+  return wasmDemoPlatform() ?? browser;
 }

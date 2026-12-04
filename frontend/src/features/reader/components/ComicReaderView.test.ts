@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick, reactive } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { h, nextTick, reactive } from 'vue';
 import { mount } from '#testing/mount';
 import ComicReaderView from './ComicReaderView.vue';
+import { setAnimatePageTurns } from '@/composables/usePageTurnPreference';
 
 const { getSourceAsset } = vi.hoisted(() => ({ getSourceAsset: vi.fn() }));
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ getSourceAsset }) }));
@@ -15,16 +16,17 @@ beforeEach(() => {
   vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:comic'), revokeObjectURL: vi.fn() });
 });
 
-function setup(direction: 'ltr' | 'rtl' = 'ltr', missing = false) {
+function setup(direction: 'ltr' | 'rtl' = 'ltr', missing = false, withEnd = false) {
   const state = reactive({ index: 2 });
   const pages = Array.from({ length: 8 }, (_, index) => ({ name: `${index}.png`, missing: missing && index === 2 }));
   const next = vi.fn(() => { state.index += 1; });
   const previous = vi.fn(() => { state.index -= 1; });
+  const openBookDetail = vi.fn();
   const view = mount(ComicReaderView, { props: () => ({
     bookId: 'comic', sourceId: 'pages', title: 'Comic', pages, index: state.index,
     direction, percent: 38, loading: false, error: '', saveError: '', showBackNavigation: true,
-    onNext: next, onPrevious: previous
-  }) });
+    onNext: next, onPrevious: previous, onOpenBookDetail: openBookDetail
+  }), slots: withEnd ? { end: () => h('button', { class: 'end-card' }, 'Continue') } : undefined });
   const viewport = view.host.querySelector<HTMLElement>('.comic-viewport')!;
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 400 } as DOMRect);
   const box = { clientWidth: 400, clientHeight: 300, scrollWidth: 400, scrollTop: 0, scrollLeft: 0 };
@@ -32,7 +34,7 @@ function setup(direction: 'ltr' | 'rtl' = 'ltr', missing = false) {
     Object.defineProperty(viewport, key, { configurable: true, get: () => box[key], set: (value: number) => { box[key] = value; } });
   }
   resize();
-  return { ...view, viewport, box, state, next, previous };
+  return { ...view, viewport, box, state, next, previous, openBookDetail };
 }
 
 function loadPage(host: Element, alt: string, width = 200, height = 300): HTMLImageElement {
@@ -64,6 +66,13 @@ function touch(viewport: HTMLElement, from: number, to: number, multi = false): 
 }
 
 describe('ComicReaderView', () => {
+  it('opens book detail from the toolbar', () => {
+    const { host, openBookDetail } = setup();
+    [...host.querySelectorAll<HTMLButtonElement>('.comic-toolbar button')]
+      .find((button) => button.textContent === 'Book details')?.click();
+    expect(openBookDetail).toHaveBeenCalledOnce();
+  });
+
   it.each(['ltr', 'rtl'] as const)('uses %s edge taps and swipes, without a synthetic click turning a second page', async (direction) => {
     const { viewport, next, previous } = setup(direction);
     viewport.dispatchEvent(new MouseEvent('click', { clientX: direction === 'ltr' ? 390 : 10 }));
@@ -255,5 +264,127 @@ describe('ComicReaderView', () => {
     await nextTick();
     coverButton().click();
     expect(setCover).toHaveBeenCalledWith(1);
+  });
+
+  describe('end page', () => {
+    function buttons(host: Element) {
+      const [previous, next] = host.querySelectorAll<HTMLButtonElement>('.comic-buttons .button');
+      return { previous, next };
+    }
+
+    it('turns past the last page onto the end slot and back', async () => {
+      const { host, viewport, state, next, previous } = setup('ltr', false, true);
+      state.index = 7;
+      await settle();
+      expect(buttons(host).next.disabled).toBe(false);
+
+      buttons(host).next.click();
+      await settle();
+      expect(next).not.toHaveBeenCalled();
+      expect(host.querySelector('.end-card')).not.toBeNull();
+      expect(buttons(host).next.disabled).toBe(true);
+
+      host.querySelector<HTMLButtonElement>('.end-card')!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 390 }));
+      viewport.dispatchEvent(new MouseEvent('click', { clientX: 10 }));
+      await settle();
+      expect(previous).not.toHaveBeenCalled();
+      expect(host.querySelector('.end-card')).toBeNull();
+      expect(host.querySelector('.comic-count')?.textContent).toBe('8 / 8');
+    });
+
+    it('stops at the last page when there is no end slot', async () => {
+      const { host, state, next } = setup();
+      state.index = 7;
+      await settle();
+      expect(buttons(host).next.disabled).toBe(true);
+      const view = host.querySelector('.comic-viewport')!;
+      view.dispatchEvent(new MouseEvent('click', { clientX: 390 }));
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('ComicReaderView page turn animation', () => {
+  const animate = vi.fn(() => ({ id: '', cancel: vi.fn() }));
+
+  beforeEach(() => {
+    animate.mockClear();
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate });
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })));
+    setAnimatePageTurns(true);
+  });
+
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    setAnimatePageTurns(true);
+  });
+
+  async function loadShownPage(host: Element, index: number): Promise<void> {
+    const img = await vi.waitFor(() => {
+      const rendered = host.querySelector<HTMLImageElement>(`img[alt="Page ${index + 1}"]`);
+      if (!rendered) throw new Error(`page ${index + 1} is not rendered`);
+      return rendered;
+    });
+    img.dispatchEvent(new Event('load'));
+    await settle();
+  }
+
+  async function openAtPage3(direction: 'ltr' | 'rtl' = 'ltr') {
+    const view = setup(direction);
+    await settle();
+    loadPage(view.host, 'Page 3');
+    await settle();
+    return view;
+  }
+
+  function tapEdge(viewport: HTMLElement, side: 'left' | 'right'): void {
+    viewport.dispatchEvent(new MouseEvent('click', { clientX: side === 'right' ? 390 : 10 }));
+  }
+
+  function entering(): { element: unknown; transform: unknown } {
+    const calls = animate.mock.calls as unknown as [Keyframe[]][];
+    return { element: animate.mock.contexts.at(-1), transform: calls.at(-1)![0][0].transform };
+  }
+
+  it.each([['ltr', 'right', 'translateX(32%)'], ['rtl', 'left', 'translateX(-32%)']] as const)(
+    'slides the next %s page in from the reading side',
+    async (direction, nextSide, transform) => {
+      const { host, viewport } = await openAtPage3(direction);
+
+      tapEdge(viewport, nextSide);
+      await loadShownPage(host, 3);
+
+      expect(animate).toHaveBeenCalledOnce();
+      expect(entering()).toEqual({ element: host.querySelector('[data-page-index="3"] > img'), transform });
+    }
+  );
+
+  it('slides the previous page in from the other side', async () => {
+    const { host, viewport } = await openAtPage3();
+
+    tapEdge(viewport, 'left');
+    await loadShownPage(host, 1);
+
+    expect(entering().transform).toBe('translateX(-32%)');
+  });
+
+  it('does not animate a page chosen without turning', async () => {
+    const { host, state } = await openAtPage3();
+
+    state.index = 3;
+    await loadShownPage(host, 3);
+
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('turns without animating when the preference is off', async () => {
+    setAnimatePageTurns(false);
+    const { host, viewport, next } = await openAtPage3();
+
+    tapEdge(viewport, 'right');
+    await loadShownPage(host, 3);
+
+    expect(next).toHaveBeenCalledOnce();
+    expect(animate).not.toHaveBeenCalled();
   });
 });

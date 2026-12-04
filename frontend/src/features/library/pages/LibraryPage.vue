@@ -283,7 +283,7 @@ import NewEmptyBookModal from '@/features/library/components/NewEmptyBookModal.v
 import ShelfBackdropModal from '@/features/library/components/ShelfBackdropModal.vue';
 import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
 import SetSeriesModal from '@/features/library/components/SetSeriesModal.vue';
-import { summarizeSeries } from '@/features/library/utils/series';
+import { summarizeSeries } from '@/utils/series';
 import FilterPanel from '@/features/library/components/FilterPanel.vue';
 import ActiveFilterChips from '@/features/library/components/ActiveFilterChips.vue';
 import { DELETE_BOOK_DESCRIPTION } from '@/composables/useBookActions';

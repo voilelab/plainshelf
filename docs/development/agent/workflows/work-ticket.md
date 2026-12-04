@@ -36,13 +36,12 @@ what the card itself already decided.
 
 ## 2. Branch
 
-Work on a branch off `origin/dev`, named `<user>/<topic>` in the style of the
+Work on a branch off `origin/main`, named `<user>/<topic>` in the style of the
 recent branches in `git branch -a --sort=-committerdate`.
 
-`dev` is the integration branch and the base for pull requests. Git's own
-"main branch" hint says `main`; that is where `dev` is merged at release time,
-not where a ticket lands. Confirm with `git log --oneline origin/dev -1` rather
-than assuming either.
+`main` is the integration branch and the base for pull requests. Releases are
+cut into `release/<major>.x` (`docs/development/releasing.md`), never from a
+ticket branch.
 
 ## 3. Implement
 
@@ -87,7 +86,7 @@ not intend.
 
 ## 5. Open the pull request
 
-Base `dev`. Body in 繁體中文, code and commit message in English, structured as:
+Base `main`. Body in 繁體中文, code and commit message in English, structured as:
 
 - **問題** — the symptom and the traced cause, in the repository's own terms.
 - **改法** — what changed and why this layer rather than another.

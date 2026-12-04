@@ -128,12 +128,12 @@ your diff.
 #### L4 runs in two tiers
 
 A pull request does not run the whole suite. It runs the cases tagged
-`@smoke`, and the rest run once a night on `dev`:
+`@smoke`, and the rest run once a night on `main`:
 
 | Tier | What runs | Browsers | Where | What it gates |
 |---|---|---|---|---|
 | Smoke | `@smoke` cases | chromium | `ci.yml`, pull requests touching `frontend/`, Go or `e2e/` | the merge |
-| Full | every case | chromium, webkit | `nightly.yml`, 03:00 UTC on `dev` | the release |
+| Full | every case | chromium, webkit | `nightly.yml`, 03:00 UTC on `main` | the release |
 
 The split exists because the wait before a merge should not grow with the
 suite. It costs one thing, and this is it: **a green pull request no longer
@@ -144,11 +144,14 @@ is red, the workflow opens (or comments on) one issue on this repository.
 #### The gate skips what a pull request cannot break
 
 `scripts/ci-changes.sh` maps a pull request's changed files to areas
-(`frontend`, `go`, `desktop`, `reader`, `e2e`, `android`, `docs`), and each
-`ci.yml` job or step runs only for the areas it checks. A docs-only change runs
+(`frontend`, `go`, `desktop`, `reader`, `e2e`, `android`, `docs`, `deps`), and
+each `ci.yml` job or step runs only for the areas it checks. `deps` is a change
+to any module's `go.mod` or `go.sum`, and is the only area the vulnerability
+scan runs for: a new advisory should fail the nightly, not every pull request
+that touches Go. A docs-only change runs
 the docs build and the Go tests, which read the whole repository; a desktop-only
 change skips the E2E and wasm jobs. A path the script does not know, including
-anything under `.github/`, runs everything, and so does every push to `dev`. A
+anything under `.github/`, runs everything, and so does every push to `main`. A
 skipped job still reports success, so branch protection keeps the same required
 checks. Add a path to the script, with a case in `scripts/test-ci-changes.sh`,
 when a new directory belongs to one area.
@@ -233,7 +236,7 @@ checked by eye when the surface around them changes:
 | Dashboard with one recent book | The "recent reading" cover stays capped rather than stretching the row | `read-history.spec.ts` |
 | Library toolbar at 1600/1280/1024/800 | The last control ("Update book list") stays inside the header | `library-rescan.spec.ts` |
 | Mobile shelf editor at 360×480 | The page itself scrolls, so "Save and continue" is reachable | `mobile-shelves.spec.ts` |
-| Mobile reader at 320×844, toolbar open | The five controls stay thumb-sized rather than squeezing, and a recalled gesture hint clears the toolbar instead of sitting behind it | `mobile-reader.spec.ts` |
+| Mobile reader at 320×844, toolbar open | The six controls stay thumb-sized rather than squeezing, and a recalled gesture hint clears the toolbar instead of sitting behind it | `mobile-reader.spec.ts` |
 | Mobile reader, a chapter with a wide code block | The block scrolls sideways on its own without turning the chapter, and does not stretch the column | `mobile-reader.spec.ts` |
 
 Two of these were regressions once, so this is a real cost, not a tidy-up. If
@@ -345,8 +348,7 @@ parallel behind it.
 | Android build | 1:29 | 1:24 | 1:05 | **1:24** | 5 |
 | Android Go library | — | — | — | — | 10 § |
 | Go vulnerability scan | 0:43 | 0:42 | 0:45 | **0:43** | 10 ‖ |
-| Go vulnerability scan (reader darwin) | — | — | — | — | 10 ‖ |
-| Go vulnerability scan (desktop darwin) | — | — | — | — | 10 ‖ |
+| Docker image (per platform) | — | — | — | — | 20 ※ |
 | **Whole run** | 5:09 | 7:52 | 5:28 | **5:28** | — |
 
 † The E2E row measures the job as it was: the whole suite, one worker. The
@@ -354,7 +356,7 @@ smoke/nightly split left it the smoke tier at two workers, which ran in 20s on a
 4-core container against 2:47–2:55 for the whole suite on CI, so both the
 measurement and the cap above it are stale in the same direction. The cap is
 provisionally 10, enough for a 3:05 browser-cache miss plus setup, and has to be
-re-measured over three `dev` runs and tightened, along with this row.
+re-measured over three `main` runs and tightened, along with this row.
 `nightly.yml` now carries the rest of the suite; it has no measured
 baseline either and starts at 25.
 
@@ -369,6 +371,12 @@ runs the smoke again there. The cap is provisional on the same terms as E2E's.
 for `android/arm64` with the runner's NDK; the cap is provisional on the same
 terms as E2E's.
 
+※ Added after this measurement, with no baseline. It builds `Dockerfile`
+without pushing, once per platform `release.yml` publishes, each on a native
+runner (`ubuntu-24.04`, `ubuntu-24.04-arm`) instead of the release's QEMU
+emulation, and runs when the `go` or `frontend` area changes. The cap is
+provisional on the same terms as E2E's.
+
 ¶ Added after this measurement, with no baseline. It installs
 `requirements.txt` and runs `mkdocs build --strict`, which took about 1s in the
 cloud container; unlike the others it does not wait on `frontend`.
@@ -377,9 +385,10 @@ cloud container; unlike the others it does not wait on `frontend`.
 WebKitGTK 6.0 to compile on Linux; the desktop module needs them too since it
 moved. Installing them took 1:55 on one run and
 was cancelled at the 5-minute cap after over four minutes on the next, so the
-measured medians above no longer describe these jobs. The reader's and the desktop's darwin
-vulnerability scans run on `macos-15` and have no baseline; the caps are
-provisional on the same terms as E2E's.
+measured medians above no longer describe these jobs. The reader's and the
+desktop's darwin vulnerability scans moved to `nightly.yml` and run on
+`macos-15`, where on 2026-11-30 three scans waited about 15 minutes for a
+runner and were cancelled without starting.
 
 One caveat before reading the two kinds of row together: `timeout-minutes`
 counts a job's *execution*, while the whole-run row also counts its wait for a

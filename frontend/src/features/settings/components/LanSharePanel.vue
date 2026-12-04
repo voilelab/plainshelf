@@ -90,13 +90,39 @@
           <dd class="setting-value lan-share-token" data-testid="lan-share-token">
             {{ status.token }}
           </dd>
-          <dd>
+          <dd class="lan-share-actions">
+            <button
+              v-if="status.share_text"
+              class="button"
+              type="button"
+              data-testid="lan-share-copy"
+              @click="onCopy"
+            >
+              {{ copied ? t('settings.lanShare.copied') : t('settings.lanShare.copy') }}
+            </button>
             <button class="button" type="button" :disabled="busy" @click="onRotate">
               {{ t('settings.lanShare.rotate') }}
             </button>
           </dd>
         </dl>
       </div>
+
+      <label v-if="status.keep_awake_available" class="setting-item">
+        <div>
+          <div class="setting-label">{{ t('settings.lanShare.keepAwakeLabel') }}</div>
+          <p class="setting-description">
+            {{ t('settings.lanShare.keepAwakeDescription') }}
+          </p>
+        </div>
+        <input
+          class="setting-checkbox"
+          type="checkbox"
+          :checked="status.keep_awake"
+          :disabled="busy"
+          data-testid="lan-share-keep-awake"
+          @change="onKeepAwake($event)"
+        />
+      </label>
 
       <p class="setting-description">{{ t('settings.lanShare.firewall') }}</p>
     </template>
@@ -131,6 +157,10 @@ const { t } = useI18n();
 const status = ref<DesktopLANShareStatus | null>(null);
 const busy = ref(false);
 const error = ref('');
+const copied = ref(false);
+watch(() => status.value?.share_text, () => {
+  copied.value = false;
+});
 
 const sharedCount = computed(() => status.value?.shelves.filter((s) => s.shared).length ?? 0);
 
@@ -155,14 +185,20 @@ async function run(action: () => Promise<DesktopLANShareStatus>): Promise<void> 
   }
 }
 
-function submit(change: { enabled?: boolean; host?: string; shelfIDs?: string[] }): Promise<void> {
+function submit(change: {
+  enabled?: boolean;
+  host?: string;
+  shelfIDs?: string[];
+  keepAwake?: boolean;
+}): Promise<void> {
   const current = status.value;
   if (!current) return Promise.resolve();
   return run(() =>
     setDesktopLANShare({
       enabled: change.enabled ?? current.enabled,
       host: change.host ?? current.host,
-      shelfIDs: change.shelfIDs ?? current.shelves.filter((s) => s.shared).map((s) => s.id)
+      shelfIDs: change.shelfIDs ?? current.shelves.filter((s) => s.shared).map((s) => s.id),
+      keepAwake: change.keepAwake ?? current.keep_awake
     })
   );
 }
@@ -177,6 +213,12 @@ async function onToggle(event: Event): Promise<void> {
   el.checked = status.value?.enabled ?? false;
 }
 
+async function onKeepAwake(event: Event): Promise<void> {
+  const el = checkbox(event);
+  await submit({ keepAwake: el.checked });
+  el.checked = status.value?.keep_awake ?? false;
+}
+
 function onHost(value: AcceptableValue): void {
   if (typeof value === 'string') void submit({ host: value });
 }
@@ -188,6 +230,17 @@ async function onShelf(id: string, event: Event): Promise<void> {
     shelfIDs: el.checked ? [...current, id] : current.filter((x) => x !== id)
   });
   el.checked = status.value?.shelves.find((s) => s.id === id)?.shared ?? false;
+}
+
+async function onCopy(): Promise<void> {
+  const text = status.value?.share_text;
+  if (!text || !navigator.clipboard) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied.value = true;
+  } catch (err) {
+    error.value = message(err);
+  }
 }
 
 function onRotate(): void {
@@ -223,6 +276,12 @@ watch(shelves, () => {
   gap: 6px;
   margin: 0;
   padding: 0;
+}
+
+.lan-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .lan-share-shelf {

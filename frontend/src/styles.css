@@ -23,7 +23,7 @@
   --text-faint: #a3b0bf;
   --border: #d9e0e7;
   --border-strong: #cbd5e1;
-  --focus-border: #6b9fe4;
+  --focus-border: #2f7ae5;
   --accent: #1f6feb;
   --accent-rgb: 31 111 235;
   --accent-text: #1e3a8a;
@@ -378,6 +378,11 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
 }
 
 /* Floating UI uses getBoundingClientRect coordinates, which include HTML zoom; Reka UI 2.10.5 positions the popper wrapper in those coordinates. */
@@ -760,19 +765,71 @@ a {
 *[aria-selected="true"] > .book-selection-checkbox { opacity: 1; }
 
 .book-drag-preview {
+  align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgb(var(--shadow-rgb) / 0.18);
-  font-size: 13px;
-  font-weight: 700;
-  left: -1000px;
-  max-width: 220px;
-  overflow: hidden;
-  padding: 10px 12px;
+  box-sizing: border-box;
+  color: var(--text);
+  display: flex;
+  gap: 10px;
+  max-width: 260px;
+  padding: 6px 12px 6px 6px;
   pointer-events: none;
   position: fixed;
+  z-index: var(--z-toast);
+}
+
+.book-drag-preview.is-stack {
+  box-shadow:
+    4px 4px 0 -1px var(--surface),
+    4px 4px 0 0 var(--border),
+    0 8px 24px rgb(var(--shadow-rgb) / 0.18);
+  margin: 0 6px 6px 0;
+}
+
+.book-drag-preview-cover {
+  border-radius: 4px;
+  flex: none;
+  height: 52px;
+  width: 36px;
+}
+
+.book-drag-preview-cover.is-empty { background: var(--surface-sunken); }
+
+.book-drag-preview-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.book-drag-preview-title,
+.book-drag-preview-meta {
+  overflow: hidden;
   text-overflow: ellipsis;
-  top: -1000px;
   white-space: nowrap;
+}
+
+.book-drag-preview-title { font-size: 13px; font-weight: 700; }
+.book-drag-preview-meta { color: var(--muted); font-size: 12px; }
+
+.book-drag-preview-count {
+  background: var(--accent);
+  border-radius: 999px;
+  color: var(--on-accent);
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 20px;
+  padding: 2px 6px;
+  text-align: center;
+}
+
+.book-card-view[draggable="true"],
+.book-list-row[draggable="true"],
+.book-title-row[draggable="true"] {
+  -webkit-user-select: none;
+  user-select: none;
 }

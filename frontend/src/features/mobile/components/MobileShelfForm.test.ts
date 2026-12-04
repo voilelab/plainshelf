@@ -156,7 +156,7 @@ describe('the QR mode', () => {
     const host = mountForm();
     await flush();
 
-    selectMode(host, 'Scan a QR code to add them all');
+    selectMode(host, 'Scan or paste a LAN share to add them all');
     await flush();
 
     expect(host.querySelector('form')).toBeNull();

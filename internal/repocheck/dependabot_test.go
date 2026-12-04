@@ -21,9 +21,7 @@ var ciJobNames = map[string]string{
 	"android":     "Android build",
 	"android-lib": "Android Go library",
 	"vulncheck":   "Go vulnerability scan",
-
-	"vulncheck-reader-darwin":  "Go vulnerability scan (reader darwin)",
-	"vulncheck-desktop-darwin": "Go vulnerability scan (desktop darwin)",
+	"docker":      "Docker image (${{ matrix.platform }})",
 }
 
 var blockingCIJobs = map[string]bool{
@@ -36,12 +34,12 @@ var blockingCIJobs = map[string]bool{
 	"android":     false,
 	"android-lib": false,
 	"vulncheck":   true,
-
-	"vulncheck-reader-darwin":  true,
-	"vulncheck-desktop-darwin": true,
+	"docker":      true,
 }
 
-var vulnScanJobs = []string{"vulncheck", "vulncheck-reader-darwin", "vulncheck-desktop-darwin"}
+var vulnScanJobs = []string{"linux", "reader-darwin", "desktop-darwin"}
+
+const vulnScanWorkflow = "vulncheck.yml"
 
 // versionUpdatedEcosystem keeps Dependabot version updates: security updates
 // never cover it, as GitHub's advisory database has no Docker ecosystem.
@@ -59,9 +57,11 @@ type dependabotConfig struct {
 
 type ciWorkflow struct {
 	Jobs map[string]struct {
-		Name            string `yaml:"name"`
-		RunsOn          string `yaml:"runs-on"`
-		ContinueOnError bool   `yaml:"continue-on-error"`
+		Name            string         `yaml:"name"`
+		RunsOn          string         `yaml:"runs-on"`
+		ContinueOnError bool           `yaml:"continue-on-error"`
+		Uses            string         `yaml:"uses"`
+		With            map[string]any `yaml:"with"`
 		Steps           []struct {
 			Name string            `yaml:"name"`
 			Run  string            `yaml:"run"`
@@ -78,7 +78,7 @@ func TestDependabotCoversEveryManifest(t *testing.T) {
 	for _, update := range readDependabot(t, root).Updates {
 		switch {
 		case update.Limit == nil:
-			t.Errorf("Dependabot entry for %s has no open-pull-requests-limit; unbounded updates flood dev",
+			t.Errorf("Dependabot entry for %s has no open-pull-requests-limit; unbounded updates flood main",
 				update.Ecosystem)
 		case update.Ecosystem != versionUpdatedEcosystem && *update.Limit != 0:
 			t.Errorf("Dependabot entry for %s must set open-pull-requests-limit: 0; only security updates open PRs",
@@ -102,7 +102,7 @@ func TestDependabotCoversEveryManifest(t *testing.T) {
 }
 
 func TestCIJobNamesAreStable(t *testing.T) {
-	jobs := readCIWorkflow(t, repoRoot(t)).Jobs
+	jobs := readWorkflow(t, repoRoot(t), "ci.yml").Jobs
 
 	for id, job := range jobs {
 		want, known := ciJobNames[id]
@@ -135,7 +135,7 @@ var releasedGOOS = []string{"linux", "darwin"}
 func TestVulnerabilityScanCoversEveryGoModule(t *testing.T) {
 	root := repoRoot(t)
 
-	wf := readCIWorkflow(t, root)
+	wf := readWorkflow(t, root, vulnScanWorkflow)
 	scanned := map[string]bool{}
 	for _, jobID := range vulnScanJobs {
 		for _, step := range wf.Jobs[jobID].Steps {
@@ -146,7 +146,7 @@ func TestVulnerabilityScanCoversEveryGoModule(t *testing.T) {
 			dir := scanDir(run)
 			goos := step.Env["GOOS"]
 			if goos == "" {
-				t.Errorf("ci.yml step %q does not set GOOS, so it silently scans only the runner's platform", step.Name)
+				t.Errorf("vulncheck.yml step %q does not set GOOS, so it silently scans only the runner's platform", step.Name)
 			}
 			scanned[dir+" "+goos] = true
 		}
@@ -158,9 +158,31 @@ func TestVulnerabilityScanCoversEveryGoModule(t *testing.T) {
 		}
 		for _, goos := range releasedGOOS {
 			if !scanned[want.dependabotDirectory+" "+goos] {
-				t.Errorf("ci.yml's vulncheck job does not scan %q (from %s) as GOOS=%s",
+				t.Errorf("vulncheck.yml does not scan %q (from %s) as GOOS=%s",
 					want.dependabotDirectory, want.sourcePath, goos)
 			}
+		}
+	}
+}
+
+func TestScanWorkflowCallers(t *testing.T) {
+	root := repoRoot(t)
+	want := "./.github/workflows/" + vulnScanWorkflow
+
+	for _, c := range []struct {
+		workflow string
+		darwin   bool
+	}{
+		{workflow: "ci.yml", darwin: false},
+		{workflow: "nightly.yml", darwin: true},
+	} {
+		job, ok := readWorkflow(t, root, c.workflow).Jobs["vulncheck"]
+		if !ok || job.Uses != want {
+			t.Errorf("%s job vulncheck must call %s", c.workflow, want)
+			continue
+		}
+		if got := job.With["darwin"] == true; got != c.darwin {
+			t.Errorf("%s calls %s with darwin=%v, want %v", c.workflow, vulnScanWorkflow, got, c.darwin)
 		}
 	}
 }
@@ -174,7 +196,7 @@ func scanDir(run string) string {
 
 func TestWailsDarwinScansRunOnMacOS(t *testing.T) {
 	root := repoRoot(t)
-	wf := readCIWorkflow(t, root)
+	wf := readWorkflow(t, root, vulnScanWorkflow)
 
 	for _, jobID := range vulnScanJobs {
 		job := wf.Jobs[jobID]
@@ -185,10 +207,10 @@ func TestWailsDarwinScansRunOnMacOS(t *testing.T) {
 			dir := scanDir(step.Run)
 			goMod, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(dir), "go.mod"))
 			if err != nil {
-				t.Fatalf("ci.yml step %q scans %q: %v", step.Name, dir, err)
+				t.Fatalf("vulncheck.yml step %q scans %q: %v", step.Name, dir, err)
 			}
 			if strings.Contains(string(goMod), "github.com/wailsapp/wails/v3 ") && !strings.HasPrefix(job.RunsOn, "macos") {
-				t.Errorf("ci.yml step %q (job %q) scans Wails v3 module %q as darwin on %q; it only loads with cgo on a macOS runner",
+				t.Errorf("vulncheck.yml step %q (job %q) scans Wails v3 module %q as darwin on %q; it only loads with cgo on a macOS runner",
 					step.Name, jobID, dir, job.RunsOn)
 			}
 		}
@@ -201,7 +223,7 @@ func TestWailsDarwinScansRunOnMacOS(t *testing.T) {
 // continue-on-error does not help — it keeps the failure off the workflow
 // result without un-skipping anything.
 func TestScanStepsSurviveAnEarlierFailure(t *testing.T) {
-	wf := readCIWorkflow(t, repoRoot(t))
+	wf := readWorkflow(t, repoRoot(t), vulnScanWorkflow)
 
 	for _, jobID := range vulnScanJobs {
 		seenFallible := false
@@ -211,13 +233,13 @@ func TestScanStepsSurviveAnEarlierFailure(t *testing.T) {
 				continue
 			}
 			if seenFallible && !strings.Contains(step.If, "cancelled") {
-				t.Errorf("ci.yml step %q (job %q) has no `if` surviving an earlier failure, so a finding before it hides it",
+				t.Errorf("vulncheck.yml step %q (job %q) has no `if` surviving an earlier failure, so a finding before it hides it",
 					step.Name, jobID)
 			}
 			seenFallible = true
 		}
 		if !seenFallible {
-			t.Errorf("ci.yml job %q runs no scan step at all", jobID)
+			t.Errorf("vulncheck.yml job %q runs no scan step at all", jobID)
 		}
 	}
 }
@@ -291,15 +313,15 @@ func readDependabot(t *testing.T, root string) dependabotConfig {
 	return cfg
 }
 
-func readCIWorkflow(t *testing.T, root string) ciWorkflow {
+func readWorkflow(t *testing.T, root, name string) ciWorkflow {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "ci.yml"))
+	raw, err := os.ReadFile(filepath.Join(root, ".github", "workflows", name))
 	if err != nil {
-		t.Fatalf("Failed to read .github/workflows/ci.yml: %v", err)
+		t.Fatalf("Failed to read .github/workflows/%s: %v", name, err)
 	}
 	var wf ciWorkflow
 	if err := yaml.Unmarshal(raw, &wf); err != nil {
-		t.Fatalf("Failed to parse .github/workflows/ci.yml: %v", err)
+		t.Fatalf("Failed to parse .github/workflows/%s: %v", name, err)
 	}
 	return wf
 }

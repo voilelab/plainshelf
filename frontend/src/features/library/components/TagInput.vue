@@ -65,7 +65,7 @@ function focusTagInput(event: MouseEvent): void {
 }
 
 .tag-input-shell:focus-within {
-  border-color: var(--primary);
+  border-color: var(--focus-border);
   box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.12);
 }
 

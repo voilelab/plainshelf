@@ -518,6 +518,7 @@ describe('useShelfManagement remote shelves', () => {
 vi.mock('@/providers/platformCapabilities', () => ({
   getPlatformCapabilities: () => ({
     shelves: {
+      browserStorage: provider.value.browserStorage,
       previewLANShareQR: provider.value.previewLANShareQR,
       importLANShareQR: provider.value.importLANShareQR,
       listShelfDetails: provider.value.listShelfDetails,
@@ -639,5 +640,52 @@ describe('useShelfManagement add-shelf steps', () => {
 
     m.backToShelfLocations();
     expect(m.addShelfStep.value).toBe('pick');
+  });
+});
+
+describe('useShelfManagement in the browser demo', () => {
+  it('adds a browser shelf from a name alone', async () => {
+    const addDesktopShelf = vi.fn(() => Promise.resolve());
+    provider.value = { browserStorage: true, addDesktopShelf };
+    const { newShelfName, canSubmitAddShelf, onSubmitAddShelf } = useShelfForm();
+
+    newShelfName.value = 'Novels';
+    await nextTick();
+    expect(canSubmitAddShelf.value).toBe(true);
+    await onSubmitAddShelf();
+    expect(addDesktopShelf).toHaveBeenCalledWith(expect.objectContaining({ name: 'Novels', libRoot: '' }));
+  });
+
+  it('takes a chosen folder name without asking for a full path', async () => {
+    const addDesktopShelf = vi.fn(() => Promise.resolve());
+    provider.value = {
+      browserStorage: true,
+      addDesktopShelf,
+      openDesktopShelfDirectory: vi.fn(() => Promise.resolve('My Books'))
+    };
+    const management = useShelfManagement();
+    management.pickShelfLocation('existing');
+    management.newShelfName.value = 'Mine';
+    expect(management.canSubmitAddShelf.value).toBe(false);
+
+    await management.onBrowseShelfDirectory();
+    expect(management.newShelfDirectory.value).toBe('My Books');
+    expect(management.newShelfDirectoryError.value).toBe('');
+    expect(management.canSubmitAddShelf.value).toBe(true);
+    await management.onSubmitAddShelf();
+    expect(addDesktopShelf).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mine', libRoot: 'My Books' }));
+  });
+
+  it('shows why a chosen folder was refused', async () => {
+    provider.value = {
+      browserStorage: true,
+      openDesktopShelfDirectory: vi.fn(() => Promise.reject(new Error('Cannot use "Photos"')))
+    };
+    const management = useShelfManagement();
+    management.pickShelfLocation('existing');
+
+    await management.onBrowseShelfDirectory();
+    expect(management.addShelfError.value).toBe('Cannot use "Photos"');
+    expect(management.newShelfDirectory.value).toBe('');
   });
 });

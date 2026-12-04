@@ -9,12 +9,17 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/shelf"
 )
 
 const maxImportBodySize = 100 << 20
+
+const maxCBZImportSize = 512 << 20
+
+const importFormMemory = 1 << 20
 
 const importTextMediaType = "text/plain"
 const importMarkdownMediaType = "text/markdown"
@@ -208,16 +213,19 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxImportBodySize)
+	r.Body = http.MaxBytesReader(w, r.Body, maxCBZImportSize)
 
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
+	err := r.ParseMultipartForm(importFormMemory)
+	h.restartWriteTimeout(w, r)
+	if err != nil {
 		if isRequestBodyTooLarge(err) {
-			http.Error(w, "request body too large (max 100 MB)", http.StatusRequestEntityTooLarge)
+			http.Error(w, bodyTooLargeMessage(maxCBZImportSize), http.StatusRequestEntityTooLarge)
 			return
 		}
 		http.Error(w, "invalid multipart form: "+err.Error(), http.StatusBadRequest)
 		return
 	}
+	defer h.removeMultipartFiles(r)
 
 	f, header, err := r.FormFile("file")
 	if err != nil {
@@ -229,6 +237,12 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 	if message, err := validateImportFileHeader(header); err != nil {
 		h.Warn("rejected import upload", "error", err)
 		http.Error(w, message, http.StatusBadRequest)
+		return
+	}
+
+	isCBZ := strings.EqualFold(filepath.Ext(header.Filename), ".cbz")
+	if !isCBZ && header.Size > maxImportBodySize {
+		http.Error(w, bodyTooLargeMessage(maxImportBodySize), http.StatusRequestEntityTooLarge)
 		return
 	}
 
@@ -256,7 +270,7 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if strings.EqualFold(filepath.Ext(header.Filename), ".cbz") {
+	if isCBZ {
 		book, err := h.importCBZ(shelfData, f, header.Size, header.Filename, r.FormValue("title"), folderParts)
 		if err != nil {
 			if _, ok := errors.AsType[*cbzInputError](err); ok {
@@ -290,6 +304,17 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.writeImportedBook(w, shelfData, newBook, folderParts)
+}
+
+func (h *importHandlers) restartWriteTimeout(w http.ResponseWriter, r *http.Request) {
+	srv, ok := r.Context().Value(http.ServerContextKey).(*http.Server)
+	if !ok || srv.WriteTimeout <= 0 {
+		return
+	}
+	err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(srv.WriteTimeout))
+	if err != nil && !errors.Is(err, http.ErrNotSupported) {
+		h.Warn("failed to restart the import response deadline", "error", err)
+	}
 }
 
 func (h *importHandlers) writeEPUBImportError(w http.ResponseWriter, r *http.Request, err error) {

@@ -20,7 +20,8 @@ const COMIC_READER = 'src/features/reader/components/ComicReaderView.vue';
 /** A tree that honours every contract, for a test to break one field of. */
 function healthyTree() {
   return {
-    'src/styles.css': '.reka-toast-danger { border-color: var(--danger); }',
+    'src/styles.css':
+      ':focus-visible { outline: 2px solid var(--focus-border); }\n.reka-toast-danger { border-color: var(--danger); }',
     [SETTINGS_PAGE]: `<template>
   <TabsContent class="settings-tab-content">{{ label }}</TabsContent>
 </template>
@@ -106,6 +107,24 @@ describe('findViolations', () => {
       'src/styles.css: no rule selects .reka-toast-danger'
     ]);
   });
+  it('catches a focus ring that leaves the focus token', async () => {
+    const found = await check({
+      'src/styles.css':
+        ':focus-visible { outline: 2px solid var(--accent); }\n.reka-toast-danger { border-color: var(--danger); }'
+    });
+    expect(found['keyboard focus shows a themed ring']).toEqual([
+      'src/styles.css: :focus-visible outline is "2px solid var(--accent)", want /var\\(--focus-border\\)/'
+    ]);
+  });
+
+  it('does not read a component focus rule as the global one', async () => {
+    const found = await check({
+      'src/styles.css':
+        '.base-switch:focus-visible { outline: 2px solid var(--focus-border); }\n.reka-toast-danger { border-color: var(--danger); }'
+    });
+    expect(found['keyboard focus shows a themed ring']).toEqual(['src/styles.css: no rule selects :focus-visible']);
+  });
+
   it('reports nothing when every contract is honoured', async () => {
     expect(Object.values(await check()).flat()).toEqual([]);
   });

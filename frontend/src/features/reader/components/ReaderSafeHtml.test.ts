@@ -83,6 +83,15 @@ describe('ReaderSafeHtml', () => {
     expect(slot?.querySelector('img')?.getAttribute('alt')).toBe('A map');
   });
 
+  it('marks a slot with its illustration source span', async () => {
+    const source = 'Before\n\n![A map](assets/map.png)\n\nAfter';
+    const { host } = await mount(source);
+    const slot = host.querySelector<HTMLElement>('span.reader-asset-slot');
+
+    expect(slot?.dataset.readingStart).toBe(String(source.indexOf('![A map]')));
+    expect(slot?.dataset.readingEnd).toBe(String(source.indexOf('After')));
+  });
+
   it('re-resolves its slots when the block changes', async () => {
     const { host, setBlock } = await mount('![A map](assets/map.png)');
     expect(host.querySelectorAll('img')).toHaveLength(1);

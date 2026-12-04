@@ -170,6 +170,11 @@ Read the relevant section before working in that area. Add entries according to
   Playwright makes inside its own `dispatchEvent`. Keep the whole gesture in one
   `evaluate`: a tap needs touchstart and touchend within
   `MOBILE_READER_TAP_DURATION_MS`. (`e2e/tests/mobile-reader.spec.ts`)
+- **WebKit-only reader scroll failures are frame races:** `syncScrollToOffset`
+  settles over several `requestAnimationFrame` pairs, and webkit on a CI runner
+  draws frames slowly enough for a spec's scroll to land mid-settle. Reproduce
+  on chromium with an init script that delays `requestAnimationFrame` by 150ms
+  before blaming the browser or the assets. (`frontend/src/features/reader/composables/useReader.ts`)
 - **Editing the source editor:** it is not a form control, so `fill`,
   `inputValue` and `selectionStart` do not apply, and only the lines near the
   viewport exist in the DOM. Drive it through `e2e/tests/support/sourceEditor.ts`,
@@ -190,7 +195,7 @@ Read the relevant section before working in that area. Add entries according to
   held the directory after half a second, not this race.
   (`e2e/tests/support/server.ts`)
 - **A green pull request is not a green E2E suite:** `ci.yml` runs `--grep
-  @smoke` (13 of 37 cases) and `nightly.yml` runs the rest on `dev`. A change
+  @smoke` (13 of 37 cases) and `nightly.yml` runs the rest on `main`. A change
   outside the smoke set is unproven until `just test-e2e` runs locally or the
   night after it merges reports; a nightly failure opens one issue rather than
   landing on whoever pushes next. The whole suite took 1m21s wall clock in the
@@ -231,5 +236,5 @@ Read the relevant section before working in that area. Add entries according to
   `configuration.md` has a test that notices (`server/conf_docs_test.go`).
   `ci.yml`'s docs job runs `mkdocs build --strict`, which fails on a broken
   in-page anchor since `validation.anchors: warn`, but a dropped heading that
-  nothing links to still passes, so read every removed line with `git diff origin/dev -- docs | grep
+  nothing links to still passes, so read every removed line with `git diff origin/main -- docs | grep
   '^-[^-]'`. (`mkdocs.yml`)

@@ -200,6 +200,9 @@ read-only, to other devices on the same network. It is the server's
 - The page shows the address (`http://<LAN IP>:20001/dav/`, one shelf per
   `/dav/<shelf id>/`), the token every request must carry, and a QR code
   holding both plus every ticked shelf (see [the QR code](#the-qr-code)).
+  **Copy share text** puts the same JSON on the clipboard, for a device
+  without a camera: send it there any way you like and paste it under
+  **Add a shelf**. It works past the QR code's size limit too.
   **Replace token** revokes the old one at once.
 - It binds one detected local LAN IPv4 address and refuses `0.0.0.0`; with more than one network
   the page lets you choose which. If that address is gone at the next start,
@@ -213,6 +216,13 @@ read-only, to other devices on the same network. It is the server's
   **Stop Sharing** and **Open PlainShelf**. It never shows the token. The icon
   lives only as long as the app: closing the last window still quits
   PlainShelf and stops sharing.
+- On macOS, **Keep this Mac awake while sharing** (off by default) stops the
+  Mac from sleeping when idle for as long as the share is running, by running
+  the system's `caffeinate -i`. The display can still turn off. Closing a
+  laptop's lid still sleeps it unless it runs on power with an external
+  display. The choice is kept in `lan_share.json` as `keep_awake`; if
+  `caffeinate` cannot start, sharing stays on and the page says why. The
+  option is not shown on Windows or Linux.
 
 The URL reveals the computer's network address and shelf identifiers; the token
 and QR payload grant read access to the selected shelves. Treat the connection
@@ -251,12 +261,15 @@ The QR code is JSON, and its shape is a promise between devices:
   changes the code; scan it again afterwards.
 - A QR code holds about 2 KB, roughly 18 shelves with short names; past that
   the page shows an error instead of the code. The address and token are still
-  shown, so add the shelves by hand, or share fewer at a time.
+  shown and **Copy share text** still works, so paste the text instead, add the
+  shelves by hand, or share fewer at a time.
+- The copied text contains the token. Anyone who receives it can read the
+  ticked shelves until you **Replace token**.
 
 #### Import on another desktop
 
 In **Settings → Shelves → Add a shelf**, choose **Paste QR content to add them
-all**, paste the QR's JSON text, then click **Preview shelves**. Check the
+all**, paste the QR's JSON text (the sharing desktop's **Copy share text**), then click **Preview shelves**. Check the
 names and addresses before confirming with **Import shelves**. Pasting or previewing
 does not connect, save entries or store the token. This accepts text, not images.
 
@@ -276,10 +289,10 @@ replaced. Name collisions receive the usual new shelf ID suffix.
 Imported tokens use the existing OS keychain flow, never `shelves.json`, logs
 or URLs. The pasted JSON is cleared after import or closing the dialog.
 The share publisher's existing `lan_share.token` storage is separate from
-imported credentials. For Android, use **Add a shelf → Scan a QR code to add them all**,
-then preview and confirm the shelves. The Android reader uses this same parser and import
+imported credentials. For Android, use **Add a shelf → Scan or paste a LAN share to add them all**,
+scan the code or paste the share text, then preview and confirm the shelves. The Android reader uses this same parser and import
 semantics, with tokens in Android Keystore; see
-[Android QR import](android-app.md#scan-a-lan-share-qr-code) for camera
+[Android QR import](android-app.md#scan-or-paste-a-lan-share) for camera
 permissions, results and device verification.
 
 The first time it is turned on, the operating system's firewall may ask whether

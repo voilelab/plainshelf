@@ -18,7 +18,7 @@ fi
 mkdir -p "$out/wasm"
 (cd "$repo" && GOOS=js GOARCH=wasm go build -trimpath -ldflags='-s -w' -o "$out/wasm/plainshelf.wasm" ./cmd/plainshelf-wasm)
 cp "$repo/cmd/plainshelf-wasm/web/sw.js" "$out/plainshelf-sw.js"
-cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$repo"/cmd/plainshelf-wasm/web/{memfs.js,opfs.js,opfs-writer.js,boot.js,toolbar.js,index.html} "$out/wasm/"
+cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$repo"/cmd/plainshelf-wasm/web/{memfs.js,opfs.js,opfs-writer.js,shelves.js,boot.js,toolbar.js,index.html} "$out/wasm/"
 
 inject() {
   python3 - "$@" <<'PY'
@@ -32,7 +32,7 @@ open(p, 'w', encoding='utf-8').write(s.replace(tag, new, 1))
 PY
 }
 tags=""
-for js in memfs opfs wasm_exec boot toolbar; do tags+="<script src=\"${base}wasm/$js.js\"></script>"; done
+for js in memfs opfs shelves wasm_exec boot toolbar; do tags+="<script src=\"${base}wasm/$js.js\"></script>"; done
 insert_before_app_bundle() { inject "$1" "<head>" "$2"; }
 insert_before_app_bundle "$out/index.html" "$tags"
 

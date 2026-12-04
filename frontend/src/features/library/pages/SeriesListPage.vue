@@ -38,7 +38,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import BookCoverImg from '@/components/BookCoverImg.vue';
-import { summarizeSeries } from '@/features/library/utils/series';
+import { summarizeSeries } from '@/utils/series';
 import { useBookStore } from '@/composables/useBookStore';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useI18n } from '@/i18n';

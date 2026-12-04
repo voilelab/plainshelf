@@ -63,7 +63,12 @@ interface RewrittenMarkdownAssets {
 
 export function rewriteMarkdownAssetImages(
   text: string,
-  rewrite: (image: MarkdownAssetImage, index: number, rawLine: string) => string = (_image, _index, rawLine) => rawLine
+  rewrite: (
+    image: MarkdownAssetImage,
+    index: number,
+    rawLine: string,
+    lineIndex: number
+  ) => string = (_image, _index, rawLine) => rawLine
 ): RewrittenMarkdownAssets {
   const inlineLines = markdownInlineLineIndexes(text);
   const images: MarkdownAssetImage[] = [];
@@ -76,7 +81,7 @@ export function rewriteMarkdownAssetImages(
 
     const imageIndex = images.length;
     images.push(image);
-    return rewrite(image, imageIndex, rawLine);
+    return rewrite(image, imageIndex, rawLine, lineIndex);
   });
 
   return { text: rewritten.join('\n'), images };

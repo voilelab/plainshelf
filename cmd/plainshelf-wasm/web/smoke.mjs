@@ -376,6 +376,168 @@ await tabD.waitForFunction(() => document.title.startsWith('Trash'), null, { tim
 const landed = await tabD.evaluate(() => location.pathname + location.search);
 check('a deep link opens its route', landed === `${base}trash`, `status ${linked.status()}, at ${landed}`);
 
+if (engine === 'chromium') await folderSmoke();
+
+async function folderSmoke() {
+  const ctx = await browser.newContext();
+  ctx.on('page', (tab) => tab.on('console', (m) => consoleLog.push(`[folder ${m.type()}] ${m.text()}`)));
+  await ctx.addInitScript(() => {
+    window.showDirectoryPicker = async () => (await navigator.storage.getDirectory())
+      .getDirectoryHandle(localStorage.getItem('picked') ?? 'picked-folder', { create: true });
+    const query = FileSystemHandle.prototype.queryPermission;
+    FileSystemHandle.prototype.queryPermission = function (opts) {
+      return localStorage.getItem('permission') === 'prompt' ? Promise.resolve('prompt') : query.call(this, opts);
+    };
+    FileSystemHandle.prototype.requestPermission = async () => {
+      localStorage.removeItem('permission');
+      return 'granted';
+    };
+  });
+  const tab = await ctx.newPage();
+  tab.on('dialog', (d) => d.accept());
+  const api = (method, url, body) => tab.evaluate(async ([method, url, body]) => {
+    for (let i = 0; ; i++) {
+      const r = await fetch(url, {
+        method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined,
+      });
+      if (r.status !== 503 || i > 50) {
+        const text = await r.text();
+        return { status: r.status, body: text ? JSON.parse(text) : null };
+      }
+      await new Promise((ok) => setTimeout(ok, 100));
+    }
+  }, [method, url, body]);
+  const shelfIDs = async () => (await api('GET', '/api/shelves')).body.map((s) => s.id).sort();
+  const titlesIn = async (shelf) => (await api('GET', `/api/shelves/${shelf}/books`)).body.map((b) => b.meta.title).sort();
+  const writeIn = (path, text) => tab.evaluate(async ([path, text]) => {
+    const parts = path.split('/');
+    let dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('picked-folder', { create: true });
+    for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
+    const w = await (await dir.getFileHandle(parts.at(-1), { create: true })).createWritable();
+    await w.write(text);
+    await w.close();
+  }, [path, text]);
+  const tree = () => tab.evaluate(async () => {
+    const out = [];
+    const walk = async (h, p) => {
+      for await (const [name, child] of h.entries()) {
+        out.push(`${p}${name}${child.kind === 'directory' ? '/' : ''}`);
+        if (child.kind === 'directory') await walk(child, `${p}${name}/`);
+      }
+    };
+    await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('picked-folder', { create: true }), '');
+    return out.sort();
+  });
+  const openShelvesSettings = async () => {
+    await tab.goto(new URL('settings?tab=shelves', app).href);
+    await tab.getByRole('button', { name: 'Add a shelf' }).waitFor({ timeout: 30000 });
+  };
+  const startAdding = async (location, name) => {
+    await tab.getByRole('button', { name: 'Add a shelf' }).click();
+    await tab.getByTestId(`shelf-location-${location}`).click();
+    await tab.getByTestId('shelf-name-input').fill(name);
+  };
+  const submitAdd = async () => {
+    await tab.getByRole('button', { name: 'Add shelf', exact: true }).click();
+    await tab.getByTestId('shelf-name-input').waitFor({ state: 'detached', timeout: 10000 });
+  };
+
+  await openShelvesSettings();
+  check('folder: Demo Shelf offers no Modify or Delete',
+    await tab.locator('tr', { hasText: 'Demo Shelf' }).getByRole('button').count() === 0);
+  await startAdding('new', 'Novels');
+  check('folder: the picker offers this browser and a folder, nothing remote',
+    await tab.getByTestId('shelf-location-remote').count() === 0);
+  await submitAdd();
+  check('folder: a browser shelf is added beside the demo shelf', JSON.stringify(await shelfIDs()) === '["demo","novels"]',
+    (await shelfIDs()).join(','));
+
+  await tab.evaluate(async () => {
+    localStorage.setItem('picked', 'not-a-shelf');
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('not-a-shelf', { create: true });
+    await dir.getFileHandle('photo.jpg', { create: true });
+  });
+  await startAdding('existing', 'Mine');
+  await tab.getByRole('button', { name: 'Browse...' }).click();
+  const refused = await tab.getByText('neither empty nor a PlainShelf shelf').waitFor({ timeout: 5000 }).then(() => true, () => false);
+  check('folder: a folder that is not a shelf is refused', refused);
+
+  await tab.evaluate(() => localStorage.removeItem('picked'));
+  await writeIn('books/.keep', '');
+  await writeIn('notes-from-elsewhere.txt', 'keep me');
+  await tab.getByRole('button', { name: 'Browse...' }).click();
+  await tab.waitForFunction(() => document.querySelector('[data-testid="shelf-directory-input"]')?.value === 'picked-folder');
+  await submitAdd();
+  check('folder: a folder shelf is added', JSON.stringify(await shelfIDs()) === '["demo","mine","novels"]',
+    (await shelfIDs()).join(','));
+
+  await api('POST', '/api/shelves/novels/books', { title: '瀏覽器書櫃的書', folder: [] });
+  const created = await api('POST', '/api/shelves/mine/books', { title: '資料夾裡的書', folder: [] });
+  await tab.evaluate(() => window.plainshelfFlush());
+  const written = await tree();
+  check('folder: the book is written into the folder with its raw name', created.status === 201 &&
+    written.includes('books/資料夾裡的書.bookpkg/book.json'), written.join(','));
+  check('folder: and not into the demo shelf', JSON.stringify(await titlesIn('demo')) === '[]');
+
+  await writeIn('books/added-later.txt', 'added by another program');
+  const id = created.body.meta.id;
+  const moved = await api('PATCH', `/api/shelves/mine/books/${id}`, { folder: ['收藏'] });
+  const second = (await api('POST', '/api/shelves/mine/books', { title: '要丟掉的書', folder: [] })).body.meta.id;
+  const trashed = await api('DELETE', `/api/shelves/mine/books/${second}`);
+  await tab.evaluate(() => window.plainshelfFlush());
+  const afterMoves = await tree();
+  check('folder: move and trash reach the folder', moved.status === 200 && trashed.status < 300 &&
+    afterMoves.includes('books/收藏/資料夾裡的書.bookpkg/book.json') &&
+    !afterMoves.includes('books/資料夾裡的書.bookpkg/') &&
+    afterMoves.includes(`trash/books/${second}.bookpkg/book.json`) &&
+    !afterMoves.includes('books/要丟掉的書.bookpkg/'), afterMoves.join(','));
+  check('folder: files another program wrote are kept', afterMoves.includes('books/added-later.txt') &&
+    afterMoves.includes('notes-from-elsewhere.txt'));
+
+  await tab.evaluate(() => {
+    const create = FileSystemFileHandle.prototype.createWritable;
+    FileSystemFileHandle.prototype.createWritable = function (...args) {
+      if (window.failWrites) return Promise.reject(new DOMException('disk full', 'QuotaExceededError'));
+      return create.apply(this, args);
+    };
+    window.failWrites = true;
+  });
+  const movedBack = await api('PATCH', `/api/shelves/mine/books/${id}`, { folder: [] });
+  await tab.evaluate(() => window.plainshelfFlush());
+  const duringFailure = await tree();
+  await tab.evaluate(() => {
+    window.failWrites = false;
+    return window.plainshelfFlush();
+  });
+  const afterRetry = await tree();
+  check('folder: a failed write keeps the source until the retry succeeds', movedBack.status === 200 &&
+    duringFailure.includes('books/收藏/資料夾裡的書.bookpkg/book.json') &&
+    !duringFailure.includes('books/資料夾裡的書.bookpkg/book.json') &&
+    afterRetry.includes('books/資料夾裡的書.bookpkg/book.json') &&
+    !afterRetry.includes('books/收藏/資料夾裡的書.bookpkg/'),
+  `during: ${duringFailure.filter((p) => p.endsWith('book.json')).join(',')}; after: ${afterRetry.filter((p) => p.endsWith('book.json')).join(',')}`);
+
+  await tab.evaluate(() => localStorage.setItem('permission', 'prompt'));
+  await openShelvesSettings();
+  const asked = await tab.getByText('needs your permission').waitFor({ timeout: 10000 }).then(() => true, () => false);
+  check('folder: after a reload the folder shelf waits for permission, the others open',
+    asked && JSON.stringify(await shelfIDs()) === '["demo","novels"]' &&
+    JSON.stringify(await titlesIn('novels')) === '["瀏覽器書櫃的書"]', (await shelfIDs()).join(','));
+  await tab.locator('tr', { hasText: 'Mine' }).getByRole('button', { name: 'Retry' }).click();
+  await tab.getByText('needs your permission').waitFor({ state: 'detached', timeout: 10000 });
+  check('folder: Retry reopens it with its books', JSON.stringify(await titlesIn('mine')) === '["資料夾裡的書"]',
+    (await titlesIn('mine')).join(','));
+
+  const row = tab.locator('tr', { hasText: 'Mine' });
+  await row.getByRole('button', { name: 'Delete' }).click();
+  await tab.getByRole('button', { name: 'Delete shelf' }).click();
+  await tab.waitForFunction(() => !document.body.innerText.includes('picked-folder') &&
+    ![...document.querySelectorAll('td')].some((td) => td.textContent.trim() === 'Mine'), null, { timeout: 10000 });
+  check('folder: removing the shelf leaves the folder as it was', JSON.stringify(await shelfIDs()) === '["demo","novels"]' &&
+    JSON.stringify(await tree()) === JSON.stringify(afterRetry));
+  await ctx.close();
+}
+
 await browser.close();
 srv.close();
 process.exit(failed ? 1 : 0);

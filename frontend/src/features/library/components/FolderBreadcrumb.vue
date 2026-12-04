@@ -75,7 +75,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   padding: 0 10px;
   border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--panel) 76%, transparent);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
   color: inherit;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -85,7 +85,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
 }
 
 .breadcrumb-item:hover {
-  background: color-mix(in srgb, var(--panel) 92%, var(--surface));
+  background: var(--surface);
   border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
   color: color-mix(in srgb, var(--text) 72%, var(--surface));
 }

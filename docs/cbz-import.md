@@ -47,6 +47,11 @@ turn pages while the browser itself is pinch-zoomed; use the buttons or arrow
 keys then. The size and zoom are saved on the device for every comic, not in the
 shelf.
 
+Turning one page slides the new page in from the reading side; jumping with the
+page slider does not animate. **Settings → Reading → Page turns** turns the
+animation off on that device, and it never plays while the system asks to reduce
+motion.
+
 The reader preloads two pages in each direction. Missing or unreadable images
 show their page number, and you can continue reading.
 
@@ -90,7 +95,7 @@ tool, the edit is refused and the editor asks you to reload the pages.
 
 | Limit | Maximum |
 |---|---:|
-| HTTP upload request, including form fields | 100 MiB |
+| HTTP upload request, including form fields | 512 MiB |
 | ZIP entries, including skipped entries and directories | 2,000 |
 | Uncompressed size of any entry, including skipped files | 20 MiB |
 | Total declared uncompressed size of all entries | 2 GiB |
@@ -105,5 +110,10 @@ If a limit, image check, or write fails, the import fails without publishing a
 partial book. The error identifies the failed check. Images are checked one at
 a time in temporary storage before the book is published; temporary files are
 removed on success or failure.
+
+A large import needs free space in the system temporary directory of about
+twice the archive's size; [Importing a large
+book](concepts/shelf-cache-and-io.md#importing-a-large-book) has the measured
+memory, disk and timeout behavior.
 
 CBR, CB7, PDF, and encrypted archives are not supported.

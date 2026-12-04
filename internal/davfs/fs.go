@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"io"
 	"io/fs"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/url"
@@ -272,15 +273,21 @@ func (f *FS) propfind(op, name, depth string) (fileInfo, []fs.DirEntry, error) {
 			continue
 		}
 		hrefPath := strings.TrimSuffix(href.Path, "/")
-		entry, ok := propInfo(path.Base(hrefPath), r.Propstats)
-		if !ok {
+		if hrefPath == self {
+			if entry, ok := propInfo(path.Base(name), r.Propstats); ok {
+				info, found = entry, true
+			}
 			continue
 		}
-		switch {
-		case hrefPath == self:
-			entry.name = path.Base(name)
-			info, found = entry, true
-		case depth == "1" && path.Dir(hrefPath) == self:
+		child, ok := strings.CutPrefix(hrefPath, self+"/")
+		if depth != "1" || !ok {
+			continue
+		}
+		if !fsutil.ValidEntryName(child) {
+			slog.Warn("skipping WebDAV entry with an invalid name", "dir", name, "href", r.Href)
+			continue
+		}
+		if entry, ok := propInfo(child, r.Propstats); ok {
 			children = append(children, fs.FileInfoToDirEntry(entry))
 		}
 	}

@@ -230,6 +230,10 @@ Its endpoint is `POST /api/shelves/{shelf_id}/scans`.
 - **The shelf stays readable while it runs.** The walk holds the same shared
   lock every read takes, so browsing is not blocked, and a large or slow shelf
   does not go unavailable for the duration.
+- **Closing the shelf stops it.** Shutting the server down or removing the
+  shelf cancels a walk in progress before its next folder or book, and the
+  shelf keeps the listing from its last complete walk. The request then fails
+  rather than reporting a partial count.
 - **One walk at a time.** If a rescan is already running on that shelf, a second
   request is refused with `409` naming the one in progress, rather than starting
   a duplicate walk. It is refused rather than attached to it because a walk that
@@ -395,6 +399,53 @@ inert, since PlainShelf ignores them when scanning, and safe to delete by hand.
 What this does *not* cover: two clients editing the same book at the same time.
 Each write lands complete, but the later one replaces the earlier one. See
 [known issues](../known-issue.md).
+
+---
+
+## Importing a large book
+
+An upload is spooled to the system temporary directory (`TMPDIR`, usually
+`/tmp`) once it passes 1 MiB, and the importer reads a CBZ one page at a time
+from that file. Server memory during an import therefore stays flat whatever
+the book's size. The spooled upload is deleted when the request ends, whether
+the import succeeded or not.
+
+Disk is a different matter. A CBZ import writes the book's bytes three times:
+the spooled upload, each page checked in a temporary directory, and the staged
+book under `app/tmp/` that is then renamed into `books/`. The first two live in
+`TMPDIR`, so plan for free space there of about twice the archive's size. On a
+NAS where `/tmp` is a `tmpfs`, that space is RAM; point `TMPDIR` at a disk
+before importing large comics.
+
+Measured on 2026-12-01 with generated CBZ files of 1.29 MiB JPEG pages, a local
+server and a loopback upload:
+
+| Archive | Pages | Import time | Server peak RSS | Peak temporary and shelf disk |
+|---:|---:|---:|---:|---:|
+| 31 MiB | 24 | 0.2 s | 22 MiB | 32 MiB |
+| 95 MiB | 74 | 0.5 s | 22 MiB | 236 MiB |
+| 310 MiB | 240 | 2.8 s | 26 MiB | 845 MiB |
+
+The 310 MiB row was measured on a build whose upload cap was raised for the
+test. A CBZ upload may now be up to 512 MiB, and a TXT, Markdown or EPUB file up
+to 100 MiB; anything larger is refused with `413`
+([limits](../cbz-import.md#limits)). At 512 MiB, plan for about 1 GiB free in
+`TMPDIR`. Before the upload was spooled at 1 MiB, the server held the first
+32 MiB in memory and peaked near 206 MiB for every upload over that size.
+
+The upload is bounded by `read_timeout` in
+[`server_conf`](../reference/configuration.md#server_conf), which covers the
+whole request including its body. At the sample's 60 s, a 300 MiB upload needs
+more than 5 MB/s and a 512 MiB one about 9 MB/s. When `read_timeout` expires
+during the upload, the import is refused with `400` and nothing is written.
+Once the upload has arrived, the import restarts the `write_timeout` clock, so
+`write_timeout` covers unpacking the book and sending the response, not the
+upload. If that work outlasts it on a slow mount, the connection closes but the
+book is still created; raise `write_timeout` for such a shelf.
+
+The Android app downloads an `images` source for offline reading in bundles of
+16 pages. The server streams each bundle without holding it in memory; the app
+holds one bundle in memory while it unpacks it.
 
 ---
 

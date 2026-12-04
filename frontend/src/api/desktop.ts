@@ -20,6 +20,7 @@ export interface DesktopShelfDetails {
   url: string;
   username: string;
   open_error?: string;
+  fixed?: boolean;
 }
 
 export interface DesktopShelfSourceParams {
@@ -60,13 +61,17 @@ export interface DesktopLANShareStatus {
   url: string;
   token: string;
   qr_code: string;
+  share_text: string;
   error: string;
+  keep_awake: boolean;
+  keep_awake_available: boolean;
 }
 
 interface DesktopLANShareParams {
   enabled: boolean;
   host: string;
   shelfIDs: string[];
+  keepAwake: boolean;
 }
 
 export interface DesktopQRShelf {

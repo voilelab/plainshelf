@@ -12,8 +12,8 @@ function touch(id: string, x: number, y: number): PointerEvent {
   return { pointerType: 'touch', clientX: x, clientY: y } as PointerEvent;
 }
 
-function book(id: string, title = id): Book {
-  return { id, title } as Book;
+function book(id: string, title = id, authors?: string[]): Book {
+  return { id, title, authors } as Book;
 }
 
 function dragEvent() {
@@ -23,7 +23,7 @@ function dragEvent() {
     setData: (type: string, value: string) => data.set(type, value),
     setDragImage: vi.fn()
   };
-  return { data, event: { dataTransfer, preventDefault: vi.fn() } as unknown as DragEvent };
+  return { data, event: { dataTransfer, clientX: 100, clientY: 80, preventDefault: vi.fn() } as unknown as DragEvent };
 }
 
 interface Harness {
@@ -141,12 +141,14 @@ describe('dragging a book', () => {
     harness = setup({ mobile: false, selected: ['b1', 'b2'] });
     const { data, event } = dragEvent();
 
-    harness.api.onDragStart(event, book('b3', 'Solaris'));
+    harness.api.onDragStart(event, book('b3', 'Solaris', ['Stanisław Lem']));
 
     expect(data.has('application/x-plainshelf-book-ids')).toBe(false);
     expect(data.get('application/x-plainshelf-book-id')).toBe('b3');
     expect(harness.api.draggingBookId.value).toBe('b3');
-    expect(document.querySelector('.book-drag-preview')?.textContent).toBe('Solaris');
+    expect(document.querySelector('.book-drag-preview-title')?.textContent).toBe('Solaris');
+    expect(document.querySelector('.book-drag-preview-meta')?.textContent).toBe('Stanisław Lem');
+    expect(document.querySelector('.book-drag-preview-count')).toBeNull();
   });
 
   it('drags the whole selection when the dragged book belongs to it', () => {
@@ -156,7 +158,8 @@ describe('dragging a book', () => {
     harness.api.onDragStart(event, book('b1', 'Solaris'));
 
     expect(JSON.parse(data.get('application/x-plainshelf-book-ids')!).sort()).toEqual(['b1', 'b2']);
-    expect(document.querySelector('.book-drag-preview')?.textContent).toBe('Solaris · 2');
+    expect(document.querySelector('.book-drag-preview')?.classList.contains('is-stack')).toBe(true);
+    expect(document.querySelector('.book-drag-preview-count')?.textContent).toBe('2');
   });
 
   it('refuses a drag on the mobile shell, where a press means select', () => {
@@ -168,6 +171,28 @@ describe('dragging a book', () => {
     expect(event.preventDefault).toHaveBeenCalled();
     expect(data.size).toBe(0);
     expect(harness.api.draggingBookId.value).toBeNull();
+  });
+
+  it('snapshots the preview under the pointer', () => {
+    harness = setup({ mobile: false });
+    const { event } = dragEvent();
+
+    harness.api.onDragStart(event, book('b1'));
+
+    const preview = document.querySelector<HTMLElement>('.book-drag-preview');
+    expect(event.dataTransfer?.setDragImage).toHaveBeenCalledWith(preview, 18, 18);
+    expect([preview?.style.left, preview?.style.top]).toEqual(['82px', '62px']);
+  });
+
+  it('removes the preview once the browser has snapshotted it', () => {
+    harness = setup({ mobile: false });
+    const { event } = dragEvent();
+    harness.api.onDragStart(event, book('b1'));
+    expect(document.querySelectorAll('.book-drag-preview')).toHaveLength(1);
+
+    vi.runAllTimers();
+
+    expect(document.querySelectorAll('.book-drag-preview'), 'preview would stay visible under the pointer').toHaveLength(0);
   });
 
   it('takes the preview back out of the document when the drag ends', () => {

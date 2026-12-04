@@ -33,7 +33,8 @@ export function useShelfManagement() {
           ...shelf,
           source: '',
           url: '',
-          open_error: ''
+          open_error: '',
+          fixed: false
         }))
   );
 
@@ -152,8 +153,10 @@ export function useShelfManagement() {
       : newShelfDirectory.value.trim()
   );
 
+  const browserStorage = () => getPlatformCapabilities().shelves?.browserStorage === true;
+
   const newShelfDirectoryError = computed(() => {
-    if (newShelfLocationMode.value !== 'existing') {
+    if (newShelfLocationMode.value !== 'existing' || browserStorage()) {
       return '';
     }
     const dir = newShelfDirectory.value.trim();
@@ -173,6 +176,9 @@ export function useShelfManagement() {
       return remoteCheck.ready.value;
     }
     const dir = newShelfEffectiveDirectory.value;
+    if (browserStorage()) {
+      return newShelfLocationMode.value === 'new' || dir.length > 0;
+    }
     return dir.length > 0 && isAbsoluteShelfPath(dir);
   });
 
@@ -324,9 +330,14 @@ export function useShelfManagement() {
     if (!platform.chooseShelfDirectory) {
       return;
     }
-    const dir = await platform.chooseShelfDirectory();
-    if (dir) {
-      newShelfDirectory.value = dir;
+    addShelfError.value = '';
+    try {
+      const dir = await platform.chooseShelfDirectory();
+      if (dir) {
+        newShelfDirectory.value = dir;
+      }
+    } catch (err) {
+      addShelfError.value = err instanceof Error ? err.message : t('settings.shelves.addShelfFailed');
     }
   }
 

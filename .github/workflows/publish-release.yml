@@ -87,10 +87,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.check.outputs.version }}
     steps:
-      - name: Checkout dev
+      - name: Checkout main
         uses: actions/checkout@v7
         with:
-          ref: dev
+          ref: main
 
       - name: Bump casks and open PR
         run: |
@@ -106,18 +106,18 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Bump Homebrew casks to ${VERSION}"
           git push --force origin "$branch"
-          existing=$(gh pr list --base dev --head "$branch" --state open --json url --jq '.[0].url // empty')
+          existing=$(gh pr list --base main --head "$branch" --state open --json url --jq '.[0].url // empty')
           if [ -n "$existing" ]; then
             echo "Cask bump PR already open: $existing"
             exit 0
           fi
           {
             echo "Points \`Casks/plainshelf.rb\` and \`Casks/bookpkg-reader.rb\` at the \`${VERSION}\`"
-            echo "release assets (\`scripts/update-cask.sh\`). \`brew\` reads the tap from dev, so"
+            echo "release assets (\`scripts/update-cask.sh\`). \`brew\` reads the tap from main, so"
             echo "users get \`${VERSION}\` from \`brew upgrade\` once this merges."
             echo
-            echo "No CI runs on this PR because a bot opened it; close and reopen it if dev"
+            echo "No CI runs on this PR because a bot opened it; close and reopen it if main"
             echo "requires checks."
           } > body.md
-          gh pr create --base dev --head "$branch" --label internal \
+          gh pr create --base main --head "$branch" --label internal \
             --title "Bump Homebrew casks to ${VERSION}" --body-file body.md

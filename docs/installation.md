@@ -73,6 +73,31 @@ identifiers.
 For other platforms, build the desktop client from source — see
 [Local Setup](development/setup.md).
 
+### `brew update` fails with "couldn't find remote ref refs/heads/dev"
+
+The repository's default branch was renamed from `dev` to `main` in November
+2026. A tap added before the rename still tracks `dev`, so `brew update` stops
+with:
+
+```text
+fatal: couldn't find remote ref refs/heads/dev
+Error: Fetching /opt/homebrew/Library/Taps/voilelab/homebrew-plainshelf failed!
+```
+
+Point the tap at `main` once:
+
+```bash
+cd "$(brew --repo voilelab/plainshelf)"
+git remote set-branches origin '*'
+git fetch --prune origin
+git branch -m dev main
+git branch -u origin/main main
+git remote set-head origin -a
+brew update
+```
+
+Installed apps are not affected, and a tap added after the rename needs nothing.
+
 ### Experimental — standalone book-package reader
 
 `bookpkg-reader` is an **experimental** cask for the standalone reader that

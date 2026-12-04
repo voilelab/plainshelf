@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches:
-      - dev
+      - main
   pull_request:
 
 permissions:
@@ -36,6 +36,7 @@ jobs:
       reader: ${{ steps.changes.outputs.reader }}
       e2e: ${{ steps.changes.outputs.e2e }}
       android: ${{ steps.changes.outputs.android }}
+      deps: ${{ steps.changes.outputs.deps }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -461,132 +462,34 @@ jobs:
 
   vulncheck:
     name: Go vulnerability scan
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
     needs: frontend
-    if: >-
-      needs.frontend.outputs.go == 'true' ||
-      needs.frontend.outputs.desktop == 'true' ||
-      needs.frontend.outputs.reader == 'true'
-    # govulncheck default symbol scanning uses call-graph reachability and can report conservative false positives (govulncheck doc.go).
+    if: needs.frontend.outputs.deps == 'true'
+    uses: ./.github/workflows/vulncheck.yml
+
+  docker:
+    name: Docker image (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    needs: frontend
+    if: needs.frontend.outputs.go == 'true' || needs.frontend.outputs.frontend == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # govulncheck source mode loads and type-checks packages before scanning, requiring go:embed inputs (internal/scan/source.go).
-      - name: Download frontend dist
-        uses: actions/download-artifact@v8
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v7
         with:
-          name: frontend-dist
-          path: frontend/dist
-
-      # govulncheck go/types cannot check packages using a newer Go language version than the scanner was built with (Go 1.27 go/types.Checker).
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: Install govulncheck
-        run: go install golang.org/x/vuln/cmd/govulncheck@latest
-
-      # govulncheck source mode analyzes the selected build configuration, including GOOS build constraints (govulncheck doc.go).
-      - name: Scan main module (linux)
-        if: ${{ !cancelled() }}
-        env:
-          GOOS: linux
-          GOARCH: amd64
-        run: govulncheck ./...
-
-      - name: Scan main module (darwin)
-        if: ${{ !cancelled() }}
-        env:
-          GOOS: darwin
-          GOARCH: arm64
-        run: govulncheck ./...
-
-      - name: Install Wails v3 Linux dependencies
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/setup-wails-linux
-
-      - name: Scan desktop module (linux)
-        if: ${{ !cancelled() }}
-        env:
-          GOOS: linux
-          GOARCH: amd64
-        run: cd desktop && govulncheck ./...
-
-      - name: Scan reader module (linux)
-        if: ${{ !cancelled() }}
-        env:
-          GOOS: linux
-          GOARCH: amd64
-        run: cd reader && govulncheck ./...
-
-  vulncheck-reader-darwin:
-    name: Go vulnerability scan (reader darwin)
-    runs-on: macos-15
-    timeout-minutes: 10
-    needs: frontend
-    if: needs.frontend.outputs.go == 'true' || needs.frontend.outputs.reader == 'true'
-    # Wails v3 has no cgo-free darwin backend outside its experimental purego tag, so a scan cross-compiled without cgo cannot load the reader (wails v3.1.0 internal/buildguard).
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Download frontend dist
-        uses: actions/download-artifact@v8
-        with:
-          name: frontend-dist
-          path: frontend/dist
-
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: reader/go.mod
-          cache: true
-          cache-dependency-path: reader/go.sum
-
-      - name: Install govulncheck
-        run: go install golang.org/x/vuln/cmd/govulncheck@latest
-
-      - name: Scan reader module (darwin)
-        if: ${{ !cancelled() }}
-        env:
-          GOOS: darwin
-          GOARCH: arm64
-        run: cd reader && govulncheck ./...
-
-  vulncheck-desktop-darwin:
-    name: Go vulnerability scan (desktop darwin)
-    runs-on: macos-15
-    timeout-minutes: 10
-    needs: frontend
-    if: needs.frontend.outputs.go == 'true' || needs.frontend.outputs.desktop == 'true'
-    # Wails v3 has no cgo-free darwin backend outside its experimental purego tag, so a scan cross-compiled without cgo cannot load the desktop app (wails v3.1.0 internal/buildguard).
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Download frontend dist
-        uses: actions/download-artifact@v8
-        with:
-          name: frontend-dist
-          path: frontend/dist
-
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: desktop/go.mod
-          cache: true
-          cache-dependency-path: desktop/go.sum
-
-      - name: Install govulncheck
-        run: go install golang.org/x/vuln/cmd/govulncheck@latest
-
-      - name: Scan desktop module (darwin)
-        if: ${{ !cancelled() }}
-        env:
-          GOOS: darwin
-          GOARCH: arm64
-        run: cd desktop && govulncheck ./...
+          context: .
+          platforms: ${{ matrix.platform }}
+          push: false

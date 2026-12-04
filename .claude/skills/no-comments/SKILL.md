@@ -3,7 +3,7 @@ description: "Delete the code comments the comment policy does not keep and fix 
 name: "no-comments"
 disable-model-invocation: true
 tools: [read, bash, grep, glob, edit, agent]
-argument-hint: "Optional: files or directories; omit to use the current diff against origin/dev"
+argument-hint: "Optional: files or directories; omit to use the current diff against origin/main"
 ---
 
 Read and follow the complete shared workflow before acting:

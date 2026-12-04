@@ -24,7 +24,7 @@ const { t } = useI18n();
   align-items: center;
   background: var(--surface-sunken);
   border-radius: 9px;
-  color: var(--muted);
+  color: var(--text-secondary);
   display: flex;
   font-size: 13px;
   gap: 8px;
@@ -34,12 +34,12 @@ const { t } = useI18n();
 
 .shelf-source-status.ok {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 
 .shelf-source-status.error {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .shelf-source-status-icon {

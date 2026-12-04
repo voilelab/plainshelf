@@ -4,12 +4,12 @@ PlainShelf is a local-first personal reading library. It is designed for single-
 
 ## Supported Versions
 
-PlainShelf is approaching its first release candidate. Security fixes are provided for the current `major.minor` release line and the `dev` branch, which is where development and releases are cut from. Maintainers do not backport security fixes to earlier `major.minor` release lines.
+PlainShelf is approaching its first release candidate. Security fixes are provided for the current `major.minor` release line and the `main` branch, which is where development and releases are cut from. Maintainers do not backport security fixes to earlier `major.minor` release lines.
 
 | Version | Supported |
 | ------- | --------- |
 | Current `major.minor` release line | Yes |
-| `dev`   | Yes       |
+| `main`  | Yes       |
 | Earlier `major.minor` release lines, commits, forks, or experimental builds | No guarantee |
 
 ## Reporting a Vulnerability
@@ -71,9 +71,9 @@ The essentials, at every tier:
 
 Security updates for Go, npm, Docker base images, and other dependencies should be handled promptly when they affect PlainShelf. Two mechanisms back that up rather than leaving it to a maintainer remembering to look:
 
-- **Detection.** Every pull request runs `govulncheck` over all three Go modules, once per operating system the release ships (Linux and macOS), since it resolves build tags for the platform it runs as. It reports an advisory only when a vulnerable symbol is actually reachable from PlainShelf's code, so it is a merge gate. npm dependencies have no CI scan: `npm audit` flags advisories anywhere in the dependency tree without checking reachability, and most of that tree is build-time tooling that never ships, so npm advisories are left to GitHub's Dependabot alerts and security updates.
+- **Detection.** `govulncheck` scans all three Go modules, once per operating system the release ships (Linux and macOS), since it resolves build tags for the platform it runs as. It reports an advisory only when a vulnerable symbol is actually reachable from PlainShelf's code. The full scan runs every night on `main` and opens an issue when it fails, and Prepare release refuses to run until the latest nightly is green, so no release ships with a known reachable vulnerability. A pull request that changes a `go.mod` or `go.sum` also runs the Linux scan as a merge gate; other pull requests do not, because a new advisory would turn them red for a dependency they did not touch, and every push to `main` runs it too. npm dependencies have no CI scan: `npm audit` flags advisories anywhere in the dependency tree without checking reachability, and most of that tree is build-time tooling that never ships, so npm advisories are left to GitHub's Dependabot alerts and security updates.
 - **Updates.** [Dependabot](.github/dependabot.yml) opens pull requests only for security advisories across the three Go modules, both npm lockfiles, the documentation build requirements, and the GitHub Actions workflows. Routine version updates are turned off there (`open-pull-requests-limit: 0`) because they were review noise; those dependencies otherwise move by hand. The Dockerfile base images are the exception: GitHub's advisory database has no Docker ecosystem, so they keep monthly version updates, which with the only `FROM` being an unpinned `ubuntu:24.04` amounts to one pull request per new LTS. Dependabot security updates must stay enabled in the repository settings, since they are what this relies on.
 
-Neither mechanism covers everything: the Go and Node versions pinned as build arguments in the `Dockerfile` are not visible to Dependabot and are still updated by hand.
+Neither mechanism covers everything: the Go and Node versions pinned as build arguments in the `Dockerfile`, and the `govulncheck` version pinned in `.github/workflows/vulncheck.yml`, are not visible to Dependabot and are still updated by hand.
 
 Reports that identify vulnerable dependencies are most helpful when they include the affected package, installed version, fixed version, and whether the vulnerable code path is reachable in PlainShelf.

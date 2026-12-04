@@ -90,7 +90,7 @@ function starLabel(value: number): string {
 
 .star-rating :deep(.star-indicator:focus-visible),
 .clear-rating:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-border);
   outline-offset: 2px;
 }
 

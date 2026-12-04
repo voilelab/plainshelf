@@ -3,6 +3,7 @@ import { createApp, h, nextTick, type App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MobileReaderView from './MobileReaderView.vue';
 import type { ReaderSection } from '@/types/book';
+import { setAnimatePageTurns } from '@/composables/usePageTurnPreference';
 
 vi.mock('@/features/reader/components/ReaderContent.vue', () => ({
   default: { name: 'ReaderContentStub', render: () => null }
@@ -20,7 +21,7 @@ let host: HTMLElement | null = null;
 
 const emitted: string[] = [];
 
-function mount(currentSectionIndex = 0): HTMLElement {
+function mount(currentSectionIndex = 0, showBackNavigation = false): HTMLElement {
   host = document.createElement('div');
   document.body.append(host);
   const sections = [section(0, 'A'), section(1, 'B')];
@@ -38,11 +39,12 @@ function mount(currentSectionIndex = 0): HTMLElement {
         loading: false,
         error: '',
         saveError: '',
-        showBackNavigation: false,
+        showBackNavigation,
         isAtMinFontSize: false,
         isAtMaxFontSize: false,
         onPreviousSection: () => emitted.push('previousSection'),
-        onNextSection: () => emitted.push('nextSection')
+        onNextSection: () => emitted.push('nextSection'),
+        onOpenBookDetail: () => emitted.push('openBookDetail')
       })
   });
   app.mount(host);
@@ -67,7 +69,7 @@ function pointerEvent(type: string, clientX = 200, clientY = 400): MouseEvent {
 function readerPage(root: HTMLElement): HTMLElement {
   const page = root.querySelector<HTMLElement>('.mobile-reader-page');
   if (!page) throw new Error('reader page is not rendered');
-  page.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 }) as DOMRect;
+  page.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800, bottom: 800 }) as DOMRect;
   return page;
 }
 
@@ -189,6 +191,19 @@ describe('MobileReaderView gesture hint', () => {
       'Show reading gestures'
     ]);
   });
+
+  it('offers book detail when the library is reachable', async () => {
+    window.localStorage.setItem(HINT_KEY, '1');
+    const root = mount(0, true);
+    await openChrome(root);
+
+    const button = root.querySelector<HTMLButtonElement>(
+      '.mobile-reader-toolbar [aria-label="Book details"]'
+    );
+    button?.click();
+
+    expect(emitted).toEqual(['openBookDetail']);
+  });
 });
 
 describe('MobileReaderView chrome', () => {
@@ -257,5 +272,81 @@ describe('MobileReaderView chapter boundaries', () => {
 
     expect(emitted).toEqual([]);
     expect(boundaryMessage(root)).toBe('You are at the last chapter');
+  });
+
+  it('brings the end-of-book card into view instead of announcing the last chapter', async () => {
+    window.localStorage.setItem(HINT_KEY, '1');
+    const root = mount(1);
+    const card = document.createElement('section');
+    card.dataset.seriesEnd = '';
+    card.scrollIntoView = vi.fn();
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ bottom: 2000 } as DOMRect);
+    readerPage(root).append(card);
+
+    await swipe(root, 'next');
+
+    expect(card.scrollIntoView).toHaveBeenCalledOnce();
+    expect(emitted).toEqual([]);
+    expect(boundaryMessage(root)).toBe('');
+  });
+});
+
+
+describe('MobileReaderView page turn animation', () => {
+  const animate = vi.fn(() => ({ id: '', cancel: vi.fn() }));
+
+  beforeEach(() => {
+    window.localStorage.setItem(HINT_KEY, '1');
+    animate.mockClear();
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate });
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })));
+    setAnimatePageTurns(true);
+  });
+
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    vi.unstubAllGlobals();
+    setAnimatePageTurns(true);
+  });
+
+  function enteringOffset(): unknown {
+    const calls = animate.mock.calls as unknown as [Keyframe[]][];
+    return calls[0][0][0].transform;
+  }
+
+  it('slides the next chapter in from the right', async () => {
+    const root = mount(0);
+
+    await swipe(root, 'next');
+
+    expect(animate).toHaveBeenCalledOnce();
+    expect(animate.mock.contexts[0]).toBe(root.querySelector('.mobile-reader-document'));
+    expect(enteringOffset()).toBe('translateX(32%)');
+  });
+
+  it('slides the previous chapter in from the left', async () => {
+    const root = mount(1);
+
+    await swipe(root, 'previous');
+
+    expect(enteringOffset()).toBe('translateX(-32%)');
+  });
+
+  it('turns without animating when the preference is off', async () => {
+    setAnimatePageTurns(false);
+    const root = mount(0);
+
+    await swipe(root, 'next');
+
+    expect(emitted).toEqual(['nextSection']);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('does not animate a refused turn at a chapter boundary', async () => {
+    const root = mount(0);
+
+    await swipe(root, 'previous');
+
+    expect(animate).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { stageDesktopReadingProgress } from '@/api/desktop';
 import { getBookshelfProvider } from '@/providers';
 import { useReadingProgressAutosave } from '@/features/reader/composables/useReadingProgressAutosave';
@@ -10,9 +10,11 @@ import {
   measureReadingBlocks,
   offsetAtScroll,
   scrollAtOffset,
-  type MeasuredReadingBlocks
+  withReadingAnchors,
+  type MeasuredReadingBlocks,
+  type ReadingAnchor
 } from '@/features/reader/utils/readingPosition';
-import type { ReaderSection, ReadingProgress } from '@/types/book';
+import type { Book, ReaderSection, ReadingProgress } from '@/types/book';
 import { t } from '@/i18n';
 
 function clampOffset(offset: number, total: number): number {
@@ -49,17 +51,31 @@ async function nextLayout(): Promise<void> {
   await nextTick();
 }
 
+function readAnchors(el: HTMLElement, origin: number): ReadingAnchor[] {
+  return [...el.querySelectorAll<HTMLElement>('[data-reading-start]')].flatMap((slot) => {
+    const rect = (slot.firstElementChild ?? slot).getBoundingClientRect();
+    if (!(rect.bottom > rect.top)) return [];
+    return [{
+      charStart: Number(slot.dataset.readingStart),
+      charEnd: Number(slot.dataset.readingEnd),
+      top: rect.top - origin,
+      bottom: rect.bottom - origin
+    }];
+  });
+}
+
 function readBlockLayout(el: HTMLElement, length: number): MeasuredReadingBlocks | null {
   const items = [...el.querySelectorAll<HTMLElement>('[data-window-index]')];
   if (items.length === 0) return null;
   const origin = el.getBoundingClientRect().top - el.scrollTop;
   const rects = items.map((item) => item.getBoundingClientRect());
-  return measureReadingBlocks(
+  const measured = measureReadingBlocks(
     items.map((item) => Number(item.dataset.windowWeight)),
     rects.map((rect) => rect.top - origin),
     rects[rects.length - 1].bottom - origin,
     length
   );
+  return measured && withReadingAnchors(measured, readAnchors(el, origin));
 }
 
 function findSectionIndexByOffset(sections: ReaderSection[], offset: number): number {
@@ -79,6 +95,7 @@ function findSectionIndexByOffset(sections: ReaderSection[], offset: number): nu
 }
 
 export function useReader(bookID: () => string) {
+  const book = ref<Book | null>(null);
   const title = ref('');
   const bookFormat = ref('txt');
   const currentSourceId = ref('');
@@ -102,6 +119,7 @@ export function useReader(bookID: () => string) {
   let fetchGeneration = 0;
   let scrollSyncGeneration = 0;
   let syncingScroll = false;
+  let scrolledSinceSync = false;
 
   const {
     saveError,
@@ -155,6 +173,7 @@ export function useReader(bookID: () => string) {
     if (bookFormat.value === 'images') return;
     const generation = ++scrollSyncGeneration;
     syncingScroll = false;
+    scrolledSinceSync = false;
     await nextTick();
 
     const section = currentSection.value;
@@ -181,19 +200,27 @@ export function useReader(bookID: () => string) {
     }
 
     syncingScroll = true;
+    let scrolledElsewhere = false;
     try {
+      let settledTop: number | null = null;
       for (let pass = 0; pass < SCROLL_SETTLE_PASSES; pass += 1) {
+        if (settledTop !== null && Math.abs(el.scrollTop - settledTop) > 1) {
+          scrolledElsewhere = true;
+          break;
+        }
         const layout = readBlockLayout(el, sectionLength);
         if (!layout) break;
         const target = Math.min(el.scrollHeight - el.clientHeight, scrollAtOffset(layout, localOffset));
         if (pass > 0 && Math.abs(target - el.scrollTop) <= 1) break;
         el.scrollTop = target;
+        settledTop = el.scrollTop;
         await nextLayout();
         if (generation !== scrollSyncGeneration) return;
       }
     } finally {
       if (generation === scrollSyncGeneration) syncingScroll = false;
     }
+    if (scrolledElsewhere) onScroll();
   }
 
   async function syncSectionAndScrollByOffset(offset: number): Promise<void> {
@@ -209,6 +236,7 @@ export function useReader(bookID: () => string) {
     const generation = ++fetchGeneration;
     loading.value = true;
     error.value = '';
+    book.value = null;
     let restoredOffset: number | null = null;
 
     try {
@@ -218,12 +246,12 @@ export function useReader(bookID: () => string) {
       }
 
       const provider = getBookshelfProvider();
-      const book = await provider.getBook(requestedBookID);
+      const loaded = await provider.getBook(requestedBookID);
       if (generation !== fetchGeneration) {
         return;
       }
 
-      const sourceID = book.current_source ?? '';
+      const sourceID = loaded.current_source ?? '';
       const bookContent = () => provider.getBookContent(requestedBookID).then((result) => result.content);
       const [sourceContent, currentProgress, sourceMeta] = await Promise.all([
         sourceID
@@ -238,11 +266,12 @@ export function useReader(bookID: () => string) {
         return;
       }
 
-      title.value = book.title ?? (book as { meta?: { title?: string } }).meta?.title ?? requestedBookID;
+      book.value = loaded;
+      title.value = loaded.title ?? (loaded as { meta?: { title?: string } }).meta?.title ?? requestedBookID;
       currentSourceId.value = sourceID;
       content.value = sourceContent;
 
-      bookFormat.value = resolveReadingFormat(sourceMeta?.format, book.format);
+      bookFormat.value = resolveReadingFormat(sourceMeta?.format, loaded.format);
 
       pageDirection.value = sourceMeta?.page_direction === 'rtl' ? 'rtl' : 'ltr';
       const pageList = bookFormat.value === 'images'
@@ -295,6 +324,7 @@ export function useReader(bookID: () => string) {
     }
 
     if (syncingScroll) return;
+    scrolledSinceSync = true;
 
     const sectionLength = Math.max(0, section.endOffset - section.startOffset);
     const layout = readBlockLayout(el, sectionLength);
@@ -328,11 +358,26 @@ export function useReader(bookID: () => string) {
     await goToSection(currentSectionIndex.value + 1);
   }
 
+  async function markFinished(): Promise<void> {
+    updateProgressByOffset(totalOffset.value);
+    await flushReadingProgress();
+  }
+
   async function syncCurrentScroll(): Promise<void> {
     await syncScrollToOffset(currentOffset.value);
   }
 
+  function onImageLoad(event: Event): void {
+    if (event.target instanceof HTMLImageElement && !scrolledSinceSync) void syncCurrentScroll();
+  }
+
+  watch(readerRef, (el, previous) => {
+    previous?.removeEventListener('load', onImageLoad, true);
+    el?.addEventListener('load', onImageLoad, true);
+  });
+
   return {
+    book,
     title,
     bookFormat,
     currentSourceId,
@@ -353,6 +398,7 @@ export function useReader(bookID: () => string) {
     goNextSection,
     goToSection,
     syncCurrentScroll,
+    markFinished,
     flushReadingProgress,
     startProgressAutosave,
     stopProgressAutosave

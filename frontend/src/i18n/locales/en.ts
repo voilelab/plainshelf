@@ -1,8 +1,9 @@
 const en = {
   mobileQR: {
     scan: 'Scan a LAN share QR code',
+    pasteLabel: 'Or paste the share text copied on the sharing device',
     open: 'Open imported shelf',
-    unavailable: 'QR scanning is unavailable on this device. Enter the address and token manually.',
+    unavailable: 'QR scanning is unavailable on this device. Paste the share text below, or enter the address and token manually.',
     failed: 'Could not scan. Allow camera access, check the camera, and try again, or enter the address and token manually.',
     invalid: 'Invalid LAN share QR payload.'
   },
@@ -305,6 +306,12 @@ const en = {
     cover: {
       title: 'Cover'
     },
+    pageTurn: {
+      title: 'Page turns',
+      label: 'Animate page turns',
+      description:
+        'Slides the next chapter in when you swipe in the phone reader, and the next page in when you turn a comic page. It is always off when the system asks to reduce motion. This preference is stored only on this device.'
+    },
     importNotifications: {
       title: 'Notifications',
       label: 'Notify when an import finishes',
@@ -362,6 +369,11 @@ const en = {
       tokenLabel: 'Token',
       qrAlt: 'QR code with the address and token',
       rotate: 'Replace token',
+      copy: 'Copy share text',
+      copied: 'Copied. Send it to the other device and paste it under Add a shelf.',
+      keepAwakeLabel: 'Keep this Mac awake while sharing',
+      keepAwakeDescription:
+        'Stops the Mac from sleeping when idle, so other devices can keep reading. The display can still turn off. Closing the lid still puts a laptop to sleep unless it is on power with an external display.',
       firewall:
         'The first time sharing is turned on, your operating system may ask whether PlainShelf may accept incoming connections. Allow it on private networks only.'
     },
@@ -484,6 +496,13 @@ const en = {
       addShelfLocationNewHelp: 'Created in PlainShelf’s shelves directory',
       addShelfLocationExisting: 'Existing folder',
       addShelfLocationExistingHelp: 'Point at your own folder, opened as is',
+      addShelfLocationBrowser: 'In this browser',
+      addShelfLocationBrowserHelp: 'Kept in this browser’s storage, which it may clear',
+      addShelfLocationFolder: 'Folder on this computer',
+      addShelfLocationFolderHelp: 'An empty folder or an existing shelf, up to 512 MiB',
+      addShelfFolderLabel: 'Folder',
+      addShelfFolderPlaceholder: 'No folder chosen',
+      folderNeedsPermission: 'The browser needs your permission to open this folder again.',
       qrConfirm: 'Import shelves',
       qrTitle: 'Paste QR content to add them all',
       qrPaste: 'QR JSON content',
@@ -1176,6 +1195,16 @@ const en = {
       setCover: 'Set as cover',
       coverSet: 'Page {page} is now the cover.',
     },
+    seriesEnd: {
+      label: 'End of book',
+      finished: 'The End',
+      position: '{name}: book {position} of {total}',
+      continue: 'Continue reading',
+      resume: 'Resume where you left off',
+      last: 'This is the last book in the series.',
+      openSeries: 'View series'
+    },
+    nextBook: 'Next book',
     title: 'Reader',
     progress: 'Progress: {percent}%',
     loadingContent: 'Loading content...',
@@ -1196,6 +1225,8 @@ const en = {
       sample: 'A quiet place to read, between mountains and sea.',
       themeHeading: 'Reading theme',
       themeOptionsLabel: 'Reading themes',
+      pageTurnHeading: 'Page turns',
+      pageTurnLabel: 'Animate page turns',
       themes: {
         light: 'Light',
         sepia: 'Sepia',
@@ -1217,6 +1248,7 @@ const en = {
       }
     },
     showChapters: 'Show chapters',
+    showBookDetail: 'Book details',
     chapterDialog: {
       title: 'Chapters',
       closeLabel: 'Close chapter dialog'
@@ -1240,6 +1272,7 @@ const en = {
     pickPrompt: 'Where does the shelf live?',
     groupThisDevice: 'On this device',
     groupThisComputer: 'On this computer',
+    groupThisBrowser: 'This browser',
     groupElsewhere: 'Read from elsewhere (read-only)',
     change: 'Change',
     optional: '(optional)',
@@ -1268,7 +1301,7 @@ const en = {
     modeLocalHelp: 'Kept in this app; works offline and can be edited',
     modeServerHelp: 'A server you run yourself',
     modePCloudHelp: 'A shelf folder in your pCloud account',
-    modeQR: 'Scan a QR code to add them all',
+    modeQR: 'Scan or paste a LAN share to add them all',
     modeRemote: 'Another device',
     localHint: 'Kept in this app’s own storage and works offline. Uninstalling the app or removing the shelf deletes its books.',
     localNameRequired: 'Name the shelf first.',

@@ -559,6 +559,26 @@ func (s *Shelf) goBackground(fn func(context.Context)) bool {
 	return true
 }
 
+func (s *Shelf) whileOpen(fn func(context.Context) error) error {
+	s.backgroundMu.Lock()
+	if s.closing {
+		s.backgroundMu.Unlock()
+		return util.Errorf("%w", context.Canceled)
+	}
+	s.background.Add(1)
+	s.backgroundMu.Unlock()
+	defer s.background.Done()
+
+	return fn(s.backgroundCtx)
+}
+
+func (s *Shelf) rlockContext(ctx context.Context) error {
+	if flock, ok := s.shelfLock.(*flockLock); ok {
+		return flock.rlockContext(ctx)
+	}
+	return s.shelfLock.RLock()
+}
+
 func (s *Shelf) stopBackground() {
 	s.backgroundMu.Lock()
 	s.closing = true

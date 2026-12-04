@@ -3,6 +3,7 @@ package server
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/voilelab/plainshelf/internal/epub"
@@ -48,5 +49,24 @@ app_conf:
 	}
 	if *strategy.KeepImages {
 		t.Error("keep_images = true, want false")
+	}
+}
+
+func TestLoadAppConfRequiresServerAddr(t *testing.T) {
+	for _, security := range []string{"", "\n  security:\n    mode: local_token"} {
+		confPath := filepath.Join(t.TempDir(), "config.yaml")
+		body := `
+server_conf:
+  read_timeout: 60s
+  write_timeout: 60s
+app_conf:
+  store_path: "store"` + security + "\n"
+		if err := os.WriteFile(confPath, []byte(body), 0o600); err != nil {
+			t.Fatalf("write config: %v", err)
+		}
+		_, err := loadAppConf(confPath)
+		if err == nil || !strings.Contains(err.Error(), "server_conf.addr") {
+			t.Errorf("security %q: err = %v, want server_conf.addr required", security, err)
+		}
 	}
 }

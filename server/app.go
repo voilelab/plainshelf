@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/voilelab/plainshelf/frontend"
 	"github.com/voilelab/plainshelf/internal/fsutil"
@@ -34,6 +35,9 @@ type App struct {
 
 	conf     *AppConf
 	security *Security
+
+	requests     inflightRequests
+	requestDrain time.Duration
 }
 
 var ErrOfflineScopeInUse = util.NewError("an open virtual shelf still uses this offline scope")
@@ -128,6 +132,7 @@ func NewApp(conf *AppConf) (*App, error) {
 
 		bookCacheWriterID: writerID,
 		virtualScopes:     map[string]string{},
+		requestDrain:      requestDrainTimeout,
 	}
 
 	app.handlers = newAPIHandlers(&app.Logger, shelfManager, security, storeDB, taskChains, frontend.WebFS, conf, settingsSvc)
@@ -238,6 +243,9 @@ func (app *App) RemoveShelf(id string) error {
 }
 
 func (app *App) Close() error {
+	if running := app.requests.closeAndWait(app.requestDrain); len(running) > 0 {
+		app.Warn("closing while requests are still running", "requests", running)
+	}
 	err1 := app.taskChains.Close()
 	err2 := app.shelfManager.Close()
 	err3 := app.storeDB.Close()
@@ -267,7 +275,7 @@ func (app *App) Handler() http.Handler {
 		mux.ServeHTTP(w, r)
 	})
 
-	return app.security.Middleware(loggerHandler)
+	return app.requests.wrap(app.security.Middleware(loggerHandler))
 }
 
 func (app *App) ImportFromLocalPath(shelfID string, localPath string, folderParts shelf.FolderPath, strategy string) (*shelf.Book, error) {

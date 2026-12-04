@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { deflateSync } from 'node:zlib';
 
 
 interface ZipEntry {
@@ -146,9 +147,75 @@ const epubEntries: ZipEntry[] = [
   }
 ];
 
-export function writeEpubFixture(dir: string, filename = 'hello.epub'): string {
+function writeEntries(dir: string, filename: string, entries: ZipEntry[]): string {
   const filePath = path.join(dir, filename);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(filePath, buildStoredZipFixture(epubEntries));
+  fs.writeFileSync(filePath, buildStoredZipFixture(entries));
   return filePath;
+}
+
+export function writeEpubFixture(dir: string, filename = 'hello.epub'): string {
+  return writeEntries(dir, filename, epubEntries);
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const body = Buffer.concat([Buffer.from(type), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+}
+
+function solidPng(width: number, height: number): Buffer {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 0, 0, 0, 0], 8);
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width, 128)]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
+    pngChunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+export const illustratedEpubTitle = 'Illustrated EPUB';
+export const illustratedEpubChapter = 'Under the Figure';
+export const illustratedEpubParagraphs = [
+  `Before the figure. ${'Opening words run on. '.repeat(12)}`,
+  `After the figure. ${'Middle words follow. '.repeat(8)}`,
+  `Closing paragraph. ${'Closing words go on and on. '.repeat(40)}`
+];
+
+export function writeIllustratedEpubFixture(dir: string, filename = 'illustrated.epub'): string {
+  const [before, after, closing] = illustratedEpubParagraphs;
+  return writeEntries(dir, filename, [
+    epubEntries[0],
+    epubEntries[1],
+    {
+      name: 'OEBPS/content.opf',
+      body: Buffer.from(`<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>${illustratedEpubTitle}</dc:title>
+    <dc:language>en</dc:language>
+  </metadata>
+  <manifest>
+    <item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="fig" href="fig.png" media-type="image/png"/>
+  </manifest>
+  <spine><itemref idref="c1"/></spine>
+</package>`)
+    },
+    {
+      name: 'OEBPS/ch1.xhtml',
+      body: Buffer.from(
+        `<html><body><h1>${illustratedEpubChapter}</h1><p>${before}</p>` +
+        `<p><img src="fig.png" alt="Tall figure"/></p><p>${after}</p><p>${closing}</p></body></html>`
+      )
+    },
+    { name: 'OEBPS/fig.png', body: solidPng(300, 1400) }
+  ]);
 }

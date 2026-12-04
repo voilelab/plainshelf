@@ -4,8 +4,8 @@ FROM ubuntu:24.04 AS frontend-build
 
 ARG NODE_VERSION=24.15.0
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl xz-utils \
+RUN apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ca-certificates curl xz-utils \
     && rm -rf /var/lib/apt/lists/* \
     && node_arch="$(dpkg --print-architecture)" \
     && case "$node_arch" in \
@@ -35,8 +35,8 @@ ARG VERSION=dev
 ENV PATH="/usr/local/go/bin:${PATH}"
 ENV GOTOOLCHAIN=local
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl \
+RUN apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
     && go_arch="$(dpkg --print-architecture)" \
     && case "$go_arch" in \
@@ -63,8 +63,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
 
 FROM ubuntu:24.04 AS runtime
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl \
+RUN apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --home-dir /home/plainshelf --shell /usr/sbin/nologin plainshelf \
     && mkdir -p /data /etc/plainshelf \

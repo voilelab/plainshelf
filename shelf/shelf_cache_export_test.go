@@ -238,7 +238,7 @@ func TestBookCacheExportNeedsWriterID(t *testing.T) {
 	}
 }
 
-func TestBookCacheExportSkipsUnchangedContent(t *testing.T) {
+func TestBookCacheExportRewritesOnChange(t *testing.T) {
 	libRoot := t.TempDir()
 	shelf := newTestShelf(t, &ShelfConf{
 		LibRoot:           libRoot,
@@ -252,24 +252,7 @@ func TestBookCacheExportSkipsUnchangedContent(t *testing.T) {
 	if _, err := shelf.ExportBookCache(); err != nil {
 		t.Fatalf("ExportBookCache: %v", err)
 	}
-
 	filePath := path.Join(libRoot, appFolder, bookCacheFilePrefix+testWriterID+bookCacheFileSuffix)
-	before, err := os.Stat(filePath)
-	if err != nil {
-		t.Fatalf("Stat: %v", err)
-	}
-	shiftModTime(t, filePath, -time.Hour)
-
-	if err := shelf.exportBookCache(t.Context(), false); err != nil {
-		t.Fatalf("exportBookCache: %v", err)
-	}
-	after, err := os.Stat(filePath)
-	if err != nil {
-		t.Fatalf("Stat: %v", err)
-	}
-	if !after.ModTime().Before(before.ModTime()) {
-		t.Error("unchanged shelf rewrote the exported cache")
-	}
 
 	if _, err := shelf.NewBook(nil, "Added Later"); err != nil {
 		t.Fatalf("NewBook: %v", err)

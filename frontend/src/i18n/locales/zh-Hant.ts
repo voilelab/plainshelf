@@ -1,8 +1,9 @@
 const zhHant = {
   mobileQR: {
     scan: '掃描區網分享 QR code',
+    pasteLabel: '或貼上在分享端複製的分享內容',
     open: '開啟匯入的書庫',
-    unavailable: '此裝置無法掃描 QR code，請手動輸入網址與 token。',
+    unavailable: '此裝置無法掃描 QR code，請在下方貼上分享內容，或手動輸入網址與 token。',
     failed: '掃描失敗。請允許相機權限、檢查相機後重試，或手動輸入網址與 token。',
     invalid: '無效的區網分享 QR 內容。'
   },
@@ -351,7 +352,18 @@ const zhHant = {
       tokenLabel: '存取權杖',
       qrAlt: '含網址和 token 的 QR code',
       rotate: '更換 token',
+      copy: '複製分享內容',
+      copied: '已複製。傳到另一台裝置，在「新增書架」貼上。',
+      keepAwakeLabel: '分享期間讓這台 Mac 保持喚醒',
+      keepAwakeDescription:
+        '閒置時不讓 Mac 進入睡眠，其他裝置才能繼續讀取。螢幕仍可關閉。筆電闔上螢幕仍會睡眠，除非接著電源和外接螢幕。',
       firewall: '第一次開啟分享時，作業系統可能會詢問是否允許 PlainShelf 接受連入連線。請只在私人網路上允許。'
+    },
+    pageTurn: {
+      title: '翻頁',
+      label: '翻頁動畫',
+      description:
+        '在手機閱讀器滑動切換章節、或在漫畫翻頁時，以滑入動畫顯示下一章或下一頁。系統開啟「減少動態效果」時一律不播放。此偏好只保存在這台裝置。'
     },
     readerLaunch: {
       title: '閱讀開啟方式',
@@ -470,6 +482,13 @@ const zhHant = {
       addShelfLocationNewHelp: '在 PlainShelf 的書架目錄建立',
       addShelfLocationExisting: '現有資料夾',
       addShelfLocationExistingHelp: '指向你自己的資料夾，原樣開啟',
+      addShelfLocationBrowser: '存在這個瀏覽器',
+      addShelfLocationBrowserHelp: '放在瀏覽器的儲存空間，瀏覽器可能會清掉',
+      addShelfLocationFolder: '這台電腦上的資料夾',
+      addShelfLocationFolderHelp: '空資料夾或既有的書架，最多 512 MiB',
+      addShelfFolderLabel: '資料夾',
+      addShelfFolderPlaceholder: '尚未選擇資料夾',
+      folderNeedsPermission: '瀏覽器需要你再次允許，才能開啟這個資料夾。',
       qrConfirm: '匯入書架',
       qrTitle: '貼上 QR 內容一次加入',
       qrPaste: 'QR JSON 內容',
@@ -1160,6 +1179,16 @@ const zhHant = {
       setCover: '設為封面',
       coverSet: '已將第 {page} 頁設為封面。',
     },
+    seriesEnd: {
+      label: '書末',
+      finished: '本書完',
+      position: '《{name}》第 {position} / {total} 本',
+      continue: '繼續閱讀',
+      resume: '從上次位置繼續',
+      last: '已是系列最後一本',
+      openSeries: '查看系列'
+    },
+    nextBook: '下一本',
     title: '閱讀器',
     progress: '進度：{percent}%',
     loadingContent: '內容載入中...',
@@ -1180,6 +1209,8 @@ const zhHant = {
       sample: '山海之間，靜靜讀一本好書。',
       themeHeading: '閱讀主題',
       themeOptionsLabel: '閱讀主題',
+      pageTurnHeading: '翻頁',
+      pageTurnLabel: '翻頁動畫',
       themes: {
         light: '淺色',
         sepia: '米黃',
@@ -1201,6 +1232,7 @@ const zhHant = {
       }
     },
     showChapters: '顯示章節',
+    showBookDetail: '書籍詳情',
     chapterDialog: {
       title: '章節',
       closeLabel: '關閉章節對話框'
@@ -1224,6 +1256,7 @@ const zhHant = {
     pickPrompt: '書架放在哪裡？',
     groupThisDevice: '建立在這台裝置',
     groupThisComputer: '建立在這台電腦',
+    groupThisBrowser: '在這個瀏覽器',
     groupElsewhere: '讀取其他地方（唯讀）',
     change: '更換',
     optional: '（選填）',
@@ -1252,7 +1285,7 @@ const zhHant = {
     modeLocalHelp: '存在這個 App 裡，離線可用、可編輯',
     modeServerHelp: '你自己架設的伺服器',
     modePCloudHelp: 'pCloud 帳號裡的書架資料夾',
-    modeQR: '掃描 QR code 一次加入',
+    modeQR: '掃描 QR code 或貼上分享內容一次加入',
     modeRemote: '其他裝置',
     localHint: '存在這個 App 自己的儲存空間，離線也能用。解除安裝 App 或移除書庫時，裡面的書會一起刪除。',
     localNameRequired: '請先為書庫命名。',

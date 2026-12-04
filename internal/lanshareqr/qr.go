@@ -11,12 +11,20 @@ import (
 	"rsc.io/qr"
 )
 
-func Encode(payload lanshare.Payload) (string, error) {
+func Text(payload lanshare.Payload) (string, error) {
 	text, err := json.Marshal(payload, jsonopt.API())
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}
-	code, err := qr.Encode(string(text), qr.M)
+	return string(text), nil
+}
+
+func Encode(payload lanshare.Payload) (string, error) {
+	text, err := Text(payload)
+	if err != nil {
+		return "", err
+	}
+	code, err := qr.Encode(text, qr.M)
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}

@@ -13,6 +13,11 @@ such as `·` and `・` match a space. It does not search book contents.
 
 ## The book detail page
 
+Selecting a book in the library opens its detail page. From inside the reader,
+the **Book details** button in the reader's controls opens it too, and going
+back returns to the reader. The standalone `.bookpkg` reader has no detail page,
+so the button is absent there.
+
 The book detail page shows the current source's size, including `source.txt`
 and all files in its `assets/` directory. Other sources, metadata and the cover
 are excluded. Images sources show their listed page count instead of line and
@@ -31,6 +36,18 @@ image is copied into the book's cover file, so later edits to the pages, or
 deleting the source, leave the cover as it is. **Settings → Import & covers →
 Convert uploaded covers to JPG** applies here as it does to an uploaded cover.
 
+## Continuing a series
+
+When a book belongs to a series, the end of its last chapter shows the book's
+place in the series and the next book by series number. **Continue reading**
+marks the current book as read to 100% and opens the next one; the browser's
+back button returns to the book you finished. In the desktop reader the **Next**
+button becomes **Next book** on the last chapter. Pressing → there, or swiping
+left on a phone, scrolls to the end of the book instead of opening the next one.
+A comic shows the same card one page past its last page. The last book in a
+series offers **View series** instead. The standalone `.bookpkg` reader has no
+shelf, so it shows no series card.
+
 ## Reading on a phone or narrow screen
 
 On the Android app and narrow browser screens, the reader uses an immersive
@@ -39,6 +56,11 @@ the next chapter, and swipe right for the previous chapter. Vertical swipes
 continue to scroll within the current chapter. These gestures are shown once the
 first time you open a book; the **?** button in the reader's controls brings the
 reminder back at any time.
+
+Each chapter change by swipe slides the new chapter in from the side you swiped
+toward. Turn this off with **Animate page turns** under the reader's **Aa**
+button, or under **Settings → Reading → Page turns**. The choice is saved on the
+device, and the animation never plays while the system asks to reduce motion.
 
 ## Importing several files on macOS
 

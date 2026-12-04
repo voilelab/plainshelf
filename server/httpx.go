@@ -78,6 +78,10 @@ func decodeRequestJSON(body io.Reader, v any, optional bool) error {
 	return nil
 }
 
+func bodyTooLargeMessage(limit int64) string {
+	return fmt.Sprintf("request body too large (max %d MB)", limit>>20)
+}
+
 func decodeStrictJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	return decodeJSONBody(w, r, v, false)
 }
@@ -92,7 +96,7 @@ func decodeJSONBody(w http.ResponseWriter, r *http.Request, v any, optional bool
 		return true
 	}
 	if isRequestBodyTooLarge(err) {
-		http.Error(w, fmt.Sprintf("request body too large (max %d MB)", maxImportBodySize>>20), http.StatusRequestEntityTooLarge)
+		http.Error(w, bodyTooLargeMessage(maxImportBodySize), http.StatusRequestEntityTooLarge)
 		return false
 	}
 	http.Error(w, jsonDecodeMessage(err), http.StatusBadRequest)
