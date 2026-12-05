@@ -105,6 +105,27 @@ describe('useReader section navigation', () => {
     expect(reader.progress.value?.char_offset).toBe(0);
   });
 
+  it('opens the previous chapter at its last offset', async () => {
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+    await reader.goToSection(1);
+
+    await reader.goPrevSectionEnd();
+
+    expect(reader.currentSectionIndex.value).toBe(0);
+    expect(reader.progress.value?.char_offset).toBe('## One\nBody\n'.length - 1);
+  });
+
+  it('stays put when there is no previous chapter', async () => {
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+
+    await reader.goPrevSectionEnd();
+
+    expect(reader.currentSectionIndex.value).toBe(0);
+    expect(reader.progress.value?.char_offset).toBe(0);
+  });
+
   it('saves the end of the book when marked finished', async () => {
     const reader = useReader(() => 'book-1');
     await reader.fetchReaderData();

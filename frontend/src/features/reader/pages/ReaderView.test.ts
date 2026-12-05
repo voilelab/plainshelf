@@ -11,7 +11,8 @@ const reader = vi.hoisted(() => {
     goPrevSection: vi.fn(),
     goNextSection: vi.fn(),
     markFinished: vi.fn(),
-    comicTurn: vi.fn()
+    comicTurn: vi.fn(),
+    textTurn: vi.fn()
   };
 });
 
@@ -53,6 +54,7 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       onScroll: vi.fn(),
       goPrevSection: reader.goPrevSection,
       goNextSection: reader.goNextSection,
+      goPrevSectionEnd: vi.fn(),
       goToSection: vi.fn().mockResolvedValue(undefined),
       syncCurrentScroll: vi.fn().mockResolvedValue(undefined),
       markFinished: reader.markFinished,
@@ -156,7 +158,8 @@ vi.mock('@/features/reader/components/DesktopReaderView.vue', () => ({
   default: defineComponent({
     props: READER_PROPS,
     emits: ['back', 'open-book-detail', 'open-chapter-modal', 'open-font-modal', 'previous-section', 'next-section', 'next-book'],
-    setup(props, { emit, slots }) {
+    setup(props, { emit, expose, slots }) {
+      expose({ turnScreen: reader.textTurn });
       return () =>
         h('div', { class: 'desktop-reader' }, [
           Reflect.get(props, 'showBackNavigation')
@@ -179,7 +182,8 @@ vi.mock('@/features/reader/components/MobileReaderView.vue', () => ({
   default: defineComponent({
     props: READER_PROPS,
     emits: ['back', 'open-book-detail'],
-    setup(props, { emit }) {
+    setup(props, { emit, expose }) {
+      expose({ turnScreen: reader.textTurn });
       return () =>
         h('div', { class: 'mobile-reader' }, [
           Reflect.get(props, 'showBackNavigation')
@@ -208,6 +212,7 @@ vi.mock('@/features/reader/components/FontSelectionModal.vue', () => ({
 }));
 
 import ReaderView from './ReaderView.vue';
+import { setReadingMode } from '@/composables/usePageTurnPreference';
 
 let mounted: { app: App; host: HTMLElement } | null = null;
 
@@ -241,6 +246,8 @@ beforeEach(() => {
   reader.goNextSection.mockReset();
   reader.markFinished.mockReset().mockResolvedValue(undefined);
   reader.comicTurn.mockReset();
+  reader.textTurn.mockReset();
+  setReadingMode('scroll');
   series.position.value = null;
   series.nextBook.value = null;
   reader.bookFormat.value = 'txt';
@@ -419,6 +426,70 @@ it.each([
   expect(reader.comicTurn).toHaveBeenLastCalledWith(false);
   expect(reader.goNextSection).not.toHaveBeenCalled();
   expect(reader.goPrevSection).not.toHaveBeenCalled();
+});
+
+describe('ReaderView keyboard page turns', () => {
+  function key(init: KeyboardEventInit): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    document.dispatchEvent(event);
+    return event;
+  }
+
+  it.each([
+    ['desktop', false],
+    ['mobile', true]
+  ])('turns screens in the %s reader with paging keys', async (_, mobile) => {
+    runtime.mobilePresentation = mobile;
+    setReadingMode('pages');
+    mount();
+    await flush();
+
+    for (const init of [{ key: 'PageDown' }, { key: ' ' }, { key: 'ArrowRight' }, { key: 'ArrowDown' }]) {
+      expect(key(init).defaultPrevented).toBe(true);
+    }
+    for (const init of [{ key: 'PageUp' }, { key: ' ', shiftKey: true }, { key: 'ArrowLeft' }, { key: 'ArrowUp' }]) {
+      key(init);
+    }
+
+    expect(reader.textTurn.mock.calls.map(([direction]) => direction)).toEqual([
+      'next', 'next', 'next', 'next', 'previous', 'previous', 'previous', 'previous'
+    ]);
+    expect(reader.goNextSection).not.toHaveBeenCalled();
+    expect(reader.goPrevSection).not.toHaveBeenCalled();
+  });
+
+  it('leaves Space to a focused button', async () => {
+    setReadingMode('pages');
+    const host = mount();
+    await flush();
+
+    host.querySelector<HTMLButtonElement>('.nav-next')!.focus();
+    const event = key({ key: ' ' });
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(reader.textTurn).not.toHaveBeenCalled();
+  });
+
+  it('leaves modified keys to the browser', async () => {
+    setReadingMode('pages');
+    mount();
+    await flush();
+
+    expect(key({ key: 'ArrowRight', altKey: true }).defaultPrevented).toBe(false);
+    expect(reader.textTurn).not.toHaveBeenCalled();
+  });
+
+  it('keeps comic page keys unchanged', async () => {
+    setReadingMode('pages');
+    reader.bookFormat.value = 'images';
+    mount();
+    await flush();
+
+    key({ key: 'ArrowRight' });
+
+    expect(reader.comicTurn).toHaveBeenCalledWith(true);
+    expect(reader.textTurn).not.toHaveBeenCalled();
+  });
 });
 
 describe('ReaderView series continuation', () => {

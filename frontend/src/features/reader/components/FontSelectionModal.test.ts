@@ -2,7 +2,7 @@
 import { createApp, defineComponent, h, nextTick, reactive, type App } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReaderFont, ReaderTheme } from '@/features/reader/composables/useReaderSettings';
-import { setAnimatePageTurns, usePageTurnPreference } from '@/composables/usePageTurnPreference';
+import { setAnimatePageTurns, setReadingMode, usePageTurnPreference } from '@/composables/usePageTurnPreference';
 
 vi.mock('@/components/BaseDialog.vue', async () => {
   const { defineComponent, h } = await import('vue');
@@ -186,7 +186,7 @@ describe('FontSelectionModal', () => {
     const { host } = mountModal();
     await nextTick();
 
-    const toggle = host.querySelector<HTMLElement>('.reader-page-turn-option [role="switch"]')!;
+    const toggle = host.querySelector<HTMLElement>('[role="switch"][aria-labelledby^="page-turn-label"]')!;
     expect(toggle.getAttribute('aria-checked')).toBe('true');
 
     toggle.click();
@@ -197,5 +197,22 @@ describe('FontSelectionModal', () => {
     toggle.click();
     await nextTick();
     expect(usePageTurnPreference().animatePageTurns.value).toBe(true);
+  });
+
+  it('switches text books between scrolling and turning pages', async () => {
+    setReadingMode('scroll');
+    const { host } = mountModal();
+    await nextTick();
+
+    const toggle = host.querySelector<HTMLElement>('[role="switch"][aria-labelledby^="paged-label"]')!;
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+
+    toggle.click();
+    await nextTick();
+    expect(usePageTurnPreference().readingMode.value).toBe('pages');
+
+    toggle.click();
+    await nextTick();
+    expect(usePageTurnPreference().readingMode.value).toBe('scroll');
   });
 });

@@ -358,6 +358,18 @@ export function useReader(bookID: () => string) {
     await goToSection(currentSectionIndex.value + 1);
   }
 
+  async function goPrevSectionEnd(): Promise<void> {
+    const index = currentSectionIndex.value - 1;
+    const section = sections.value[index];
+    if (!section) return;
+    currentSectionIndex.value = index;
+    const lastOffset = Math.max(section.startOffset, section.endOffset - 1);
+    updateProgressByOffset(lastOffset);
+    void flushReadingProgress();
+    await syncScrollToOffset(section.endOffset);
+    readerRef.value?.focus();
+  }
+
   async function markFinished(): Promise<void> {
     updateProgressByOffset(totalOffset.value);
     await flushReadingProgress();
@@ -396,6 +408,7 @@ export function useReader(bookID: () => string) {
     onScroll,
     goPrevSection,
     goNextSection,
+    goPrevSectionEnd,
     goToSection,
     syncCurrentScroll,
     markFinished,

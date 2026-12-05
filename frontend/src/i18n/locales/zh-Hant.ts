@@ -361,9 +361,12 @@ const zhHant = {
     },
     pageTurn: {
       title: '翻頁',
+      pagedLabel: '以翻頁取代捲動',
+      pagedDescription:
+        '文字書一次前進一整個畫面，適合電子墨水等捲動會殘影的螢幕。點按或點擊左右兩側、左右滑動，或按 Page Up、Page Down、空白鍵與方向鍵翻頁。此偏好只保存在這台裝置。',
       label: '翻頁動畫',
       description:
-        '在手機閱讀器滑動切換章節、或在漫畫翻頁時，以滑入動畫顯示下一章或下一頁。系統開啟「減少動態效果」時一律不播放。此偏好只保存在這台裝置。'
+        '在手機閱讀器滑動切換章節、在文字書翻頁模式翻頁，或在漫畫翻頁時，以滑入動畫顯示下一章或下一頁。系統開啟「減少動態效果」時一律不播放。此偏好只保存在這台裝置。'
     },
     readerLaunch: {
       title: '閱讀開啟方式',
@@ -1211,6 +1214,7 @@ const zhHant = {
       themeOptionsLabel: '閱讀主題',
       pageTurnHeading: '翻頁',
       pageTurnLabel: '翻頁動畫',
+      pagedLabel: '以翻頁取代捲動',
       themes: {
         light: '淺色',
         sepia: '米黃',
@@ -1244,6 +1248,7 @@ const zhHant = {
     autosaveFailed: '閱讀進度無法儲存，PlainShelf 將自動重試。',
     mobile: {
       gestureHint: '點按中央顯示工具列 · 左右滑動切換章節',
+      pagedGestureHint: '點按中央顯示工具列 · 點按兩側或左右滑動翻頁',
       showGestureHint: '顯示手勢說明',
       firstSection: '已是第一章',
       lastSection: '已是最後一章'
