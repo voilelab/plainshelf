@@ -13,11 +13,12 @@ function rect(top: number, bottom: number): DOMRect {
   return { top, bottom, left: 0, right: 400, width: 400, height: bottom - top, x: 0, y: top } as DOMRect;
 }
 
-function page(scrollTop: number, lines: Line[] = []): HTMLElement {
+function page(scrollTop: number, lines: Line[] = [], zoom = 1): HTMLElement {
   const el = document.createElement('div');
   Object.defineProperty(el, 'clientHeight', { value: 600 });
   Object.defineProperty(el, 'scrollHeight', { value: 2000 });
-  el.getBoundingClientRect = () => rect(0, 636);
+  Object.defineProperty(el, 'offsetHeight', { value: 636 });
+  el.getBoundingClientRect = () => rect(0, 636 * zoom);
   el.scrollTop = scrollTop;
   if (lines.length > 0) {
     const paragraph = document.createElement('p');
@@ -46,6 +47,14 @@ describe('turnScreenPage', () => {
 
   it('starts the next page at the line cut by the bottom edge', () => {
     const el = page(0, [{ top: 540, bottom: 565 }, { top: 580, bottom: 605 }]);
+
+    turnScreenPage(el, 'next');
+
+    expect(el.scrollTop).toBe(580);
+  });
+
+  it('measures the cut line in unzoomed pixels under app zoom', () => {
+    const el = page(0, [{ top: 870, bottom: 907 }], 1.5);
 
     turnScreenPage(el, 'next');
 
@@ -93,6 +102,14 @@ describe('clipCutLine', () => {
 
     expect(el.style.getPropertyValue('--reader-page-clip')).toBe('56px');
     expect(el.style.getPropertyValue('--reader-page-clip-top')).toBe('0px');
+  });
+
+  it('clips in unzoomed pixels under app zoom', () => {
+    const el = page(0, [{ top: 870, bottom: 907 }], 1.5);
+
+    clipCutLine(el);
+
+    expect(el.style.getPropertyValue('--reader-page-clip')).toBe('56px');
   });
 
   it('hides a sliver of a line cut by the top edge', () => {

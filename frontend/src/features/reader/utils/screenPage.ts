@@ -23,12 +23,19 @@ function hiddenTopHeight(cutLines: readonly LineBox[]): number {
   return slivers.length > 0 ? Math.max(...slivers.map((line) => line.bottom)) : 0;
 }
 
-function viewTopOf(el: HTMLElement): number {
-  return el.getBoundingClientRect().top + el.clientTop;
+function zoomOf(el: HTMLElement): number {
+  const height = el.offsetHeight;
+  return height > 0 ? el.getBoundingClientRect().height / height : 1;
 }
 
-function cutLines(el: HTMLElement, edge: number): LineBox[] {
+function viewTopOf(el: HTMLElement): number {
+  return el.getBoundingClientRect().top + el.clientTop * zoomOf(el);
+}
+
+function cutLines(el: HTMLElement, viewOffset: number): LineBox[] {
+  const zoom = zoomOf(el);
   const viewTop = viewTopOf(el);
+  const edge = viewTop + viewOffset * zoom;
   const lines: LineBox[] = [];
   const range = document.createRange();
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -37,14 +44,16 @@ function cutLines(el: HTMLElement, edge: number): LineBox[] {
     if (!parent || parent.top >= edge || parent.bottom <= edge) continue;
     range.selectNodeContents(node);
     for (const rect of range.getClientRects()) {
-      if (rect.top < edge && rect.bottom > edge) lines.push({ top: rect.top - viewTop, bottom: rect.bottom - viewTop });
+      if (rect.top < edge && rect.bottom > edge) {
+        lines.push({ top: (rect.top - viewTop) / zoom, bottom: (rect.bottom - viewTop) / zoom });
+      }
     }
   }
   return lines;
 }
 
 function bottomStep(el: HTMLElement): number {
-  const lines = cutLines(el, viewTopOf(el) + el.clientHeight);
+  const lines = cutLines(el, el.clientHeight);
   return nextPageStep(el.clientHeight, lines.map((line) => line.top));
 }
 
@@ -54,8 +63,8 @@ function px(value: number): string {
 
 export function clipCutLine(el: HTMLElement): void {
   const step = bottomStep(el);
-  const bottom = step < el.clientHeight ? el.getBoundingClientRect().bottom - (viewTopOf(el) + step) : 0;
-  const hidden = hiddenTopHeight(cutLines(el, viewTopOf(el)));
+  const bottom = step < el.clientHeight ? el.offsetHeight - el.clientTop - step : 0;
+  const hidden = hiddenTopHeight(cutLines(el, 0));
   el.style.setProperty(PAGE_CLIP_TOP_PROPERTY, px(hidden > 0 ? el.clientTop + hidden : 0));
   el.style.setProperty(PAGE_CLIP_PROPERTY, px(bottom));
 }
@@ -71,7 +80,7 @@ function afterLayout(callback: () => void): void {
 }
 
 function hideTopCutLine(el: HTMLElement): void {
-  const cut = cutLines(el, viewTopOf(el));
+  const cut = cutLines(el, 0);
   if (el.scrollTop > 0 && cut.length > 0) el.scrollTop += Math.max(...cut.map((line) => line.bottom));
 }
 
