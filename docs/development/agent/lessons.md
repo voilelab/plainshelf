@@ -174,7 +174,13 @@ Read the relevant section before working in that area. Add entries according to
   settles over several `requestAnimationFrame` pairs, and webkit on a CI runner
   draws frames slowly enough for a spec's scroll to land mid-settle. Reproduce
   on chromium with an init script that delays `requestAnimationFrame` by 150ms
-  before blaming the browser or the assets. (`frontend/src/features/reader/composables/useReader.ts`)
+  before blaming the browser or the assets. That delay moves the scroll into an
+  earlier pass rather than a chosen one, so it can miss: the `import-epub`
+  reopen spec stayed green under it while webkit kept failing, because a scroll
+  during the *last* pass was dropped and an image load then scrolled back. Pin
+  the pass in a unit test that stubs `requestAnimationFrame` and scrolls on a
+  counted frame. (`frontend/src/features/reader/composables/useReader.ts`,
+  `useReader.test.ts`)
 - **Editing the source editor:** it is not a form control, so `fill`,
   `inputValue` and `selectionStart` do not apply, and only the lines near the
   viewport exist in the DOM. Drive it through `e2e/tests/support/sourceEditor.ts`,
