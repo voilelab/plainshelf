@@ -438,6 +438,35 @@ describe('useReader reading position', () => {
     expect(reader.progress.value?.char_offset).toBe(recorded);
   });
 
+  it('keeps a scroll made during its last settle pass', async () => {
+    const heights = { current: [400, 400, 400, 400, 400, 400] };
+    const el = blockWindow(heights);
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+    reader.readerRef.value = el;
+    el.scrollTop = 1200;
+    reader.onScroll();
+    const saved = reader.progress.value?.char_offset ?? -1;
+
+    let frames = 0;
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames += 1;
+      heights.current = [heights.current[0] + 50, ...heights.current.slice(1)];
+      if (frames === 6) el.scrollTop = 400;
+      return setTimeout(() => callback(0));
+    });
+    try {
+      el.scrollTop = 0;
+      await reader.syncCurrentScroll();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(frames, 'settle passes run').toBe(6);
+    expect(el.scrollTop).toBe(400);
+    expect(reader.progress.value?.char_offset, `progress after scrolling away from ${saved}`).toBeLessThan(saved);
+  });
+
   describe('with an illustration', () => {
     const before = 'a'.repeat(1000);
     const after = 'b'.repeat(1000);
