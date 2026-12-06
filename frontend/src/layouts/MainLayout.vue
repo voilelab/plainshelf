@@ -170,7 +170,6 @@
                 <span>{{ t('layout.recentlyRead') }}</span>
               </RouterLink>
               <RouterLink
-                v-if="!isMobileShell"
                 to="/series"
                 class="sidebar-nav-item"
                 :class="{ active: onSeriesRoute }"

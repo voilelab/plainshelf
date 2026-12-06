@@ -1,9 +1,20 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { useServer } from './support/server';
 import { anotherFixturePath, helloFixturePath, importBookAs } from './support/books';
 import { addFolder, selectAllBooks, selectFolder } from './support/folders';
+import { connectMobile, reopenMobileAt } from './support/mobile';
 
 const getServer = useServer();
+
+async function expectNoHorizontalScroll(page: Page): Promise<void> {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, 'page should not scroll horizontally').toBeLessThanOrEqual(0);
+}
+
+async function switchToCardView(page: Page): Promise<void> {
+  await page.locator('.view-mode-trigger').click();
+  await page.getByRole('menuitemradio', { name: 'Card' }).click();
+}
 
 test('selects the current page and moves the selected books through a task chain', async ({ page }) => {
   const { baseUrl } = getServer();
@@ -34,7 +45,7 @@ test('selects the current page and moves the selected books through a task chain
   await expect(page.getByRole('heading', { name: 'ms-move-another', exact: true })).toBeVisible();
 });
 
-test('sets one series on the selected books, numbered in title order', async ({ page }) => {
+test('sets one series on the selected books, then browses it from the mobile drawer', async ({ page }) => {
   const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
@@ -62,4 +73,33 @@ test('sets one series on the selected books, numbered in title order', async ({ 
     await page.locator('.book-list-row').getByRole('heading', { name: title, exact: true }).click();
     await expect(page.getByText(`ms-saga #${index}`, { exact: true })).toBeVisible();
   }
+
+  await page.locator('.sidebar').getByRole('link', { name: 'Series', exact: true }).click();
+  await page.getByRole('link', { name: /ms-saga/ }).click();
+  await switchToCardView(page);
+  await page.locator('.book-card-view').first().click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await connectMobile(page, baseUrl);
+  await reopenMobileAt(page, baseUrl, '/books');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.locator('.sidebar').getByRole('link', { name: 'Series', exact: true }).click();
+  await expect(page).toHaveURL(/\/series(\?|$)/);
+  await expectNoHorizontalScroll(page);
+
+  await page.getByRole('link', { name: /ms-saga/ }).click();
+  await expect(page.locator('.bookshelf-title')).toHaveText('ms-saga');
+  await expectNoHorizontalScroll(page);
+  await switchToCardView(page);
+  await page.locator('.book-card-view').first().click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Open Detail', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.locator('.book-card-view').filter({ hasText: 'ms-series 1' }).first().click();
+  await expect(page).toHaveURL(/\/books\/[^/?]+/);
+  await expectNoHorizontalScroll(page);
 });
