@@ -3,11 +3,23 @@ import { createApp, h, nextTick, type App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MobileReaderView from './MobileReaderView.vue';
 import type { ReaderSection } from '@/types/book';
-import { setAnimatePageTurns } from '@/composables/usePageTurnPreference';
+import { setAnimatePageTurns, setReadingMode } from '@/composables/usePageTurnPreference';
 
-vi.mock('@/features/reader/components/ReaderContent.vue', () => ({
-  default: { name: 'ReaderContentStub', render: () => null }
-}));
+const readerContent = vi.hoisted(() => ({ el: null as HTMLDivElement | null }));
+
+vi.mock('@/features/reader/components/ReaderContent.vue', async () => {
+  const { defineComponent, onMounted } = await import('vue');
+  return {
+    default: defineComponent({
+      name: 'ReaderContentStub',
+      emits: ['ready'],
+      setup(_props, { emit }) {
+        onMounted(() => emit('ready', readerContent.el));
+        return () => null;
+      }
+    })
+  };
+});
 
 const HINT_KEY = 'reader-mobile-gesture-hint-seen';
 const HINT_TEXT = 'Tap the center for controls · Swipe left or right to change chapters';
@@ -43,6 +55,7 @@ function mount(currentSectionIndex = 0, showBackNavigation = false): HTMLElement
         isAtMinFontSize: false,
         isAtMaxFontSize: false,
         onPreviousSection: () => emitted.push('previousSection'),
+        onPreviousSectionEnd: () => emitted.push('previousSectionEnd'),
         onNextSection: () => emitted.push('nextSection'),
         onOpenBookDetail: () => emitted.push('openBookDetail')
       })
@@ -100,6 +113,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   window.localStorage.clear();
   emitted.length = 0;
+  readerContent.el = null;
+  setReadingMode('scroll');
 });
 
 afterEach(() => {
@@ -348,5 +363,106 @@ describe('MobileReaderView page turn animation', () => {
     await swipe(root, 'previous');
 
     expect(animate).not.toHaveBeenCalled();
+  });
+});
+
+function scrollableContent(scrollTop: number): HTMLDivElement {
+  const el = document.createElement('div');
+  Object.defineProperty(el, 'clientHeight', { value: 600 });
+  Object.defineProperty(el, 'scrollHeight', { value: 1800 });
+  el.scrollTop = scrollTop;
+  return el;
+}
+
+async function tap(root: HTMLElement, clientX: number): Promise<void> {
+  const page = readerPage(root);
+  page.dispatchEvent(pointerEvent('pointerdown', clientX));
+  page.dispatchEvent(pointerEvent('pointerup', clientX));
+  await nextTick();
+}
+
+describe('MobileReaderView page mode', () => {
+  beforeEach(() => {
+    window.localStorage.setItem(HINT_KEY, '1');
+    setAnimatePageTurns(false);
+  });
+
+  it('moves a screen forward on a right-side tap without changing chapter', async () => {
+    setReadingMode('pages');
+    readerContent.el = scrollableContent(0);
+    const root = mount();
+    await nextTick();
+
+    await tap(root, 380);
+
+    expect(readerContent.el.scrollTop).toBe(600);
+    expect(emitted).toEqual([]);
+  });
+
+  it('moves a screen back on a swipe right', async () => {
+    setReadingMode('pages');
+    readerContent.el = scrollableContent(900);
+    const root = mount(1);
+    await nextTick();
+
+    await swipe(root, 'previous');
+
+    expect(readerContent.el.scrollTop).toBe(300);
+    expect(emitted).toEqual([]);
+  });
+
+  it('opens the previous chapter at its end from the top of a chapter', async () => {
+    setReadingMode('pages');
+    readerContent.el = scrollableContent(0);
+    const root = mount(1);
+    await nextTick();
+
+    await tap(root, 20);
+
+    expect(emitted).toEqual(['previousSectionEnd']);
+  });
+
+  it('opens the next chapter from the bottom of a chapter', async () => {
+    setReadingMode('pages');
+    readerContent.el = scrollableContent(1200);
+    const root = mount(0);
+    await nextTick();
+
+    await swipe(root, 'next');
+
+    expect(emitted).toEqual(['nextSection']);
+  });
+
+  it('still toggles the chrome on a centre tap', async () => {
+    setReadingMode('pages');
+    readerContent.el = scrollableContent(0);
+    const root = mount();
+    await nextTick();
+
+    await tap(root, 200);
+
+    expect(visibleToolbar(root)).not.toBeNull();
+    expect(readerContent.el.scrollTop).toBe(0);
+  });
+
+  it('ignores side taps while scrolling', async () => {
+    readerContent.el = scrollableContent(0);
+    const root = mount();
+    await nextTick();
+
+    await tap(root, 380);
+
+    expect(readerContent.el.scrollTop).toBe(0);
+    expect(emitted).toEqual([]);
+  });
+
+  it('names the page gestures in the hint', async () => {
+    setReadingMode('pages');
+    window.localStorage.removeItem(HINT_KEY);
+    const root = mount();
+    await nextTick();
+
+    expect(visibleHint(root)?.textContent?.trim())
+      .toBe('Tap the center for controls · Tap the sides or swipe to turn pages');
   });
 });

@@ -78,6 +78,13 @@
   outline: none;
 }
 
+.reader-content--paged {
+  overflow-y: hidden;
+  border-block: 18px solid transparent;
+  padding-block: 0;
+  clip-path: inset(var(--reader-page-clip-top, 0px) 0 var(--reader-page-clip, 0px) 0);
+}
+
 .reader-content:focus-visible {
   outline: 2px solid rgb(var(--reader-line-rgb) / 0.45);
   outline-offset: -2px;
@@ -321,5 +328,11 @@
     flex: 1;
     min-height: 0;
     padding: 12px 8px 16px;
+  }
+
+  .reader-content--paged {
+    border-top-width: 12px;
+    border-bottom-width: 16px;
+    padding-block: 0;
   }
 }

@@ -42,15 +42,19 @@ export function classifyReaderGesture(input: ReaderGestureInput): ReaderGesture 
   return 'none';
 }
 
-export function isInReaderCenter(point: ReaderTapPoint, bounds: ReaderBounds): boolean {
+type ReaderTapZone = 'previous' | 'center' | 'next' | 'none';
+
+export function readerTapZone(point: ReaderTapPoint, bounds: ReaderBounds): ReaderTapZone {
   if (bounds.width <= 0 || bounds.height <= 0) {
-    return false;
+    return 'none';
   }
 
   const minX = bounds.left + bounds.width * 0.25;
   const maxX = bounds.left + bounds.width * 0.75;
 
-  return point.clientX >= minX && point.clientX <= maxX;
+  if (point.clientX < minX) return 'previous';
+  if (point.clientX > maxX) return 'next';
+  return 'center';
 }
 
 export function isReaderInteractiveTarget(target: EventTarget | null): boolean {

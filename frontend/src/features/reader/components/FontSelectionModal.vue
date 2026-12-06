@@ -52,6 +52,14 @@
 
       <h4 class="reader-theme-heading">{{ t('reader.fontDialog.pageTurnHeading') }}</h4>
       <div class="reader-page-turn-option">
+        <span :id="pagedLabelId">{{ t('reader.fontDialog.pagedLabel') }}</span>
+        <BaseSwitch
+          :model-value="readingMode === 'pages'"
+          :aria-labelledby="pagedLabelId"
+          @update:model-value="onTogglePaged"
+        />
+      </div>
+      <div class="reader-page-turn-option">
         <span :id="pageTurnLabelId">{{ t('reader.fontDialog.pageTurnLabel') }}</span>
         <BaseSwitch
           :model-value="animatePageTurns"
@@ -94,8 +102,13 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { animatePageTurns, setAnimatePageTurns } = usePageTurnPreference();
+const { animatePageTurns, setAnimatePageTurns, readingMode, setReadingMode } = usePageTurnPreference();
 const pageTurnLabelId = `page-turn-label-${useId()}`;
+const pagedLabelId = `paged-label-${useId()}`;
+
+function onTogglePaged(value: boolean): void {
+  setReadingMode(value ? 'pages' : 'scroll');
+}
 
 const fontOptions = READER_FONT_OPTIONS.map((option) => ({
   ...option,
