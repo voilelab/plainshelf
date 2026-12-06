@@ -1,7 +1,15 @@
 package books_test
 
 import (
+	"archive/zip"
+	"bytes"
+	"errors"
+	"image"
+	"image/jpeg"
+	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -55,5 +63,74 @@ func TestAPIImportCBZFailure(t *testing.T) {
 	}
 	if ids := apitest.ListedBookIDs(t, env); len(ids) != 0 {
 		t.Fatalf("failed imports left books: %v", ids)
+	}
+}
+
+func TestAPIImportCBZKeepsPageBytes(t *testing.T) {
+	var jpg bytes.Buffer
+	if err := jpeg.Encode(&jpg, image.NewRGBA(image.Rect(0, 0, 2, 2)), nil); err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string][]byte{"1.jpg": jpg.Bytes(), "2.png": testutil.OnePixelPNG()}
+	env := apitest.New(t)
+	book := apitest.ImportFileBook(t, env, "pages.cbz", "application/zip", string(testutil.BuildCBZ(t, pages)))
+	sourceID := book.Meta.CurrentSource
+
+	list := apitest.GetJSON[shelf.PageList](t, env, apitest.SourceURL(book.Meta.ID, sourceID, "pages"))
+	if len(list.Pages) != 2 {
+		t.Fatalf("pages = %+v, want two", list)
+	}
+	for i, original := range []string{"1.jpg", "2.png"} {
+		name := list.Pages[i].Name
+		if filepath.Ext(name) != filepath.Ext(original) {
+			t.Errorf("page %d stored as %q, want the %s type kept", i, name, filepath.Ext(original))
+		}
+		rec := env.Get(apitest.AssetURL(book.Meta.ID, sourceID, name))
+		apitest.AssertStatus(t, rec, http.StatusOK)
+		if !bytes.Equal(rec.Body.Bytes(), pages[original]) {
+			t.Errorf("page %d bytes differ from %s, want them served untranscoded", i, original)
+		}
+	}
+}
+
+func TestAPIImportCBZWithoutTempDir(t *testing.T) {
+	env := apitest.New(t)
+	archive := testutil.BuildCBZ(t, map[string][]byte{"1.png": testutil.OnePixelPNG()})
+	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
+
+	rec := apitest.PostBookImport(t, env, apitest.BookUpload("book.cbz", "application/zip", string(archive)))
+	apitest.AssertStatus(t, rec, http.StatusInternalServerError)
+	if ids := apitest.ListedBookIDs(t, env); len(ids) != 0 {
+		t.Errorf("import without a temp dir left books: %v", ids)
+	}
+	assertNoBookPackages(t, env)
+}
+
+func TestLocalCBZImportKeepsCause(t *testing.T) {
+	env := apitest.New(t)
+	path := filepath.Join(t.TempDir(), "broken.cbz")
+	if err := os.WriteFile(path, []byte("not a zip"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := env.App.ImportFromLocalPath(apitest.DefaultShelfID, path, nil, "")
+	if !errors.Is(err, zip.ErrFormat) {
+		t.Fatalf("ImportFromLocalPath err = %v, want it to wrap zip.ErrFormat", err)
+	}
+	if ids := apitest.ListedBookIDs(t, env); len(ids) != 0 {
+		t.Errorf("failed local import left books: %v", ids)
+	}
+	assertNoBookPackages(t, env)
+}
+
+func assertNoBookPackages(t *testing.T, env *apitest.Env) {
+	t.Helper()
+
+	entries, err := os.ReadDir(filepath.Join(env.LibRoot, "books"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Errorf("books/ holds %v after a failed import, want it empty", entries)
 	}
 }
