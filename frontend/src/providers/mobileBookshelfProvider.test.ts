@@ -102,6 +102,19 @@ describe('MobileBookshelfProvider — server-unreachable-while-online fallback',
       expect(listBooks).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the series of a downloaded book in the fallback listing', async () => {
+      await cache.saveDownloadedBook({
+        book: makeBook('book-1', { series: { name: 'Saga', index: 2 } }),
+        sources: [makeSource('src-1')],
+        downloaded_at: '2026-07-10T12:00:00Z'
+      });
+      const provider = makeProvider({ listBooks: vi.fn().mockRejectedValue(unreachableError()) });
+
+      const result = await provider.listBooks(1, 20);
+
+      expect(result.items[0]?.series).toEqual({ name: 'Saga', index: 2 });
+    });
+
     it('falls back to the cache when the remote request times out', async () => {
       await seedDownloadedBook(cache, 'book-1');
       const listBooks = vi.fn().mockRejectedValue(timeoutError());
