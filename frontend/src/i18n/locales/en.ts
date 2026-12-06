@@ -308,9 +308,12 @@ const en = {
     },
     pageTurn: {
       title: 'Page turns',
+      pagedLabel: 'Turn pages instead of scrolling',
+      pagedDescription:
+        'Text books move one screen at a time, for e-ink and other screens where scrolling smears. Tap or click the left or right side, swipe, or press Page Up, Page Down, Space or the arrow keys. This preference is stored only on this device.',
       label: 'Animate page turns',
       description:
-        'Slides the next chapter in when you swipe in the phone reader, and the next page in when you turn a comic page. It is always off when the system asks to reduce motion. This preference is stored only on this device.'
+        'Slides the next chapter in when you swipe in the phone reader, the next screen in when you turn pages in a text book, and the next page in when you turn a comic page. It is always off when the system asks to reduce motion. This preference is stored only on this device.'
     },
     importNotifications: {
       title: 'Notifications',
@@ -1227,6 +1230,7 @@ const en = {
       themeOptionsLabel: 'Reading themes',
       pageTurnHeading: 'Page turns',
       pageTurnLabel: 'Animate page turns',
+      pagedLabel: 'Turn pages instead of scrolling',
       themes: {
         light: 'Light',
         sepia: 'Sepia',
@@ -1260,6 +1264,7 @@ const en = {
     autosaveFailed: 'Reading progress could not be saved. PlainShelf will retry automatically.',
     mobile: {
       gestureHint: 'Tap the center for controls · Swipe left or right to change chapters',
+      pagedGestureHint: 'Tap the center for controls · Tap the sides or swipe to turn pages',
       showGestureHint: 'Show reading gestures',
       firstSection: 'You are at the first chapter',
       lastSection: 'You are at the last chapter'

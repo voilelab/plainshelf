@@ -82,8 +82,10 @@
               :source-id="sourceId"
               :book-format="bookFormat"
               :section="currentSection"
+              :paged="paged"
               @scroll="emit('scroll')"
-              @ready="emit('readerReady', $event)"
+              @ready="onReaderReady"
+              @click="onContentClick"
             >
               <template v-if="$slots.end" #end><slot name="end" /></template>
             </ReaderContent>
@@ -95,12 +97,17 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import ReaderContent from '@/features/reader/components/ReaderContent.vue';
 import ReaderSideActions from '@/features/reader/components/ReaderSideActions.vue';
+import { readerTapZone, isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
+import { turnScreenPage, type ScreenPageDirection } from '@/features/reader/utils/screenPage';
+import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
+import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import type { ReaderSection } from '@/types/book';
 import { useI18n } from '@/i18n';
 
-defineProps<{
+const props = defineProps<{
   bookId: string;
   title: string;
   bookFormat: string;
@@ -124,6 +131,7 @@ const emit = defineEmits<{
   scroll: [];
   readerReady: [element: HTMLDivElement | null];
   previousSection: [];
+  previousSectionEnd: [];
   nextSection: [];
   nextBook: [];
   decreaseFontSize: [];
@@ -134,6 +142,35 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { readingMode } = usePageTurnPreference();
+const paged = computed(() => readingMode.value === 'pages');
+const contentRef = ref<HTMLDivElement | null>(null);
+
+function onReaderReady(element: HTMLDivElement | null): void {
+  contentRef.value = element;
+  emit('readerReady', element);
+}
+
+function turnScreen(direction: ScreenPageDirection): void {
+  if (contentRef.value && turnScreenPage(contentRef.value, direction)) return;
+  if (direction === 'previous') {
+    if (props.currentSectionIndex > 0) emit('previousSectionEnd');
+  } else if (props.currentSectionIndex < props.sections.length - 1) {
+    emit('nextSection');
+  } else {
+    revealSeriesEnd(contentRef.value);
+  }
+}
+
+function onContentClick(event: MouseEvent): void {
+  const el = contentRef.value;
+  if (!paged.value || !el || event.button !== 0 || isReaderInteractiveTarget(event.target)) return;
+  if (window.getSelection()?.isCollapsed === false) return;
+  const zone = readerTapZone(event, el.getBoundingClientRect());
+  if (zone === 'previous' || zone === 'next') turnScreen(zone);
+}
+
+defineExpose({ turnScreen });
 </script>
 
 <style scoped src="../styles/reader-layout.css"></style>

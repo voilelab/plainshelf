@@ -92,8 +92,15 @@ function check(name, ok, detail = '') {
   if (!ok) failed = true;
 }
 
-const settleStartupWrites = (tab) => tab.waitForTimeout(1000);
-const settleWriteBehind = (tab) => tab.waitForTimeout(500);
+const flushEveryTab = () => Promise.all(context.pages().map((tab) => tab.evaluate(() => window.plainshelfFlush())));
+const settleStartupWrites = async (tab) => {
+  await tab.waitForTimeout(1000);
+  await flushEveryTab();
+};
+const settleWriteBehind = async (tab) => {
+  await tab.waitForTimeout(500);
+  await flushEveryTab();
+};
 const waitForImportRefusal = (tab) => tab.waitForTimeout(500);
 
 const expectMemory = process.env.SMOKE_EXPECT_MEMORY === '1';

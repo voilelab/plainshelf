@@ -26,6 +26,9 @@ in the library list carries a marker saying whether it is *Not downloaded* or
 *Downloaded*. Long-pressing a book starts a selection, and the bar at the bottom
 downloads everything selected in one go; the markers update when it finishes.
 
+**Series** in the side menu lists the shelf's series and opens one to show its
+books in series order, as on the desktop.
+
 ## The shelf list
 
 The device keeps a list of shelves under **Settings → Shelves**, and each

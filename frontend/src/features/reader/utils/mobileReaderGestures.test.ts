@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { classifyReaderGesture, isInReaderCenter, isReaderInteractiveTarget } from './mobileReaderGestures';
+import { classifyReaderGesture, readerTapZone, isReaderInteractiveTarget } from './mobileReaderGestures';
 
 const originalElement = globalThis.Element;
 
@@ -45,32 +45,32 @@ describe('mobile reader gestures', () => {
 
   it('toggles chrome anywhere in the central vertical band', () => {
     const bounds = { left: 20, top: 40, width: 400, height: 800 };
-    expect(isInReaderCenter({ clientX: 120, clientY: 240 }, bounds)).toBe(true);
-    expect(isInReaderCenter({ clientX: 320, clientY: 640 }, bounds)).toBe(true);
-    expect(isInReaderCenter({ clientX: 220, clientY: 41 }, bounds)).toBe(true);
-    expect(isInReaderCenter({ clientX: 220, clientY: 839 }, bounds)).toBe(true);
+    expect(readerTapZone({ clientX: 120, clientY: 240 }, bounds)).toBe('center');
+    expect(readerTapZone({ clientX: 320, clientY: 640 }, bounds)).toBe('center');
+    expect(readerTapZone({ clientX: 220, clientY: 41 }, bounds)).toBe('center');
+    expect(readerTapZone({ clientX: 220, clientY: 839 }, bounds)).toBe('center');
   });
 
   it('toggles chrome for a tap near the bottom of the reader', () => {
     const bounds = { left: 0, top: 0, width: 400, height: 900 };
-    expect(isInReaderCenter({ clientX: 200, clientY: 860 }, bounds)).toBe(true);
+    expect(readerTapZone({ clientX: 200, clientY: 860 }, bounds)).toBe('center');
   });
 
-  it('excludes the left and right edges of the reader at every height', () => {
+  it('maps the left and right edges to page turns at every height', () => {
     const bounds = { left: 20, top: 40, width: 400, height: 800 };
-    expect(isInReaderCenter({ clientX: 119, clientY: 440 }, bounds)).toBe(false);
-    expect(isInReaderCenter({ clientX: 321, clientY: 440 }, bounds)).toBe(false);
-    expect(isInReaderCenter({ clientX: 119, clientY: 41 }, bounds)).toBe(false);
-    expect(isInReaderCenter({ clientX: 321, clientY: 839 }, bounds)).toBe(false);
+    expect(readerTapZone({ clientX: 119, clientY: 440 }, bounds)).toBe('previous');
+    expect(readerTapZone({ clientX: 321, clientY: 440 }, bounds)).toBe('next');
+    expect(readerTapZone({ clientX: 119, clientY: 41 }, bounds)).toBe('previous');
+    expect(readerTapZone({ clientX: 321, clientY: 839 }, bounds)).toBe('next');
   });
 
-  it('reports no center for a reader that has no area yet', () => {
-    expect(isInReaderCenter({ clientX: 0, clientY: 400 }, { left: 0, top: 0, width: 0, height: 800 }))
-      .toBe(false);
-    expect(isInReaderCenter({ clientX: 200, clientY: 0 }, { left: 0, top: 0, width: 400, height: 0 }))
-      .toBe(false);
-    expect(isInReaderCenter({ clientX: 0, clientY: 0 }, { left: 0, top: 0, width: 0, height: 0 }))
-      .toBe(false);
+  it('reports no zone for a reader that has no area yet', () => {
+    expect(readerTapZone({ clientX: 0, clientY: 400 }, { left: 0, top: 0, width: 0, height: 800 }))
+      .toBe('none');
+    expect(readerTapZone({ clientX: 200, clientY: 0 }, { left: 0, top: 0, width: 400, height: 0 }))
+      .toBe('none');
+    expect(readerTapZone({ clientX: 0, clientY: 0 }, { left: 0, top: 0, width: 0, height: 0 }))
+      .toBe('none');
   });
 
   it('treats code blocks and their descendants as interactive gesture targets', () => {

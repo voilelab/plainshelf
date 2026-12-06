@@ -202,20 +202,19 @@ export function useReader(bookID: () => string) {
     syncingScroll = true;
     let scrolledElsewhere = false;
     try {
-      let settledTop: number | null = null;
       for (let pass = 0; pass < SCROLL_SETTLE_PASSES; pass += 1) {
-        if (settledTop !== null && Math.abs(el.scrollTop - settledTop) > 1) {
-          scrolledElsewhere = true;
-          break;
-        }
         const layout = readBlockLayout(el, sectionLength);
         if (!layout) break;
         const target = Math.min(el.scrollHeight - el.clientHeight, scrollAtOffset(layout, localOffset));
         if (pass > 0 && Math.abs(target - el.scrollTop) <= 1) break;
         el.scrollTop = target;
-        settledTop = el.scrollTop;
+        const settledTop = el.scrollTop;
         await nextLayout();
         if (generation !== scrollSyncGeneration) return;
+        if (Math.abs(el.scrollTop - settledTop) > 1) {
+          scrolledElsewhere = true;
+          break;
+        }
       }
     } finally {
       if (generation === scrollSyncGeneration) syncingScroll = false;
@@ -358,6 +357,18 @@ export function useReader(bookID: () => string) {
     await goToSection(currentSectionIndex.value + 1);
   }
 
+  async function goPrevSectionEnd(): Promise<void> {
+    const index = currentSectionIndex.value - 1;
+    const section = sections.value[index];
+    if (!section) return;
+    currentSectionIndex.value = index;
+    const lastOffset = Math.max(section.startOffset, section.endOffset - 1);
+    updateProgressByOffset(lastOffset);
+    void flushReadingProgress();
+    await syncScrollToOffset(section.endOffset);
+    readerRef.value?.focus();
+  }
+
   async function markFinished(): Promise<void> {
     updateProgressByOffset(totalOffset.value);
     await flushReadingProgress();
@@ -396,6 +407,7 @@ export function useReader(bookID: () => string) {
     onScroll,
     goPrevSection,
     goNextSection,
+    goPrevSectionEnd,
     goToSection,
     syncCurrentScroll,
     markFinished,

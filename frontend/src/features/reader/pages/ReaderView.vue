@@ -23,6 +23,7 @@
   </ComicReaderView>
   <DesktopReaderView
     v-else-if="!isMobileReader"
+    ref="textView"
     class="reading-surface"
     :data-reader-theme="theme"
     :style="readerStyleVars"
@@ -46,6 +47,7 @@
     @reader-ready="handleReaderReady"
     @back="goBack"
     @previous-section="goPrevSection"
+    @previous-section-end="goPrevSectionEnd"
     @next-section="goNextSection"
     @next-book="continueSeries"
     @decrease-font-size="decreaseFontSize"
@@ -66,6 +68,7 @@
 
   <MobileReaderView
     v-else
+    ref="textView"
     class="reading-surface"
     :data-reader-theme="theme"
     :style="readerStyleVars"
@@ -88,6 +91,7 @@
     @reader-ready="handleReaderReady"
     @back="goBack"
     @previous-section="goPrevSection"
+    @previous-section-end="goPrevSectionEnd"
     @next-section="goNextSection"
     @decrease-font-size="decreaseFontSize"
     @increase-font-size="increaseFontSize"
@@ -148,6 +152,9 @@ import {
 import { useReadingHeartbeat } from '@/features/reader/composables/useReadingHeartbeat';
 import { useSeriesContinuation } from '@/features/reader/composables/useSeriesContinuation';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
+import { isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
+import type { ScreenPageDirection } from '@/features/reader/utils/screenPage';
+import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { parseSectionQuery } from '@/features/reader/utils/sectionDeepLink';
 import { useI18n } from '@/i18n';
 import { isReaderRuntime } from '@/providers/runtime';
@@ -181,6 +188,7 @@ const {
   onScroll,
   goPrevSection,
   goNextSection,
+  goPrevSectionEnd,
   goToSection,
   syncCurrentScroll,
   markFinished,
@@ -193,6 +201,8 @@ const { position: seriesPosition, nextBook, nextHasProgress } = useSeriesContinu
 const isLastSection = computed(() => sections.value.length > 0 && currentSectionIndex.value >= sections.value.length - 1);
 const seriesEnd = computed(() => (isLastSection.value || bookFormat.value === 'images' ? seriesPosition.value : null));
 const comicView = ref<InstanceType<typeof ComicReaderView> | null>(null);
+const textView = ref<{ turnScreen: (direction: ScreenPageDirection) => void } | null>(null);
+const { readingMode } = usePageTurnPreference();
 
 async function continueSeries(): Promise<void> {
   const next = nextBook.value;
@@ -285,6 +295,25 @@ function isTextEntryFocused(): boolean {
   );
 }
 
+function screenPageKeyDirection(event: KeyboardEvent): ScreenPageDirection | null {
+  if (event.altKey || event.ctrlKey || event.metaKey) return null;
+  switch (event.key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+    case 'PageDown':
+      return 'next';
+    case 'ArrowLeft':
+    case 'ArrowUp':
+    case 'PageUp':
+      return 'previous';
+    case ' ':
+      if (isReaderInteractiveTarget(document.activeElement)) return null;
+      return event.shiftKey ? 'previous' : 'next';
+    default:
+      return null;
+  }
+}
+
 function onDocumentKeydown(event: KeyboardEvent): void {
   if (isChapterModalOpen.value || isFontModalOpen.value || isTextEntryFocused()) {
     return;
@@ -295,6 +324,13 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     }
     event.preventDefault();
     goBack();
+    return;
+  }
+  if (bookFormat.value !== 'images' && readingMode.value === 'pages') {
+    const direction = screenPageKeyDirection(event);
+    if (!direction) return;
+    event.preventDefault();
+    textView.value?.turnScreen(direction);
     return;
   }
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {

@@ -62,6 +62,26 @@ toward. Turn this off with **Animate page turns** under the reader's **Aa**
 button, or under **Settings → Reading → Page turns**. The choice is saved on the
 device, and the animation never plays while the system asks to reduce motion.
 
+## Turning pages instead of scrolling
+
+For e-ink and other screens where scrolling smears, turn on **Turn pages instead
+of scrolling** under the reader's **Aa** button, or under **Settings → Reading →
+Page turns**. Text and Markdown books then move one screen at a time and no
+longer scroll by dragging or with the mouse wheel. A line cut off at the bottom
+of the screen starts the next page.
+
+- Tap or click the right quarter of the page for the next page and the left
+  quarter for the previous one. On a phone, swiping left or right also turns the
+  page, and tapping the center still shows the controls.
+- Page Down, Space, → and ↓ turn forward; Page Up, Shift+Space, ← and ↑ turn
+  back.
+- Turning forward from the last page of a chapter opens the next chapter, and
+  turning back from its first page opens the end of the previous chapter.
+
+Comics already turn page by page and are unaffected. The choice is saved on the
+device. On e-ink, also turn off **Animate page turns** so each page appears in
+one refresh.
+
 ## Importing several files on macOS
 
 In the macOS desktop app you can select or drop several files at once, and

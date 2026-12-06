@@ -29,8 +29,9 @@
           :source-id="sourceId"
           :book-format="bookFormat"
           :section="currentSection"
+          :paged="paged"
           @scroll="emit('scroll')"
-          @ready="emit('readerReady', $event)"
+          @ready="onReaderReady"
         >
           <template v-if="$slots.end" #end><slot name="end" /></template>
         </ReaderContent>
@@ -125,7 +126,7 @@
         :class="{ 'mobile-reader-hint-above-chrome': chromeVisible }"
         role="status"
       >
-        {{ t('reader.mobile.gestureHint') }}
+        {{ paged ? t('reader.mobile.pagedGestureHint') : t('reader.mobile.gestureHint') }}
       </p>
     </Transition>
     <p class="mobile-reader-live" aria-live="polite">{{ boundaryMessage }}</p>
@@ -136,15 +137,16 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from '@/components/Icon.vue';
 import ReaderContent from '@/features/reader/components/ReaderContent.vue';
 import {
   classifyReaderGesture,
-  isInReaderCenter,
-  isReaderInteractiveTarget
+  isReaderInteractiveTarget,
+  readerTapZone
 } from '@/features/reader/utils/mobileReaderGestures';
 import { playPageTurn, type PageTurnEntry } from '@/features/reader/utils/pageTurn';
+import { turnScreenPage, type ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import type { ReaderSection } from '@/types/book';
@@ -177,6 +179,7 @@ const emit = defineEmits<{
   scroll: [];
   readerReady: [element: HTMLDivElement | null];
   previousSection: [];
+  previousSectionEnd: [];
   nextSection: [];
   decreaseFontSize: [];
   increaseFontSize: [];
@@ -197,7 +200,9 @@ interface ActivePointer {
 const { t } = useI18n();
 const pageRef = ref<HTMLElement | null>(null);
 const documentRef = ref<HTMLElement | null>(null);
-const { animatePageTurns } = usePageTurnPreference();
+const contentRef = ref<HTMLDivElement | null>(null);
+const { animatePageTurns, readingMode } = usePageTurnPreference();
+const paged = computed(() => readingMode.value === 'pages');
 const chromeVisible = ref(false);
 const showGestureHint = ref(false);
 const boundaryMessage = ref('');
@@ -234,6 +239,38 @@ function showBoundary(message: string): void {
 
 function turnPage(entry: PageTurnEntry): void {
   if (animatePageTurns.value) playPageTurn(documentRef.value, entry);
+}
+
+function onReaderReady(element: HTMLDivElement | null): void {
+  contentRef.value = element;
+  emit('readerReady', element);
+}
+
+function changeSection(direction: ScreenPageDirection, toEnd: boolean): void {
+  if (direction === 'next') {
+    if (props.currentSectionIndex >= props.sections.length - 1) {
+      if (!revealSeriesEnd(pageRef.value)) showBoundary(t('reader.mobile.lastSection'));
+    } else {
+      emit('nextSection');
+      turnPage('from-right');
+    }
+    return;
+  }
+  if (props.currentSectionIndex <= 0) {
+    showBoundary(t('reader.mobile.firstSection'));
+  } else {
+    if (toEnd) emit('previousSectionEnd');
+    else emit('previousSection');
+    turnPage('from-left');
+  }
+}
+
+function turnScreen(direction: ScreenPageDirection): void {
+  if (contentRef.value && turnScreenPage(contentRef.value, direction)) {
+    turnPage(direction === 'next' ? 'from-right' : 'from-left');
+    return;
+  }
+  changeSection(direction, true);
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -348,37 +385,25 @@ function finishGesture(pointer: ActivePointer, clientX: number, clientY: number)
     durationMs: performance.now() - pointer.startTime
   });
 
-  if (gesture === 'next') {
+  if (gesture === 'next' || gesture === 'previous') {
     clearHint();
-    if (props.currentSectionIndex >= props.sections.length - 1) {
-      if (!revealSeriesEnd(pageRef.value)) showBoundary(t('reader.mobile.lastSection'));
-    } else {
-      emit('nextSection');
-      turnPage('from-right');
-    }
+    if (paged.value) turnScreen(gesture);
+    else changeSection(gesture, false);
     return;
   }
 
-  if (gesture === 'previous') {
-    clearHint();
-    if (props.currentSectionIndex <= 0) {
-      showBoundary(t('reader.mobile.firstSection'));
-    } else {
-      emit('previousSection');
-      turnPage('from-left');
-    }
-    return;
-  }
-
-  if (
-    gesture === 'tap' &&
-    pageRef.value &&
-    isInReaderCenter({ clientX, clientY }, pageRef.value.getBoundingClientRect())
-  ) {
+  if (gesture !== 'tap' || !pageRef.value) return;
+  const zone = readerTapZone({ clientX, clientY }, pageRef.value.getBoundingClientRect());
+  if (zone === 'center') {
     clearHint();
     chromeVisible.value = !chromeVisible.value;
+  } else if (paged.value && zone !== 'none') {
+    clearHint();
+    turnScreen(zone);
   }
 }
+
+defineExpose({ turnScreen });
 
 onMounted(() => {
   if (window.localStorage.getItem(GESTURE_HINT_STORAGE_KEY) === '1') return;
@@ -436,6 +461,14 @@ onBeforeUnmount(() => {
   scrollbar-gutter: auto;
   overscroll-behavior-y: contain;
   touch-action: pan-y pinch-zoom;
+}
+
+.mobile-reader-page .mobile-reader-content.reader-content--paged {
+  border-top: max(24px, env(safe-area-inset-top)) solid transparent;
+  border-bottom: max(28px, env(safe-area-inset-bottom)) solid transparent;
+  padding-top: 0;
+  padding-bottom: 0;
+  touch-action: pinch-zoom;
 }
 
 .mobile-reader-page :deep(.reader-md-code) {
