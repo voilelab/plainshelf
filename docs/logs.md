@@ -32,8 +32,10 @@ those, report the time, the route (the method and path, such as `GET
 /api/shelves`), and the HTTP status instead; the browser's developer tools show
 all three.
 
-Include that number in a bug report. Searching a log file for it finds the line
-for that request, and for a failure the server did not expect that line also
+Include that number in a
+[bug report](https://github.com/voilelab/plainshelf/issues/new?template=bug_report.yml),
+which has a field for it. Searching a log file for it finds the line for that
+request, and for a failure the server did not expect that line also
 carries the route, the shelf, and the underlying error the response itself
 withholds. Background work (a batch move, emptying the trash, fingerprinting) is
 logged under the number of the request that started it, so one number covers the

@@ -1,0 +1,96 @@
+name: Bug report
+description: Something in PlainShelf does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do **not** paste shelf paths, book titles, tokens, credentials, or the contents of your library. Describe them in general terms instead ("a folder on a NAS", "an EPUB with 300 chapters").
+
+        Found a security problem? Do not file it here; follow the [security policy](https://github.com/voilelab/plainshelf/security/policy).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: error-reference
+    attributes:
+      label: Error reference
+      description: |
+        If an **Error reference** notice appeared in the corner of the window, press its **Copy** button and paste the number here. It is eight characters, such as `7KQ2MXRA`, or `c-` followed by eight when the interface raised the error itself.
+        No notice? Leave this blank and, for a failed request, give the time, the route (such as `GET /api/shelves`) and the HTTP status from the browser's developer tools in the description. See [Reporting a problem](https://github.com/voilelab/plainshelf/blob/main/docs/logs.md#reporting-a-problem).
+      placeholder: 7KQ2MXRA
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: PlainShelf version
+      description: Shown under **Settings → System → About → Version**.
+      placeholder: 1.0.0-rc1
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: How you run PlainShelf
+      options:
+        - Server (plainshelf-srv)
+        - Docker image
+        - Desktop app
+        - Android app
+        - Web demo
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: shelf-source
+    attributes:
+      label: Where the shelf's files live
+      description: Pick every source involved.
+      multiple: true
+      options:
+        - Local folder
+        - SMB or NAS share mounted as a folder
+        - Another PlainShelf server
+        - WebDAV
+        - pCloud (Android)
+        - Not shelf-related
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and browser
+      placeholder: Windows 11, Firefox 140
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: |
+        Search the log under **Settings → Logs** for the error reference and paste the matching lines. Log lines can contain shelf paths and book titles; replace them before pasting.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed shelf paths, book titles, tokens and credentials from this report.
+          required: true

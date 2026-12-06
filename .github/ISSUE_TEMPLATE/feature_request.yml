@@ -1,0 +1,43 @@
+name: Feature request
+description: Suggest a change to what PlainShelf does.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PlainShelf is a single-user, local-first library. Some features are out of scope on purpose; check [Project boundaries](https://github.com/voilelab/plainshelf/blob/main/docs/index.md#project-boundaries) first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What PlainShelf could do instead.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds you use now, or other ways to solve it.
+    validations:
+      required: false
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: How you run PlainShelf
+      multiple: true
+      options:
+        - Server (plainshelf-srv)
+        - Docker image
+        - Desktop app
+        - Android app
+        - Web demo
+        - Other
+    validations:
+      required: false
