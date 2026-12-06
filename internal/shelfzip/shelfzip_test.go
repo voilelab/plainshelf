@@ -4,10 +4,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"errors"
+	"fmt"
+	"hash/crc32"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -277,5 +280,127 @@ func TestImportCountsShelfConfigInLimit(t *testing.T) {
 	z := zipOf(t, map[string]string{"books/a/book.json": "1234", "shelf.json": "12345"})
 	if err := importBytes(z, t.TempDir()); !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("Import err = %v, want ErrTooLarge", err)
+	}
+}
+
+func zipWithRaw(t *testing.T, hdr *zip.FileHeader, raw []byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, err := zw.Create("books/ok.bookpkg/book.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write([]byte("ok")); err != nil {
+		t.Fatal(err)
+	}
+	w, err = zw.CreateRaw(hdr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write(raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func TestImportUnreadableEntryKeepsShelf(t *testing.T) {
+	payload := []byte("source text that was damaged in transit")
+	corrupt := zipWithRaw(t, &zip.FileHeader{
+		Name:               "books/bad.bookpkg/source.txt",
+		Method:             zip.Store,
+		CRC32:              crc32.ChecksumIEEE(payload),
+		CompressedSize64:   uint64(len(payload)),
+		UncompressedSize64: uint64(len(payload)),
+	}, bytes.ToUpper(payload))
+	lzma := zipWithRaw(t, &zip.FileHeader{
+		Name:               "books/bad.bookpkg/source.txt",
+		Method:             14,
+		CRC32:              crc32.ChecksumIEEE(payload),
+		CompressedSize64:   uint64(len(payload)),
+		UncompressedSize64: uint64(len(payload)),
+	}, payload)
+	cases := map[string]struct {
+		zip  []byte
+		want error
+	}{
+		"checksum mismatch":       {corrupt, zip.ErrChecksum},
+		"unsupported compression": {lzma, zip.ErrAlgorithm},
+		"file under a file":       {zipOf(t, map[string]string{"books/a": "file", "books/a/book.json": "a"}), nil},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			writeTree(t, root, map[string]string{"books/existing.bookpkg/book.json": "keep", "shelf.json": "keep"})
+			err := importBytes(tc.zip, root)
+			if err == nil || (tc.want != nil && !errors.Is(err, tc.want)) {
+				t.Fatalf("Import err = %v, want a failure wrapping %v", err, tc.want)
+			}
+			got := readTree(t, root)
+			want := map[string]string{"books/": "", "books/existing.bookpkg/": "", "books/existing.bookpkg/book.json": "keep", "shelf.json": "keep"}
+			if len(got) != len(want) {
+				t.Errorf("shelf after a failed import = %v, want only %v", got, want)
+			}
+			for p, c := range want {
+				if got[p] != c {
+					t.Errorf("%s = %q after a failed import, want %q", p, got[p], c)
+				}
+			}
+			if _, err := os.Stat(root + ".import"); !errors.Is(err, fs.ErrNotExist) {
+				t.Errorf("staging directory left behind: %v", err)
+			}
+		})
+	}
+}
+
+func TestImportRejectsNonShelfLayouts(t *testing.T) {
+	cases := map[string]map[string]string{
+		"empty zip":          {},
+		"two unrelated dirs": {"photos/a.jpg": "x", "notes/books/a/book.json": "a"},
+	}
+	for name, entries := range cases {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			writeTree(t, root, map[string]string{"books/existing.bookpkg/book.json": "keep"})
+			if err := importBytes(zipOf(t, entries), root); !errors.Is(err, ErrNotShelf) {
+				t.Fatalf("Import err = %v, want ErrNotShelf", err)
+			}
+			if got := readTree(t, root)["books/existing.bookpkg/book.json"]; got != "keep" {
+				t.Errorf("existing book = %q after a rejected import", got)
+			}
+		})
+	}
+}
+
+func TestImportWrapperWithDirEntries(t *testing.T) {
+	root := t.TempDir()
+	z := zipOf(t, map[string]string{
+		"lib/":                          "",
+		"lib/books/":                    "",
+		"lib/books/a.bookpkg/":          "",
+		"lib/books/a.bookpkg/book.json": "a",
+	})
+	if err := importBytes(z, root); err != nil {
+		t.Fatalf("Import: %v", err)
+	}
+	got := readTree(t, root)
+	want := map[string]string{"books/": "", "books/a.bookpkg/": "", "books/a.bookpkg/book.json": "a", "trash/": ""}
+	if len(got) != len(want) {
+		t.Fatalf("imported tree = %v, want %v", got, want)
+	}
+	for p, c := range want {
+		if got[p] != c {
+			t.Errorf("%s = %q, want %q", p, got[p], c)
+		}
+	}
+}
+
+func TestMaxImportBytesMatchesErrTooLarge(t *testing.T) {
+	want := fmt.Sprintf("%d MiB", MaxImportBytes()>>20)
+	if !strings.Contains(ErrTooLarge.Error(), want) {
+		t.Errorf("ErrTooLarge = %q, want it to state the limit MaxImportBytes enforces (%s)", ErrTooLarge, want)
 	}
 }

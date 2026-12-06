@@ -184,3 +184,55 @@ func TestAPIDownloadNeedsLocalTokenContract(t *testing.T) {
 	}
 	apitest.AssertStatus(t, env.Put(url, nil), http.StatusOK)
 }
+
+func TestAPIDownloadRoutesRejectBadTargets(t *testing.T) {
+	env := apitest.New(t)
+	libRoot, ids := apitest.SeedVirtualSource(t, "Dune")
+	env.AddVirtualShelf(t, libRoot)
+	dune := ids["Dune"]
+	missing := apitest.ShelfIDURL("no-such-shelf", "books", dune, "download")
+	badID := apitest.BookDownloadURL("%25zz")
+
+	for _, tc := range []struct {
+		name, method, url string
+		status            int
+		body              string
+	}{
+		{"download on unknown shelf", http.MethodPut, missing, http.StatusNotFound, "shelf not found"},
+		{"remove on unknown shelf", http.MethodDelete, missing, http.StatusNotFound, "shelf not found"},
+		{"list on unknown shelf", http.MethodGet, apitest.ShelfIDURL("no-such-shelf", "downloads"), http.StatusNotFound, "shelf not found"},
+		{"download undecodable book_id", http.MethodPut, badID, http.StatusBadRequest, "invalid book_id"},
+		{"remove undecodable book_id", http.MethodDelete, badID, http.StatusBadRequest, "invalid book_id"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := env.Request(tc.method, tc.url, nil)
+			apitest.AssertStatus(t, rec, tc.status)
+			if !strings.Contains(rec.Body.String(), tc.body) {
+				t.Errorf("body = %q, want it to say %q", rec.Body.String(), tc.body)
+			}
+		})
+	}
+
+	if list := apitest.GetJSON[server.DownloadsResponse](t, env, apitest.DownloadsURL()); len(list.Books) != 0 {
+		t.Errorf("rejected requests left downloads: %+v", list)
+	}
+}
+
+func TestAPILocalShelfRefusesDownloadList(t *testing.T) {
+	env := apitest.New(t)
+	book := apitest.ImportTextBook(t, env, "Dune", "", "dune.txt", "Dune text")
+	const message = "this shelf is already local; only a virtual shelf keeps offline copies"
+	before := env.Get(apitest.BookURL(book.Meta.ID, "content")).Body.String()
+
+	rec := env.Get(apitest.ShelfURL("downloads"))
+	apitest.AssertErrorEnvelope(t, rec, http.StatusConflict, "DOWNLOAD_UNSUPPORTED", message)
+
+	rec = env.Delete(apitest.ShelfURL("books", book.Meta.ID, "download"))
+	apitest.AssertErrorEnvelope(t, rec, http.StatusConflict, "DOWNLOAD_UNSUPPORTED", message)
+
+	rec = env.Get(apitest.BookURL(book.Meta.ID, "content"))
+	apitest.AssertStatus(t, rec, http.StatusOK)
+	if rec.Body.String() != before {
+		t.Errorf("content after a refused removal = %q, want the local book untouched (%q)", rec.Body.String(), before)
+	}
+}
