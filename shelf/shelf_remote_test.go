@@ -125,6 +125,29 @@ func listedTitles(t *testing.T, s *Shelf) []string {
 	return titles
 }
 
+func listedEventually(t *testing.T, s *Shelf, want ...string) []string {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		got := listedTitles(t, s)
+		if slices.Equal(got, want) || time.Now().After(deadline) {
+			return got
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func waitForCall(t *testing.T, counter *countingFS, call string) []string {
+	t.Helper()
+	var calls []string
+	deadline := time.Now().Add(5 * time.Second)
+	for !slices.Contains(calls, call) && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+		calls = append(calls, counter.take()...)
+	}
+	return calls
+}
+
 func TestRemoteShelfListsWithoutBookReads(t *testing.T) {
 	counts := map[int]int{}
 	for _, n := range []int{2, 12} {
@@ -162,10 +185,7 @@ func TestRemoteShelfRefreshRereadsExport(t *testing.T) {
 
 	time.Sleep(5 * time.Millisecond)
 	listedTitles(t, s)
-	time.Sleep(5 * time.Millisecond)
-	listedTitles(t, s)
-
-	calls := counter.take()
+	calls := waitForCall(t, counter, "ReadDir "+appFolder)
 	if reached := booksCalls(calls); len(reached) > 0 {
 		t.Errorf("refreshing reached into books/: %v", reached)
 	}
@@ -188,8 +208,7 @@ func TestRemoteShelfRefreshRereadsExport(t *testing.T) {
 	cache.Timestamp += 10
 	writeRawBookCache(t, libRoot, path.Base(cachePath), cache)
 
-	time.Sleep(5 * time.Millisecond)
-	if got, want := listedTitles(t, s), []string{"Dune", "Hyperion", "Solaris"}; !slices.Equal(got, want) {
+	if got, want := listedEventually(t, s, "Dune", "Hyperion", "Solaris"), []string{"Dune", "Hyperion", "Solaris"}; !slices.Equal(got, want) {
 		t.Errorf("after a new export, listed %v, want %v", got, want)
 	}
 	if reached := booksCalls(counter.take()); len(reached) > 0 {
@@ -328,8 +347,7 @@ func TestRemoteShelfSameSecondReexport(t *testing.T) {
 	cache.Timestamp = first.Timestamp
 	writeRawBookCache(t, libRoot, path.Base(cachePath), cache)
 
-	time.Sleep(5 * time.Millisecond)
-	if got, want := listedTitles(t, s), []string{"Dune", "Hyperion", "Solaris"}; !slices.Equal(got, want) {
+	if got, want := listedEventually(t, s, "Dune", "Hyperion", "Solaris"), []string{"Dune", "Hyperion", "Solaris"}; !slices.Equal(got, want) {
 		t.Errorf("after a re-export in the same second, listed %v, want %v", got, want)
 	}
 }

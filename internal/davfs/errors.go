@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -66,7 +67,15 @@ func isRetryable(err error) bool {
 		return false
 	}
 	if e.transport {
-		return !errors.Is(e.cause, context.Canceled) && !errors.Is(e.cause, context.DeadlineExceeded)
+		return !errors.Is(e.cause, context.Canceled) && !errors.Is(e.cause, context.DeadlineExceeded) && !isUnreachable(e.cause)
 	}
 	return retryableStatus[e.Status]
+}
+
+func isUnreachable(err error) bool {
+	if nerr, ok := errors.AsType[net.Error](err); ok && nerr.Timeout() {
+		return true
+	}
+	operr, ok := errors.AsType[*net.OpError](err)
+	return ok && operr.Op == "dial"
 }

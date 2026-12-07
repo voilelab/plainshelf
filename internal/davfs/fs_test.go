@@ -482,3 +482,40 @@ func TestReadDirSkipsInvalidChildNames(t *testing.T) {
 		t.Errorf("ReadDir(.) = %q, want %q", names, want)
 	}
 }
+
+func TestClosedPortIsNotRetried(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	addr := srv.URL
+	srv.Close()
+	f := newTestFS(t, addr, nil)
+	f.retryDelay = time.Minute
+
+	start := time.Now()
+	if _, err := f.Stat("a.txt"); !errors.Is(err, fsutil.ErrSourceUnavailable) {
+		t.Fatalf("Stat on a closed port = %v, want ErrSourceUnavailable", err)
+	}
+	if elapsed := time.Since(start); elapsed > 10*time.Second {
+		t.Errorf("Stat on a closed port took %v; a refused dial was retried", elapsed)
+	}
+}
+
+func TestStalledServerTimesOut(t *testing.T) {
+	headerTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { headerTimeout = 15 * time.Second })
+	release := make(chan struct{})
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		calls.Add(1)
+		<-release
+	}))
+	t.Cleanup(srv.Close)
+	t.Cleanup(func() { close(release) })
+	f := newTestFS(t, srv.URL, nil)
+
+	if _, err := f.Open("a.txt"); !errors.Is(err, fsutil.ErrSourceUnavailable) {
+		t.Fatalf("Open on a stalled server = %v, want ErrSourceUnavailable", err)
+	}
+	if got := calls.Load(); got != 1 {
+		t.Errorf("requests = %d, want 1: a timeout is not retried", got)
+	}
+}

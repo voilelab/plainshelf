@@ -70,6 +70,7 @@ type Shelf struct {
 	remote bool
 
 	remoteRoot fsutil.ReadFS
+	breaker    *sourceBreaker
 	offline    *offlineStore
 
 	folderMetaWarnings sync.Map
@@ -249,6 +250,8 @@ func NewShelfFromFS(conf *ShelfConf, root fsutil.ReadFS, offlineDir string) (*Sh
 		return nil, util.NewError("shelf root cannot be nil")
 	}
 
+	breaker := newSourceBreaker(root)
+	root = breaker.fs()
 	remoteConf := *conf
 	remoteConf.ReadOnly = true
 	remoteConf.ScanCache = new(false)
@@ -276,6 +279,7 @@ func NewShelfFromFS(conf *ShelfConf, root fsutil.ReadFS, offlineDir string) (*Sh
 
 	s, err := startShelf(&remoteConf, settings, fsutil.ReadOnly(dbRoot), closeOffline, newNoneLock(), true, func(s *Shelf) {
 		s.remoteRoot = root
+		s.breaker = breaker
 		s.offline = offline
 	})
 	if err != nil {
@@ -397,7 +401,7 @@ func (s *Shelf) LocalFiles() (fsutil.ReadFS, bool) {
 func (s *Shelf) initCache(ctx context.Context) error {
 	var err error
 	if s.remote {
-		err = s.refreshRemoteBookCache(ctx, s.openWithoutExport)
+		err = s.listRemoteBookCache(ctx, s.openWithoutExport)
 	} else {
 		err = s.scanToBookCache(ctx)
 	}
