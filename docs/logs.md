@@ -50,6 +50,10 @@ its own, such as a bug in a page or a pCloud shelf read, where there is no
 server to ask, is given a number of the same shape with a `c-` prefix. Nothing
 in a server log matches one of those, and the prefix is there to say so.
 
+If the app fails before its first page appears, it shows **PlainShelf could
+not start** with the error underneath and a **Reload** button instead of an
+empty window. That error has no number; quote its text in the report.
+
 Numbers are also only useful while the log that holds them still exists, so
 report a problem before the retention window below expires, or copy the log
 file aside.
