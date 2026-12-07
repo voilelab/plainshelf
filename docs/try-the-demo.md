@@ -26,6 +26,11 @@ The bar also reminds you that the shelf is kept only in this browser, and warns
 when the browser cannot keep it at all. On a first visit it offers to ask the
 browser to keep the shelf ([below](#ask-the-browser-to-keep-it)).
 
+On a narrow screen such as a phone, the bar starts collapsed to a small
+**Demo** button so it does not cover the app. Tap it to show or hide the
+buttons. An orange dot on it means something there needs your attention: the
+browser cannot keep the shelf, or the offer to keep it is still unanswered.
+
 Do not confuse **Import shelf…** with the app's own **Import** menu, which adds
 individual books.
 
