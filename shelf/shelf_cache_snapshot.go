@@ -17,6 +17,11 @@ import (
 )
 
 func (s *Shelf) refreshRemoteBookCache(ctx context.Context, withoutExport func(context.Context) error) error {
+	s.breaker.reset()
+	return s.listRemoteBookCache(ctx, withoutExport)
+}
+
+func (s *Shelf) listRemoteBookCache(ctx context.Context, withoutExport func(context.Context) error) error {
 	err := s.refreshRemoteFromSource(ctx, withoutExport)
 	if ctx.Err() != nil {
 		return ctx.Err()

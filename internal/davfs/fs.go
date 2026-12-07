@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"maps"
+	"net"
 	"net/http"
 	"net/url"
 	"path"
@@ -29,6 +30,11 @@ const (
 	retryBaseDelay  = 500 * time.Millisecond
 
 	maxPropfindBytes = 64 << 20
+)
+
+var (
+	dialTimeout   = 5 * time.Second
+	headerTimeout = 15 * time.Second
 )
 
 type Secret func(ctx context.Context) (string, error)
@@ -87,7 +93,7 @@ func New(rawURL string, opts Options) (*FS, error) {
 	if err != nil {
 		return nil, err
 	}
-	httpClient := &http.Client{}
+	httpClient := &http.Client{Transport: newTransport()}
 	if opts.HTTPClient != nil {
 		copied := *opts.HTTPClient
 		httpClient = &copied
@@ -102,6 +108,14 @@ func New(rawURL string, opts Options) (*FS, error) {
 		http:       httpClient,
 		retryDelay: retryBaseDelay,
 	}, nil
+}
+
+func newTransport() *http.Transport {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.DialContext = (&net.Dialer{Timeout: dialTimeout, KeepAlive: 30 * time.Second}).DialContext
+	t.TLSHandshakeTimeout = dialTimeout
+	t.ResponseHeaderTimeout = headerTimeout
+	return t
 }
 
 func (f *FS) target(name string, dir bool) *url.URL {
