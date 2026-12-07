@@ -34,8 +34,7 @@ func (h *sourceHandlers) listSources(w http.ResponseWriter, r *http.Request) {
 
 	sources, err := book.ListSource()
 	if err != nil {
-		h.Error("failed to list book sources", "error", err)
-		http.Error(w, "failed to list book sources", http.StatusInternalServerError)
+		h.writeErr(w, r, err, "failed to list book sources")
 		return
 	}
 

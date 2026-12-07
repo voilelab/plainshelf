@@ -10,6 +10,11 @@ const zhHant = {
   app: {
     name: 'PlainShelf',
     mockModeBadge: '模擬 API 模式',
+    startupError: {
+      title: 'PlainShelf 無法啟動',
+      description: '啟動 app 時發生錯誤。重新載入可能就能恢復；若持續發生，請回報下方的訊息。',
+      reload: '重新載入'
+    },
     renderError: {
       title: '這個頁面停止回應',
       description: '繪製這個頁面時發生錯誤。重新載入通常就能恢復。',
@@ -1148,8 +1153,10 @@ const zhHant = {
       download: '下載到裝置',
       downloading: '下載中...',
       remove: '移除下載',
-      retry: '下載失敗，重試',
-      downloadFailed: '下載書籍失敗'
+      retry: '重試下載',
+      downloadFailed: '下載書籍失敗',
+      sourceUnavailable: '連不上書架來源，請確認提供書架的電腦或 NAS 已開啟。',
+      sourceUnauthorized: '書架來源拒絕了這組憑證，請到設定更新 token 或密碼。'
     },
     removeConfirm: {
       title: '移除下載',

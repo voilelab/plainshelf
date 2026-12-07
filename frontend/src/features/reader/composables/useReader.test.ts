@@ -258,6 +258,30 @@ describe('useReader tolerated failures', () => {
     expect(reader.content.value).toBe('book content');
   });
 
+  it('keeps the title when the content cannot be read', async () => {
+    mocks.getSourceContent.mockRejectedValue(new Error('book is not downloaded'));
+    mocks.getBookContent.mockRejectedValue(new Error('book is not downloaded'));
+
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+
+    expect(reader.error.value).toBe('book is not downloaded');
+    expect(reader.title.value).toBe('Book');
+  });
+
+  it('clears the previous title when the next book cannot be read', async () => {
+    let requested = 'book-1';
+    const reader = useReader(() => requested);
+    await reader.fetchReaderData();
+    expect(reader.title.value).toBe('Book');
+
+    requested = 'book-2';
+    mocks.getBook.mockRejectedValue(new Error('book not found'));
+    await reader.fetchReaderData();
+
+    expect(reader.title.value).toBe('');
+  });
+
   it('reports the failure when the book itself cannot be read', async () => {
     mocks.getBook.mockRejectedValue(new Error('shelf is initializing'));
 

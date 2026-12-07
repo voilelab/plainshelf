@@ -35,9 +35,9 @@ all three.
 Include that number in a
 [bug report](https://github.com/voilelab/plainshelf/issues/new?template=bug_report.yml),
 which has a field for it. Searching a log file for it finds the line for that
-request, and for a failure the server did not expect that line also
-carries the route, the shelf, and the underlying error the response itself
-withholds. Background work (a batch move, emptying the trash, fingerprinting) is
+request. For a failure the server did not expect, and for a known `503` such
+as an unreachable shelf source, that line also carries the route, the shelf,
+and the underlying error the response itself withholds. Background work (a batch move, emptying the trash, fingerprinting) is
 logged under the number of the request that started it, so one number covers the
 whole operation.
 
@@ -45,10 +45,17 @@ When a failure has a number, it is on screen: a small **Error reference**
 notice appears in the corner of the window with a **Copy** button, so a report
 can quote it without opening developer tools. A refusal (an HTTP 4xx, such as
 deleting a folder that is not empty) raises no notice: the page already says
-what went wrong, and the number stays in the response for anyone who looks. A failure the interface raised on
+what went wrong, and the number stays in the response for anyone who looks. Nor
+does a shelf source that cannot be reached or refuses its credential, such as a
+WebDAV server that is switched off: that is the source's state, not a fault, and
+the page says what to check. A failure the interface raised on
 its own, such as a bug in a page or a pCloud shelf read, where there is no
 server to ask, is given a number of the same shape with a `c-` prefix. Nothing
 in a server log matches one of those, and the prefix is there to say so.
+
+If the app fails before its first page appears, it shows **PlainShelf could
+not start** with the error underneath and a **Reload** button instead of an
+empty window. That error has no number; quote its text in the report.
 
 Numbers are also only useful while the log that holds them still exists, so
 report a problem before the retention window below expires, or copy the log

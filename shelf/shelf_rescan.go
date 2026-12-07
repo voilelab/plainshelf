@@ -77,6 +77,7 @@ func (s *Shelf) rescanOpen(ctx context.Context, rateLimited bool) (RescanResult,
 	}
 	defer s.shelfLock.Unlock()
 
+	s.breaker.reset()
 	if err := s.scanToBookCache(ctx); err != nil {
 		return RescanResult{}, util.Errorf("%w", err)
 	}

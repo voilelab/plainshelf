@@ -298,6 +298,15 @@ func (c *apiCore) writeErrStatus(w http.ResponseWriter, r *http.Request, err err
 	if resp, ok := apiErrorFor(err); ok {
 		if resp.retryAfter != "" {
 			w.Header().Set("Retry-After", resp.retryAfter)
+		} else if resp.status >= http.StatusInternalServerError {
+			c.Warn(resp.message,
+				"request_id", incident,
+				"code", resp.code,
+				"method", r.Method,
+				"path", r.URL.Path,
+				"shelf_id", r.PathValue("shelf_id"),
+				"error", err,
+			)
 		}
 		c.writeJSON(w, resp.status, apiErrorBody{Error: apiErrorDetail{
 			Code: resp.code, Message: resp.message, Incident: incident, Entries: resp.entries,

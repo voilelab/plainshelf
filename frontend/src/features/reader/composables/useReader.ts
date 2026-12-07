@@ -236,6 +236,7 @@ export function useReader(bookID: () => string) {
     loading.value = true;
     error.value = '';
     book.value = null;
+    title.value = '';
     let restoredOffset: number | null = null;
 
     try {
@@ -249,6 +250,7 @@ export function useReader(bookID: () => string) {
       if (generation !== fetchGeneration) {
         return;
       }
+      title.value = loaded.title ?? (loaded as { meta?: { title?: string } }).meta?.title ?? requestedBookID;
 
       const sourceID = loaded.current_source ?? '';
       const bookContent = () => provider.getBookContent(requestedBookID).then((result) => result.content);
@@ -266,7 +268,6 @@ export function useReader(bookID: () => string) {
       }
 
       book.value = loaded;
-      title.value = loaded.title ?? (loaded as { meta?: { title?: string } }).meta?.title ?? requestedBookID;
       currentSourceId.value = sourceID;
       content.value = sourceContent;
 

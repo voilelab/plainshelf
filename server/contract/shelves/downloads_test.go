@@ -153,6 +153,9 @@ func TestAPIOfflineVirtualShelfContract(t *testing.T) {
 	rec = env.Get(apitest.VirtualBookURL(ids["Solaris"], "content"))
 	apitest.AssertErrorEnvelope(t, rec, http.StatusServiceUnavailable, "BOOK_NOT_DOWNLOADED", "the shelf source is unavailable and this book has not been downloaded")
 
+	rec = env.Get(apitest.VirtualBookURL(ids["Solaris"], "sources"))
+	apitest.AssertErrorEnvelope(t, rec, http.StatusServiceUnavailable, "BOOK_NOT_DOWNLOADED", "the shelf source is unavailable and this book has not been downloaded")
+
 	if books := apitest.GetJSON[[]server.Book](t, env, apitest.ShelfIDURL(apitest.VirtualShelfID, "books")); len(books) != 2 {
 		t.Errorf("offline listing holds %d books, want 2", len(books))
 	}

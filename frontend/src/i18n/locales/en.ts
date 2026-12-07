@@ -10,6 +10,11 @@ const en = {
   app: {
     name: 'PlainShelf',
     mockModeBadge: 'MOCK API MODE',
+    startupError: {
+      title: 'PlainShelf could not start',
+      description: 'Something went wrong while starting the app. Reloading may clear it; if it keeps happening, report the message below.',
+      reload: 'Reload'
+    },
     renderError: {
       title: 'This page stopped responding',
       description: 'Something went wrong while drawing this page. Reloading usually clears it.',
@@ -1164,8 +1169,10 @@ const en = {
       download: 'Download to device',
       downloading: 'Downloading...',
       remove: 'Remove download',
-      retry: 'Download failed, retry',
-      downloadFailed: 'Failed to download book'
+      retry: 'Retry download',
+      downloadFailed: 'Failed to download book',
+      sourceUnavailable: 'Cannot reach the shelf source. Check that the computer or NAS serving it is on.',
+      sourceUnauthorized: 'The shelf source refused the credential. Update the token or password in Settings.'
     },
     removeConfirm: {
       title: 'Remove download',

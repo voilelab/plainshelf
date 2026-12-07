@@ -317,6 +317,33 @@ if (engine === 'chromium') {
   check('an answered prompt does not return in another tab', !(await settingsTab.locator('#plainshelf-demo-persist').isVisible()));
 }
 await settingsTab.close();
+
+const phoneTab = await context.newPage();
+await phoneTab.setViewportSize({ width: 390, height: 844 });
+await phoneTab.goto(app);
+const phoneToggle = phoneTab.locator('#plainshelf-demo-toggle');
+await phoneToggle.waitFor({ timeout: 30000 });
+await phoneTab.waitForTimeout(500);
+const collapsedWidth = (await phoneTab.locator('#plainshelf-demo-bar').boundingBox())?.width ?? 0;
+check('on a phone the demo bar starts collapsed',
+  !(await phoneTab.getByRole('button', { name: 'Export shelf' }).isVisible()) &&
+  await phoneToggle.getAttribute('aria-expanded') === 'false' && collapsedWidth < 120, `width ${collapsedWidth}`);
+await phoneToggle.click();
+check('tapping it shows the demo tools', await phoneTab.getByRole('button', { name: 'Export shelf' }).isVisible() &&
+  await phoneToggle.getAttribute('aria-expanded') === 'true');
+const needsAttention = await phoneTab.locator('#plainshelf-demo-persist').isVisible() ||
+  (await phoneTab.locator('#plainshelf-demo-note').innerText()).startsWith('Not saved');
+check('the collapsed bar marks what needs attention',
+  await phoneTab.locator('#plainshelf-demo-alert').isVisible() === needsAttention, `needs attention: ${needsAttention}`);
+if (persistent && !kept) {
+  await phoneTab.evaluate(() => localStorage.removeItem('plainshelf-demo-persist-dismissed'));
+  await phoneTab.reload();
+  const marked = await phoneTab.locator('#plainshelf-demo-alert').waitFor({ timeout: 30000 }).then(() => true, () => false);
+  check('an unanswered offer to keep the shelf marks the collapsed bar', marked &&
+    await phoneToggle.getAttribute('aria-expanded') === 'false');
+  await phoneTab.evaluate(() => localStorage.setItem('plainshelf-demo-persist-dismissed', '1'));
+}
+await phoneTab.close();
 const [download] = await Promise.all([
   tabC.waitForEvent('download'),
   tabC.getByRole('button', { name: 'Export shelf' }).click(),

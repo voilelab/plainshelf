@@ -266,7 +266,9 @@ func (s *Shelf) scheduleBookCacheRefreshIfNeeded() {
 
 	if s.remote {
 		if time.Since(lastFullScan) >= scanInterval {
-			_ = s.refreshBookCacheIfNeeded(false)
+			s.startBookCacheWork(&s.bookCache.refreshing, func(ctx context.Context) {
+				_ = s.refreshRemoteBookCache(ctx, nil)
+			})
 		}
 		return
 	}
