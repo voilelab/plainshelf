@@ -1164,8 +1164,10 @@ const en = {
       download: 'Download to device',
       downloading: 'Downloading...',
       remove: 'Remove download',
-      retry: 'Download failed, retry',
-      downloadFailed: 'Failed to download book'
+      retry: 'Retry download',
+      downloadFailed: 'Failed to download book',
+      sourceUnavailable: 'Cannot reach the shelf source. Check that the computer or NAS serving it is on.',
+      sourceUnauthorized: 'The shelf source refused the credential. Update the token or password in Settings.'
     },
     removeConfirm: {
       title: 'Remove download',

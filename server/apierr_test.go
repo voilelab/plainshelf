@@ -1,9 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
+	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/internal/taskutil"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/shelf"
@@ -173,6 +176,35 @@ func TestWriteErrSendsRetryAfterHeader(t *testing.T) {
 	}
 	if got.Message != "shelf is busy, please retry shortly" {
 		t.Fatalf("message = %q, want the shelf-busy message", got.Message)
+	}
+}
+
+func TestWriteErrLogsMappedUnavailable(t *testing.T) {
+	var buf bytes.Buffer
+	core := &apiCore{Logger: &logutil.Logger{Logger: slog.New(slog.NewTextHandler(&buf, nil))}}
+	req := httptest.NewRequest(http.MethodPost, "/api/shelves/s/downloads/b", nil)
+	req = req.WithContext(logutil.WithRequestID(req.Context(), "AQFKZ5AJ"))
+
+	cause := util.Errorf("webdav: PROPFIND: connection refused: %w", fsutil.ErrSourceUnavailable)
+	core.writeErr(httptest.NewRecorder(), req, cause, "failed to download book")
+
+	logged := buf.String()
+	for _, want := range []string{"request_id=AQFKZ5AJ", "code=SOURCE_UNAVAILABLE", "connection refused"} {
+		if !strings.Contains(logged, want) {
+			t.Fatalf("log = %q, want it to contain %q", logged, want)
+		}
+	}
+}
+
+func TestWriteErrSkipsLogForRetryAfter(t *testing.T) {
+	var buf bytes.Buffer
+	core := &apiCore{Logger: &logutil.Logger{Logger: slog.New(slog.NewTextHandler(&buf, nil))}}
+
+	core.writeErr(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/api/shelves/s/books", nil),
+		util.Errorf("%w", shelf.ErrShelfInitializing), "failed to list books")
+
+	if buf.Len() != 0 {
+		t.Fatalf("log = %q, want nothing for a retryable state", buf.String())
 	}
 }
 

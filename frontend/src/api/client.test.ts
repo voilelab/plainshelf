@@ -303,6 +303,19 @@ describe('error responses', () => {
     expect(shownIncident.value).toBe('');
   });
 
+  it('does not raise a reference when the shelf source is unreachable', async () => {
+    const err = await failedRequest(
+      errorResponse(
+        '{"error":{"code":"SOURCE_UNAVAILABLE","message":"the shelf source is unavailable","incident":"AQFKZ5AJ"}}',
+        'application/json; charset=utf-8',
+        503
+      )
+    );
+
+    expect(err.incident).toBe('AQFKZ5AJ');
+    expect(shownIncident.value).toBe('');
+  });
+
   it('raises a reference for a body that is not valid JSON at a 2xx', async () => {
     fetchMock.mockResolvedValue(
       new Response('not json', {
