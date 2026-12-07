@@ -14,11 +14,13 @@ import (
 var sourceRetryAfter = 30 * time.Second
 
 type sourceBreaker struct {
-	inner fsutil.ReadFS
+	inner      fsutil.ReadFS
+	retryAfter time.Duration
 
 	mu        sync.Mutex
 	downUntil time.Time
 	lastErr   error
+	probing   bool
 }
 
 type zipSourceBreaker struct {
@@ -26,7 +28,7 @@ type zipSourceBreaker struct {
 }
 
 func newSourceBreaker(inner fsutil.ReadFS) *sourceBreaker {
-	return &sourceBreaker{inner: inner}
+	return &sourceBreaker{inner: inner, retryAfter: sourceRetryAfter}
 }
 
 func (b *sourceBreaker) fs() fsutil.ReadFS {
@@ -48,21 +50,30 @@ func (b *sourceBreaker) reset() {
 func (b *sourceBreaker) admit(op, name string) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	now := time.Now()
-	if now.Before(b.downUntil) {
-		return util.Errorf("%s %q skipped while the source is down: %w", op, name, b.lastErr)
+	if b.downUntil.IsZero() {
+		return nil
 	}
-	if !b.downUntil.IsZero() {
-		b.downUntil = now.Add(sourceRetryAfter)
+	if now := time.Now(); !now.Before(b.downUntil) && !b.probing {
+		b.probing = true
+		b.downUntil = now.Add(b.retryAfter)
+		go b.probe()
 	}
-	return nil
+	return util.Errorf("%s %q skipped while the source is down: %w", op, name, b.lastErr)
+}
+
+func (b *sourceBreaker) probe() {
+	_, err := b.inner.Stat(".")
+	b.record(err)
+	b.mu.Lock()
+	b.probing = false
+	b.mu.Unlock()
 }
 
 func (b *sourceBreaker) record(err error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if isSourceDown(err) {
-		b.downUntil, b.lastErr = time.Now().Add(sourceRetryAfter), err
+		b.downUntil, b.lastErr = time.Now().Add(b.retryAfter), err
 		return
 	}
 	b.downUntil, b.lastErr = time.Time{}, nil

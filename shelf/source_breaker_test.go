@@ -5,6 +5,8 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,13 +15,39 @@ import (
 )
 
 type scriptedFS struct {
+	mu    sync.Mutex
 	err   error
 	calls int
+
+	block     chan struct{}
+	blockNext atomic.Bool
 }
 
-func (f *scriptedFS) Open(string) (fs.File, error)          { f.calls++; return nil, f.err }
-func (f *scriptedFS) ReadDir(string) ([]fs.DirEntry, error) { f.calls++; return nil, f.err }
-func (f *scriptedFS) Stat(string) (fs.FileInfo, error)      { f.calls++; return nil, f.err }
+func (f *scriptedFS) set(err error) {
+	f.mu.Lock()
+	f.err = err
+	f.mu.Unlock()
+}
+
+func (f *scriptedFS) answer() error {
+	if f.blockNext.Load() {
+		<-f.block
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls++
+	return f.err
+}
+
+func (f *scriptedFS) count() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.calls
+}
+
+func (f *scriptedFS) Open(string) (fs.File, error)          { return nil, f.answer() }
+func (f *scriptedFS) ReadDir(string) ([]fs.DirEntry, error) { return nil, f.answer() }
+func (f *scriptedFS) Stat(string) (fs.FileInfo, error)      { return nil, f.answer() }
 
 func setSourceRetryAfter(t *testing.T, d time.Duration) {
 	t.Helper()
@@ -38,20 +66,46 @@ func TestBreakerSkipsSourceWhileDown(t *testing.T) {
 			t.Fatalf("Stat = %v, want ErrSourceUnavailable", err)
 		}
 	}
-	if inner.calls != 1 {
-		t.Fatalf("source calls while down = %d, want 1", inner.calls)
+	if got := inner.count(); got != 1 {
+		t.Fatalf("source calls while down = %d, want 1", got)
 	}
 
 	time.Sleep(60 * time.Millisecond)
-	inner.err = fs.ErrNotExist
-	if _, err := b.Stat("a"); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("Stat after the retry delay = %v, want ErrNotExist", err)
+	inner.set(fs.ErrNotExist)
+	if _, err := b.Stat("a"); !errors.Is(err, fsutil.ErrSourceUnavailable) {
+		t.Fatalf("Stat after the retry delay = %v, want a fast ErrSourceUnavailable while probing", err)
 	}
-	if _, err := b.Stat("a"); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("Stat after recovery = %v, want ErrNotExist", err)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		_, err := b.Stat("a")
+		if errors.Is(err, fs.ErrNotExist) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("Stat after the background probe = %v, want ErrNotExist", err)
+		}
+		time.Sleep(time.Millisecond)
 	}
-	if inner.calls != 3 {
-		t.Errorf("source calls after recovery = %d, want 3", inner.calls)
+}
+
+func TestBreakerProbeDoesNotBlockReads(t *testing.T) {
+	setSourceRetryAfter(t, time.Millisecond)
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	inner := &scriptedFS{err: util.Errorf("dial: %w", fsutil.ErrSourceUnavailable), block: release}
+	b := newSourceBreaker(inner)
+	_, _ = b.Stat("a")
+	time.Sleep(5 * time.Millisecond)
+	inner.blockNext.Store(true)
+
+	start := time.Now()
+	for range 3 {
+		if _, err := b.Open("a"); !errors.Is(err, fsutil.ErrSourceUnavailable) {
+			t.Fatalf("Open while the probe hangs = %v, want ErrSourceUnavailable", err)
+		}
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Errorf("reads waited %v on a hanging probe", elapsed)
 	}
 }
 
@@ -60,8 +114,8 @@ func TestBreakerIgnoresUnauthorized(t *testing.T) {
 	b := newSourceBreaker(inner)
 	_, _ = b.Open("a")
 	_, _ = b.Open("a")
-	if inner.calls != 2 {
-		t.Errorf("source calls after 401s = %d, want 2", inner.calls)
+	if got := inner.count(); got != 2 {
+		t.Errorf("source calls after 401s = %d, want 2", got)
 	}
 }
 

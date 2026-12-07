@@ -65,15 +65,16 @@ Reading a downloaded book never asks the source, online or not. While the
 source is unreachable, a book without a copy answers `BOOK_NOT_DOWNLOADED`
 instead of failing.
 
-An unreachable source does not hold requests up. A WebDAV request gives up
-after 5 seconds without a connection or 15 seconds without a reply, and a
-timeout or refused connection is not retried. Once a request finds the source
-unavailable, reads skip the source for 30 seconds and answer from the offline
-copy straight away. The listing is refreshed in the background every
+An unreachable source does not hold requests up. A WebDAV request gives up after
+5 seconds without a connection or 15 seconds without a reply, and a timeout or
+refused connection is not retried. Once a request finds the source unavailable,
+reads skip the source and answer from the offline copy straight away; every 30
+seconds one background check asks the source again, and reads go back to the
+source once it answers. The listing is refreshed in the background every
 `scan_interval`, so a browsing request never waits for it; that refresh, a
 rescan, and an open retry always try the source again, and the first one that
-succeeds ends the 30-second window. Opening a shelf whose source is down can
-still wait for one such timeout while it reads `shelf.json`.
+succeeds ends the outage. Opening a shelf whose source is down can still wait
+for one such timeout while it reads `shelf.json`.
 
 A copy records the book's version when it was taken: its `book.json` plus the
 current source's `current_source_md5` from the
