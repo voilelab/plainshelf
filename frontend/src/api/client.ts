@@ -243,8 +243,15 @@ function responseIncident(res: Response, fromEnvelope?: string): string | undefi
   return fromEnvelope || res.headers.get(REQUEST_ID_HEADER)?.trim() || undefined;
 }
 
-function reportResponseIncident(res: Response, incident?: string): void {
-  if (incident && !isRefusalStatus(res.status) && !res.headers.has('Retry-After')) {
+const SOURCE_STATE_CODES = new Set(['SOURCE_UNAVAILABLE', 'SOURCE_UNAUTHORIZED', 'BOOK_NOT_DOWNLOADED', 'NOT_A_SHELF']);
+
+function reportResponseIncident(res: Response, incident?: string, code?: string): void {
+  if (
+    incident &&
+    !isRefusalStatus(res.status) &&
+    !res.headers.has('Retry-After') &&
+    !SOURCE_STATE_CODES.has(code ?? '')
+  ) {
     reportIncident(incident);
   }
 }
@@ -254,7 +261,7 @@ function apiErrorFrom(res: Response, raw: string): ApiError {
   const message =
     envelope?.message || (envelope ? '' : raw) || `HTTP ${res.status}: ${res.statusText}`;
   const incident = responseIncident(res, envelope?.incident);
-  reportResponseIncident(res, incident);
+  reportResponseIncident(res, incident, envelope?.code);
 
   return new ApiError(message, {
     status: res.status,

@@ -1153,8 +1153,10 @@ const zhHant = {
       download: '下載到裝置',
       downloading: '下載中...',
       remove: '移除下載',
-      retry: '下載失敗，重試',
-      downloadFailed: '下載書籍失敗'
+      retry: '重試下載',
+      downloadFailed: '下載書籍失敗',
+      sourceUnavailable: '連不上書架來源，請確認提供書架的電腦或 NAS 已開啟。',
+      sourceUnauthorized: '書架來源拒絕了這組憑證，請到設定更新 token 或密碼。'
     },
     removeConfirm: {
       title: '移除下載',
