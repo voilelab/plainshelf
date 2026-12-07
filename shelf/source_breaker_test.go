@@ -106,3 +106,21 @@ func TestDownSourceIsAskedOnce(t *testing.T) {
 		t.Errorf("source calls while down = %v, want only the first", calls)
 	}
 }
+
+func TestRescanProbesTrippedSource(t *testing.T) {
+	fixture := seedOfflineSource(t)
+	s, source, _ := openOffline(t, fixture.libRoot, t.TempDir(), false)
+
+	source.down.Store(true)
+	if _, err := readCurrentText(t, s, fixture.ids["Solaris"]); !errors.Is(err, ErrBookNotDownloaded) {
+		t.Fatalf("read while down = %v, want %v", err, ErrBookNotDownloaded)
+	}
+	source.down.Store(false)
+
+	if _, err := s.RescanUnthrottled(); err != nil {
+		t.Fatalf("Rescan after the source came back: %v", err)
+	}
+	if text, err := readCurrentText(t, s, fixture.ids["Solaris"]); err != nil || text != "Solaris text" {
+		t.Errorf("read after rescan = %q, %v", text, err)
+	}
+}

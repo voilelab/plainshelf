@@ -37,6 +37,9 @@ func (b *sourceBreaker) fs() fsutil.ReadFS {
 }
 
 func (b *sourceBreaker) reset() {
+	if b == nil {
+		return
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.downUntil, b.lastErr = time.Time{}, nil
