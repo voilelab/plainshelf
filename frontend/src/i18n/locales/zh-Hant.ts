@@ -10,6 +10,11 @@ const zhHant = {
   app: {
     name: 'PlainShelf',
     mockModeBadge: '模擬 API 模式',
+    startupError: {
+      title: 'PlainShelf 無法啟動',
+      description: '啟動 app 時發生錯誤。重新載入可能就能恢復；若持續發生，請回報下方的訊息。',
+      reload: '重新載入'
+    },
     renderError: {
       title: '這個頁面停止回應',
       description: '繪製這個頁面時發生錯誤。重新載入通常就能恢復。',

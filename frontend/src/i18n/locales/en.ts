@@ -10,6 +10,11 @@ const en = {
   app: {
     name: 'PlainShelf',
     mockModeBadge: 'MOCK API MODE',
+    startupError: {
+      title: 'PlainShelf could not start',
+      description: 'Something went wrong while starting the app. Reloading may clear it; if it keeps happening, report the message below.',
+      reload: 'Reload'
+    },
     renderError: {
       title: 'This page stopped responding',
       description: 'Something went wrong while drawing this page. Reloading usually clears it.',

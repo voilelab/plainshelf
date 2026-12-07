@@ -1,5 +1,6 @@
 import { startWailsRuntime } from '@/api/wailsBindings';
 import { loadPreferences } from '@/storage/preferences';
+import { showStartupFailure } from './startupFailure';
 
 async function start(): Promise<void> {
   startWailsRuntime();
@@ -8,4 +9,7 @@ async function start(): Promise<void> {
   await bootstrap();
 }
 
-void start();
+start().catch((err: unknown) => {
+  const root = document.getElementById('app');
+  if (root) void showStartupFailure(root, err);
+});

@@ -833,3 +833,32 @@ a {
   -webkit-user-select: none;
   user-select: none;
 }
+
+.startup-failure {
+  display: grid;
+  gap: 10px;
+  margin: 24px auto;
+  max-width: 640px;
+  padding: 24px;
+  width: calc(100% - 48px);
+}
+
+.startup-failure h2,
+.startup-failure p {
+  margin: 0;
+}
+
+.startup-failure p {
+  color: var(--muted);
+}
+
+.startup-failure-detail {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 0;
+  overflow-x: auto;
+  padding: 10px;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
