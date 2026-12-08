@@ -1258,7 +1258,8 @@ const zhHant = {
       pagedGestureHint: '點按中央顯示工具列 · 點按兩側或左右滑動翻頁',
       showGestureHint: '顯示手勢說明',
       firstSection: '已是第一章',
-      lastSection: '已是最後一章'
+      lastSection: '已是最後一章',
+      backAgainToLeave: '再按一次返回即可離開閱讀器'
     }
   },
   shelfSource: {

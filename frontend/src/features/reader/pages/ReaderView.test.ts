@@ -83,7 +83,8 @@ vi.mock('@/features/reader/composables/useReaderPresentation', () => ({
 }));
 
 vi.mock('@/providers/runtime', () => ({
-  isReaderRuntime: () => runtime.reader
+  isReaderRuntime: () => runtime.reader,
+  isMobileRuntime: () => false
 }));
 
 vi.mock('@/features/reader/composables/useReaderSettings', async () => {
