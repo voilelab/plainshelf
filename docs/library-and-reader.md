@@ -62,6 +62,12 @@ toward. Turn this off with **Animate page turns** under the reader's **Aa**
 button, or under **Settings → Reading → Page turns**. The choice is saved on the
 device, and the animation never plays while the system asks to reduce motion.
 
+In the Android app, the back button or back gesture first closes an open
+chapter or font dialog. Otherwise the first back only shows "Press back again
+to leave the reader", and a second back within two seconds leaves. This keeps a
+page-turn swipe that starts at the screen edge, which Android's gesture
+navigation reads as back, from closing the book. It applies to comics too.
+
 ## Turning pages instead of scrolling
 
 For e-ink and other screens where scrolling smears, turn on **Turn pages instead

@@ -1274,7 +1274,8 @@ const en = {
       pagedGestureHint: 'Tap the center for controls · Tap the sides or swipe to turn pages',
       showGestureHint: 'Show reading gestures',
       firstSection: 'You are at the first chapter',
-      lastSection: 'You are at the last chapter'
+      lastSection: 'You are at the last chapter',
+      backAgainToLeave: 'Press back again to leave the reader'
     }
   },
   shelfSource: {

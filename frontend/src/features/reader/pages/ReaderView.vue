@@ -149,6 +149,7 @@ import {
   MOBILE_DEFAULT_FONT_SIZE,
   useReaderSettings
 } from '@/features/reader/composables/useReaderSettings';
+import { useReaderBackButton } from '@/features/reader/composables/useReaderBackButton';
 import { useReadingHeartbeat } from '@/features/reader/composables/useReadingHeartbeat';
 import { useSeriesContinuation } from '@/features/reader/composables/useSeriesContinuation';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
@@ -284,6 +285,19 @@ function openChapterModal(): void {
 function closeChapterModal(): void {
   isChapterModalOpen.value = false;
 }
+
+function closeOpenModal(): boolean {
+  if (!isChapterModalOpen.value && !isFontModalOpen.value) return false;
+  closeChapterModal();
+  closeFontModal();
+  return true;
+}
+
+useReaderBackButton({
+  closeOpenModal,
+  leave: goBack,
+  confirmMessage: () => t('reader.mobile.backAgainToLeave')
+});
 
 function isTextEntryFocused(): boolean {
   const activeElement = document.activeElement;
