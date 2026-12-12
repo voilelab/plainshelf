@@ -1,6 +1,6 @@
 module github.com/voilelab/plainshelf/desktop
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/voilelab/plainshelf v0.0.0
