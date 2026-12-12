@@ -16,6 +16,7 @@ const SETTINGS_PAGE = 'src/features/settings/pages/SettingsPage.vue';
 const READER_CSS = 'src/features/reader/styles/reader-content.css';
 const MOBILE_READER = 'src/features/reader/components/MobileReaderView.vue';
 const COMIC_READER = 'src/features/reader/components/ComicReaderView.vue';
+const LIBRARY_PAGE = 'src/features/library/pages/LibraryPage.vue';
 
 /** A tree that honours every contract, for a test to break one field of. */
 function healthyTree() {
@@ -55,6 +56,12 @@ function healthyTree() {
 .mobile-reader-page :deep(.reader-md-code) {
   touch-action: pan-x pan-y pinch-zoom;
 }
+</style>
+`,
+    [LIBRARY_PAGE]: `<style scoped>
+.search-input { width: 180px; }
+
+.search-input::-webkit-search-cancel-button { appearance: none; }
 </style>
 `,
     [COMIC_READER]: `<style scoped>
@@ -127,6 +134,13 @@ describe('findViolations', () => {
 
   it('reports nothing when every contract is honoured', async () => {
     expect(Object.values(await check()).flat()).toEqual([]);
+  });
+
+  it('catches the native search clear button returning', async () => {
+    const found = await check({ [LIBRARY_PAGE]: '<style scoped>\n.search-input { width: 180px; }\n</style>\n' });
+    expect(found['library search has one clear button']).toEqual([
+      `${LIBRARY_PAGE}: no rule selects .search-input::-webkit-search-cancel-button`
+    ]);
   });
 
   it('reports a file it cannot read rather than passing it', async () => {
