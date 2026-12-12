@@ -1091,7 +1091,15 @@ const en = {
     bookCountMany: '{count} books',
     empty: 'No series yet. Set a series name and number in a book\'s details to group it here.',
     detailEmpty: 'No book on this shelf belongs to this series.',
-    backToAll: 'All series'
+    backToAll: 'All series',
+    reorder: {
+      edit: 'Edit order',
+      title: 'Edit series order',
+      hint: 'Drag books or use Alt+Up/Down. Saving renumbers the whole series in this order.',
+      save: 'Save order',
+      moveUp: 'Move {title} up',
+      moveDown: 'Move {title} down'
+    }
   },
   readHistory: {
     title: 'Recently Read',

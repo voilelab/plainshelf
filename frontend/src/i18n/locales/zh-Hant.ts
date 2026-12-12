@@ -1075,7 +1075,15 @@ const zhHant = {
     bookCountMany: '{count} 本',
     empty: '還沒有系列。在書籍資料裡填上系列名稱與集數，書就會出現在這裡。',
     detailEmpty: '這個書架上沒有屬於這個系列的書。',
-    backToAll: '所有系列'
+    backToAll: '所有系列',
+    reorder: {
+      edit: '編輯順序',
+      title: '編輯系列順序',
+      hint: '拖曳書籍或按 Alt+上/下調整。儲存後會依此順序重新編排整個系列的集數。',
+      save: '儲存順序',
+      moveUp: '將 {title} 上移',
+      moveDown: '將 {title} 下移'
+    }
   },
   readHistory: {
     title: '最近閱讀',

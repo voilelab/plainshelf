@@ -48,6 +48,13 @@ A comic shows the same card one page past its last page. The last book in a
 series offers **View series** instead. The standalone `.bookpkg` reader has no
 shelf, so it shows no series card.
 
+To change the order of a series, open it under **Series** and choose **Edit
+order**. Drag books, use the arrow buttons, or press Alt+↑/Alt+↓ on a row, then
+**Save order**. Saving renumbers every book in the series in the new order, in
+steps of one from the series' lowest current number, so an in-between number
+such as 1.5 does not survive. **Cancel** discards the changes. The button is absent
+on read-only shelves and for a series with a single book.
+
 ## Reading on a phone or narrow screen
 
 On the Android app and narrow browser screens, the reader uses an immersive
