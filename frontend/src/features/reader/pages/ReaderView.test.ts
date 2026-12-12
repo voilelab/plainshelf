@@ -514,7 +514,7 @@ describe('ReaderView series continuation', () => {
   it.each([
     ['the card', '[data-testid="series-continue"]'],
     ['the next-book button', '.nav-next-book']
-  ])('marks the book finished, then opens the next one from %s', async (_, selector) => {
+  ])('marks the book finished, then replaces it with the next one from %s', async (_, selector) => {
     atSagaOne();
     reader.currentSectionIndex.value = 2;
     const host = mount();
@@ -524,8 +524,9 @@ describe('ReaderView series continuation', () => {
     await flush();
 
     expect(reader.markFinished).toHaveBeenCalledOnce();
-    expect(router.push).toHaveBeenCalledWith({ name: 'reader', params: { id: 'book-2' } });
-    expect(reader.markFinished.mock.invocationCallOrder[0]).toBeLessThan(router.push.mock.invocationCallOrder[0]);
+    expect(router.replace).toHaveBeenCalledWith({ name: 'reader', params: { id: 'book-2' } });
+    expect(router.push).not.toHaveBeenCalled();
+    expect(reader.markFinished.mock.invocationCallOrder[0]).toBeLessThan(router.replace.mock.invocationCallOrder[0]);
   });
 
   it('opens the series page from the card', async () => {

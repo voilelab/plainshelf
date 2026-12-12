@@ -209,7 +209,7 @@ async function continueSeries(): Promise<void> {
   const next = nextBook.value;
   if (!next) return;
   await markFinished();
-  await router.push({ name: 'reader', params: { id: next.id } });
+  await router.replace({ name: 'reader', params: { id: next.id } });
 }
 
 function openSeries(): void {

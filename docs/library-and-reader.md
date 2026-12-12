@@ -40,8 +40,10 @@ Convert uploaded covers to JPG** applies here as it does to an uploaded cover.
 
 When a book belongs to a series, the end of its last chapter shows the book's
 place in the series and the next book by series number. **Continue reading**
-marks the current book as read to 100% and opens the next one; the browser's
-back button returns to the book you finished. In the desktop reader the **Next**
+marks the current book as read to 100% and opens the next one in its place, so
+back leaves the series however many books you read. In the main window it
+returns to the page you opened the first book from; in a reader opened in its
+own tab or window, it opens the details of the book you are reading. In the desktop reader the **Next**
 button becomes **Next book** on the last chapter. Pressing → there, or swiping
 left on a phone, scrolls to the end of the book instead of opening the next one.
 A comic shows the same card one page past its last page. The last book in a
