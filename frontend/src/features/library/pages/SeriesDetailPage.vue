@@ -16,7 +16,16 @@
       @confirm="confirmDelete"
     />
     <p v-if="actionError && !deleteTarget" class="error" role="alert">{{ actionError }}</p>
+    <SeriesOrderEditor
+      v-if="editingOrder"
+      :title="seriesName"
+      :books="seriesBooks"
+      :busy="batchRunning"
+      @cancel="editingOrder = false"
+      @save="saveOrder"
+    />
     <BookCollectionPage
+      v-else
       :title="seriesName"
       :books="visibleBooks"
       :loading="loading || (!loaded && !error && !shelfUnreachable)"
@@ -45,24 +54,39 @@
       <template #title-meta>
         <RouterLink to="/series">{{ t('series.backToAll') }}</RouterLink>
       </template>
+      <template v-if="canEditOrder" #toolbar>
+        <button
+          type="button"
+          class="button"
+          data-testid="series-order-edit"
+          :disabled="seriesTooLarge"
+          :title="seriesTooLarge ? t('series.reorder.tooLarge', { max: MAX_BOOK_BATCH_SIZE }) : undefined"
+          @click="editingOrder = true"
+        >
+          {{ t('series.reorder.edit') }}
+        </button>
+      </template>
     </BookCollectionPage>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import BookCollectionPage from '@/components/BookCollectionPage.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
+import SeriesOrderEditor from '@/features/library/components/SeriesOrderEditor.vue';
 import { booksInSeries } from '@/utils/series';
 import { DELETE_BOOK_DESCRIPTION } from '@/composables/useBookActions';
+import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
 import { useBookCollectionActions } from '@/composables/useBookCollectionActions';
 import { useBookCollectionRoute } from '@/composables/useBookCollectionRoute';
 import { useBookStore } from '@/composables/useBookStore';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useMetadataEditorModal } from '@/features/library/composables/useMetadataEditorModal';
 import { useI18n } from '@/i18n';
+import { MAX_BOOK_BATCH_SIZE } from '@/types/task';
 
 const props = defineProps<{ name: string }>();
 
@@ -104,4 +128,19 @@ const {
   closeEditor: closeMetadataEditor,
   onSaved: onMetadataSaved
 } = useMetadataEditorModal({ books, readOnly, refresh: fetchBooks });
+
+const { running: batchRunning, startSetSeries } = useBookBatchOperations();
+const editingOrder = ref(false);
+const canEditOrder = computed(() => !readOnly.value && loaded.value && seriesBooks.value.length > 1);
+const seriesTooLarge = computed(() => seriesBooks.value.length > MAX_BOOK_BATCH_SIZE);
+
+watch([() => canEditOrder.value && !seriesTooLarge.value, seriesName], ([allowed], [, previousName]) => {
+  if (!allowed || seriesName.value !== previousName) editingOrder.value = false;
+});
+
+async function saveOrder(orderedIds: string[], startIndex: number): Promise<void> {
+  const titles = Object.fromEntries(seriesBooks.value.map((book) => [book.id, book.title]));
+  editingOrder.value = false;
+  await startSetSeries(orderedIds, { name: seriesName.value, startIndex }, titles);
+}
 </script>
