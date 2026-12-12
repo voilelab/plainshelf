@@ -7,7 +7,7 @@ installation, see [Installation](../installation.md).
 
 | Tool | Version | Purpose |
 |---|---:|---|
-| Go | 1.27.4 or newer | server, core library, desktop backend |
+| Go | 1.27.5 or newer | server, core library, desktop backend |
 | Node.js | 22.22.2+ (22.x) or 24.15.0+ (24.x) | frontend and end-to-end tests |
 | npm | bundled with Node.js | JavaScript dependencies |
 | just | recent | repository task runner |
