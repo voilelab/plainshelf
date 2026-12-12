@@ -19,6 +19,8 @@ export interface Task {
   result?: unknown;
 }
 
+export const MAX_BOOK_BATCH_SIZE = 200;
+
 export type BookBatchOperation = 'move' | 'trash' | 'set_series';
 
 export type BookBatchFailureCode =

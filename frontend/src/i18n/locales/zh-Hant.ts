@@ -1082,7 +1082,8 @@ const zhHant = {
       hint: '拖曳書籍或按 Alt+上/下調整。儲存後會依此順序重新編排整個系列的集數。',
       save: '儲存順序',
       moveUp: '將 {title} 上移',
-      moveDown: '將 {title} 下移'
+      moveDown: '將 {title} 下移',
+      tooLarge: '超過 {max} 本的系列無法在這裡調整順序。'
     }
   },
   readHistory: {

@@ -55,7 +55,14 @@
         <RouterLink to="/series">{{ t('series.backToAll') }}</RouterLink>
       </template>
       <template v-if="canEditOrder" #toolbar>
-        <button type="button" class="button" data-testid="series-order-edit" @click="editingOrder = true">
+        <button
+          type="button"
+          class="button"
+          data-testid="series-order-edit"
+          :disabled="seriesTooLarge"
+          :title="seriesTooLarge ? t('series.reorder.tooLarge', { max: MAX_BOOK_BATCH_SIZE }) : undefined"
+          @click="editingOrder = true"
+        >
           {{ t('series.reorder.edit') }}
         </button>
       </template>
@@ -79,6 +86,7 @@ import { useBookStore } from '@/composables/useBookStore';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useMetadataEditorModal } from '@/features/library/composables/useMetadataEditorModal';
 import { useI18n } from '@/i18n';
+import { MAX_BOOK_BATCH_SIZE } from '@/types/task';
 
 const props = defineProps<{ name: string }>();
 
@@ -124,8 +132,9 @@ const {
 const { running: batchRunning, startSetSeries } = useBookBatchOperations();
 const editingOrder = ref(false);
 const canEditOrder = computed(() => !readOnly.value && loaded.value && seriesBooks.value.length > 1);
+const seriesTooLarge = computed(() => seriesBooks.value.length > MAX_BOOK_BATCH_SIZE);
 
-watch([canEditOrder, seriesName], ([allowed], [, previousName]) => {
+watch([() => canEditOrder.value && !seriesTooLarge.value, seriesName], ([allowed], [, previousName]) => {
   if (!allowed || seriesName.value !== previousName) editingOrder.value = false;
 });
 

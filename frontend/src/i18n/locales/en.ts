@@ -1098,7 +1098,8 @@ const en = {
       hint: 'Drag books or use Alt+Up/Down. Saving renumbers the whole series in this order.',
       save: 'Save order',
       moveUp: 'Move {title} up',
-      moveDown: 'Move {title} down'
+      moveDown: 'Move {title} down',
+      tooLarge: 'Series with more than {max} books cannot be reordered here.'
     }
   },
   readHistory: {

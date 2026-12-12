@@ -53,7 +53,8 @@ order**. Drag books, use the arrow buttons, or press Alt+↑/Alt+↓ on a row, t
 **Save order**. Saving renumbers every book in the series in the new order, in
 steps of one from the series' lowest current number, so an in-between number
 such as 1.5 does not survive. **Cancel** discards the changes. The button is absent
-on read-only shelves and for a series with a single book.
+on read-only shelves and for a series with a single book, and disabled for a
+series of more than 200 books.
 
 ## Reading on a phone or narrow screen
 

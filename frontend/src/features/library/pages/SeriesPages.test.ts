@@ -157,6 +157,13 @@ describe('SeriesDetailPage order editing', () => {
     expect(host.querySelector('[data-testid="series-order-edit"]')).toBeNull();
   });
 
+  it('disables the edit button for a series larger than one batch', async () => {
+    const big = Array.from({ length: 201 }, (_, i) => book(`Vol ${i}`, { name: 'Saga', index: i }));
+    const host = await mountAt('/series/Saga', big);
+
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="series-order-edit"]')?.disabled).toBe(true);
+  });
+
   it('lists every book with its renumbered index and keeps Save disabled until the order changes', async () => {
     const host = await openEditor();
 
