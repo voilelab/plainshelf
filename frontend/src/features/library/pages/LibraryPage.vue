@@ -721,6 +721,10 @@ watch(
   padding: 0 28px 0 8px;
 }
 
+.search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
 .search-clear-btn {
   color: var(--muted);
   line-height: 1;
