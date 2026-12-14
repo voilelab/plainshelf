@@ -13,9 +13,16 @@
         <p v-if="series.length > 0" class="series-count">{{ t('series.count', { count: series.length }) }}</p>
       </header>
 
-      <div v-if="series.length === 0" class="panel empty-state">
-        <p>{{ t('series.empty') }}</p>
-      </div>
+      <EmptyState
+        v-if="series.length === 0"
+        icon="series"
+        :title="t('series.emptyTitle')"
+        :description="t('series.emptyDescription')"
+      >
+        <template #actions>
+          <RouterLink class="button" :to="{ name: 'library' }">{{ t('series.goToLibrary') }}</RouterLink>
+        </template>
+      </EmptyState>
 
       <ul v-else class="series-list">
         <li v-for="entry in series" :key="entry.name">
@@ -38,6 +45,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import BookCoverImg from '@/components/BookCoverImg.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import { summarizeSeries } from '@/utils/series';
 import { useBookStore } from '@/composables/useBookStore';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';

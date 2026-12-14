@@ -37,6 +37,7 @@
       :total="seriesBooks.length"
       :count="seriesBooks.length"
       :empty-message="t('series.detailEmpty')"
+      empty-icon="series"
       :page-size-options="PAGE_SIZE_OPTIONS"
       :can-open-book-folder="canOpenBookFolder"
       :read-only="readOnly"

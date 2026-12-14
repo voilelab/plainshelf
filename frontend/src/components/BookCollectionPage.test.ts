@@ -16,7 +16,7 @@ async function mountCollection(props: {
   books: Book[];
   total: number;
   emptyMessage?: string;
-}): Promise<HTMLElement> {
+}, slots: Record<string, () => unknown> = {}): Promise<HTMLElement> {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/books', component: defineComponent({ render: () => null }) }]
@@ -35,7 +35,7 @@ async function mountCollection(props: {
           pageSize: 10,
           emptyMessage: props.emptyMessage ?? 'No books found.',
           ...props
-        })
+        }, slots)
     })
   );
   app.use(router);
@@ -70,5 +70,21 @@ describe('BookCollectionPage pagination row', () => {
 
     expect(host.querySelector('.empty-state')).toBeNull();
     expect(host.querySelector('.pagination')).not.toBeNull();
+  });
+});
+
+describe('BookCollectionPage empty actions', () => {
+  const emptyActions = { 'empty-actions': () => h('button', { type: 'button' }, 'Clear filters') };
+
+  it('renders the page empty actions inside the empty state', async () => {
+    const host = await mountCollection({ books: [], total: 0 }, emptyActions);
+
+    expect(host.querySelector('.empty-state-actions button')?.textContent).toBe('Clear filters');
+  });
+
+  it('leaves the empty actions out when there are books', async () => {
+    const host = await mountCollection({ books: [book('b1', 'Solaris')], total: 1 }, emptyActions);
+
+    expect(host.querySelector('.empty-state-actions')).toBeNull();
   });
 });

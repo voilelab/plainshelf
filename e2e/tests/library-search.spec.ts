@@ -35,4 +35,16 @@ test('should filter books by search query and restore the full list after cleari
   await expect(
     page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-beta', exact: true })
   ).toBeVisible();
+
+  await page.locator('input[type="search"]').fill('search-filter-nothing');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.locator('.book-list-row')).toHaveCount(0);
+
+  await page.locator('.empty-state').getByRole('button', { name: 'Clear filters', exact: true }).click();
+
+  await expect(page.locator('input[type="search"]')).toHaveValue('');
+  await expect(page).not.toHaveURL(/search=/);
+  await expect(
+    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-beta', exact: true })
+  ).toBeVisible();
 });

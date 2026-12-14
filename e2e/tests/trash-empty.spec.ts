@@ -37,7 +37,7 @@ test('should empty the trash through a background task and report its progress',
 
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
-    await expect(page.getByText('Trash is empty.')).toBeVisible();
+    await expect(page.getByText('Trash is empty', { exact: true })).toBeVisible();
 
     await expect(emptyButton).toBeEnabled();
     await emptyButton.click();

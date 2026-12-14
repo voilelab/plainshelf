@@ -73,9 +73,11 @@
 
       <slot name="filters" />
 
-      <div v-if="books.length === 0" class="panel empty-state">
-        {{ emptyMessage }}
-      </div>
+      <EmptyState v-if="books.length === 0" :icon="emptyIcon" :title="emptyMessage" :description="emptyDescription">
+        <template v-if="$slots['empty-actions']" #actions>
+          <slot name="empty-actions" />
+        </template>
+      </EmptyState>
 
       <BookListView
         v-else-if="viewMode === 'list'"
@@ -157,6 +159,7 @@ import {
 import BookCardView from './BookCardView.vue';
 import BookListView from './BookListView.vue';
 import BookTitleView from './BookTitleView.vue';
+import EmptyState from './EmptyState.vue';
 import Icon from './Icon.vue';
 import Pagination from './Pagination.vue';
 import type { Book } from '@/types/book';
@@ -181,6 +184,8 @@ const props = withDefaults(defineProps<{
   pageSize: number;
   total: number;
   emptyMessage: string;
+  emptyDescription?: string;
+  emptyIcon?: IconName;
   count?: number;
   canOpenBookFolder?: boolean;
   readOnly?: boolean;
@@ -195,6 +200,8 @@ const props = withDefaults(defineProps<{
   shelfInitializing: false,
   shelfUnreachable: false,
   error: '',
+  emptyDescription: undefined,
+  emptyIcon: 'library',
   count: undefined,
   canOpenBookFolder: false,
   readOnly: false,
@@ -395,11 +402,6 @@ onMounted(() => {
 .view-mode-trigger-icon {
   color: var(--muted);
   display: inline-flex;
-}
-
-.empty-state {
-  color: var(--muted);
-  padding: 14px;
 }
 
 @media (max-width: 760px) {
