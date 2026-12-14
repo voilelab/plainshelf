@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { startServer } from './support/server';
 import { importHelloBook } from './support/books';
 
@@ -18,36 +18,98 @@ async function writeBookIntoShelf(
   );
 }
 
-test('Update book list shows a book copied into the shelf from outside', async ({ page }) => {
+async function lineCount(locator: Locator): Promise<number> {
+  return locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+}
+
+async function expectToolbarOnOneRow(page: Page, message: string): Promise<void> {
+  const heights = await page.locator('.bookshelf-toolbar').evaluate((toolbar) => ({
+    toolbar: toolbar.getBoundingClientRect().height,
+    tallestChild: Math.max(...[...toolbar.children].map((child) => child.getBoundingClientRect().height))
+  }));
+  expect(heights.toolbar, message).toBeLessThanOrEqual(heights.tallestChild + 1);
+}
+
+async function expectLibraryHeaderFits1024(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const title = page.locator('.bookshelf-title');
+  await expect(title).toBeVisible();
+  expect(await lineCount(title), 'title should stay on one line').toBe(1);
+  await expectToolbarOnOneRow(page, 'toolbar should not wrap at 1024px');
+
+  await page.getByRole('searchbox').fill('hello');
+  await expect(page.locator('.search-clear-btn')).toBeVisible();
+  await expectToolbarOnOneRow(page, 'the search clear button should not wrap the toolbar');
+  await page.getByRole('searchbox').fill('');
+}
+
+test('library toolbar menu rescans the shelf and opens the background picker', async ({ page }) => {
   const server = await startServer();
 
   try {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${server.baseUrl}/books`);
     await importHelloBook(page);
     await expect(page.getByText('1 books', { exact: true })).toBeVisible();
+
+    const toolbar = page.locator('.bookshelf-toolbar');
+    await expect(toolbar.getByRole('button', { name: 'Background' })).toHaveCount(0);
+    await expect(toolbar.getByRole('button', { name: 'Update book list' })).toHaveCount(0);
+    await expect(toolbar.getByRole('button', { name: /^Filter/ })).toBeVisible();
+    await expect(toolbar.getByRole('searchbox')).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: /^Import/ })).toBeVisible();
+
+    await expectLibraryHeaderFits1024(page);
+    await page.evaluate(() => window.localStorage.setItem('plainshelf.locale', 'zh-Hant'));
+    await page.reload();
+    await expectLibraryHeaderFits1024(page);
+    await page.evaluate(() => window.localStorage.setItem('plainshelf.locale', 'en'));
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     await writeBookIntoShelf(server.shelfDir, 'dropped-in', 'drop1nkb', 'Dropped In');
 
     await page.reload();
     await expect(page.getByText('1 books', { exact: true })).toBeVisible();
 
-    const rescan = page.getByRole('button', { name: 'Update book list' });
+    const moreActions = page.getByRole('button', { name: 'More library actions' });
+    const menu = page.getByRole('menu');
+    const rescan = menu.getByRole('menuitem', { name: 'Update book list' });
+    let releaseScan!: () => void;
+    const scanReleased = new Promise<void>((resolve) => { releaseScan = resolve; });
+    await page.route('**/scans', async (route) => {
+      await scanReleased;
+      await route.continue();
+    });
+
+    await moreActions.click();
     await expect(rescan).toBeEnabled();
     await rescan.click();
+    await expect(menu.getByRole('menuitem', { name: 'Updating…' })).toBeDisabled();
+    releaseScan();
 
     await expect(
       page.locator('.book-card-view').getByRole('heading', { name: 'Dropped In', exact: true })
     ).toBeVisible();
     await expect(page.getByText('2 books', { exact: true })).toBeVisible();
-    await expect(rescan).toBeEnabled();
 
     // Reka UI 2.10.5 duplicates toast text in a visually hidden alert; the visible body is teleported into ToastViewport.
     const toast = page.locator('.reka-toast-viewport .reka-toast');
     await expect(toast).toHaveText(/Found 2 books in 1 folders/);
-    await expect(page.locator('.toolbar-bar.shelf-refresh-bar')).not.toContainText('Found');
-
     await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     await expect(toast).toHaveCount(0);
+
+    await expect(menu).toHaveCount(0);
+    await moreActions.click();
+    await expect(rescan).toBeEnabled();
+    await expect(menu).not.toContainText('Found');
+    await expect(menu.getByRole('menuitem')).toHaveText(['Update book list', 'Background']);
+
+    await menu.getByRole('menuitem', { name: 'Background' }).click();
+    await expect(page.getByRole('dialog', { name: 'Shelf background' })).toBeVisible();
   } finally {
     await server.dispose();
   }

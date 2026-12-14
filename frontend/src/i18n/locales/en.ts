@@ -794,6 +794,7 @@ const en = {
     },
     titleSearch: 'Search',
     titleFolder: 'Folder',
+    moreActions: 'More library actions',
     refreshShelf: 'Update book list',
     refreshingShelf: 'Updating…',
     lastSynced: 'Updated {time}',

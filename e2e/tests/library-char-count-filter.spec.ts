@@ -46,7 +46,8 @@ test('updates the content statistics of books with an unknown character count', 
 
     expect(await clearStoredCharCounts(server.shelfDir)).toBeGreaterThan(0);
 
-    await page.getByRole('button', { name: 'Update book list' }).click();
+    await page.getByRole('button', { name: 'More library actions' }).click();
+    await page.getByRole('menuitem', { name: 'Update book list' }).click();
     await expect(page.locator('.reka-toast-viewport .reka-toast')).toContainText(/Found 1 books/);
 
     await page.goto(`${server.baseUrl}/books?maxChars=1`);

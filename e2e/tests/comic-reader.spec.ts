@@ -55,7 +55,8 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, edits pages
   const fitBookDir = await writeComic(shelfDir, 'comicfit', 'rtl', ['a.png', 'b.png'], ['a.png', 'b.png'], portraitPng());
   const fitShelfFiles = async () => Promise.all(['book.json', `sources/${sourceID}/meta.json`].map((name) => fs.readFile(path.join(fitBookDir, name), 'utf8')));
   const fitShelfBefore = await fitShelfFiles();
-  await page.getByRole('button', { name: 'Update book list' }).click();
+  await page.getByRole('button', { name: 'More library actions' }).click();
+  await page.getByRole('menuitem', { name: 'Update book list' }).click();
   await expect(page.locator('.book-card-view').getByRole('heading', { name: 'comicrtl', exact: true })).toBeVisible();
 
   for (const direction of ['ltr', 'rtl']) {
