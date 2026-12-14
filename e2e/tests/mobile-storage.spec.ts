@@ -54,7 +54,7 @@ test('downloads books for offline reading and isolates removal between books', a
   await goOffline(page);
   await reopenMobileAt(page, baseUrl, '/books');
   const helloRow = page
-    .locator('.book-list-row')
+    .locator('.book-card-view')
     .getByRole('heading', { name: 'storage-offline-hello', exact: true });
   await expect(helloRow).toBeVisible();
   await helloRow.click();

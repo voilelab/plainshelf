@@ -36,7 +36,7 @@ test('Update book list shows a book copied into the shelf from outside', async (
     await rescan.click();
 
     await expect(
-      page.locator('.book-list-row').getByRole('heading', { name: 'Dropped In', exact: true })
+      page.locator('.book-card-view').getByRole('heading', { name: 'Dropped In', exact: true })
     ).toBeVisible();
     await expect(page.getByText('2 books', { exact: true })).toBeVisible();
     await expect(rescan).toBeEnabled();

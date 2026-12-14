@@ -12,7 +12,7 @@ async function openBookDetail(
 ): Promise<void> {
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, title);
-  await page.locator('.book-list-row').getByRole('heading', { name: title, exact: true }).click();
+  await page.locator('.book-card-view').getByRole('heading', { name: title, exact: true }).click();
   await expect(page).toHaveURL(/\/books\/[^/?]+$/);
 }
 
@@ -63,7 +63,7 @@ test('opens the reader at a chapter picked from the detail page', async ({ page 
 
   await page.goto(`${baseUrl}/books`);
   await importBookFromPath(page, chaptersMarkdownFixturePath);
-  await page.locator('.book-list-row').getByRole('heading', { name: 'chapters', exact: true }).click();
+  await page.locator('.book-card-view').getByRole('heading', { name: 'chapters', exact: true }).click();
   await expect(page).toHaveURL(/\/books\/[^/?]+$/);
 
   const chapterCard = page.locator('.detail-card-chapters');

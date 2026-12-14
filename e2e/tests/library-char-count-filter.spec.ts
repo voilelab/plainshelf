@@ -51,7 +51,7 @@ test('updates the content statistics of books with an unknown character count', 
 
     await page.goto(`${server.baseUrl}/books?maxChars=1`);
 
-    const bookRow = page.locator('.book-list-row').getByRole('heading', { name: 'hello', exact: true });
+    const bookRow = page.locator('.book-card-view').getByRole('heading', { name: 'hello', exact: true });
     await expect(bookRow).toBeVisible();
 
     await openFilterPanel(page);

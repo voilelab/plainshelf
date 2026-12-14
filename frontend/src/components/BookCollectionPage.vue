@@ -163,6 +163,7 @@ import type { Book } from '@/types/book';
 import type { BookActivation } from '@/types/bookSelection';
 import type { IconName } from '@/components/icons/registry';
 import {
+  DEFAULT_BOOKS_VIEW_MODE,
   getStoredBooksViewMode,
   isBooksViewMode,
   setStoredBooksViewMode,
@@ -239,7 +240,7 @@ const VIEW_MODE_ICONS: Record<BooksViewMode, IconName> = {
   title: 'view-title'
 };
 
-const viewMode = ref<BooksViewMode>('list');
+const viewMode = ref<BooksViewMode>(DEFAULT_BOOKS_VIEW_MODE);
 const slots = useSlots();
 
 const hasMetaLine = computed(() => !!slots['title-meta']);

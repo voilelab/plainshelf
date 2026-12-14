@@ -6,6 +6,8 @@ const BOOKS_VIEW_MODE_STORAGE_KEY = 'plainshelf.books.viewMode';
 
 const BOOKS_VIEW_MODES: BooksViewMode[] = ['list', 'card', 'title'];
 
+export const DEFAULT_BOOKS_VIEW_MODE: BooksViewMode = 'card';
+
 export function isBooksViewMode(value: string | null | undefined): value is BooksViewMode {
   return value !== null && value !== undefined && BOOKS_VIEW_MODES.includes(value as BooksViewMode);
 }
@@ -16,7 +18,7 @@ function resolveStorageKey(key?: string): string {
 
 export function getStoredBooksViewMode(storageKey?: string): BooksViewMode {
   const value = getPreference(resolveStorageKey(storageKey));
-  return isBooksViewMode(value) ? value : 'list';
+  return isBooksViewMode(value) ? value : DEFAULT_BOOKS_VIEW_MODE;
 }
 
 export function setStoredBooksViewMode(mode: BooksViewMode, storageKey?: string): void {

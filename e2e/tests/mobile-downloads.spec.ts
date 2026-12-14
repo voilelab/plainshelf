@@ -82,7 +82,7 @@ test('shows the cached cover from a blob: URL in the library while offline', asy
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, 'downloads-cover-book');
   await page
-    .locator('.book-list-row')
+    .locator('.book-card-view')
     .getByRole('heading', { name: 'downloads-cover-book', exact: true })
     .click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
@@ -96,7 +96,7 @@ test('shows the cached cover from a blob: URL in the library while offline', asy
   await goOffline(page);
   await reopenMobileAt(page, baseUrl, '/books');
 
-  const row = page.locator('.book-list-row', { hasText: 'downloads-cover-book' });
+  const row = page.locator('.book-card-view', { hasText: 'downloads-cover-book' });
   await expect(row.getByRole('heading', { name: 'downloads-cover-book', exact: true })).toBeVisible();
-  await expect(row.locator('.book-list-cover')).toHaveAttribute('src', /^blob:/);
+  await expect(row.locator('.book-card-cover')).toHaveAttribute('src', /^blob:/);
 });

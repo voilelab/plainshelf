@@ -172,7 +172,7 @@ function primaryDateLabel(book: Book): string {
 .book-card-grid {
   display: grid;
   gap: 14px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
 }
 
 .book-card-view {
@@ -289,10 +289,6 @@ function primaryDateLabel(book: Book): string {
 }
 
 @media (max-width: 760px) {
-  .book-card-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  }
-
   .book-card-view {
     grid-template-rows: 180px minmax(0, 1fr);
   }
