@@ -779,6 +779,7 @@ const zhHant = {
     },
     titleSearch: '搜尋',
     titleFolder: '資料夾',
+    moreActions: '更多書庫操作',
     refreshShelf: '更新書單',
     refreshingShelf: '更新中…',
     lastSynced: '上次更新 {time}',

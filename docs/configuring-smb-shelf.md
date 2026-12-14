@@ -197,8 +197,8 @@ frequent metadata checks expensive, especially for large shelves.
 
 ### Books copied onto the share never appear
 
-Press **Update book list** first; within `scan_interval` PlainShelf has not
-looked yet.
+Press **Update book list** in the library's **⋯** menu first; within
+`scan_interval` PlainShelf has not looked yet.
 
 If they still do not appear, and appear only after restarting the server, the
 share may not be updating directory modification times — some gateways do not.

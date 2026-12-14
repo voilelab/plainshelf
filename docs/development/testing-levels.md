@@ -234,7 +234,7 @@ checked by eye when the surface around them changes:
 |---|---|---|
 | Book detail, 1280×720 and 390×844 | Title, reading progress and the primary action clear the fold, in both locales | `book-detail.spec.ts` |
 | Dashboard with one recent book | The "recent reading" cover stays capped rather than stretching the row | `read-history.spec.ts` |
-| Library toolbar at 1600/1280/1024/800 | The last control ("Update book list") stays inside the header | `library-rescan.spec.ts` |
+| Library toolbar at 1600/1280/800 | The last control ("Import") stays inside the header; 1024 is back in `library-rescan.spec.ts` | `library-rescan.spec.ts` |
 | Mobile shelf editor at 360×480 | The page itself scrolls, so "Save and continue" is reachable | `mobile-shelves.spec.ts` |
 | Mobile reader at 320×844, toolbar open | The six controls stay thumb-sized rather than squeezing, and a recalled gesture hint clears the toolbar instead of sitting behind it | `mobile-reader.spec.ts` |
 | Mobile reader, a chapter with a wide code block | The block scrolls sideways on its own without turning the chapter, and does not stretch the column | `mobile-reader.spec.ts` |
