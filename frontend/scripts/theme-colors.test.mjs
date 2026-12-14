@@ -198,6 +198,11 @@ describe('findThemeViolations', () => {
     expect(found).toContain(':root defines --muted with no dark value');
   });
 
+  it('accepts a font token with no dark value', async () => {
+    const css = tokens().replace('  --z-modal: 80;\n', "  --z-modal: 80;\n  --font-display: Georgia, serif;\n");
+    expect(await findThemeViolations(await tree({ 'src/styles.css': css }))).toEqual([]);
+  });
+
   it('reports dark body text below WCAG AA', async () => {
     const dim = DARK.replace('--text: #e4e9f0', '--text: #4a5361');
     const found = await findThemeViolations(await tree({ 'src/styles.css': tokens(dim, dim) }));

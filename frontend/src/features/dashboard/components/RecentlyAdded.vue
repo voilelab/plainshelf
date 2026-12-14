@@ -101,6 +101,7 @@ const viewAllTo: RouteLocationRaw = {
 }
 
 .recently-added-book-title {
+  font-family: var(--font-display);
   color: var(--text);
   font-size: 13px;
   font-weight: 600;

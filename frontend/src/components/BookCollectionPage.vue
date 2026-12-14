@@ -362,6 +362,7 @@ onMounted(() => {
 }
 
 .bookshelf-title {
+  font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.02em;

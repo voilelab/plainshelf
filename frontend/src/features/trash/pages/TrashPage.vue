@@ -353,6 +353,10 @@ onMounted(() => {
   justify-content: space-between;
 }
 
+.trash-header h2 {
+  font-family: var(--font-display);
+}
+
 .trash-table {
   border-collapse: collapse;
   margin-top: 16px;

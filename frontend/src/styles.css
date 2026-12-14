@@ -1,17 +1,17 @@
 :root,
 .reading-surface {
   color-scheme: light;
-  --bg: #f4f6f8;
-  --bg-gradient: linear-gradient(180deg, #eef3f8 0%, #f8fafc 100%);
+  --bg: #f6f3ee;
+  --bg-gradient: linear-gradient(180deg, #f3efe8 0%, #faf8f4 100%);
   --surface: #ffffff;
   --surface-rgb: 255 255 255;
   --surface-raised: #ffffff;
-  --surface-subtle: #f8fafc;
-  --surface-sunken: #f1f5f9;
+  --surface-subtle: #faf8f3;
+  --surface-sunken: #f3efe7;
   --surface-strong: #e2e8f0;
   --topbar-bg: rgb(255 255 255 / 0.92);
-  --button-bg: #f9fbfd;
-  --button-hover: #f0f5fb;
+  --button-bg: #fbfaf7;
+  --button-hover: #f4f0e8;
   --overlay: rgb(15 23 42 / 0.38);
   --tooltip-bg: rgb(15 23 42 / 0.92);
   --tooltip-text: #ffffff;
@@ -72,14 +72,14 @@
   --rating-text: #d88a19;
   --border-hover: #b8c4d2;
   --progress-fill: #44aa77;
-  --sidebar-bg: linear-gradient(180deg, #e9edf2 0%, #e3e8ef 100%);
+  --sidebar-bg: linear-gradient(180deg, #f2eee6 0%, #ede8de 100%);
   --shelf-backdrop-sage: #dfe9df;
   --shelf-backdrop-sky: #dbe7f3;
   --shelf-backdrop-lavender: #e5e0f0;
   --shelf-backdrop-rose: #f1dfe2;
   --shelf-backdrop-sand: #efe6d5;
   --shelf-backdrop-slate: #d9dee6;
-  --shelf-backdrop-scrim: rgb(233 237 242 / 0.7);
+  --shelf-backdrop-scrim: rgb(242 238 230 / 0.7);
   --syntax-quote: #4b5c72;
   --syntax-code: #9d174d;
   --syntax-tag: #0f766e;
@@ -88,6 +88,7 @@
   --syntax-meta: #94a3b8;
   --search-match: #fde68a;
   --search-match-current: #fb923c;
+  --font-display: 'Noto Serif TC Variable', 'Noto Serif SC Variable', 'Noto Serif TC', Georgia, serif;
   --shadow: 0 4px 14px rgb(var(--shadow-rgb) / 0.06);
   --z-modal: 80;
   --z-toast: 90;
@@ -97,17 +98,17 @@
 :root[data-theme='dark'],
 .reading-surface[data-reader-theme='dark'] {
   color-scheme: dark;
-  --bg: #11161d;
-  --bg-gradient: linear-gradient(180deg, #0e1319 0%, #151b23 100%);
-  --surface: #1a212b;
-  --surface-rgb: 26 33 43;
-  --surface-raised: #212935;
-  --surface-subtle: #1e2631;
-  --surface-sunken: #252e3a;
-  --surface-strong: #2e3846;
-  --topbar-bg: rgb(26 33 43 / 0.92);
-  --button-bg: #222a35;
-  --button-hover: #2b3542;
+  --bg: #131210;
+  --bg-gradient: linear-gradient(180deg, #11100e 0%, #181614 100%);
+  --surface: #1c1a17;
+  --surface-rgb: 28 26 23;
+  --surface-raised: #23211d;
+  --surface-subtle: #1f1d1a;
+  --surface-sunken: #282521;
+  --surface-strong: #34302b;
+  --topbar-bg: rgb(28 26 23 / 0.92);
+  --button-bg: #24211d;
+  --button-hover: #2d2a25;
   --overlay: rgb(0 0 0 / 0.55);
   --tooltip-bg: rgb(226 232 240 / 0.95);
   --tooltip-text: #0f172a;
@@ -117,8 +118,8 @@
   --text-secondary: #bac4d1;
   --muted: #95a1b2;
   --text-faint: #6c7889;
-  --border: #323c4a;
-  --border-strong: #445163;
+  --border: #3a3630;
+  --border-strong: #4c463e;
   --focus-border: #5d93e6;
   --accent: #2f72db;
   --accent-rgb: 47 114 219;
@@ -166,16 +167,16 @@
   --warning: #e3a24a;
   --warning-tint: #33240f;
   --rating-text: #f0a845;
-  --border-hover: #56647a;
+  --border-hover: #5e574d;
   --progress-fill: #3fb07a;
-  --sidebar-bg: linear-gradient(180deg, #151b23 0%, #131920 100%);
+  --sidebar-bg: linear-gradient(180deg, #181614 0%, #151311 100%);
   --shelf-backdrop-sage: #1c2a22;
   --shelf-backdrop-sky: #182433;
   --shelf-backdrop-lavender: #231f33;
   --shelf-backdrop-rose: #2f1e24;
   --shelf-backdrop-sand: #2c261b;
   --shelf-backdrop-slate: #1f252e;
-  --shelf-backdrop-scrim: rgb(13 17 23 / 0.72);
+  --shelf-backdrop-scrim: rgb(17 16 14 / 0.72);
   --syntax-quote: #a6b4c6;
   --syntax-code: #f38bb5;
   --syntax-tag: #4fd1c5;
@@ -189,17 +190,17 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --bg: #11161d;
-    --bg-gradient: linear-gradient(180deg, #0e1319 0%, #151b23 100%);
-    --surface: #1a212b;
-    --surface-rgb: 26 33 43;
-    --surface-raised: #212935;
-    --surface-subtle: #1e2631;
-    --surface-sunken: #252e3a;
-    --surface-strong: #2e3846;
-    --topbar-bg: rgb(26 33 43 / 0.92);
-    --button-bg: #222a35;
-    --button-hover: #2b3542;
+    --bg: #131210;
+    --bg-gradient: linear-gradient(180deg, #11100e 0%, #181614 100%);
+    --surface: #1c1a17;
+    --surface-rgb: 28 26 23;
+    --surface-raised: #23211d;
+    --surface-subtle: #1f1d1a;
+    --surface-sunken: #282521;
+    --surface-strong: #34302b;
+    --topbar-bg: rgb(28 26 23 / 0.92);
+    --button-bg: #24211d;
+    --button-hover: #2d2a25;
     --overlay: rgb(0 0 0 / 0.55);
     --tooltip-bg: rgb(226 232 240 / 0.95);
     --tooltip-text: #0f172a;
@@ -210,8 +211,8 @@
     --text-secondary: #bac4d1;
     --muted: #95a1b2;
     --text-faint: #6c7889;
-    --border: #323c4a;
-    --border-strong: #445163;
+    --border: #3a3630;
+    --border-strong: #4c463e;
     --focus-border: #5d93e6;
     --accent: #2f72db;
     --accent-rgb: 47 114 219;
@@ -259,16 +260,16 @@
     --warning: #e3a24a;
     --warning-tint: #33240f;
     --rating-text: #f0a845;
-    --border-hover: #56647a;
+    --border-hover: #5e574d;
     --progress-fill: #3fb07a;
-    --sidebar-bg: linear-gradient(180deg, #151b23 0%, #131920 100%);
+    --sidebar-bg: linear-gradient(180deg, #181614 0%, #151311 100%);
     --shelf-backdrop-sage: #1c2a22;
     --shelf-backdrop-sky: #182433;
     --shelf-backdrop-lavender: #231f33;
     --shelf-backdrop-rose: #2f1e24;
     --shelf-backdrop-sand: #2c261b;
     --shelf-backdrop-slate: #1f252e;
-    --shelf-backdrop-scrim: rgb(13 17 23 / 0.72);
+    --shelf-backdrop-scrim: rgb(17 16 14 / 0.72);
     --syntax-quote: #a6b4c6;
     --syntax-code: #f38bb5;
     --syntax-tag: #4fd1c5;
@@ -514,7 +515,7 @@ a {
 .sidebar-nav-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .sidebar-nav-item {
@@ -523,11 +524,11 @@ a {
   border-radius: 6px;
   color: var(--text-emphasis);
   display: flex;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 1.35;
-  min-height: 30px;
-  padding: 3px 8px;
+  line-height: 1.25;
+  min-height: 26px;
+  padding: 1px 8px;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
@@ -558,6 +559,7 @@ a {
   color: var(--muted);
   flex-shrink: 0;
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
   line-height: 1;
 }

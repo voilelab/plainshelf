@@ -126,6 +126,22 @@ export const CONTRACTS = [
       'leaves the list filtered.'
   },
   {
+    name: 'book detail title uses the display font',
+    file: 'src/features/library/components/BookDetail.vue',
+    selector: '.detail-title',
+    property: 'font-family',
+    must: /^var\(--font-display\)$/,
+    why: 'Page and book titles share one serif stack through --font-display; a literal stack here drifts from the rest.'
+  },
+  {
+    name: 'book card title uses the display font',
+    file: 'src/components/BookCardView.vue',
+    selector: '.book-card-title',
+    property: 'font-family',
+    must: /^var\(--font-display\)$/,
+    why: 'Book cards are meant to match the detail page title; a literal stack here drifts from it.'
+  },
+  {
     name: 'code keeps a monospace stack',
     file: 'src/features/reader/styles/reader-content.css',
     selector: '.reader-md-inline-code',

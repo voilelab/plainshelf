@@ -17,6 +17,8 @@ const READER_CSS = 'src/features/reader/styles/reader-content.css';
 const MOBILE_READER = 'src/features/reader/components/MobileReaderView.vue';
 const COMIC_READER = 'src/features/reader/components/ComicReaderView.vue';
 const LIBRARY_PAGE = 'src/features/library/pages/LibraryPage.vue';
+const BOOK_DETAIL = 'src/features/library/components/BookDetail.vue';
+const BOOK_CARD = 'src/components/BookCardView.vue';
 
 /** A tree that honours every contract, for a test to break one field of. */
 function healthyTree() {
@@ -62,6 +64,14 @@ function healthyTree() {
 .search-input { width: 180px; }
 
 .search-input::-webkit-search-cancel-button { appearance: none; }
+</style>
+`,
+    [BOOK_DETAIL]: `<style scoped>
+.detail-title { font-family: var(--font-display); }
+</style>
+`,
+    [BOOK_CARD]: `<style scoped>
+.book-card-title { font-family: var(--font-display); }
 </style>
 `,
     [COMIC_READER]: `<style scoped>
@@ -130,6 +140,15 @@ describe('findViolations', () => {
         '.base-switch:focus-visible { outline: 2px solid var(--focus-border); }\n.reka-toast-danger { border-color: var(--danger); }'
     });
     expect(found['keyboard focus shows a themed ring']).toEqual(['src/styles.css: no rule selects :focus-visible']);
+  });
+
+  it('catches a book title with a literal font stack', async () => {
+    const found = await check({
+      [BOOK_DETAIL]: `<style scoped>\n.detail-title { font-family: Georgia, serif; }\n</style>\n`
+    });
+    expect(found['book detail title uses the display font']).toEqual([
+      `${BOOK_DETAIL}: .detail-title font-family is "Georgia, serif", want /^var\\(--font-display\\)$/`
+    ]);
   });
 
   it('reports nothing when every contract is honoured', async () => {

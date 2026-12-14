@@ -565,7 +565,7 @@ watch(
 .folder-tree-root {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   list-style: none;
   margin: 0;
   padding: 0;
