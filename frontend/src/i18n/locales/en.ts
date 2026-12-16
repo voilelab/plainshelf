@@ -1503,7 +1503,9 @@ const en = {
       },
       loading: 'Loading book metadata...',
       loadFailed: 'Failed to load metadata',
-      saveFailed: 'Failed to save metadata'
+      saveFailed: 'Failed to save metadata',
+      conflict: 'This book was changed somewhere else after you opened it, so nothing was saved. Your edits are still in the form; reloading shows the latest details and replaces them.',
+      conflictReload: 'Reload latest details'
     },
     newBook: {
       title: 'New empty book',

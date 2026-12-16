@@ -146,6 +146,11 @@ var apiErrorTable = []struct {
 		status:  http.StatusConflict,
 		message: "the page list changed since it was read; reload it and try again",
 	}},
+	{shelf.ErrBookMetaConflict, apiError{
+		code:    "BOOK_META_CONFLICT",
+		status:  http.StatusConflict,
+		message: "the book's details changed since they were read; reload them and try again",
+	}},
 	{shelf.ErrInvalidPagePosition, apiError{
 		code:    "INVALID_PAGE_POSITION",
 		status:  http.StatusBadRequest,

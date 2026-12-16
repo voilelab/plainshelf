@@ -19,8 +19,9 @@ type bookHandlers struct {
 }
 
 type Book struct {
-	Meta   *shelf.BookMeta  `json:"meta"`
-	Folder shelf.FolderPath `json:"folder"`
+	Meta     *shelf.BookMeta  `json:"meta"`
+	Folder   shelf.FolderPath `json:"folder"`
+	Revision string           `json:"revision,omitzero"`
 
 	CharCount int `json:"char_count,omitzero"`
 
@@ -46,6 +47,9 @@ func nsfwFolderRule(shelfData *shelf.ShelfData, folder shelf.FolderPath) *NSFWFo
 
 func newBookResponse(shelfData *shelf.ShelfData, meta *shelf.BookMeta, folder shelf.FolderPath) Book {
 	book := Book{Meta: meta, Folder: folder, NSFWFolder: nsfwFolderRule(shelfData, folder)}
+	if revision, err := shelf.MetaRevision(meta); err == nil {
+		book.Revision = revision
+	}
 	if shelfData.CanDownload() {
 		state, at := shelfData.DownloadStatus(meta.ID)
 		book.DownloadState = state
@@ -71,6 +75,8 @@ type UpdateBookRequest struct {
 	NSFW *bool `json:"nsfw"`
 
 	Series jsontext.Value `json:"series"`
+
+	Revision *string `json:"revision"`
 }
 
 type seriesPatch struct {
@@ -272,6 +278,13 @@ func (h *bookHandlers) updateBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.Revision != nil {
+		if err := book.CheckRevision(*req.Revision); err != nil {
+			h.writeErr(w, r, err, "failed to update book metadata")
+			return
+		}
+	}
+
 	if req.Format != nil {
 		if err := ensureFormatPatchable(book); err != nil {
 			h.writeErr(w, r, err, "failed to update book metadata")
@@ -297,12 +310,19 @@ func (h *bookHandlers) updateBook(w http.ResponseWriter, r *http.Request) {
 		meta.Series = series.value
 	}
 
-	if err := book.SetMeta(&meta); err != nil {
+	if err := setPatchedMeta(book, req.Revision, &meta); err != nil {
 		h.writeErr(w, r, err, "failed to update book metadata")
 		return
 	}
 
 	h.writeJSON(w, http.StatusOK, newBookResponse(shelfData, &meta, folder))
+}
+
+func setPatchedMeta(book *shelf.Book, revision *string, meta *shelf.BookMeta) error {
+	if revision == nil {
+		return book.SetMeta(meta)
+	}
+	return book.SetMetaAt(*revision, meta)
 }
 
 var errBookFormatReadOnly = util.NewError("format follows the current source; switch the current source to change it")

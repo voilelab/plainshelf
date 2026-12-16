@@ -301,6 +301,12 @@ Each book is stored as a directory whose name ends with `.bookpkg`:
 | `sources/{source-id}/meta.json` | Source-level metadata, including `schema_version` and authoritative `format` for new sources |
 | `sources/{source-id}/assets/` | Optional illustrations this source's text references; for an `images` source, its pages |
 
+A book read through the API carries `revision`, a hash of its `book.json`
+metadata as the server last read or wrote it; it is not stored on disk. A `PATCH`
+of the book that sends `revision` back is refused with `409 BOOK_META_CONFLICT`,
+and `book.json` is left untouched, when the metadata has changed since. A `PATCH`
+without `revision` overwrites unconditionally.
+
 ### Source format and chapters
 
 For schema-versioned sources, `sources/{source-id}/meta.json` records `format`

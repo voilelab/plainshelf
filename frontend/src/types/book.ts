@@ -35,6 +35,8 @@ export interface Book {
   local_version?: string;
   remote_version?: string;
   downloaded_at?: BookTimestamp;
+
+  revision?: string;
 }
 
 export interface BookSeries {
@@ -105,6 +107,7 @@ export interface BookUpdateRequest {
   identifiers?: Record<string, string>;
   nsfw?: boolean;
   series?: BookSeries | null;
+  revision?: string;
 }
 
 export type EpubImportPreset = 'markdown' | 'plain';

@@ -68,6 +68,7 @@ interface BackendBook {
   folder: string[];
   char_count?: number;
   nsfw_folder?: NsfwFolderRule;
+  revision?: string;
 }
 
 interface BackendTrashedBook {
@@ -152,7 +153,8 @@ function transformBook(b: BackendBook): Book {
     nsfw: b.meta.nsfw ?? false,
     download_state: b.download_state,
     downloaded_at: b.downloaded_at,
-    nsfw_folder: b.nsfw_folder
+    nsfw_folder: b.nsfw_folder,
+    revision: b.revision
   };
 }
 

@@ -1487,7 +1487,9 @@ const zhHant = {
       },
       loading: '載入書籍中繼資料中...',
       loadFailed: '載入中繼資料失敗',
-      saveFailed: '儲存中繼資料失敗'
+      saveFailed: '儲存中繼資料失敗',
+      conflict: '這本書已在別處被修改，這次沒有儲存。你輸入的內容仍保留在表單中；重新載入會顯示最新資料並取代這些輸入。',
+      conflictReload: '重新載入最新資料'
     },
     newBook: {
       title: '新增空白書籍',
