@@ -17,7 +17,7 @@ import (
 
 const maxImportBodySize = 100 << 20
 
-const maxCBZImportSize = 512 << 20
+const maxFileImportSize = 512 << 20
 
 const importFormMemory = 1 << 20
 
@@ -27,6 +27,7 @@ const importXMarkdownMediaType = "text/x-markdown"
 const importOctetStreamMediaType = "application/octet-stream"
 const importEPUBMediaType = "application/epub+zip"
 const importZipMediaType = "application/zip"
+const importPDFMediaType = "application/pdf"
 
 type importHandlers struct {
 	*apiCore
@@ -62,7 +63,7 @@ func parseImportFolderParts(rawFolder string) []string {
 }
 
 func isSupportedImportExt(ext string) bool {
-	return ext == ".txt" || ext == ".md" || ext == ".epub" || ext == ".cbz"
+	return ext == ".txt" || ext == ".md" || ext == ".epub" || ext == ".cbz" || ext == ".pdf"
 }
 
 func isEPUBExt(ext string) bool {
@@ -97,7 +98,7 @@ func validateImportFileHeader(header *multipart.FileHeader) (string, error) {
 	filename := strings.TrimSpace(header.Filename)
 	ext := strings.ToLower(filepath.Ext(filename))
 	if !isSupportedImportExt(ext) {
-		return reject("book file must be a .txt, .md, .epub or .cbz file")
+		return reject("book file must be a .txt, .md, .epub, .cbz or .pdf file")
 	}
 
 	contentType := strings.TrimSpace(header.Header.Get("Content-Type"))
@@ -114,6 +115,20 @@ func validateImportFileHeader(header *multipart.FileHeader) (string, error) {
 			}
 		}
 		return reject("book file content type must be application/vnd.comicbook+zip")
+	}
+
+	if ext == ".pdf" {
+		if contentType == "" {
+			return "", nil
+		}
+		mediaType, _, err := mime.ParseMediaType(contentType)
+		if err == nil {
+			switch strings.ToLower(mediaType) {
+			case importPDFMediaType, "application/x-pdf", importOctetStreamMediaType:
+				return "", nil
+			}
+		}
+		return reject("book file content type must be application/pdf")
 	}
 
 	if ext == ".epub" {
@@ -169,7 +184,7 @@ func validateLocalImportPath(localPath string) (string, error) {
 		return "", util.NewError("book file path is required")
 	}
 	if !isSupportedImportExt(strings.ToLower(filepath.Ext(cleanPath))) {
-		return "", util.NewError("book file must be a .txt, .md, .epub or .cbz file")
+		return "", util.NewError("book file must be a .txt, .md, .epub, .cbz or .pdf file")
 	}
 
 	info, err := os.Stat(cleanPath)
@@ -213,13 +228,13 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxCBZImportSize)
+	r.Body = http.MaxBytesReader(w, r.Body, maxFileImportSize)
 
 	err := r.ParseMultipartForm(importFormMemory)
 	h.restartWriteTimeout(w, r)
 	if err != nil {
 		if isRequestBodyTooLarge(err) {
-			http.Error(w, bodyTooLargeMessage(maxCBZImportSize), http.StatusRequestEntityTooLarge)
+			http.Error(w, bodyTooLargeMessage(maxFileImportSize), http.StatusRequestEntityTooLarge)
 			return
 		}
 		http.Error(w, "invalid multipart form: "+err.Error(), http.StatusBadRequest)
@@ -241,7 +256,8 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	isCBZ := strings.EqualFold(filepath.Ext(header.Filename), ".cbz")
-	if !isCBZ && header.Size > maxImportBodySize {
+	isPDF := isPDFExt(header.Filename)
+	if !isCBZ && !isPDF && header.Size > maxImportBodySize {
 		http.Error(w, bodyTooLargeMessage(maxImportBodySize), http.StatusRequestEntityTooLarge)
 		return
 	}
@@ -277,6 +293,20 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "failed to import cbz: "+err.Error(), http.StatusBadRequest)
 			} else {
 				h.writeErr(w, r, err, "failed to import cbz")
+			}
+			return
+		}
+		h.writeImportedBook(w, shelfData, book, folderParts)
+		return
+	}
+
+	if isPDF {
+		book, err := h.importPDF(shelfData, f, header.Filename, r.FormValue("title"), folderParts)
+		if err != nil {
+			if _, ok := errors.AsType[*pdfInputError](err); ok {
+				http.Error(w, "failed to import pdf: "+err.Error(), http.StatusBadRequest)
+			} else {
+				h.writeErr(w, r, err, "failed to import pdf")
 			}
 			return
 		}
@@ -372,6 +402,10 @@ func (h *importHandlers) fromLocalPath(shelfID string, localPath string, folderP
 			return nil, err
 		}
 		return h.importCBZ(shelfData, fp, info.Size(), filepath.Base(cleanPath), "", folderParts)
+	}
+
+	if isPDFExt(cleanPath) {
+		return h.importPDF(shelfData, fp, filepath.Base(cleanPath), "", folderParts)
 	}
 
 	utf8Reader, _, err := util.ReEncodeToUTF8(fp)

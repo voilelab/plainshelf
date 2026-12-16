@@ -1,5 +1,5 @@
 import { buildShelfApiPath, fetchBlob, fetchJson, fetchText, isMockApiMode } from './client';
-import { isPageDirection } from '@/types/source';
+import { isPageDirection, isSourceFormat } from '@/types/source';
 import type { CreateSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
 
 interface SourceStoreItem {
@@ -40,7 +40,7 @@ function normalizeSourceMeta(raw: unknown): SourceMeta {
     meta.schema_version = Math.trunc(record.schema_version);
   }
 
-  if (record.format === 'txt' || record.format === 'md' || record.format === 'images') {
+  if (isSourceFormat(record.format)) {
     meta.format = record.format;
   }
 

@@ -33,7 +33,7 @@ func (h *bookHandlers) getCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", imageContentTypeForExt(ext))
+	w.Header().Set("Content-Type", contentTypeForExt(ext))
 	w.Write(coverData)
 }
 

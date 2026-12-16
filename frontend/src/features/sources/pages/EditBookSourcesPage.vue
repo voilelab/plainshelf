@@ -81,7 +81,8 @@
 
       <div class="topbar-spacer"></div>
 
-      <template v-if="!isImagesSource">
+      <p v-if="isFileSource" class="topbar-message">{{ t('sources.fileSource.readOnly') }}</p>
+      <template v-else-if="!isImagesSource">
         <p v-if="saveSuccess" class="topbar-message success" role="status">{{ saveSuccess }}</p>
         <p v-else-if="isDirty" class="topbar-message dirty">{{ t('sources.editor.dirty') }}</p>
         <p v-else class="topbar-message">{{ t('sources.editor.clean') }}</p>
@@ -146,6 +147,18 @@
           @changed="reloadSourceMeta"
           @set-current="onSetCurrentSource"
         />
+        <div v-else-if="isFileSource && activeSourceId" class="file-source-notice" data-testid="file-source-notice">
+          <p>{{ t('sources.fileSource.notice') }}</p>
+          <button
+            v-if="writesEnabled && activeSourceId !== book?.current_source"
+            class="button"
+            type="button"
+            :disabled="settingCurrent"
+            @click="onSetCurrentSource"
+          >
+            {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
+          </button>
+        </div>
         <template v-else>
           <SourceFormatActions
             v-if="activeSourceId"
@@ -235,6 +248,7 @@ import {
   type SourceTextEdit
 } from '@/features/sources/utils/chapterEdits';
 import { useI18n } from '@/i18n';
+import { isFileFormat } from '@/types/source';
 
 const { t } = useI18n();
 
@@ -303,6 +317,7 @@ const isChapterFocused = ref(false);
 const caretOffset = ref(0);
 
 const isImagesSource = computed(() => activeSourceMeta.value?.format === 'images');
+const isFileSource = computed(() => isFileFormat(activeSourceMeta.value?.format));
 const markdownSections = computed(() =>
   activeFormat.value === 'md'
     ? buildMarkdownEditorSections(content.value)
@@ -651,6 +666,17 @@ watch(
 
 .editor-loading {
   margin: 12px;
+}
+
+.file-source-notice {
+  margin: 12px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.file-source-notice p {
+  margin: 0;
 }
 
 .delete-error {

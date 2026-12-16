@@ -26,14 +26,18 @@ func (h *sourceHandlers) getAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.serveAsset(w, r, source, assetName)
+}
+
+func (c *apiCore) serveAsset(w http.ResponseWriter, r *http.Request, source *shelf.Source, assetName string) {
 	asset, err := source.OpenAsset(assetName)
 	if err != nil {
-		h.writeErr(w, r, err, "failed to get source asset")
+		c.writeErr(w, r, err, "failed to get source asset")
 		return
 	}
 	defer asset.File.Close()
 
-	w.Header().Set("Content-Type", imageContentTypeForExt(asset.Ext))
+	w.Header().Set("Content-Type", contentTypeForExt(asset.Ext))
 	w.Header().Set("Content-Length", strconv.FormatInt(asset.Info.Size(), 10))
 
 	w.WriteHeader(http.StatusOK)
@@ -47,7 +51,7 @@ func (h *sourceHandlers) getAsset(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if _, err := io.Copy(w, asset.File); err != nil {
-		h.Error("failed to write source asset", "error", err, "asset", assetName)
+		c.Error("failed to write source asset", "error", err, "asset", assetName)
 	}
 }
 

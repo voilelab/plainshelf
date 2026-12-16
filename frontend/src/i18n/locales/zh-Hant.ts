@@ -848,6 +848,7 @@ const zhHant = {
       continueReading: '繼續閱讀 · {percent}%',
       reread: '重新閱讀',
       export: '匯出檔案',
+      downloadPdf: '下載 PDF',
       exporting: '匯出中...',
       more: '更多',
       editMetadata: '編輯書籍資訊',
@@ -1187,6 +1188,10 @@ const zhHant = {
     openFailed: '無法以書籍格式開啟這個資料夾。'
   },
   reader: {
+    fileOnly: {
+      message: '此格式目前僅能下載。',
+      openDetail: '前往書籍頁面下載'
+    },
     comic: {
       page: '第 {page} 頁',
       unavailable: '第 {page} 頁無法顯示，可以繼續翻到下一頁。',
@@ -1504,8 +1509,8 @@ const zhHant = {
     importBook: {
       title: '匯入書籍',
       closeLabel: '關閉匯入對話框',
-      description: '上傳 TXT、Markdown、EPUB 或 CBZ 檔案來建立新書，也可以把檔案拖曳到這裡。',
-      fileLabel: '書籍檔案（.txt、.md、.epub、.cbz）',
+      description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。',
+      fileLabel: '書籍檔案（.txt、.md、.epub、.cbz、.pdf）',
       epubTitle: 'EPUB 轉換',
       epubDescription:
         'EPUB 匯入時會轉換成 source，不保留原始檔案；Markdown 預設可保留支援的圖片。',
@@ -1533,8 +1538,8 @@ const zhHant = {
         cancelled: '已取消'
       },
       errors: {
-        noFiles: '請至少選擇一個 TXT、Markdown、EPUB 或 CBZ 檔案。',
-        unsupportedExtension: '書籍檔案必須是 .txt、.md、.epub 或 .cbz。',
+        noFiles: '請至少選擇一個 TXT、Markdown、EPUB、CBZ 或 PDF 檔案。',
+        unsupportedExtension: '書籍檔案必須是 .txt、.md、.epub、.cbz 或 .pdf。',
         allFailed: '匯入失敗。',
         someFailed: '有 {count} 個檔案失敗。',
         cancelled: '匯入已取消。'
@@ -1576,6 +1581,10 @@ const zhHant = {
       lineCountMarkdown: '固定行數 → MD',
       plainText: '建立純文字內容',
       plainTextHelp: '標題階層與章節導覽會遺失。'
+    },
+    fileSource: {
+      readOnly: '保留匯入時的原檔',
+      notice: '這份內容保留匯入時的原檔，無法在這裡編輯或轉換；請到書籍頁面下載。'
     },
     editor: {
       loading: '載入內容中...',

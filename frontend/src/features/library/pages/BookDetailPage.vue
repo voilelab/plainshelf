@@ -150,7 +150,7 @@
                   {{ readingActionLabel }}
                 </button>
                 <button class="button" type="button" :disabled="downloading" @click="downloadBook(book)">
-                  {{ downloading ? t('bookDetail.actions.exporting') : t('bookDetail.actions.export') }}
+                  {{ downloading ? t('bookDetail.actions.exporting') : exportLabel }}
                 </button>
                 <button
                   v-if="showOfflineDownloadButton"
@@ -276,6 +276,7 @@ import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import { booksRouteForFolderPath, getFolderPath } from '@/utils/folders';
 import { useI18n } from '@/i18n';
 import { isBookNsfw, type Book } from '@/types/book';
+import { resolveReadingFormat } from '@/utils/bookFormat';
 
 const route = useRoute();
 const router = useRouter();
@@ -398,6 +399,11 @@ const readingActionLabel = computed(() => {
   return t(`bookDetail.actions.${readingAction.value === 'reread' ? 'reread' : 'startReading'}`);
 });
 const readingStatusLabel = computed(() => t(`bookDetail.progress.${readingAction.value}`));
+const exportLabel = computed(() =>
+  resolveReadingFormat(currentSource.value?.format, book.value?.format) === 'pdf'
+    ? t('bookDetail.actions.downloadPdf')
+    : t('bookDetail.actions.export')
+);
 const showManagementMenu = computed(
   () =>
     !readOnly.value ||

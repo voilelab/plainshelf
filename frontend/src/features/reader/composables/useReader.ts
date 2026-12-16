@@ -3,6 +3,7 @@ import { stageDesktopReadingProgress } from '@/api/desktop';
 import { getBookshelfProvider } from '@/providers';
 import { useReadingProgressAutosave } from '@/features/reader/composables/useReadingProgressAutosave';
 import { resolveReadingFormat } from '@/utils/bookFormat';
+import { isFileFormat } from '@/types/source';
 import { buildMarkdownH2Sections } from '@/utils/markdownChapters';
 import type { SourcePage } from '@/types/source';
 import { comicReadingPercent } from '@/utils/comicProgress';
@@ -269,9 +270,8 @@ export function useReader(bookID: () => string) {
 
       book.value = loaded;
       currentSourceId.value = sourceID;
-      content.value = sourceContent;
-
       bookFormat.value = resolveReadingFormat(sourceMeta?.format, loaded.format);
+      content.value = isFileFormat(bookFormat.value) ? '' : sourceContent;
 
       pageDirection.value = sourceMeta?.page_direction === 'rtl' ? 'rtl' : 'ltr';
       const pageList = bookFormat.value === 'images'
@@ -285,6 +285,8 @@ export function useReader(bookID: () => string) {
             index, startOffset: index, endOffset: index + 1,
             title: t('reader.comic.page', { page: index + 1 }), text: ''
           }))
+        : isFileFormat(bookFormat.value)
+        ? []
         : bookFormat.value === 'md'
         ? buildMarkdownH2Sections(content.value)
         : buildSingleSection(content.value);

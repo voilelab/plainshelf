@@ -12,7 +12,7 @@ import {
 import { notifyImportFinished } from '@/utils/importNotification';
 import { DEFAULT_EPUB_IMPORT_STRATEGY, type EpubUploadStrategy } from '@/types/book';
 
-const bookExtPattern = /\.(txt|md|epub|cbz)$/i;
+const bookExtPattern = /\.(txt|md|epub|cbz|pdf)$/i;
 const epubExtPattern = /\.epub$/i;
 const txtExtPattern = /\.txt$/i;
 

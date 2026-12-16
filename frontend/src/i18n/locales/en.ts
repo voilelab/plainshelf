@@ -863,6 +863,7 @@ const en = {
       continueReading: 'Continue reading · {percent}%',
       reread: 'Read again',
       export: 'Export file',
+      downloadPdf: 'Download PDF',
       exporting: 'Exporting...',
       more: 'More',
       editMetadata: 'Edit book details',
@@ -1203,6 +1204,10 @@ const en = {
     openFailed: 'That folder could not be opened as a book.'
   },
   reader: {
+    fileOnly: {
+      message: 'This format can only be downloaded for now.',
+      openDetail: 'Go to the book page to download it'
+    },
     comic: {
       page: 'Page {page}',
       unavailable: 'Page {page} is unavailable. You can continue to the next page.',
@@ -1521,8 +1526,8 @@ const en = {
       title: 'Import Book',
       closeLabel: 'Close import dialog',
       description:
-        'Upload a TXT, Markdown, EPUB or CBZ file to create a new book entry, or drag-and-drop files here.',
-      fileLabel: 'Book File (.txt, .md, .epub, .cbz)',
+        'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here.',
+      fileLabel: 'Book File (.txt, .md, .epub, .cbz, .pdf)',
       epubTitle: 'EPUB Conversion',
       epubDescription:
         'EPUB files are converted into a source. The original file is not kept; supported illustrations are retained by the Markdown preset.',
@@ -1551,8 +1556,8 @@ const en = {
         cancelled: 'Cancelled'
       },
       errors: {
-        noFiles: 'Please choose at least one TXT, Markdown, EPUB or CBZ file.',
-        unsupportedExtension: 'Book file must be .txt, .md, .epub or .cbz.',
+        noFiles: 'Please choose at least one TXT, Markdown, EPUB, CBZ or PDF file.',
+        unsupportedExtension: 'Book file must be .txt, .md, .epub, .cbz or .pdf.',
         allFailed: 'Import failed.',
         someFailed: '{count} file(s) failed.',
         cancelled: 'Import cancelled.'
@@ -1594,6 +1599,10 @@ const en = {
       lineCountMarkdown: 'Fixed lines → MD',
       plainText: 'Create plain-text source',
       plainTextHelp: 'Heading hierarchy and chapter navigation will be lost.'
+    },
+    fileSource: {
+      readOnly: 'Original file kept as imported',
+      notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here; download it from the book page.'
     },
     editor: {
       loading: 'Loading source...',

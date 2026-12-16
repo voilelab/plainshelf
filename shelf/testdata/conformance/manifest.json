@@ -68,6 +68,10 @@
     {
       "name": "book-series",
       "covers": "book.json carrying series with whole, fractional and zero index beside a book without one, read the same from the walk and from a book cache that carries it. The key is additive: a book without it reads exactly as before."
+    },
+    {
+      "name": "pdf-source",
+      "covers": "A book whose current source is format pdf: source.txt is one line naming the original file, assets/ keeps that file byte for byte, char_count stays 0, there are no pages, and the book.json format mirrors the source."
     }
   ]
 }
