@@ -9,7 +9,7 @@ test('should empty the trash through a background task and report its progress',
     await page.goto(`${server.baseUrl}/books`);
     await importHelloBook(page);
 
-    await page.locator('.book-list-row').getByRole('heading', { name: 'hello', exact: true }).click();
+    await page.locator('.book-card-view').getByRole('heading', { name: 'hello', exact: true }).click();
     await expect(page).toHaveURL(/\/books\/[^/]+$/);
     await page.getByRole('button', { name: 'More' }).click();
     await page.getByRole('menuitem', { name: 'Move to Trash' }).click();

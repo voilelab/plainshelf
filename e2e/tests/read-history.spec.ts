@@ -13,7 +13,7 @@ test('should record a book in read history after visiting the reader and clear i
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, 'readhist-record-book');
 
-  await page.locator('.book-list-row').getByRole('heading', { name: 'readhist-record-book', exact: true }).click();
+  await page.locator('.book-card-view').getByRole('heading', { name: 'readhist-record-book', exact: true }).click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
   const reader = await openReaderTab(page, () =>
     page.getByRole('button', { name: 'Start reading' }).click()

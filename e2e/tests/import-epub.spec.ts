@@ -53,7 +53,7 @@ async function runImport(dialog: Locator): Promise<void> {
 
 async function openImportedBookInReader(page: Page, title = epubFixtureTitle): Promise<Page> {
   const bookTitle = page
-    .locator('.book-list-row')
+    .locator('.book-card-view')
     .getByRole('heading', { name: title, exact: true });
   await expect(bookTitle).toBeVisible();
   await bookTitle.click();

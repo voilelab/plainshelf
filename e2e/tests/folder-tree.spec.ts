@@ -11,8 +11,7 @@ import {
   openFolderContextMenu,
   selectAllBooks,
   selectFolder,
-  selectNoFolder,
-  switchToCardView
+  selectNoFolder
 } from './support/folders';
 
 const getServer = useServer();
@@ -53,7 +52,7 @@ test('creates a nested folder level by level and filters books by exact folder',
   await selectAllBooks(page);
   await expect(page).not.toHaveURL(/[?&]folders=/);
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'ft-nested-book', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'ft-nested-book', exact: true })
   ).toBeVisible();
 
   await selectFolder(page, 'ftnested');
@@ -64,7 +63,7 @@ test('creates a nested folder level by level and filters books by exact folder',
   await selectNoFolder(page);
   await expect(page).toHaveURL(/[?&]folders=(?:\/|%2F)(?:&|$)/);
   await expect(page.getByRole('heading', { name: 'No folder', exact: true })).toBeVisible();
-  const titles = page.locator('.book-list-row').getByRole('heading');
+  const titles = page.locator('.book-card-view').getByRole('heading');
   await expect(titles.filter({ hasText: 'ft-loose-book' })).toBeVisible();
   await expect(titles.filter({ hasText: 'ft-nested-book' })).toHaveCount(0);
 });
@@ -153,7 +152,6 @@ test('drags books and folders onto folders, and undoes a folder move', async ({ 
   await expect(page.getByText('No books in ftreading.')).toBeVisible();
 
   await selectAllBooks(page);
-  await switchToCardView(page);
 
   const bookCard = page.locator('.book-card-view').filter({
     has: page.getByRole('heading', { name: 'ft-dnd-book', exact: true })

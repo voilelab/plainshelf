@@ -13,7 +13,7 @@ test('should import text and markdown books and render each format', { tag: '@sm
   ]) {
     await page.goto(`${baseUrl}/books`);
     await importBookAs(page, item.path, item.title);
-    await page.locator('.book-list-row').getByRole('heading', { name: item.title, exact: true }).click();
+    await page.locator('.book-card-view').getByRole('heading', { name: item.title, exact: true }).click();
     await expect(page).toHaveURL(/\/books\/[^/]+$/);
     const reader = await openReaderTab(page, () => page.getByRole('button', { name: 'Start reading' }).click());
     await expect(reader.getByRole('heading', { name: item.title, exact: true })).toBeVisible();
@@ -39,7 +39,7 @@ test('should render allow-listed HTML without executing or loading active conten
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, safeHtmlMarkdownFixturePath, 'import-safe-html');
   await page
-    .locator('.book-list-row')
+    .locator('.book-card-view')
     .getByRole('heading', { name: 'import-safe-html', exact: true })
     .click();
   const reader = await openReaderTab(page, () =>

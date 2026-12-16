@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createApp, defineComponent, h, nextTick, type App } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import BookCollectionPage from './BookCollectionPage.vue';
 import type { Book } from '@/types/book';
 
@@ -45,6 +45,10 @@ async function mountCollection(props: {
   return host;
 }
 
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
 afterEach(() => {
   active?.app.unmount();
   active?.host.remove();
@@ -86,5 +90,22 @@ describe('BookCollectionPage empty actions', () => {
     const host = await mountCollection({ books: [book('b1', 'Solaris')], total: 1 }, emptyActions);
 
     expect(host.querySelector('.empty-state-actions')).toBeNull();
+  });
+});
+
+describe('BookCollectionPage view mode', () => {
+  it('shows the card grid when no view mode is stored', async () => {
+    const host = await mountCollection({ books: [book('b1', 'Solaris')], total: 1 });
+
+    expect(host.querySelector('.book-card-view')).not.toBeNull();
+    expect(host.querySelector('.book-list-row')).toBeNull();
+  });
+
+  it('keeps a stored list view mode', async () => {
+    window.localStorage.setItem('plainshelf.books.viewMode', 'list');
+    const host = await mountCollection({ books: [book('b1', 'Solaris')], total: 1 });
+
+    expect(host.querySelector('.book-list-row')).not.toBeNull();
+    expect(host.querySelector('.book-card-view')).toBeNull();
   });
 });

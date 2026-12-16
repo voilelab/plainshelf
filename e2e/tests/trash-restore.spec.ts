@@ -10,7 +10,7 @@ test('should move a book to trash and restore it back to the library', async ({ 
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, 'trash-restore-book');
 
-  const row = page.locator('.book-list-row').getByRole('heading', { name: 'trash-restore-book', exact: true });
+  const row = page.locator('.book-card-view').getByRole('heading', { name: 'trash-restore-book', exact: true });
   await row.click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
 
@@ -22,7 +22,7 @@ test('should move a book to trash and restore it back to the library', async ({ 
 
   await expect(page).toHaveURL(/\/books(\?|$)/);
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'trash-restore-book', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'trash-restore-book', exact: true })
   ).toHaveCount(0);
 
   await page.goto(`${baseUrl}/trash`);
@@ -37,6 +37,6 @@ test('should move a book to trash and restore it back to the library', async ({ 
 
   await page.goto(`${baseUrl}/books`);
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'trash-restore-book', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'trash-restore-book', exact: true })
   ).toBeVisible();
 });

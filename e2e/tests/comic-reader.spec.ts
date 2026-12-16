@@ -57,7 +57,7 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, edits pages
   const fitShelfBefore = await fitShelfFiles();
   await page.getByRole('button', { name: 'More library actions' }).click();
   await page.getByRole('menuitem', { name: 'Update book list' }).click();
-  await expect(page.locator('.book-list-row').getByRole('heading', { name: 'comicrtl', exact: true })).toBeVisible();
+  await expect(page.locator('.book-card-view').getByRole('heading', { name: 'comicrtl', exact: true })).toBeVisible();
 
   for (const direction of ['ltr', 'rtl']) {
     await page.setViewportSize(direction === 'ltr' ? { width: 1280, height: 720 } : { width: 390, height: 844 });

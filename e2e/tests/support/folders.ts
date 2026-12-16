@@ -79,11 +79,6 @@ export async function selectNoFolder(page: Page): Promise<void> {
   await foldersNav(page).getByRole('button', { name: 'No folder', exact: true }).click();
 }
 
-export async function switchToCardView(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'List', exact: true }).click();
-  await page.getByRole('menuitemradio', { name: 'Card', exact: true }).click();
-}
-
 export async function emptyDataTransfer(page: Page) {
   return page.evaluateHandle(() => new DataTransfer());
 }

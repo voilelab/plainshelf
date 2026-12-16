@@ -43,7 +43,7 @@ async function expectSourceEditorFitsViewport(page: Page): Promise<void> {
 async function openSourceEditor(page: Page, baseUrl: string, title: string): Promise<void> {
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, title);
-  await page.locator('.book-list-row').getByRole('heading', { name: title, exact: true }).click();
+  await page.locator('.book-card-view').getByRole('heading', { name: title, exact: true }).click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
   await page.getByRole('button', { name: 'More' }).click();
   await page.getByRole('menuitem', { name: 'Manage sources' }).click();
