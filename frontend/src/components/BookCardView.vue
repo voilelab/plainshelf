@@ -251,6 +251,7 @@ function primaryDateLabel(book: Book): string {
 
 .book-card-title {
   display: -webkit-box;
+  font-family: var(--font-display);
   font-size: 15px;
   line-height: 1.35;
   margin: 0;

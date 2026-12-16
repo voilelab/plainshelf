@@ -65,6 +65,7 @@ function seriesRoute(name: string) {
 }
 
 .series-title {
+  font-family: var(--font-display);
   margin: 0;
 }
 

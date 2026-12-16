@@ -158,6 +158,7 @@ function primaryDateLabel(book: Book): string {
 }
 
 .book-list-title {
+  font-family: var(--font-display);
   margin: 0;
   font-size: 15px;
   font-weight: 700;

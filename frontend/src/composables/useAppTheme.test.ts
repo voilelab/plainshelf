@@ -67,7 +67,7 @@ describe('theme tokens in styles.css', () => {
   });
 
   it('keeps the existing light colors when no theme is set', () => {
-    expect(token('--bg')).toBe('#f4f6f8');
+    expect(token('--bg')).toBe('#f6f3ee');
     expect(token('--text')).toBe('#142033');
   });
 
@@ -88,8 +88,8 @@ describe('theme tokens in styles.css', () => {
 
     useAppTheme().setTheme('dark');
 
-    expect(token('--bg')).not.toBe('#f4f6f8');
-    expect(getComputedStyle(surface).getPropertyValue('--bg').trim()).toBe('#f4f6f8');
+    expect(token('--bg')).not.toBe('#f6f3ee');
+    expect(getComputedStyle(surface).getPropertyValue('--bg').trim()).toBe('#f6f3ee');
     expect(getComputedStyle(surface).getPropertyValue('--surface').trim()).toBe('#ffffff');
     surface.remove();
   });
@@ -111,7 +111,7 @@ describe('theme tokens in styles.css', () => {
     useAppTheme().setTheme('dark');
     useAppTheme().setTheme('light');
 
-    expect(token('--bg')).toBe('#f4f6f8');
+    expect(token('--bg')).toBe('#f6f3ee');
     expect(token('--text')).toBe('#142033');
   });
 });

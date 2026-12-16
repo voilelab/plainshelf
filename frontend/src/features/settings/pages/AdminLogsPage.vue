@@ -312,6 +312,7 @@ onMounted(() => {
 }
 
 .page-header h2 {
+  font-family: var(--font-display);
   margin: 0;
 }
 

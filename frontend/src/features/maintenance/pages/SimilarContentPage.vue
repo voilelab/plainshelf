@@ -360,6 +360,7 @@ onMounted(() => {
 }
 
 .similar-page-title {
+  font-family: var(--font-display);
   margin: 0;
   font-size: 20px;
   font-weight: 700;

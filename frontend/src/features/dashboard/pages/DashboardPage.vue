@@ -104,6 +104,10 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
+.dashboard-header h2 {
+  font-family: var(--font-display);
+}
+
 .loading-status {
   color: var(--muted);
   font-size: 13px;
