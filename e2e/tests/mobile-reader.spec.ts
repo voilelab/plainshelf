@@ -37,7 +37,7 @@ async function importEpub(page: Page): Promise<void> {
 }
 
 async function openReader(page: Page): Promise<Page> {
-  await page.locator('.book-list-row').getByRole('heading', { name: epubFixtureTitle, exact: true }).click();
+  await page.locator('.book-card-view').getByRole('heading', { name: epubFixtureTitle, exact: true }).click();
   // Playwright 1.62.1 popups inherit the context viewport, not the opener's page override.
   return openReaderTab(page, () => page.getByRole('button', { name: 'Start reading' }).click());
 }

@@ -14,25 +14,25 @@ test('should filter books by search query and restore the full list after cleari
   await importBookAs(page, helloFixturePath, 'search-filter-alpha');
   await importBookAs(page, anotherFixturePath, 'search-filter-beta');
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-beta', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-beta', exact: true })
   ).toBeVisible();
 
   await page.locator('input[type="search"]').fill('search-filter-alpha');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
 
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-alpha', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-alpha', exact: true })
   ).toBeVisible();
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-beta', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-beta', exact: true })
   ).not.toBeVisible();
 
   await page.getByLabel('Clear search').click();
 
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-alpha', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-alpha', exact: true })
   ).toBeVisible();
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-beta', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-beta', exact: true })
   ).toBeVisible();
 });

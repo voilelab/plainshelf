@@ -11,11 +11,6 @@ async function expectNoHorizontalScroll(page: Page): Promise<void> {
   expect(overflow, 'page should not scroll horizontally').toBeLessThanOrEqual(0);
 }
 
-async function switchToCardView(page: Page): Promise<void> {
-  await page.locator('.view-mode-trigger').click();
-  await page.getByRole('menuitemradio', { name: 'Card' }).click();
-}
-
 test('selects the current page and moves the selected books through a task chain', async ({ page }) => {
   const { baseUrl } = getServer();
 
@@ -70,13 +65,12 @@ test('sets one series on the selected books, then browses it from the mobile dra
 
   for (const [title, index] of [['ms-series 1', 5], ['ms-series 2', 6], ['ms-series 10', 7]] as const) {
     await page.goto(`${baseUrl}/books`);
-    await page.locator('.book-list-row').getByRole('heading', { name: title, exact: true }).click();
+    await page.locator('.book-card-view').getByRole('heading', { name: title, exact: true }).click();
     await expect(page.getByText(`ms-saga #${index}`, { exact: true })).toBeVisible();
   }
 
   await page.locator('.sidebar').getByRole('link', { name: 'Series', exact: true }).click();
   await page.getByRole('link', { name: /ms-saga/ }).click();
-  await switchToCardView(page);
   await page.locator('.book-card-view').first().click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -92,7 +86,6 @@ test('sets one series on the selected books, then browses it from the mobile dra
   await page.getByRole('link', { name: /ms-saga/ }).click();
   await expect(page.locator('.bookshelf-title')).toHaveText('ms-saga');
   await expectNoHorizontalScroll(page);
-  await switchToCardView(page);
   await page.locator('.book-card-view').first().click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Open Detail', exact: true })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toHaveCount(0);

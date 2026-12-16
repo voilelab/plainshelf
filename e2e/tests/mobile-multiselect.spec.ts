@@ -32,14 +32,14 @@ test('mobile library marks download state on every row and refreshes it after a 
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, 'download-state-hello');
 
-  const webRow = page.locator('.book-list-row', { hasText: 'download-state-hello' });
+  const webRow = page.locator('.book-card-view', { hasText: 'download-state-hello' });
   await expect(webRow).toBeVisible();
   await expect(webRow.locator('.book-download-badge')).toHaveCount(0);
 
   await connectMobile(page, baseUrl);
   await reopenMobileAt(page, baseUrl, '/books');
 
-  const row = page.locator('.book-list-row', { hasText: 'download-state-hello' });
+  const row = page.locator('.book-card-view', { hasText: 'download-state-hello' });
   const badge = row.locator('.book-download-badge');
   await expect(badge).toHaveText('Not downloaded');
 
@@ -65,6 +65,7 @@ test('a deep folder path does not push the download badge past the row edge', as
 
   await page.setViewportSize({ width: 390, height: 844 });
   await connectMobile(page, baseUrl);
+  await page.evaluate(() => window.localStorage.setItem('plainshelf.books.viewMode', 'list'));
   await reopenMobileAt(page, baseUrl, '/books');
 
   const row = page.locator('.book-list-row', { hasText: 'badge-layout-book' });

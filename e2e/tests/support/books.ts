@@ -51,7 +51,7 @@ export async function importHelloBook(page: Page): Promise<void> {
 
   await expect(page.getByText('1 books')).toBeVisible();
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'hello', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'hello', exact: true })
   ).toBeVisible();
 }
 
@@ -72,7 +72,7 @@ export async function importBookAs(
   }
 
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: title, exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: title, exact: true })
   ).toBeVisible();
   return title;
 }
