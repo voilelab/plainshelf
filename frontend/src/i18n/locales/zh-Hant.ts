@@ -1690,7 +1690,7 @@ const zhHant = {
       }
     },
     page: {
-      title: '編輯來源',
+      title: '管理來源',
       back: '返回',
       save: '儲存',
       saveDirty: '儲存*',
