@@ -3,7 +3,7 @@
  *
  * unplugin-icons copies Tabler's SVG paths into the JavaScript output at build
  * time, so the shipped app is a redistribution of the icon set even though
- * `@iconify-json/tabler` is a devDependency `license-checker --production`
+ * `@iconify-json/tabler` is a devDependency `check-package-licenses.mjs`
  * never inspects. MIT then requires the copyright notice to travel with it,
  * which `public/licenses/tabler-icons-MIT.txt` is: a plain file the build
  * serves at /licenses/.

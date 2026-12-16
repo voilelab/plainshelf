@@ -12,7 +12,7 @@
     "check-boundaries": "node scripts/check-module-boundaries.mjs",
     "check-exports": "node scripts/check-exports.mjs",
     "check-style-contracts": "node scripts/check-style-contracts.mjs",
-    "check-licenses": "license-checker --production --excludePrivatePackages --failOn \"UNLICENSED;UNKNOWN\" && node scripts/check-font-licenses.mjs && node scripts/check-icon-licenses.mjs"
+    "check-licenses": "node scripts/check-package-licenses.mjs && node scripts/check-font-licenses.mjs && node scripts/check-icon-licenses.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.2",
@@ -47,7 +47,6 @@
     "@vitejs/plugin-vue": "^6.0.9",
     "fake-indexeddb": "^6.2.7",
     "jsdom": "^30.1.1",
-    "license-checker": "^25.0.1",
     "rollup-plugin-license": "3.7.1",
     "typescript": "^5.6.2",
     "unplugin-icons": "^23.0.1",
