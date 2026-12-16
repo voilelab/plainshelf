@@ -642,7 +642,7 @@ const zhHant = {
         forceRebuilding: '重建中… {percent}%',
         forceConfirmTitle: '重建所有指紋?',
         forceConfirmBody:
-          '這會忽略快取,把每一個來源的指紋從頭重算一次,在大型書架上可能需要一些時間。既有指紋不會遺失,只是全部重建。除非相似結果看起來有誤,否則不需要這麼做。',
+          '這會忽略快取,把每一份內容的指紋從頭重算一次,在大型書架上可能需要一些時間。既有指紋不會遺失,只是全部重建。除非相似結果看起來有誤,否則不需要這麼做。',
         forceConfirmAction: '全部重建',
         busy: '已有指紋 sweep 正在進行,請等它完成再試。',
         failed: '無法建立指紋。',
@@ -652,7 +652,7 @@ const zhHant = {
         moreComplete: '較完整',
         charsLabel: '字數',
         formatLabel: '格式',
-        sourcesLabel: '來源',
+        sourcesLabel: '內容份數',
         folderLabel: '檔位',
         addedLabel: '加入',
         fewerChars: '少 {count} 字',
@@ -850,8 +850,8 @@ const zhHant = {
       export: '匯出檔案',
       exporting: '匯出中...',
       more: '更多',
-      editMetadata: '編輯書籍資料',
-      editSources: '管理來源',
+      editMetadata: '編輯書籍資訊',
+      editSources: '編輯書籍內容',
       updateStats: '更新內容統計',
       updatingStats: '更新統計中...',
       openFolder: '開啟資料夾',
@@ -864,7 +864,7 @@ const zhHant = {
     },
     messages: {
       imported: '書籍匯入成功。',
-      saved: '書籍資料已儲存。',
+      saved: '書籍資訊已儲存。',
       copied: '書籍已複製。',
       exported: '已匯出至 {location}',
       downloadRequired: '請先將這本書下載到裝置，才能開始閱讀。',
@@ -1077,7 +1077,7 @@ const zhHant = {
     bookCountOne: '1 本',
     bookCountMany: '{count} 本',
     emptyTitle: '還沒有系列',
-    emptyDescription: '從書庫打開一本書，在書籍資料裡填上系列名稱與集數，書就會歸到這裡。',
+    emptyDescription: '從書庫打開一本書，在書籍資訊裡填上系列名稱與集數，書就會歸到這裡。',
     goToLibrary: '前往書庫',
     detailEmpty: '這個書架上沒有屬於這個系列的書。',
     backToAll: '所有系列',
@@ -1190,7 +1190,7 @@ const zhHant = {
     comic: {
       page: '第 {page} 頁',
       unavailable: '第 {page} 頁無法顯示，可以繼續翻到下一頁。',
-      empty: '此來源沒有頁面。',
+      empty: '這份內容沒有頁面。',
       choosePage: '選擇頁面',
       hintLtr: '下一頁：點右側、按 → 或向左滑。',
       hintRtl: '下一頁：點左側、按 ← 或向右滑。',
@@ -1513,7 +1513,7 @@ const zhHant = {
       presetImages: '漫畫頁面（圖片）',
       imagesHint: '每張頁面圖片會變成一頁漫畫，並略過封面頁。只要有頁面含文字，匯入就會失敗。',
       plainHint:
-        '純文字沒有章節導覽，也不支援 Markdown 圖片。日後仍可另外建立分章的 Markdown 來源，不會動到這份 TXT。',
+        '純文字沒有章節導覽，也不支援 Markdown 圖片。日後仍可另外建立分章的 Markdown 內容，不會動到這份 TXT。',
       includeDescription: '正文開頭放入書籍簡介',
       selectedFiles: '已選檔案',
       fileTitle: '書名：{title}',
@@ -1547,23 +1547,23 @@ const zhHant = {
         convert: '轉成章節',
         converting: '轉換中...',
         dismiss: '先不要',
-        done: '已建立含 {count} 章的版本，並設為使用中來源。',
+        done: '已建立含 {count} 章的版本，並設為使用中的內容。',
         failed: '無法把這本書轉成章節。'
       }
     }
   },
   sources: {
     list: {
-      title: '來源',
+      title: '內容',
       total: '共 {count} 個',
       create: '新增',
       creating: '建立中...',
-      loading: '載入來源中...',
-      empty: '尚無來源。',
-      listLabel: '書籍來源',
+      loading: '載入內容中...',
+      empty: '尚無內容。',
+      listLabel: '書籍內容',
       current: '使用中',
       delete: '刪除',
-      deleteLabel: '刪除來源 {id}'
+      deleteLabel: '刪除內容 {id}'
     },
     format: {
       legacy: '舊格式'
@@ -1572,17 +1572,17 @@ const zhHant = {
       manualMarkdown: '手動 TXT → MD',
       regexMarkdown: '正規表示式 → MD',
       lineCountMarkdown: '固定行數 → MD',
-      plainText: '建立純文字來源',
+      plainText: '建立純文字內容',
       plainTextHelp: '標題階層與章節導覽會遺失。'
     },
     editor: {
-      loading: '載入來源中...',
-      noSelection: '請先選擇一個來源再開始編輯。',
+      loading: '載入內容中...',
+      noSelection: '請先選擇一份內容再開始編輯。',
       dirty: '有未儲存的變更',
       clean: '沒有待儲存的變更',
       setCurrent: '設為使用中',
       settingCurrent: '設定中...',
-      contentLabel: '來源內容',
+      contentLabel: '內容文字',
       find: {
         groupLabel: '尋找與取代',
         findLabel: '尋找',
@@ -1591,7 +1591,7 @@ const zhHant = {
         replacePlaceholder: '取代為',
         scopeLabel: '範圍',
         scopeSection: '目前章節',
-        scopeSource: '整份來源',
+        scopeSource: '整份內容',
         caseSensitive: '大小寫相符',
         wholeWord: '全字比對',
         regexp: '正規表示式',
@@ -1638,9 +1638,9 @@ const zhHant = {
       deleteConfirm: '刪除',
       deleteQuestion: '要刪除這一頁和它的圖檔嗎？',
       removeMissingQuestion: '要把這個缺頁從清單移除嗎？',
-      empty: '這個來源還沒有頁面。',
+      empty: '這份內容還沒有頁面。',
       unlistedTitle: '未排入',
-      unlistedHelp: '這些圖片在來源資料夾裡，但不在閱讀順序中。',
+      unlistedHelp: '這些圖片在內容資料夾裡，但不在閱讀順序中。',
       addToList: '加到最後',
       reload: '重新載入頁面',
       errors: {
@@ -1653,16 +1653,16 @@ const zhHant = {
       }
     },
     conversion: {
-      confirm: '建立來源',
+      confirm: '建立內容',
       busy: '建立中...',
       titles: {
-        manualMd: '建立分章的 Markdown 來源',
+        manualMd: '建立分章的 Markdown 內容',
         regexMd: '把標題行轉成章節',
         lineCountMd: '依固定長度分割章節',
-        plainText: '建立純文字來源'
+        plainText: '建立純文字內容'
       },
       descriptions: {
-        manualMd: '把目前的 TXT 來源複製成 Markdown 草稿。建立之後可以在來源編輯器裡自行加上 H2 章節。',
+        manualMd: '把目前的 TXT 內容複製成 Markdown 草稿。建立之後可以在內容編輯器裡自行加上 H2 章節。',
         regexMd: '符合的標題行會改寫成 Markdown 的 H2 標題。',
         lineCountMd: '每個預覽到的分界處都會插入一個 H2「Part N」標題。',
         plainText: 'Markdown 標記會被移除，標題階層與章節導覽會遺失。'
@@ -1671,8 +1671,8 @@ const zhHant = {
       patternHelp: '第 1 個擷取群組會成為 H2 標題；沒有擷取群組時，會使用整個符合的內容。',
       lineCountLabel: '每章行數',
       previewTitle: '預覽',
-      emptySource: '（來源是空的）',
-      setCurrent: '把新來源設為使用中',
+      emptySource: '（內容是空的）',
+      setCurrent: '把新內容設為使用中',
       summaries: {
         manualMdOne: 'Markdown 草稿一開始會有 1 個 H2 章節。',
         manualMdMany: 'Markdown 草稿一開始會有 {count} 個 H2 章節。',
@@ -1690,14 +1690,14 @@ const zhHant = {
       }
     },
     page: {
-      title: '編輯來源',
+      title: '編輯書籍內容',
       back: '返回',
       save: '儲存',
       saveDirty: '儲存*',
       saving: '儲存中...',
-      loading: '載入來源中...',
-      panelsLabel: '來源編輯器面板',
-      paneSources: '來源',
+      loading: '載入內容中...',
+      panelsLabel: '內容編輯器面板',
+      paneSources: '內容',
       paneEditor: '編輯器',
       paneChapters: '章節',
       discard: {
@@ -1707,9 +1707,9 @@ const zhHant = {
         cancel: '繼續編輯'
       },
       deleteSource: {
-        title: '要刪除來源嗎？',
+        title: '要刪除這份內容嗎？',
         confirm: '刪除',
-        question: '確定要刪除來源「{id}」嗎？這個動作無法復原。',
+        question: '確定要刪除內容「{id}」嗎？這個動作無法復原。',
         dirtyWarning: '你有尚未儲存的變更，將會遺失。'
       },
       renameChapter: {
@@ -1723,18 +1723,18 @@ const zhHant = {
         question: '移除 H2 標題「{title}」，並把它的內文與相鄰段落合併？'
       },
       messages: {
-        sourceSaved: '來源已儲存。',
-        currentUpdated: '已更新使用中的來源。',
-        derivedCreated: '已建立衍生來源。'
+        sourceSaved: '內容已儲存。',
+        currentUpdated: '已更新使用中的內容。',
+        derivedCreated: '已建立衍生內容。'
       },
       errors: {
-        loadSources: '載入來源失敗',
-        loadContent: '載入來源內容失敗',
-        save: '儲存來源失敗',
-        setCurrent: '設定使用中來源失敗',
-        create: '建立來源失敗',
-        createDerived: '建立衍生來源失敗',
-        delete: '刪除來源失敗'
+        loadSources: '載入內容失敗',
+        loadContent: '載入內容文字失敗',
+        save: '儲存內容失敗',
+        setCurrent: '設定使用中內容失敗',
+        create: '建立內容失敗',
+        createDerived: '建立衍生內容失敗',
+        delete: '刪除內容失敗'
       }
     },
     chapters: {
@@ -1742,7 +1742,7 @@ const zhHant = {
       headingCount: '{count} 個 H2 標題',
       add: '新增',
       allMarker: '全部',
-      wholeSource: '整份來源',
+      wholeSource: '整份內容',
       rename: '重新命名',
       merge: '合併',
       empty: '尚無 H2 章節。'
