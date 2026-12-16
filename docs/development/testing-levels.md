@@ -86,7 +86,7 @@ look and the compiler says what is shared:
 | `server/contract/sources` | sources, assets, content streaming, fingerprints, similarity |
 | `server/contract/folders` | folders, folder transfers, trash |
 | `server/contract/shelves` | shelves, scans, the book cache, `/api/mode` and `/api/version` |
-| `server/contract/platform` | task chains, logs, settings |
+| `server/contract/platform` | task chains, logs, settings, `/api/server-access` |
 | `server/contract/crosscut` | what every route owes whatever it does: security, headers, method gates, read-only, request IDs, error envelopes, shelf resolution, schema versions |
 
 A helper is either exported from `apitest` or private to the one package that

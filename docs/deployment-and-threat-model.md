@@ -74,6 +74,14 @@ app_conf:
       # including the address you reach it at over the VPN
 ```
 
+**Settings → Shelves → Network access** shows what the running server uses: the
+config file path, `server_conf.addr`, whether only this computer can connect,
+the security mode, `protect_read`, and `allowed_origins`. While the server
+listens on loopback only, it also prints these three settings filled in with
+the server's LAN address and the address the page was opened from, ready to
+paste into the config file. The server reads
+`addr` only at startup, so restart it after the edit.
+
 Two things to get right on this tier:
 
 - **`allowed_origins` replaces the defaults, it does not extend them.**
@@ -81,7 +89,9 @@ Two things to get right on this tier:
   `http://localhost:20000`, and the same two on the Vite dev port `5173`) *only
   while the list is empty* (`server/security.go`). Set it, and those defaults
   are gone: a browser opened on the NAS itself at `http://127.0.0.1:20000` then
-  gets `403 forbidden origin` on every write. So the list has to name every
+  gets `403` with code `FORBIDDEN_ORIGIN` on every write. The error names the
+  refused origin, and the server log records one warning per origin with the
+  setting key. So the list has to name every
   origin you use, loopback included, with the exact scheme and port: each LAN
   hostname, each LAN IP, each VPN address, and the local ones you would
   otherwise lose.
@@ -256,6 +266,7 @@ The rule is not "every POST." It is:
 | Refreshing the book list (`POST .../scans`) | Only with `protect_read: true` |
 | Every other write | Always |
 | `/api/logs` | Always, whatever `protect_read` says |
+| `/api/server-access` | Always, whatever `protect_read` says |
 
 Two of those rows are deliberate exceptions rather than oversights.
 
@@ -285,6 +296,11 @@ the shelf's structure, together with access times and remote addresses. Turning
 `protect_read` off to let the household read books says nothing about publishing
 that, so the logs stay behind the token either way. It is not a setting, for the
 same reason a safe default is not a choice worth offering.
+
+**`/api/server-access` is the same kind of information.** It returns the config
+file path, the listen address, the server's private LAN addresses and the
+origin list behind **Settings → Shelves → Network access**. None of that is
+shelf content, and it never includes the token.
 
 ## Where credentials live
 

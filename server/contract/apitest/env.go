@@ -225,7 +225,7 @@ func (env *Env) Do(req *http.Request) *httptest.ResponseRecorder {
 }
 
 func (env *Env) withToken(req *http.Request) *http.Request {
-	needsToken := server.IsMutatingMethod(req.Method) || server.IsLogAPIPath(req.URL.Path)
+	needsToken := server.IsMutatingMethod(req.Method) || server.IsLogAPIPath(req.URL.Path) || req.URL.Path == server.ServerAccessPath
 	if needsToken && req.Header.Get(env.App.SecurityTokenHeader()) == "" && req.Header.Get("Authorization") == "" {
 		req.Header.Set(env.App.SecurityTokenHeader(), env.App.SecurityToken())
 	}

@@ -339,6 +339,8 @@
     </div>
   </section>
 
+  <ServerAccessSection v-if="showServerAccess" />
+
   <section v-if="serverSettingsEditable" class="panel settings-group">
     <h3>{{ t('settings.bookCache.title') }}</h3>
     <p class="setting-description">{{ t('settings.bookCache.description') }}</p>
@@ -375,6 +377,8 @@ import DeleteModal from '@/components/DeleteModal.vue';
 import ScanIntervalField from '@/features/settings/components/ScanIntervalField.vue';
 import BookCheckIntervalField from '@/features/settings/components/BookCheckIntervalField.vue';
 import ShelfReadOnlyField from '@/features/settings/components/ShelfReadOnlyField.vue';
+import ServerAccessSection from '@/features/settings/components/ServerAccessSection.vue';
+import { isMockApiMode } from '@/api/client';
 import { exportShelfBookCache } from '@/api/shelves';
 import { useI18n } from '@/i18n';
 import { useWriteAccess } from '@/composables/useWriteAccess';
@@ -392,6 +396,7 @@ const isDesktopEnv = computed(() => Boolean(getPlatformCapabilities().shelves));
 const browserStorage = computed(() => getPlatformCapabilities().shelves?.browserStorage === true);
 const canOpenShelfFolder = computed(() => Boolean(getPlatformCapabilities().openShelfFolder));
 const isMobileEnv = computed(() => isMobileRuntime());
+const showServerAccess = computed(() => !isDesktopEnv.value && !isMobileEnv.value && !isMockApiMode());
 
 const addShelfQRId = `shelf-add-qr-${useId()}`;
 const addShelfNameId = `shelf-add-name-${useId()}`;
