@@ -20,6 +20,7 @@ desktop app asks where to save it.
 
 PlainShelf has no PDF reader yet. Opening the reader for a PDF book shows that
 the format can only be downloaded for now, with a link back to the book page.
+The standalone reader app has no book page, so it shows the message alone.
 
 The original file cannot be edited or replaced. The sources editor shows a PDF
 source without an editor, and it cannot be converted to text.

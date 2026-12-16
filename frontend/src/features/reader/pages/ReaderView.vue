@@ -26,6 +26,7 @@
     :title="title"
     :loading="loading"
     :error="error"
+    :show-book-detail="showBackNavigation"
     @open-book-detail="openBookDetail"
   />
   <DesktopReaderView

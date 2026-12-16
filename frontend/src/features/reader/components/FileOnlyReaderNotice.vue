@@ -4,7 +4,7 @@
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <template v-else-if="!loading">
       <p class="file-only-message">{{ t('reader.fileOnly.message') }}</p>
-      <button class="button primary" type="button" @click="emit('openBookDetail')">
+      <button v-if="showBookDetail" class="button primary" type="button" @click="emit('openBookDetail')">
         {{ t('reader.fileOnly.openDetail') }}
       </button>
     </template>
@@ -18,6 +18,7 @@ defineProps<{
   title: string;
   loading: boolean;
   error: string;
+  showBookDetail: boolean;
 }>();
 
 const emit = defineEmits<{

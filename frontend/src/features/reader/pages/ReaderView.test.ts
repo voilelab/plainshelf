@@ -334,6 +334,17 @@ describe('ReaderView file-only formats', () => {
     notice!.querySelector<HTMLButtonElement>('button')!.click();
     expect(router.push).toHaveBeenCalledWith('/books/book-1');
   });
+
+  it('offers no book page link in the standalone reader, whose router refuses it', async () => {
+    runtime.reader = true;
+    reader.bookFormat.value = 'pdf';
+    const host = mount();
+    await flush();
+
+    const notice = host.querySelector('[data-testid="reader-file-only"]');
+    expect(notice?.textContent).toContain('This format can only be downloaded for now.');
+    expect(notice?.querySelector('button')).toBeNull();
+  });
 });
 
 describe('ReaderView keyboard chapter navigation', () => {
