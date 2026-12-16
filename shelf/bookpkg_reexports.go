@@ -43,6 +43,7 @@ var (
 	ErrMalformedMetadata              = bookpkg.ErrMalformedMetadata
 	ErrNotImageSource                 = bookpkg.ErrNotImageSource
 	ErrPageListConflict               = bookpkg.ErrPageListConflict
+	ErrBookMetaConflict               = bookpkg.ErrBookMetaConflict
 	ErrInvalidPagePosition            = bookpkg.ErrInvalidPagePosition
 	ErrInvalidPageList                = bookpkg.ErrInvalidPageList
 	ErrInvalidPageDirection           = bookpkg.ErrInvalidPageDirection
@@ -51,3 +52,5 @@ var (
 type MalformedMetadataError = bookpkg.MalformedMetadataError
 
 var IsSupportedImageExt = bookpkg.IsSupportedImageExt
+
+var MetaRevision = bookpkg.MetaRevision

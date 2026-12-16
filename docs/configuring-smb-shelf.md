@@ -31,9 +31,10 @@ guaranteed, whatever you set the intervals to:
 - **One PlainShelf writes a shelf at a time.** Nothing coordinates two
   PlainShelf server processes that open the same shelf; SMB file locking is
   unreliable enough that running two against one shelf can corrupt it (see
-  [Before you start](#before-you-start)). And even within one server, two edits
-  to the same book are last-writer-wins: the second write replaces the first,
-  which is lost without warning. See [Concurrent change
+  [Before you start](#before-you-start)). Within one server, saving **Edit book
+  details** is refused when the book changed after the form was opened, so
+  the other edit is not overwritten; other edits to the same book, such as a
+  cover or source text, are still last-writer-wins. See [Concurrent change
   handling](known-issue.md#concurrent-change-handling).
 - **How soon an external change is seen.** A book added, moved, or removed on
   the share by anything other than this PlainShelf (another machine, a file

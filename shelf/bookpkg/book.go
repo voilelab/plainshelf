@@ -1,6 +1,7 @@
 package bookpkg
 
 import (
+	"bytes"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
+	"github.com/voilelab/plainshelf/internal/hashutil"
 	"github.com/voilelab/plainshelf/internal/jsonopt"
 	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/internal/util"
@@ -39,6 +41,8 @@ can safely delete it; it is rewritten the next time the current source changes.
 const BookMetaSchemaVersion = 1
 
 var ErrSourceNotFound = util.NewError("source not found")
+var ErrBookMetaConflict = util.NewError("book.json changed since it was read")
+
 var ErrInvalidIdentifierKey = util.NewError("identifier key cannot be empty")
 
 const (
@@ -70,6 +74,8 @@ type Book struct {
 	metaMu   sync.RWMutex
 	meta     *BookMeta
 	metaStat *FileStat
+
+	writeMu sync.Mutex
 }
 
 type BookMeta struct {
@@ -373,6 +379,25 @@ func cloneBookMeta(meta *BookMeta) *BookMeta {
 	return &metaCopy
 }
 
+func MetaRevision(meta *BookMeta) (string, error) {
+	bs, err := json.Marshal(meta, jsonopt.DiskCompact())
+	if err != nil {
+		return "", util.Errorf("%w", err)
+	}
+	return hashutil.MD5Hash(bytes.NewReader(bs))
+}
+
+func (b *Book) CheckRevision(baseRevision string) error {
+	current, err := MetaRevision(b.GetMeta())
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
+	if current != baseRevision {
+		return util.Errorf("%w: book.json is %s, the edit was based on %s", ErrBookMetaConflict, current, baseRevision)
+	}
+	return nil
+}
+
 func (b *Book) SetMeta(meta *BookMeta) error {
 	if meta.CurrentSource != b.CurrentSource() {
 		return util.NewError("cannot modify CurrentSource field directly, use SetCurrentSource method instead")
@@ -380,7 +405,26 @@ func (b *Book) SetMeta(meta *BookMeta) error {
 	return b.setMeta(meta)
 }
 
+func (b *Book) SetMetaAt(baseRevision string, meta *BookMeta) error {
+	b.writeMu.Lock()
+	defer b.writeMu.Unlock()
+
+	if err := b.CheckRevision(baseRevision); err != nil {
+		return util.Errorf("%w", err)
+	}
+	if meta.CurrentSource != b.CurrentSource() {
+		return util.NewError("cannot modify CurrentSource field directly, use SetCurrentSource method instead")
+	}
+	return b.writeMeta(meta)
+}
+
 func (b *Book) setMeta(meta *BookMeta) error {
+	b.writeMu.Lock()
+	defer b.writeMu.Unlock()
+	return b.writeMeta(meta)
+}
+
+func (b *Book) writeMeta(meta *BookMeta) error {
 	if meta == nil {
 		return util.NewError("meta cannot be nil")
 	}
