@@ -732,6 +732,8 @@ const zhHant = {
       noBooksYet: '目前尚無書籍。',
       noBooksInCharCountRange: '沒有落在此字數範圍的書籍。',
       noBooksMatchFilters: '沒有符合目前篩選條件的書籍。',
+      clearFiltersHint: '換個關鍵字搜尋，或清除搜尋與篩選條件以顯示這裡的所有書籍。',
+      clearFilters: '清除篩選',
       noBooksForCondition: '沒有符合{condition}的書籍。'
     },
     filters: {
@@ -1074,7 +1076,9 @@ const zhHant = {
     count: '{count} 個系列',
     bookCountOne: '1 本',
     bookCountMany: '{count} 本',
-    empty: '還沒有系列。在書籍資料裡填上系列名稱與集數，書就會出現在這裡。',
+    emptyTitle: '還沒有系列',
+    emptyDescription: '從書庫打開一本書，在書籍資料裡填上系列名稱與集數，書就會歸到這裡。',
+    goToLibrary: '前往書庫',
     detailEmpty: '這個書架上沒有屬於這個系列的書。',
     backToAll: '所有系列',
     reorder: {
@@ -1098,7 +1102,8 @@ const zhHant = {
   trash: {
     title: '垃圾桶',
     loading: '載入已刪除書籍中...',
-    empty: '垃圾桶目前是空的。',
+    empty: '垃圾桶目前是空的',
+    emptyDescription: '移到垃圾桶的書會留在這裡，直到你還原或永久刪除。',
     loadFailed: '載入垃圾桶失敗',
     restoreFailed: '還原書籍失敗',
     permanentDeleteFailed: '永久刪除書籍失敗',

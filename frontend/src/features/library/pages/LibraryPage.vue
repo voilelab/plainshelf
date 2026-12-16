@@ -79,6 +79,7 @@
       :total="total"
       :count="total"
       :empty-message="emptyMessage"
+      :empty-description="filtersHideEveryBook ? t('library.empty.clearFiltersHint') : undefined"
       :page-size-options="PAGE_SIZE_OPTIONS"
       :can-open-book-folder="canOpenBookFolder"
       :read-only="readOnly"
@@ -236,6 +237,12 @@
       <template #filters>
         <ActiveFilterChips />
       </template>
+
+      <template v-if="filtersHideEveryBook" #empty-actions>
+        <button type="button" class="button" @click="clearSearchAndFilters">
+          {{ t('library.empty.clearFilters') }}
+        </button>
+      </template>
     </BookCollectionPage>
 
     <ImportBookModal
@@ -292,6 +299,7 @@ import SetSeriesModal from '@/features/library/components/SetSeriesModal.vue';
 import { summarizeSeries } from '@/utils/series';
 import FilterPanel from '@/features/library/components/FilterPanel.vue';
 import ActiveFilterChips from '@/features/library/components/ActiveFilterChips.vue';
+import { useBookFilters } from '@/features/library/composables/useBookFilters';
 import { DELETE_BOOK_DESCRIPTION } from '@/composables/useBookActions';
 import { useBookCollectionActions } from '@/composables/useBookCollectionActions';
 import { countPages, pageSlice } from '@/composables/useBookCollectionRoute';
@@ -356,6 +364,7 @@ const {
   onSearchEnter,
   clearSearch
 } = useBooksSearch(searchQuery.value);
+const { hasActive: hasActivePanelFilters, clearAll: clearPanelFilters } = useBookFilters();
 const booksLoaded = ref<boolean>(false);
 const isMobileEnv = computed(() => isMobileRuntime());
 const backdropModalOpen = ref(false);
@@ -595,6 +604,19 @@ const blamedFilter = computed(() => {
   }
   return soleBlockingFilter(books.value, activeFilters.value, augmentBook);
 });
+
+const filtersHideEveryBook = computed(
+  () =>
+    !collectionLoading.value &&
+    books.value.length > 0 &&
+    filteredBooks.value.length === 0 &&
+    (committedSearch.value.trim() !== '' || hasActivePanelFilters.value)
+);
+
+async function clearSearchAndFilters(): Promise<void> {
+  await clearPanelFilters();
+  clearSearch();
+}
 
 const emptyMessage = computed(() => {
   if (books.value.length === 0) {

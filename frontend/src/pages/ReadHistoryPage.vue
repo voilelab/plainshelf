@@ -26,6 +26,7 @@
       :total="books.length"
       :count="books.length"
       :empty-message="t('readHistory.empty')"
+      empty-icon="recently-read"
       :page-size-options="PAGE_SIZE_OPTIONS"
       :can-open-book-folder="canOpenBookFolder"
       :read-only="readOnly"

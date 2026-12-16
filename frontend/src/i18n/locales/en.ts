@@ -747,6 +747,8 @@ const en = {
       noBooksYet: 'No books yet.',
       noBooksInCharCountRange: 'No books in this character range.',
       noBooksMatchFilters: 'No books match the current filters.',
+      clearFiltersHint: 'Try a different search, or clear the search and filters to see every book here.',
+      clearFilters: 'Clear filters',
       noBooksForCondition: 'No books match {condition}.'
     },
     filters: {
@@ -1090,7 +1092,9 @@ const en = {
     count: '{count} series',
     bookCountOne: '1 book',
     bookCountMany: '{count} books',
-    empty: 'No series yet. Set a series name and number in a book\'s details to group it here.',
+    emptyTitle: 'No series yet',
+    emptyDescription: 'Open a book from the library, set a series name and number in its details, and it will be grouped here.',
+    goToLibrary: 'Go to library',
     detailEmpty: 'No book on this shelf belongs to this series.',
     backToAll: 'All series',
     reorder: {
@@ -1114,7 +1118,8 @@ const en = {
   trash: {
     title: 'Trash',
     loading: 'Loading trashed books...',
-    empty: 'Trash is empty.',
+    empty: 'Trash is empty',
+    emptyDescription: 'Books you move to the trash stay here until you restore them or delete them for good.',
     loadFailed: 'Failed to load trashed books',
     restoreFailed: 'Failed to restore book',
     permanentDeleteFailed: 'Failed to permanently delete book',

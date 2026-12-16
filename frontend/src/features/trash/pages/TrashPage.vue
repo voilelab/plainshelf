@@ -61,7 +61,12 @@
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="actionError && pendingDeleteBook === null" class="error" role="alert">{{ actionError }}</p>
     <p v-else-if="loading" class="loading">{{ t('trash.loading') }}</p>
-    <p v-else-if="items.length === 0" class="loading">{{ t('trash.empty') }}</p>
+    <EmptyState
+      v-else-if="items.length === 0"
+      icon="trash"
+      :title="t('trash.empty')"
+      :description="t('trash.emptyDescription')"
+    />
 
     <template v-else>
       <table class="trash-table">
@@ -125,6 +130,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import Pagination from '@/components/Pagination.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';

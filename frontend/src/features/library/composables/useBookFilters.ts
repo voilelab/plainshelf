@@ -36,12 +36,12 @@ export function useBookFilters() {
     }))
   );
 
-  function clearAll(): void {
+  function clearAll(): ReturnType<typeof applyPanelFilters> {
     const overrides: Record<string, unknown> = {};
     for (const filter of PANEL_BOOK_FILTERS) {
       overrides[filter.key] = filter.clearedValue;
     }
-    void applyPanelFilters(overrides);
+    return applyPanelFilters(overrides);
   }
 
   return { activePanelFilters, activeCount, hasActive, chips, clearAll };

@@ -36,6 +36,7 @@ async function mountAt(path: string, books: Book[], loaded = true): Promise<HTML
     routes: [
       { path: '/series', name: 'series-list', component: SeriesListPage as Component },
       { path: '/series/:name', name: 'series-detail', component: SeriesDetailPage as Component, props: true },
+      { path: '/books', name: 'library', component: stub },
       { path: '/:rest(.*)*', component: stub }
     ]
   });
@@ -94,7 +95,15 @@ describe('SeriesListPage', () => {
     const host = await mountAt('/series', [book('Loose')]);
 
     expect(host.querySelector('.series-row')).toBeNull();
-    expect(host.querySelector('.empty-state')?.textContent).toContain('No series yet.');
+    expect(host.querySelector('.empty-state-title')?.textContent).toBe('No series yet');
+    expect(host.querySelector('.empty-state-description')?.textContent).toContain('set a series name and number');
+    expect(host.querySelector('.empty-state-actions a')?.getAttribute('href')).toBe('/books');
+  });
+
+  it('shows no empty state when the shelf has a series', async () => {
+    const host = await mountAt('/series', SHELF);
+
+    expect(host.querySelector('.empty-state')).toBeNull();
   });
 });
 
