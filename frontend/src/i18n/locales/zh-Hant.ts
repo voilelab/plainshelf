@@ -1188,6 +1188,11 @@ const zhHant = {
     openFailed: '無法以書籍格式開啟這個資料夾。'
   },
   reader: {
+    pdf: {
+      unreadable: '無法開啟這份 PDF，檔案可能已損毀。',
+      passwordProtected: '這份 PDF 有密碼保護，無法在這裡開啟。',
+      downloadOriginal: '下載原檔'
+    },
     fileOnly: {
       message: '此格式目前僅能下載。',
       openDetail: '前往書籍頁面下載'

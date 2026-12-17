@@ -17,6 +17,7 @@ vi.mock('@/providers', () => ({
 
 import { getReadingAction, resolveReadingPercent } from '@/features/library/utils/bookDetail';
 import { useBookDetail } from './useBookDetail';
+import { rememberPdfPageCount } from '@/utils/pdfPageCounts';
 
 describe('useBookDetail', () => {
   beforeEach(() => {
@@ -189,6 +190,44 @@ describe('useBookDetail', () => {
     mocks.getReadProgress.mockResolvedValue({ char_offset: 0, percent: 0 });
     await detail.fetchDetail();
     expect(detail.progress.value?.percent).toBe(33);
+  });
+
+  describe('a pdf book', () => {
+    beforeEach(() => {
+      mocks.getBook.mockResolvedValue({ id: 'paper', title: 'Paper', format: 'pdf', current_source: 'original' });
+      mocks.getSource.mockResolvedValue({ id: 'original', format: 'pdf' });
+      mocks.getSourceContent.mockResolvedValue('paper.pdf\n');
+      mocks.getReadProgress.mockResolvedValue({ char_offset: 2 });
+    });
+
+    it('computes the percentage from the page count this device last read', async () => {
+      rememberPdfPageCount('paper', 'original', 8);
+      const detail = useBookDetail(() => 'paper');
+      await detail.fetchDetail();
+
+      expect(detail.progress.value?.percent).toBe(38);
+      expect(resolveReadingPercent(detail.progress.value, detail.progressContentLength.value ?? undefined)).toBe(38);
+      expect(mocks.getSourceContent).not.toHaveBeenCalled();
+      expect(mocks.getBookContent).not.toHaveBeenCalled();
+      expect(mocks.getSourcePages).not.toHaveBeenCalled();
+    });
+
+    it('reaches 100% on the last page', async () => {
+      rememberPdfPageCount('paper', 'original', 3);
+      const detail = useBookDetail(() => 'paper');
+      await detail.fetchDetail();
+      expect(detail.progress.value?.percent).toBe(100);
+    });
+
+    it('does not measure the file name as text when the page count is unknown', async () => {
+      const detail = useBookDetail(() => 'unknown-paper');
+      mocks.getBook.mockResolvedValue({ id: 'unknown-paper', title: 'Paper', format: 'pdf', current_source: 'original' });
+      await detail.fetchDetail();
+
+      expect(detail.progress.value?.percent).toBeUndefined();
+      expect(detail.progressContentLength.value).toBeNull();
+      expect(mocks.getSourceContent).not.toHaveBeenCalled();
+    });
   });
 
   it('reports an error when the book itself cannot be fetched', async () => {

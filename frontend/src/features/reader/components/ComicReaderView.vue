@@ -29,6 +29,7 @@
     <div v-else-if="error" class="comic-status" role="alert">
       <p>{{ error }}</p>
       <button class="button" type="button" @click="emit('retry')">{{ t('common.retry') }}</button>
+      <slot name="error-actions" />
     </div>
     <div
       v-else
@@ -42,20 +43,33 @@
     >
       <p v-if="!pages.length" class="comic-status">{{ t('reader.comic.empty') }}</p>
       <div v-if="atEnd" class="comic-end"><slot name="end" /></div>
-      <ComicPageImage
-        v-for="pageIndex in windowIndices"
-        v-show="!atEnd && pageIndex === displayedIndex"
-        :key="`${pageIndex}:${pages[pageIndex].name}`"
-        :data-page-index="pageIndex"
-        :book-id="bookId"
-        :source-id="sourceId"
-        :page="pages[pageIndex]"
-        :index="pageIndex"
-        :viewport="viewportSize"
-        :fit="fit"
-        :zoom="zoom"
-        @ready="pageReady(pageIndex)"
-      />
+      <template v-for="pageIndex in windowIndices" :key="`${pageIndex}:${pages[pageIndex].name}`">
+        <PdfPageCanvas
+          v-if="pdfDocument"
+          v-show="!atEnd && pageIndex === displayedIndex"
+          :data-page-index="pageIndex"
+          :document="pdfDocument"
+          :page="pages[pageIndex]"
+          :index="pageIndex"
+          :viewport="viewportSize"
+          :fit="fit"
+          :zoom="zoom"
+          @ready="pageReady(pageIndex)"
+        />
+        <ComicPageImage
+          v-else
+          v-show="!atEnd && pageIndex === displayedIndex"
+          :data-page-index="pageIndex"
+          :book-id="bookId"
+          :source-id="sourceId"
+          :page="pages[pageIndex]"
+          :index="pageIndex"
+          :viewport="viewportSize"
+          :fit="fit"
+          :zoom="zoom"
+          @ready="pageReady(pageIndex)"
+        />
+      </template>
     </div>
     <footer class="comic-navigation">
       <div class="comic-buttons" :class="{ 'comic-buttons-rtl': direction === 'rtl' }">
@@ -78,6 +92,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue';
 import ComicPageImage from './ComicPageImage.vue';
+import PdfPageCanvas from './PdfPageCanvas.vue';
+import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { SourcePage } from '@/types/source';
 import { useComicPageSize } from '@/features/reader/composables/useComicPageSize';
 import { COMIC_ZOOM_MAX, COMIC_ZOOM_MIN } from '@/features/reader/utils/comicPageSize';
@@ -90,6 +106,7 @@ const props = defineProps<{
   bookId: string; sourceId: string; title: string; pages: SourcePage[]; index: number;
   direction: 'ltr' | 'rtl'; percent: number; loading: boolean; error: string; saveError: string;
   showBackNavigation: boolean; canSetCover?: boolean; settingCover?: boolean; coverStatus?: string;
+  pdfDocument?: PDFDocumentProxy | null;
 }>();
 const emit = defineEmits<{ back: []; openBookDetail: []; retry: []; previous: []; next: []; select: [index: number]; 'set-cover': [index: number] }>();
 const { t } = useI18n();

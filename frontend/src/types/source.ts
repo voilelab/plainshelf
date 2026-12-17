@@ -51,3 +51,7 @@ export function isSourceFormat(value: unknown): value is SourceFormat {
 export function isFileFormat(format: string | undefined): format is 'pdf' | 'epub' {
   return format === 'pdf' || format === 'epub';
 }
+
+export function isPagedFormat(format: string | undefined): format is 'images' | 'pdf' {
+  return format === 'images' || format === 'pdf';
+}
