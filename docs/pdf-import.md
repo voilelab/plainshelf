@@ -18,9 +18,25 @@ book.
 The book page offers **Download PDF**, which saves the original file. The
 desktop app asks where to save it.
 
-PlainShelf has no PDF reader yet. Opening the reader for a PDF book shows that
-the format can only be downloaded for now, with a link back to the book page.
-The standalone reader app has no book page, so it shows the message alone.
+The reader shows a PDF one page at a time and turns pages the way the
+[comic reader](cbz-import.md#reading-comics) does: edge taps, arrow keys,
+swipes, the page slider, the page size menu and zoom all work the same. Pages
+always turn left to right, because the shelf accepts `rtl` only on an images
+source. Pages are drawn at the screen's pixel density, so text stays sharp on
+phone screens.
+
+Progress saves the zero-based page index on the current device. Completion is
+the displayed page's number divided by the page count, so the last page is
+100%. The book page's percentage uses the page count this device saw when it
+last opened the PDF. If that count is missing, for example after the app's
+storage was cleared, the book page shows 0%.
+
+The whole file is downloaded before the first page appears, so a large PDF
+takes a while to open. There is no text selection, search or outline.
+
+A damaged or password-protected PDF does not open. The reader says so and
+offers **Download original**, which saves the file as the book page's button
+does.
 
 The original file cannot be edited or replaced. The sources editor shows a PDF
 source without an editor, and it cannot be converted to text.

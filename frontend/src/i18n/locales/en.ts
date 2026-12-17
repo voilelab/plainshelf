@@ -1204,6 +1204,11 @@ const en = {
     openFailed: 'That folder could not be opened as a book.'
   },
   reader: {
+    pdf: {
+      unreadable: 'This PDF could not be opened. The file may be damaged.',
+      passwordProtected: 'This PDF is password-protected and cannot be opened here.',
+      downloadOriginal: 'Download original'
+    },
     fileOnly: {
       message: 'This format can only be downloaded for now.',
       openDetail: 'Go to the book page to download it'

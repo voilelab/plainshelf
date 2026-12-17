@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const reader = vi.hoisted(() => {
   return {
+    book: undefined as unknown as Ref<unknown>,
     bookFormat: undefined as unknown as Ref<string>,
     pageDirection: undefined as unknown as Ref<string>,
     currentSectionIndex: undefined as unknown as Ref<number>,
@@ -30,13 +31,14 @@ const router = vi.hoisted(() => ({
 
 vi.mock('@/features/reader/composables/useReader', async () => {
   const { ref: makeRef } = await vi.importActual<typeof import('vue')>('vue');
+  reader.book = makeRef(null);
   reader.bookFormat = makeRef('txt');
   reader.pageDirection = makeRef('ltr');
   reader.currentSectionIndex = makeRef(1);
   reader.sections = makeRef([{}, {}, {}]);
   return {
     useReader: () => ({
-      book: makeRef(null),
+      book: reader.book,
       title: makeRef(''),
       bookFormat: reader.bookFormat,
       pages: makeRef([]),
@@ -117,6 +119,19 @@ vi.mock('@/composables/setCoverFromPage', () => ({
   setCoverFromPage: vi.fn()
 }));
 
+const bookActions = vi.hoisted(() => ({ downloadBook: vi.fn() }));
+
+vi.mock('@/composables/useBookActions', async () => {
+  const { ref: makeRef } = await vi.importActual<typeof import('vue')>('vue');
+  return {
+    useBookActions: () => ({
+      downloading: makeRef(false),
+      actionError: makeRef(''),
+      downloadBook: bookActions.downloadBook
+    })
+  };
+});
+
 vi.mock('@/composables/useDocumentTitle', () => ({
   useDocumentTitle: vi.fn()
 }));
@@ -150,7 +165,7 @@ vi.mock('@/features/reader/components/ComicReaderView.vue', () => ({
   default: defineComponent({
     setup(_, { expose, slots }) {
       expose({ turn: reader.comicTurn });
-      return () => h('div', { class: 'comic-reader' }, slots.end?.());
+      return () => h('div', { class: 'comic-reader' }, [slots.end?.(), slots['error-actions']?.()]);
     }
   })
 }));
@@ -251,6 +266,8 @@ beforeEach(() => {
   setReadingMode('scroll');
   series.position.value = null;
   series.nextBook.value = null;
+  reader.book.value = null;
+  bookActions.downloadBook.mockReset();
   reader.bookFormat.value = 'txt';
   reader.pageDirection.value = 'ltr';
   reader.currentSectionIndex.value = 1;
@@ -320,9 +337,9 @@ describe('ReaderView file-only formats', () => {
   it.each([
     ['desktop', false],
     ['mobile', true]
-  ])('shows only the download notice for a pdf book in the %s reader', async (_, mobile) => {
+  ])('shows only the download notice for an epub book in the %s reader', async (_, mobile) => {
     runtime.mobilePresentation = mobile;
-    reader.bookFormat.value = 'pdf';
+    reader.bookFormat.value = 'epub';
     const host = mount();
     await flush();
 
@@ -337,7 +354,7 @@ describe('ReaderView file-only formats', () => {
 
   it('offers no book page link in the standalone reader, whose router refuses it', async () => {
     runtime.reader = true;
-    reader.bookFormat.value = 'pdf';
+    reader.bookFormat.value = 'epub';
     const host = mount();
     await flush();
 
@@ -458,6 +475,55 @@ it.each([
   expect(reader.comicTurn).toHaveBeenLastCalledWith(false);
   expect(reader.goNextSection).not.toHaveBeenCalled();
   expect(reader.goPrevSection).not.toHaveBeenCalled();
+});
+
+describe('ReaderView pdf', () => {
+  it.each([
+    ['ltr', 'ArrowRight', 'ArrowLeft'],
+    ['rtl', 'ArrowLeft', 'ArrowRight']
+  ] as const)('turns %s pages with the comic arrow keys', async (direction, nextKey, previousKey) => {
+    reader.bookFormat.value = 'pdf';
+    reader.pageDirection.value = direction;
+    const host = mount();
+    await flush();
+    expect(host.querySelector('.comic-reader')).not.toBeNull();
+    expect(host.querySelector('[data-testid="reader-file-only"]')).toBeNull();
+
+    press(nextKey);
+    expect(reader.comicTurn).toHaveBeenLastCalledWith(true);
+    press(previousKey);
+    expect(reader.comicTurn).toHaveBeenLastCalledWith(false);
+    expect(reader.goNextSection).not.toHaveBeenCalled();
+  });
+
+  it('keeps the arrow keys as page turns in the text page mode', async () => {
+    setReadingMode('pages');
+    reader.bookFormat.value = 'pdf';
+    mount();
+    await flush();
+    press('ArrowRight');
+    expect(reader.comicTurn).toHaveBeenCalledWith(true);
+    expect(reader.textTurn).not.toHaveBeenCalled();
+  });
+
+  it('offers the original file for download', async () => {
+    const book = { id: 'book-1', title: 'Paper' };
+    reader.book.value = book;
+    reader.bookFormat.value = 'pdf';
+    const host = mount();
+    await flush();
+
+    const download = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Download original'));
+    download!.click();
+    expect(bookActions.downloadBook).toHaveBeenCalledWith(book);
+  });
+
+  it('offers no download for a comic', async () => {
+    reader.bookFormat.value = 'images';
+    const host = mount();
+    await flush();
+    expect(host.textContent).not.toContain('Download original');
+  });
 });
 
 describe('ReaderView keyboard page turns', () => {

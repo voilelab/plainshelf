@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { effectScope, nextTick } from 'vue';
 
 const mocks = vi.hoisted(() => ({
   getBook: vi.fn(),
@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   getSource: vi.fn(),
   getSourceContent: vi.fn(),
   getSourcePages: vi.fn(),
+  getSourceAsset: vi.fn(),
+  openPdfDocument: vi.fn(),
   getReadProgress: vi.fn(),
   addReadHistory: vi.fn(),
   saveReadProgress: vi.fn()
@@ -18,7 +20,12 @@ vi.mock('@/providers', () => ({
   bookshelfWriter: vi.fn()
 }));
 
+vi.mock('@/features/reader/utils/pdfDocument', () => ({
+  openPdfDocument: mocks.openPdfDocument
+}));
+
 import { useReader } from './useReader';
+import { rememberedPdfPageCount } from '@/utils/pdfPageCounts';
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -60,14 +67,14 @@ describe('useReader source consistency', () => {
     expect(reader.sections.value.map((section) => section.title)).toEqual(['Source one']);
   });
 
-  it('builds no text sections from a pdf source, whose source.txt only names the file', async () => {
-    mocks.getSource.mockResolvedValue({ id: 'source-1', schema_version: 1, format: 'pdf' });
-    mocks.getSourceContent.mockResolvedValue('paper.pdf\n');
+  it('builds no text sections from an epub source, whose source.txt only names the file', async () => {
+    mocks.getSource.mockResolvedValue({ id: 'source-1', schema_version: 1, format: 'epub' });
+    mocks.getSourceContent.mockResolvedValue('paper.epub\n');
 
     const reader = useReader(() => 'book-1');
     await reader.fetchReaderData();
 
-    expect(reader.bookFormat.value).toBe('pdf');
+    expect(reader.bookFormat.value).toBe('epub');
     expect(reader.content.value).toBe('');
     expect(reader.sections.value).toEqual([]);
     expect(mocks.getSourcePages).not.toHaveBeenCalled();
@@ -605,5 +612,94 @@ describe('useReader reading position', () => {
 
       expect(el.scrollTop).toBe(450);
     });
+  });
+});
+
+describe('useReader pdf', () => {
+  const destroy = vi.fn();
+  const pdf = (numPages: number) => ({ numPages, loadingTask: { destroy } });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mocks.getBook.mockResolvedValue({ id: 'paper', title: 'Paper', format: 'pdf', current_source: 'original' });
+    mocks.getSource.mockResolvedValue({ id: 'original', format: 'pdf', page_direction: 'rtl' });
+    mocks.getSourceContent.mockResolvedValue('field-notes.pdf\n');
+    mocks.getSourceAsset.mockResolvedValue(new Blob(['%PDF-1.7']));
+    mocks.openPdfDocument.mockResolvedValue(pdf(4));
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 1 });
+    mocks.addReadHistory.mockResolvedValue(undefined);
+    mocks.saveReadProgress.mockResolvedValue(undefined);
+  });
+
+  it('opens the file source.txt names and pages through it', async () => {
+    const reader = useReader(() => 'paper');
+    await reader.fetchReaderData();
+
+    expect(mocks.getSourceAsset).toHaveBeenCalledWith('paper', 'original', 'field-notes.pdf');
+    expect(mocks.getSourcePages).not.toHaveBeenCalled();
+    expect(reader.error.value).toBe('');
+    expect(reader.pdfDocument.value?.numPages).toBe(4);
+    expect(reader.pageDirection.value).toBe('rtl');
+    expect(reader.pages.value).toHaveLength(4);
+    expect(reader.sections.value.map((section) => section.title)).toEqual(['Page 1', 'Page 2', 'Page 3', 'Page 4']);
+    expect(rememberedPdfPageCount('paper', 'original')).toBe(4);
+  });
+
+  it('restores and saves zero-based page indices, reaching 100% on the last page', async () => {
+    const reader = useReader(() => 'paper');
+    await reader.fetchReaderData();
+    expect(reader.currentSectionIndex.value).toBe(1);
+    expect(reader.progress.value).toEqual({ char_offset: 1, percent: 50 });
+
+    reader.onScroll();
+    expect(reader.progress.value?.char_offset).toBe(1);
+
+    await reader.goToSection(3);
+    await reader.flushReadingProgress();
+    expect(reader.progress.value).toMatchObject({ char_offset: 3, percent: 100 });
+    expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('paper', expect.objectContaining({ char_offset: 3 }));
+  });
+
+  it('clamps a saved page past the end to the last page', async () => {
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 40 });
+    const reader = useReader(() => 'paper');
+    await reader.fetchReaderData();
+    expect(reader.currentSectionIndex.value).toBe(3);
+  });
+
+  it('reports an unopenable file without touching the saved page', async () => {
+    mocks.openPdfDocument.mockRejectedValue(new Error('This PDF could not be opened. The file may be damaged.'));
+    const reader = useReader(() => 'paper');
+    await reader.fetchReaderData();
+    await reader.flushReadingProgress();
+
+    expect(reader.error.value).toBe('This PDF could not be opened. The file may be damaged.');
+    expect(reader.loading.value).toBe(false);
+    expect(reader.pages.value).toEqual([]);
+    expect(reader.title.value).toBe('Paper');
+    expect(mocks.saveReadProgress).not.toHaveBeenCalled();
+  });
+
+  it('releases a document that finishes opening after the reader is gone', async () => {
+    const opening = deferred<ReturnType<typeof pdf>>();
+    mocks.openPdfDocument.mockReturnValue(opening.promise);
+    const scope = effectScope();
+    const reader = scope.run(() => useReader(() => 'paper'))!;
+    const fetching = reader.fetchReaderData();
+    await settle();
+    scope.stop();
+    opening.resolve(pdf(4));
+    await fetching;
+
+    expect(destroy).toHaveBeenCalledOnce();
+    expect(reader.pdfDocument.value).toBeNull();
+  });
+
+  it('releases the previous document when the book is reloaded', async () => {
+    const reader = useReader(() => 'paper');
+    await reader.fetchReaderData();
+    await reader.fetchReaderData();
+    expect(destroy).toHaveBeenCalledTimes(1);
   });
 });

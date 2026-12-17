@@ -4,7 +4,8 @@ import { comicReadingPercent } from '@/utils/comicProgress';
 import { resolveReadingFormat } from '@/utils/bookFormat';
 import { buildMarkdownChapterList, type MarkdownChapterListItem } from '@/utils/markdownChapters';
 import type { Book, ReadingProgress } from '@/types/book';
-import type { SourceMeta } from '@/types/source';
+import { isFileFormat, isPagedFormat, type SourceMeta } from '@/types/source';
+import { rememberedPdfPageCount } from '@/utils/pdfPageCounts';
 import { t } from '@/i18n';
 
 function readChapters(format: string, content: string | null): MarkdownChapterListItem[] {
@@ -45,7 +46,7 @@ export function useBookDetail(bookID: () => string) {
 
       const format = resolveReadingFormat(currentSourceData?.format, bookData.format);
       const needsProgressContentLength =
-        format !== 'images' && progressData.percent === undefined && progressData.char_offset > 0;
+        !isPagedFormat(format) && !isFileFormat(format) && progressData.percent === undefined && progressData.char_offset > 0;
       const bookContent = () =>
         provider.getBookContent(currentBookID).then(({ content }) => content);
       const sourceID = bookData.current_source ?? '';
@@ -61,10 +62,11 @@ export function useBookDetail(bookID: () => string) {
           : null;
 
       book.value = bookData;
-      progress.value = format === 'images'
+      const pageCount = format === 'pdf' ? rememberedPdfPageCount(currentBookID, sourceID) : pageList?.pages.length;
+      progress.value = isPagedFormat(format)
         ? {
             ...progressData,
-            percent: pageList ? comicReadingPercent(progressData.char_offset, pageList.pages.length) : undefined
+            percent: pageCount ? comicReadingPercent(progressData.char_offset, pageCount) : undefined
           }
         : progressData;
       progressContentLength.value =
