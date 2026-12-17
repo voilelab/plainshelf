@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { effectScope, nextTick } from 'vue';
 
 const mocks = vi.hoisted(() => ({
   getBook: vi.fn(),
@@ -679,6 +679,21 @@ describe('useReader pdf', () => {
     expect(reader.pages.value).toEqual([]);
     expect(reader.title.value).toBe('Paper');
     expect(mocks.saveReadProgress).not.toHaveBeenCalled();
+  });
+
+  it('releases a document that finishes opening after the reader is gone', async () => {
+    const opening = deferred<ReturnType<typeof pdf>>();
+    mocks.openPdfDocument.mockReturnValue(opening.promise);
+    const scope = effectScope();
+    const reader = scope.run(() => useReader(() => 'paper'))!;
+    const fetching = reader.fetchReaderData();
+    await settle();
+    scope.stop();
+    opening.resolve(pdf(4));
+    await fetching;
+
+    expect(destroy).toHaveBeenCalledOnce();
+    expect(reader.pdfDocument.value).toBeNull();
   });
 
   it('releases the previous document when the book is reloaded', async () => {

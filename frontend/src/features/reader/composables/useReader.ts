@@ -417,7 +417,10 @@ export function useReader(bookID: () => string) {
     pdfDocument.value = null;
   }
 
-  onScopeDispose(releasePdfDocument);
+  onScopeDispose(() => {
+    fetchGeneration += 1;
+    releasePdfDocument();
+  });
 
   watch(readerRef, (el, previous) => {
     previous?.removeEventListener('load', onImageLoad, true);
