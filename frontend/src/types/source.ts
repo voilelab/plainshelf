@@ -55,3 +55,7 @@ export function isFileFormat(format: string | undefined): format is 'pdf' | 'epu
 export function isPagedFormat(format: string | undefined): format is 'images' | 'pdf' {
   return format === 'images' || format === 'pdf';
 }
+
+export function originalFileName(sourceText: string): string | null {
+  return sourceText.split(/\r?\n/, 1)[0].trim() || null;
+}

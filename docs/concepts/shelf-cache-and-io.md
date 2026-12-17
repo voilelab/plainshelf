@@ -446,6 +446,8 @@ book is still created; raise `write_timeout` for such a shelf.
 The Android app downloads an `images` source for offline reading in bundles of
 16 pages. The server streams each bundle without holding it in memory; the app
 holds one bundle in memory while it unpacks it.
+A `pdf` source has no bundle: its original file is fetched in one request and
+held in memory whole while it is stored.
 
 ---
 

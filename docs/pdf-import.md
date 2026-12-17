@@ -51,4 +51,10 @@ A file whose name ends in `.pdf` but whose content does not start with `%PDF-`
 is refused, and no book is created. Encrypted PDFs are stored like any other;
 PlainShelf does not open them.
 
-The Android app does not download PDF books for offline reading yet.
+The Android app can download a PDF book for offline reading, as it does other
+books. The download stores the original file of the book's current source and
+counts it in the book's size on the downloads page. It is fetched in one request
+and held in memory while it is stored, so a large PDF needs the time and memory
+to match. A download that fails partway leaves no half-downloaded book behind;
+download it again to finish. A pCloud or WebDAV shelf also reads a PDF online without a
+download.

@@ -3,7 +3,7 @@ import { stageDesktopReadingProgress } from '@/api/desktop';
 import { getBookshelfProvider } from '@/providers';
 import { useReadingProgressAutosave } from '@/features/reader/composables/useReadingProgressAutosave';
 import { resolveReadingFormat } from '@/utils/bookFormat';
-import { isFileFormat, isPagedFormat } from '@/types/source';
+import { isFileFormat, isPagedFormat, originalFileName } from '@/types/source';
 import { buildMarkdownH2Sections } from '@/utils/markdownChapters';
 import type { SourcePage } from '@/types/source';
 import { comicReadingPercent } from '@/utils/comicProgress';
@@ -82,7 +82,7 @@ function readBlockLayout(el: HTMLElement, length: number): MeasuredReadingBlocks
 }
 
 function pdfAssetName(sourceText: string): string {
-  const name = sourceText.split(/\r?\n/, 1)[0].trim();
+  const name = originalFileName(sourceText);
   if (!name) throw new Error(t('reader.pdf.unreadable'));
   return name;
 }
