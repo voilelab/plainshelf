@@ -21,6 +21,14 @@
       />
     </template>
   </ComicReaderView>
+  <FileOnlyReaderNotice
+    v-else-if="isFileFormat(bookFormat)"
+    :title="title"
+    :loading="loading"
+    :error="error"
+    :show-book-detail="showBackNavigation"
+    @open-book-detail="openBookDetail"
+  />
   <DesktopReaderView
     v-else-if="!isMobileReader"
     ref="textView"
@@ -134,6 +142,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import ComicReaderView from '@/features/reader/components/ComicReaderView.vue';
 import ChapterModal from '@/features/reader/components/ChapterModal.vue';
 import DesktopReaderView from '@/features/reader/components/DesktopReaderView.vue';
+import FileOnlyReaderNotice from '@/features/reader/components/FileOnlyReaderNotice.vue';
 import FontSelectionModal from '@/features/reader/components/FontSelectionModal.vue';
 import MobileReaderView from '@/features/reader/components/MobileReaderView.vue';
 import SeriesEndCard from '@/features/reader/components/SeriesEndCard.vue';
@@ -159,6 +168,7 @@ import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { parseSectionQuery } from '@/features/reader/utils/sectionDeepLink';
 import { useI18n } from '@/i18n';
 import { isReaderRuntime } from '@/providers/runtime';
+import { isFileFormat } from '@/types/source';
 
 const route = useRoute();
 const id = computed(() => String(route.params.id));

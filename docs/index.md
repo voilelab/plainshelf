@@ -71,9 +71,10 @@ pCloud, another device's LAN share, or its own local storage.
 ## Project boundaries
 
 PlainShelf prioritizes readable local files, stable internal IDs, backup-friendly
-storage, and a focused reading experience. PDF, CBR/CB7 archives, DRM, OCR,
-multi-user accounts, cloud sync, public sharing, and plugins are not part of the
-current scope. The Android client can read a shelf held on pCloud
+storage, and a focused reading experience. A PDF is kept and read as its
+original file, without OCR or editing ([PDF import](pdf-import.md)). CBR/CB7
+archives, DRM, OCR, multi-user accounts, cloud sync, public sharing, and plugins
+are not part of the current scope. The Android client can read a shelf held on pCloud
 ([Android app](android-app.md#read-a-shelf-from-pcloud)), but
 that is a read-only storage backend, not sync: nothing is written back and no
 other client is aware of it.

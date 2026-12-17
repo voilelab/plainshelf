@@ -310,7 +310,9 @@ without `revision` overwrites unconditionally.
 ### Source format and chapters
 
 For schema-versioned sources, `sources/{source-id}/meta.json` records `format`
-as `txt`, `md` or `images` (see [Image sources](#image-sources)).
+as `txt`, `md`, `images` (see [Image sources](#image-sources)), `pdf` (see
+[PDF sources](#pdf-sources)) or `epub`. `epub` is reserved: no build creates
+such a source yet, and EPUB import still converts the book.
 `book.json.format` is only a compatibility mirror of the current source for
 older clients. Switching the current source updates it; a metadata edit cannot,
 and the API refuses one with `BOOK_FORMAT_READ_ONLY` unless the current source is
@@ -369,7 +371,7 @@ missing source, not a server error.
 |---|---|
 | `md5_hash` | MD5 of `source.txt` |
 | `line_count` | Number of lines in `source.txt` |
-| `char_count` | Number of characters (runes) of text; `0` for an `images` source |
+| `char_count` | Number of characters (runes) of text; `0` for an `images`, `pdf` or `epub` source |
 
 They are a record of the last measurement, not a description that is kept
 true. PlainShelf measures and writes them whenever it writes the source itself:
@@ -544,6 +546,33 @@ its `md5_hash` either, because two comics can share a page list without sharing
 a single image; it compares the MD5 of each page image instead, from
 `app/page-hash-cache.json`. `md5_hash` and `line_count` still
 describe `source.txt`, the same as for any other source.
+
+### PDF sources
+
+A source whose `format` is `pdf` keeps an imported PDF as the original file.
+`source.txt` holds one line, the file's name inside `assets/`:
+
+```text
+sources/{source-id}/
+├─ meta.json      format: "pdf"
+├─ source.txt     field-notes.pdf
+└─ assets/
+   └─ field-notes.pdf
+```
+
+The file is the bytes that were imported, unchanged. Its name is the imported
+file name when that is portable across file systems, otherwise `book.pdf`. A
+`.pdf` asset is valid only in a `pdf` source, and an `epub` source would hold a
+`.epub` file the same way.
+
+PlainShelf never rewrites the file or `source.txt` after import: editing the
+content, uploading or deleting a `.pdf` asset, and creating a `pdf` source
+through `POST …/sources` are refused, the first three with `409
+FILE_SOURCE_READ_ONLY`. `GET …/books/{book-id}/content` returns the original
+file as `application/pdf` rather than `source.txt`, and so does `GET
+…/sources/{source-id}/assets/{name}`. The source has no text, so `char_count`
+stays `0`, and fingerprints, Similar Books, duplicate detection and comic page
+hashing all leave it out.
 
 ### Book IDs
 

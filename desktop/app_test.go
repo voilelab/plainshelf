@@ -47,8 +47,17 @@ func TestBookFileFilters(t *testing.T) {
 	}
 
 	filter := filters[0]
-	if filter.pattern != "*.txt;*.md;*.epub;*.cbz" {
-		t.Fatalf("expected txt+md+epub filter pattern, got %q", filter.pattern)
+	if filter.pattern != "*.txt;*.md;*.epub;*.cbz;*.pdf" {
+		t.Fatalf("expected txt+md+epub+cbz+pdf filter pattern, got %q", filter.pattern)
+	}
+}
+
+func TestSaveFileFiltersFollowExtension(t *testing.T) {
+	if got := saveFileFilters("Paper.PDF"); len(got) != 1 || got[0].pattern != "*.pdf" {
+		t.Fatalf("filters for a pdf = %+v, want *.pdf", got)
+	}
+	if got := saveFileFilters("Notes.txt"); len(got) != 1 || got[0].pattern != "*.txt" {
+		t.Fatalf("filters for a txt = %+v, want *.txt", got)
 	}
 }
 

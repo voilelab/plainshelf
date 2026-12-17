@@ -114,7 +114,7 @@ import FolderBreadcrumb from './FolderBreadcrumb.vue';
 import BookNsfwBadge from '@/components/BookNsfwBadge.vue';
 import SafeHtml from '@/components/SafeHtml.vue';
 import { isBookNsfw, type Book, type ReadingProgress } from '@/types/book';
-import type { SourceMeta } from '@/types/source';
+import { isFileFormat, type SourceMeta } from '@/types/source';
 import type { MarkdownChapterListItem } from '@/utils/markdownChapters';
 import { formatLanguage } from '@/utils/language';
 import { formatBytes } from '@/utils/bytes';
@@ -226,7 +226,7 @@ const contentRows = computed<DetailRow[]>(() => {
     if (source?.page_list) {
       rows.push({ label: t('bookDetail.fields.pages'), value: formatNumber(source.page_list.pages.length) });
     }
-  } else {
+  } else if (!isFileFormat(format)) {
     if (typeof source?.line_count === 'number') {
       rows.push({ label: t('bookDetail.fields.lines'), value: formatNumber(source.line_count) });
     }

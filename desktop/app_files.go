@@ -30,9 +30,7 @@ func (a *DesktopApp) OpenBookFiles() ([]string, error) {
 }
 
 func (a *DesktopApp) SaveBookContent(shelfID, bookID, suggestedName string) error {
-	savePath, err := a.native.saveFile("Save book", suggestedName, []fileFilter{
-		{label: "Text Files (*.txt)", pattern: "*.txt"},
-	})
+	savePath, err := a.native.saveFile("Save book", suggestedName, saveFileFilters(suggestedName))
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
@@ -61,7 +59,14 @@ func (a *DesktopApp) SaveBookContent(shelfID, bookID, suggestedName string) erro
 }
 
 func bookFileFilters() []fileFilter {
-	return []fileFilter{{label: "Books (*.txt, *.md, *.epub, *.cbz)", pattern: "*.txt;*.md;*.epub;*.cbz"}}
+	return []fileFilter{{label: "Books (*.txt, *.md, *.epub, *.cbz, *.pdf)", pattern: "*.txt;*.md;*.epub;*.cbz;*.pdf"}}
+}
+
+func saveFileFilters(suggestedName string) []fileFilter {
+	if strings.EqualFold(filepath.Ext(suggestedName), ".pdf") {
+		return []fileFilter{{label: "PDF Files (*.pdf)", pattern: "*.pdf"}}
+	}
+	return []fileFilter{{label: "Text Files (*.txt)", pattern: "*.txt"}}
 }
 
 func normalizeSelectedLocalPaths(paths []string) []string {

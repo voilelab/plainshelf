@@ -193,6 +193,13 @@ describe('BookDetail source facts', () => {
     expect(facts(host)).toEqual([]);
   });
 
+  it('shows only the size for a pdf source, which has no text to count', () => {
+    const host = mount({ book: book(''), currentSource: {
+      ...source(''), format: 'pdf', char_count: 0, line_count: 1, size_bytes: 4096
+    }});
+    expect(facts(host)).toEqual([['Size', '4.0 KB']]);
+  });
+
   it('shows a known empty size', () => {
     const host = mount({ book: book(''), currentSource: { ...source(''), format: 'txt', size_bytes: 0 } });
     expect(facts(host)).toEqual([['Size', '0 B']]);

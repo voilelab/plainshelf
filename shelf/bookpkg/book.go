@@ -60,9 +60,11 @@ const (
 	BookFormatText     = shelfutil.BookFormatText
 	BookFormatMarkdown = shelfutil.BookFormatMarkdown
 	BookFormatImages   = shelfutil.BookFormatImages
+	BookFormatPDF      = shelfutil.BookFormatPDF
+	BookFormatEPUB     = shelfutil.BookFormatEPUB
 )
 
-var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md" or "images"`)
+var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md", "images", "pdf" or "epub"`)
 
 var ErrUnsupportedBookSchemaVersion = util.NewError("book.json schema version is newer than this build supports")
 
@@ -505,13 +507,6 @@ func (b *Book) NewSource(source io.Reader) (*Source, error) {
 }
 
 func (b *Book) NewSourceWithOptions(source io.Reader, options NewSourceOptions) (*Source, error) {
-	if err := b.EnsureWritable(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	root, err := b.writeRoot()
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
 	if source == nil {
 		source = io.NopCloser(strings.NewReader(""))
 	}
@@ -520,6 +515,20 @@ func (b *Book) NewSourceWithOptions(source io.Reader, options NewSourceOptions) 
 	}
 	if !shelfutil.ValidateBookFormat(options.Format) {
 		return nil, util.Errorf("%w: got %q", ErrInvalidBookFormat, options.Format)
+	}
+	if IsFileFormat(options.Format) {
+		return nil, util.Errorf("%w: a %q source is created from its original file", ErrInvalidBookFormat, options.Format)
+	}
+	return b.addSource(source, options, nil)
+}
+
+func (b *Book) addSource(source io.Reader, options NewSourceOptions, stage func(fsutil.FS, string) error) (*Source, error) {
+	if err := b.EnsureWritable(); err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	root, err := b.writeRoot()
+	if err != nil {
+		return nil, util.Errorf("%w", err)
 	}
 
 	sourceID, err := b.freeSourceID(time.Now().Format("20060102-150405"))
@@ -534,6 +543,11 @@ func (b *Book) NewSourceWithOptions(source io.Reader, options NewSourceOptions) 
 	src, err := createSource(root, tempSourcePath, sourceID, source, options)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
+	}
+	if stage != nil {
+		if err := stage(root, tempSourcePath); err != nil {
+			return nil, util.Errorf("%w", err)
+		}
 	}
 
 	if err := root.Rename(tempSourcePath, sourcePath); err != nil {

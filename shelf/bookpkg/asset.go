@@ -26,12 +26,19 @@ func IsSupportedImageExt(ext string) bool {
 	return imageExtensions[strings.ToLower(ext)]
 }
 
-func validateAssetName(name string) error {
+func validateAssetSegment(name string) error {
 	if strings.HasPrefix(name, ".") {
 		return util.Errorf("%w %q: must not start with a dot", ErrInvalidAssetName, name)
 	}
 	if err := shelfutil.ValidatePathSegment(name); err != nil {
 		return util.Errorf("%w %q: %w", ErrInvalidAssetName, name, err)
+	}
+	return nil
+}
+
+func validateAssetName(name string) error {
+	if err := validateAssetSegment(name); err != nil {
+		return err
 	}
 	if !IsSupportedImageExt(path.Ext(name)) {
 		return util.Errorf("%w %q: not a supported image extension", ErrInvalidAssetName, name)
@@ -39,15 +46,22 @@ func validateAssetName(name string) error {
 	return nil
 }
 
+func (r *Source) checkAssetName(name string) error {
+	if r.isOriginalFileName(name) {
+		return validateAssetSegment(name)
+	}
+	return validateAssetName(name)
+}
+
 func (r *Source) AssetPath(name string) (string, error) {
-	if err := validateAssetName(name); err != nil {
+	if err := r.checkAssetName(name); err != nil {
 		return "", util.Errorf("%w", err)
 	}
 	return path.Join(r.folderPath, SourceAssetsFolder, name), nil
 }
 
 func (r *Source) WriteAsset(name string, data []byte) error {
-	if err := r.EnsureWritable(); err != nil {
+	if err := r.ensureAssetWritable(name); err != nil {
 		return util.Errorf("%w", err)
 	}
 	root, err := r.writeRoot()
@@ -71,7 +85,7 @@ func (r *Source) WriteAsset(name string, data []byte) error {
 }
 
 func (r *Source) DeleteAsset(name string) error {
-	if err := r.EnsureWritable(); err != nil {
+	if err := r.ensureAssetWritable(name); err != nil {
 		return util.Errorf("%w", err)
 	}
 	root, err := r.writeRoot()
@@ -91,6 +105,13 @@ func (r *Source) DeleteAsset(name string) error {
 	}
 
 	return nil
+}
+
+func (r *Source) ensureAssetWritable(name string) error {
+	if r.isOriginalFileName(name) {
+		return util.Errorf("%w: %s", ErrFileSourceReadOnly, name)
+	}
+	return r.EnsureWritable()
 }
 
 func (r *Source) AssetETag(name string) string {
@@ -163,7 +184,7 @@ func (r *Source) ListAssets() ([]string, error) {
 		if entry.IsDir() {
 			continue
 		}
-		if validateAssetName(entry.Name()) != nil {
+		if r.checkAssetName(entry.Name()) != nil {
 			continue
 		}
 		names = append(names, entry.Name())

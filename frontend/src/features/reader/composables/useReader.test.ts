@@ -60,6 +60,20 @@ describe('useReader source consistency', () => {
     expect(reader.sections.value.map((section) => section.title)).toEqual(['Source one']);
   });
 
+  it('builds no text sections from a pdf source, whose source.txt only names the file', async () => {
+    mocks.getSource.mockResolvedValue({ id: 'source-1', schema_version: 1, format: 'pdf' });
+    mocks.getSourceContent.mockResolvedValue('paper.pdf\n');
+
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+
+    expect(reader.bookFormat.value).toBe('pdf');
+    expect(reader.content.value).toBe('');
+    expect(reader.sections.value).toEqual([]);
+    expect(mocks.getSourcePages).not.toHaveBeenCalled();
+    expect(reader.error.value).toBe('');
+  });
+
   it('falls back to the book content when the current source is gone', async () => {
     mocks.getSourceContent.mockRejectedValue(new Error('source not found'));
     mocks.getSource.mockRejectedValue(new Error('source not found'));

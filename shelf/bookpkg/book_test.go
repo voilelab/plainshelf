@@ -1300,7 +1300,7 @@ func TestSetMetaFormat(t *testing.T) {
 		t.Fatalf("Failed to create new book: %v", err)
 	}
 
-	for _, format := range []string{BookFormatMarkdown, BookFormatText, ""} {
+	for _, format := range []string{BookFormatMarkdown, BookFormatText, BookFormatPDF, BookFormatEPUB, ""} {
 		meta := book.GetMeta()
 		meta.Format = format
 
@@ -1313,11 +1313,11 @@ func TestSetMetaFormat(t *testing.T) {
 	}
 
 	meta := book.GetMeta()
-	meta.Format = "epub"
+	meta.Format = "mobi"
 	if err := book.SetMeta(meta); !errors.Is(err, ErrInvalidBookFormat) {
 		t.Fatalf("err = %v, want ErrInvalidBookFormat", err)
 	}
-	if got := book.GetMeta().Format; got == "epub" {
+	if got := book.GetMeta().Format; got == "mobi" {
 		t.Fatal("the rejected format was persisted")
 	}
 }

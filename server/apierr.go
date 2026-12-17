@@ -166,6 +166,11 @@ var apiErrorTable = []struct {
 		status:  http.StatusNotFound,
 		message: "asset not found",
 	}},
+	{shelf.ErrFileSourceReadOnly, apiError{
+		code:    "FILE_SOURCE_READ_ONLY",
+		status:  http.StatusConflict,
+		message: "a pdf or epub source keeps its original file; its content cannot be changed",
+	}},
 
 	{fsutil.ErrSourceUnauthorized, apiError{
 		code:    "SOURCE_UNAUTHORIZED",

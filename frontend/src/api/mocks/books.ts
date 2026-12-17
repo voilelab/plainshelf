@@ -304,7 +304,7 @@ export function mockImportBook(payload: BookCreateRequest): Book {
     authors: [],
     folders: normalizedFolder,
     language: 'unknown',
-    format: isEpub ? epubFormat : 'txt',
+    format: isEpub ? epubFormat : /\.pdf$/i.test(payload.file.name) ? 'pdf' : 'txt',
     tags: [],
     created_at: now,
     updated_at: now

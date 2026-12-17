@@ -1,0 +1,54 @@
+{
+  "folders": [
+    "/",
+    "Papers"
+  ],
+  "folder_meta": {},
+  "books": [
+    {
+      "path": "books/Papers/field-notes.bookpkg",
+      "folders": [
+        "Papers"
+      ],
+      "id": "p3f8kd2mx9qv5rtn",
+      "title": "Field Notes",
+      "format": "pdf",
+      "authors": [],
+      "tags": [],
+      "identifiers": {},
+      "language": "",
+      "comments": "",
+      "star": 0,
+      "created_at": "2026-04-05T10:00:00Z",
+      "updated_at": "",
+      "published_at": "",
+      "cover": "",
+      "cover_present": false,
+      "schema_version_on_disk": 1,
+      "read_only": false,
+      "nsfw": false,
+      "current_source_field": "20260405-100000",
+      "current_source": "20260405-100000",
+      "sources": [
+        {
+          "id": "20260405-100000",
+          "schema_version": 1,
+          "created_at": "2026-04-05T10:00:00Z",
+          "comment": "",
+          "format": "pdf",
+          "md5_hash": "f8ddf197730d41a1992c2c81c2654149",
+          "has_content": true,
+          "line_count": 1,
+          "char_count": 0,
+          "assets": [
+            "field-notes.pdf"
+          ],
+          "pages": [],
+          "unlisted": [],
+          "size_bytes": 141
+        }
+      ]
+    }
+  ],
+  "book_caches": []
+}

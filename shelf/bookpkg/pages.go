@@ -42,8 +42,8 @@ type PageList struct {
 	MD5Hash  string   `json:"md5_hash"`
 }
 
-func (r *Source) HoldsText() bool {
-	return r.meta.Format != BookFormatImages
+func (r *Source) HoldsPages() bool {
+	return r.meta.Format == BookFormatImages
 }
 
 func (r *Source) Pages() (*PageList, error) {

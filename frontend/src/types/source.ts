@@ -39,3 +39,15 @@ const pageDirections: readonly string[] = ['ltr', 'rtl', 'ttb'] satisfies PageDi
 export function isPageDirection(value: unknown): value is PageDirection {
   return typeof value === 'string' && pageDirections.includes(value);
 }
+
+type SourceFormat = 'txt' | 'md' | 'images' | 'pdf' | 'epub';
+
+const sourceFormats: readonly string[] = ['txt', 'md', 'images', 'pdf', 'epub'] satisfies SourceFormat[];
+
+export function isSourceFormat(value: unknown): value is SourceFormat {
+  return typeof value === 'string' && sourceFormats.includes(value);
+}
+
+export function isFileFormat(format: string | undefined): format is 'pdf' | 'epub' {
+  return format === 'pdf' || format === 'epub';
+}

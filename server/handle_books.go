@@ -290,6 +290,10 @@ func (h *bookHandlers) updateBook(w http.ResponseWriter, r *http.Request) {
 			h.writeErr(w, r, err, "failed to update book metadata")
 			return
 		}
+		if shelf.IsFileFormat(*req.Format) {
+			h.writeErr(w, r, util.Errorf("%w: got %q", shelf.ErrInvalidBookFormat, *req.Format), "failed to update book metadata")
+			return
+		}
 	}
 
 	if req.Folder != nil {
@@ -385,6 +389,11 @@ func (h *bookHandlers) getBookContent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if source.HoldsFile() {
+		h.streamOriginalFile(w, r, source)
+		return
+	}
+
 	src, err := source.Open()
 	if err != nil {
 		h.writeErr(w, r, err, "failed to open book source")
@@ -393,6 +402,15 @@ func (h *bookHandlers) getBookContent(w http.ResponseWriter, r *http.Request) {
 	defer src.Close()
 
 	h.streamTextFile(w, src, "failed to write book content")
+}
+
+func (h *bookHandlers) streamOriginalFile(w http.ResponseWriter, r *http.Request, source *shelf.Source) {
+	name, err := source.OriginalFileName()
+	if err != nil {
+		h.writeErr(w, r, err, "failed to read the original file name")
+		return
+	}
+	h.serveAsset(w, r, source, name)
 }
 
 func (h *bookHandlers) findDuplicateBooks(w http.ResponseWriter, r *http.Request) {

@@ -316,6 +316,37 @@ describe('ReaderView navigation chrome', () => {
   });
 });
 
+describe('ReaderView file-only formats', () => {
+  it.each([
+    ['desktop', false],
+    ['mobile', true]
+  ])('shows only the download notice for a pdf book in the %s reader', async (_, mobile) => {
+    runtime.mobilePresentation = mobile;
+    reader.bookFormat.value = 'pdf';
+    const host = mount();
+    await flush();
+
+    const notice = host.querySelector('[data-testid="reader-file-only"]');
+    expect(notice?.textContent).toContain('This format can only be downloaded for now.');
+    expect(host.querySelector('.nav-next')).toBeNull();
+    expect(host.querySelector('.comic-reader')).toBeNull();
+
+    notice!.querySelector<HTMLButtonElement>('button')!.click();
+    expect(router.push).toHaveBeenCalledWith('/books/book-1');
+  });
+
+  it('offers no book page link in the standalone reader, whose router refuses it', async () => {
+    runtime.reader = true;
+    reader.bookFormat.value = 'pdf';
+    const host = mount();
+    await flush();
+
+    const notice = host.querySelector('[data-testid="reader-file-only"]');
+    expect(notice?.textContent).toContain('This format can only be downloaded for now.');
+    expect(notice?.querySelector('button')).toBeNull();
+  });
+});
+
 describe('ReaderView keyboard chapter navigation', () => {
   it('changes chapter with arrow keys when nothing is focused', async () => {
     mount();
