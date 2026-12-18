@@ -27,7 +27,7 @@ func (target writeLockedShelf) publishBookCopy(sourceRoot fsutil.ReadFS, sourceB
 	}
 	defer root.RemoveAll(bookPath)
 
-	if err := copyTreeAcross(sourceRoot, sourceBook.PackagePath(), root, bookPath); err != nil {
+	if _, err := copyTree(sourceRoot, root, sourceBook.PackagePath(), bookPath); err != nil {
 		return nil, util.Errorf("%w", err)
 	}
 

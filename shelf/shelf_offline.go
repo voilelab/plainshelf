@@ -610,58 +610,6 @@ func (s *Shelf) saveOfflineSnapshot(ctx context.Context) {
 	}
 }
 
-func copyTree(from fsutil.ReadFS, to fsutil.FS, src, dst string) (int64, error) {
-	if err := to.MkdirAll(dst); err != nil {
-		return 0, util.Errorf("%w", err)
-	}
-	entries, err := from.ReadDir(src)
-	if err != nil {
-		return 0, util.Errorf("%w", err)
-	}
-
-	var total int64
-	for _, entry := range entries {
-		srcPath, dstPath := path.Join(src, entry.Name()), path.Join(dst, entry.Name())
-		if entry.IsDir() {
-			n, err := copyTree(from, to, srcPath, dstPath)
-			if err != nil {
-				return 0, err
-			}
-			total += n
-			continue
-		}
-
-		n, err := copyFile(from, to, srcPath, dstPath)
-		if err != nil {
-			return 0, err
-		}
-		total += n
-	}
-	return total, nil
-}
-
-func copyFile(from fsutil.ReadFS, to fsutil.FS, src, dst string) (int64, error) {
-	in, err := from.Open(src)
-	if err != nil {
-		return 0, util.Errorf("%w", err)
-	}
-	defer in.Close()
-
-	out, err := to.OpenWriter(dst)
-	if err != nil {
-		return 0, util.Errorf("%w", err)
-	}
-	n, copyErr := io.Copy(out, in)
-	closeErr := out.Close()
-	if copyErr != nil {
-		return 0, util.Errorf("%w", copyErr)
-	}
-	if closeErr != nil {
-		return 0, util.Errorf("%w", closeErr)
-	}
-	return n, nil
-}
-
 func replaceDirKeepingPrevious(root fsutil.FS, staging, dst string) (string, error) {
 	previous := ""
 	if _, err := root.Stat(dst); err == nil {
