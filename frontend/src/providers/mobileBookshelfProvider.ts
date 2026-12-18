@@ -8,7 +8,7 @@ import type {
   ReadingProgress,
   TrashedBookListing
 } from '@/types/book';
-import type { SourceMeta, SourcePageList } from '@/types/source';
+import { originalFileName, type SourceMeta, type SourcePageList } from '@/types/source';
 import type { ComicOverlapReport, FingerprintStatus, SimilarBookPair } from '@/api/books';
 import { ApiError, getActiveShelfID } from '@/api/client';
 import {
@@ -404,8 +404,18 @@ export class MobileBookshelfProvider implements BookshelfReader {
     const markdownAssets = effectiveFormat === 'md'
       ? currentSourceContent.map(({ sourceId, content }) => ({ sourceId, names: referencedAssetNames(content) }))
       : [];
+    const pdfAssets = effectiveFormat === 'pdf'
+      ? currentSourceContent.map(({ sourceId, content }) => {
+          const name = originalFileName(content);
+          if (!name) throw new Error(`Source ${sourceId} names no PDF file`);
+          return { sourceId, names: [name] };
+        })
+      : [];
     const assetsSize = await this.storeSourceAssets(bookId, markdownAssets)
-      + await this.storeSourceAssets(bookId, imageAssets, true);
+      + await this.storeSourceAssets(bookId, imageAssets, true)
+      + (pdfAssets.length
+        ? await this.storeSourceAssetsPerFile(bookId, pdfAssets, this.remote.getSourceAsset.bind(this.remote), true)
+        : 0);
 
     if (currentCacheScopeKey() !== scopeAtStart) {
       throw new Error(DOWNLOAD_SHELF_CHANGED_ERROR);
