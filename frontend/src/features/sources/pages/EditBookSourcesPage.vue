@@ -148,9 +148,9 @@
           @set-current="onSetCurrentSource"
         />
         <div v-else-if="isFileSource && activeSourceId" class="file-source-notice" data-testid="file-source-notice">
-          <p>{{ t('sources.fileSource.notice') }}</p>
+          <p>{{ isArchiveSource ? t('sources.fileSource.archiveNotice') : t('sources.fileSource.notice') }}</p>
           <button
-            v-if="writesEnabled && activeSourceId !== book?.current_source"
+            v-if="writesEnabled && !isArchiveSource && activeSourceId !== book?.current_source"
             class="button"
             type="button"
             :disabled="settingCurrent"
@@ -248,7 +248,7 @@ import {
   type SourceTextEdit
 } from '@/features/sources/utils/chapterEdits';
 import { useI18n } from '@/i18n';
-import { isFileFormat } from '@/types/source';
+import { isArchiveFormat, isFileFormat } from '@/types/source';
 
 const { t } = useI18n();
 
@@ -318,6 +318,7 @@ const caretOffset = ref(0);
 
 const isImagesSource = computed(() => activeSourceMeta.value?.format === 'images');
 const isFileSource = computed(() => isFileFormat(activeSourceMeta.value?.format));
+const isArchiveSource = computed(() => isArchiveFormat(activeSourceMeta.value?.format));
 const markdownSections = computed(() =>
   activeFormat.value === 'md'
     ? buildMarkdownEditorSections(content.value)

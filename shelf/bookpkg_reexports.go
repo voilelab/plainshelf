@@ -32,6 +32,7 @@ const (
 	BookFormatImages   = bookpkg.BookFormatImages
 	BookFormatPDF      = bookpkg.BookFormatPDF
 	BookFormatEPUB     = bookpkg.BookFormatEPUB
+	BookFormatCBZ      = bookpkg.BookFormatCBZ
 )
 
 var (
@@ -53,6 +54,7 @@ var (
 	ErrInvalidPageList                = bookpkg.ErrInvalidPageList
 	ErrInvalidPageDirection           = bookpkg.ErrInvalidPageDirection
 	ErrFileSourceReadOnly             = bookpkg.ErrFileSourceReadOnly
+	ErrArchiveNotCurrent              = bookpkg.ErrArchiveNotCurrent
 )
 
 type MalformedMetadataError = bookpkg.MalformedMetadataError

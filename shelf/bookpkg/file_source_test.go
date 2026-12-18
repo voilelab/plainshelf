@@ -26,6 +26,7 @@ func TestNewFileSourceStoresOriginal(t *testing.T) {
 	for _, tc := range []struct{ format, name string }{
 		{BookFormatPDF, "Paper.pdf"},
 		{BookFormatEPUB, "novel.epub"},
+		{BookFormatCBZ, "comic.cbz"},
 	} {
 		t.Run(tc.format, func(t *testing.T) {
 			book, source, libRoot := newFileSourceBook(t, tc.format, tc.name, testPDF)
@@ -50,17 +51,53 @@ func TestNewFileSourceStoresOriginal(t *testing.T) {
 				t.Fatal("a file source must hold neither text nor pages")
 			}
 
-			if err := book.SetCurrentSource(source.ID()); err != nil {
-				t.Fatalf("SetCurrentSource: %v", err)
-			}
-			if got := book.GetMeta().Format; got != tc.format {
-				t.Fatalf("book format mirror = %q, want %s", got, tc.format)
+			if IsArchiveFormat(tc.format) {
+				before := book.GetMeta().Format
+				if err := book.SetCurrentSource(source.ID()); !errors.Is(err, ErrArchiveNotCurrent) {
+					t.Fatalf("SetCurrentSource(%s) = %v, want ErrArchiveNotCurrent", tc.format, err)
+				}
+				if got := book.GetMeta().Format; got != before {
+					t.Fatalf("book format mirror = %q after a refused switch, want %q", got, before)
+				}
+			} else {
+				if err := book.SetCurrentSource(source.ID()); err != nil {
+					t.Fatalf("SetCurrentSource: %v", err)
+				}
+				if got := book.GetMeta().Format; got != tc.format {
+					t.Fatalf("book format mirror = %q, want %s", got, tc.format)
+				}
 			}
 			reopened, err := book.GetSource(source.ID())
 			if err != nil || reopened.GetMeta().Format != tc.format {
 				t.Fatalf("reopened source = %+v, %v", reopened, err)
 			}
 		})
+	}
+}
+
+func TestDeleteCurrentSkipsArchive(t *testing.T) {
+	book, _, _ := newTestBook(t, "file-book", "File Book")
+	readable, err := book.NewSourceWithOptions(strings.NewReader("text\n"), NewSourceOptions{Format: BookFormatText})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := book.SetCurrentSource(readable.ID()); err != nil {
+		t.Fatal(err)
+	}
+	archive, err := book.NewFileSource("comic.cbz", bytes.NewReader([]byte("PK")), NewSourceOptions{Format: BookFormatCBZ})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if archive.ID() <= readable.ID() {
+		t.Fatalf("archive %s must sort after %s for this test", archive.ID(), readable.ID())
+	}
+
+	if err := book.DeleteSource(readable.ID()); err != nil {
+		t.Fatal(err)
+	}
+	current, err := book.GetSource(book.CurrentSource())
+	if err != nil || current.HoldsArchive() || current.ID() == archive.ID() {
+		t.Fatalf("current after deleting the readable source = %v, %v; must not be the archive", current, err)
 	}
 }
 
@@ -108,7 +145,7 @@ func TestNewFileSourceCopyFailureCleansUp(t *testing.T) {
 
 func TestNewSourceRejectsFileFormats(t *testing.T) {
 	book, _, _ := newTestBook(t, "file-book", "File Book")
-	for _, format := range []string{BookFormatPDF, BookFormatEPUB, "mobi"} {
+	for _, format := range []string{BookFormatPDF, BookFormatEPUB, BookFormatCBZ, "mobi"} {
 		_, err := book.NewSourceWithOptions(strings.NewReader("a.pdf\n"), NewSourceOptions{Format: format})
 		if !errors.Is(err, ErrInvalidBookFormat) {
 			t.Errorf("NewSourceWithOptions(%q) = %v, want ErrInvalidBookFormat", format, err)

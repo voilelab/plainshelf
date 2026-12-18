@@ -160,7 +160,7 @@ func TestAPIPDFSourceRefusesEdits(t *testing.T) {
 	bookID := book.Meta.ID
 
 	rec := env.PatchContent(apitest.SourceURL(bookID, source.ID, "content"), apitest.PlainTextContentType, strings.NewReader("other.pdf\n"))
-	apitest.AssertErrorEnvelope(t, rec, http.StatusConflict, "FILE_SOURCE_READ_ONLY", "a pdf or epub source keeps its original file; its content cannot be changed")
+	apitest.AssertErrorEnvelope(t, rec, http.StatusConflict, "FILE_SOURCE_READ_ONLY", "a pdf, epub or cbz source keeps its original file; its content cannot be changed")
 
 	rec = env.Put(apitest.AssetURL(bookID, source.ID, "paper.pdf"), bytes.NewReader([]byte("%PDF-2")))
 	apitest.AssertStatus(t, rec, http.StatusConflict)

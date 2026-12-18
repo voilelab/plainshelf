@@ -76,8 +76,8 @@ An EPUB is converted to text as it is imported; see
 [EPUB import](epub-import.md) for what is kept, what is dropped, and how to
 choose the output layout.
 
-A CBZ is extracted into an ordered image source; see [CBZ import](cbz-import.md)
-for supported images, metadata, and limits.
+A CBZ is extracted into an ordered image source, and the archive is kept beside
+it; see [CBZ import](cbz-import.md) for supported images, metadata, and limits.
 
 A PDF is stored as the original file; see [PDF import](pdf-import.md).
 

@@ -18,9 +18,9 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
 - EPUB is an import format only: it is converted to text/Markdown at import, or
   to an `images` source when the user picks comic pages, and the original file
   is not stored. Do not add EPUB rendering or storage.
-- CBZ is an import format only, the same way: it is unpacked into an `images`
-  source and the archive is not stored. Pages keep their original image type;
-  do not transcode them.
+- CBZ is unpacked into an `images` source, which is what the reader reads, and
+  the archive is also kept unchanged in a `cbz` source that never becomes the
+  current source. Pages keep their original image type; do not transcode them.
 - The Android client may read a shelf from pCloud, but only as a read-only
   storage backend. That is not cloud sync: it writes nothing back.
 - Treat data-format, public API, and security changes as compatibility-sensitive.
