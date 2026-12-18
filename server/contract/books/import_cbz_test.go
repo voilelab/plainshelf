@@ -152,6 +152,9 @@ func TestAPIImportCBZKeepsArchive(t *testing.T) {
 
 	asset := env.Get(apitest.AssetURL(book.Meta.ID, original.ID, url.PathEscape("Volume 1.cbz")))
 	apitest.AssertStatus(t, asset, http.StatusOK)
+	if got := asset.Header().Get("Content-Type"); got != "application/vnd.comicbook+zip" {
+		t.Fatalf("Content-Type = %q, want application/vnd.comicbook+zip", got)
+	}
 	if !bytes.Equal(asset.Body.Bytes(), archive) {
 		t.Fatal("kept archive differs from the upload")
 	}
