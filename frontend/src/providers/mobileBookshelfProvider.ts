@@ -73,6 +73,63 @@ function isServerUnreachableError(err: unknown): boolean {
   return err.isTimeout || SOURCE_UNREACHABLE_CODES.has(err.code ?? '');
 }
 
+class ShelfChangedError extends Error {
+  constructor() {
+    super(DOWNLOAD_SHELF_CHANGED_ERROR);
+  }
+}
+
+function assertShelfUnchanged(scope: string): void {
+  if (currentCacheScopeKey() !== scope) throw new ShelfChangedError();
+}
+
+interface SourceAssets {
+  sourceId: string;
+  names: string[];
+}
+
+interface SourceText {
+  sourceId: string;
+  content: string;
+}
+
+function byteSize(text: string): number {
+  return new Blob([text]).size;
+}
+
+function presentPageNames(pageList: SourcePageList): string[] {
+  return [...new Set(pageList.pages.filter((page) => !page.missing).map((page) => page.name))];
+}
+
+function textSourceAssets(
+  book: Book,
+  sources: SourceMeta[],
+  texts: SourceText[]
+): { markdown: SourceAssets[]; pdf: SourceAssets[] } {
+  const format = sources.find((source) => source.id === book.current_source)?.format ?? book.format ?? 'txt';
+  const current = book.current_source
+    ? texts.filter(({ sourceId }) => sourceId === book.current_source)
+    : texts;
+  switch (format) {
+    case 'md':
+      return {
+        markdown: current.map(({ sourceId, content }) => ({ sourceId, names: referencedAssetNames(content) })),
+        pdf: []
+      };
+    case 'pdf':
+      return {
+        markdown: [],
+        pdf: current.map(({ sourceId, content }) => {
+          const name = originalFileName(content);
+          if (!name) throw new Error(`Source ${sourceId} names no PDF file`);
+          return { sourceId, names: [name] };
+        })
+      };
+    default:
+      return { markdown: [], pdf: [] };
+  }
+}
+
 export class MobileBookshelfProvider implements BookshelfReader {
   private readonly coverUrlCache = new Map<string, string>();
 
@@ -362,75 +419,38 @@ export class MobileBookshelfProvider implements BookshelfReader {
       throw new Error(OFFLINE_DOWNLOAD_UNAVAILABLE_ERROR);
     }
 
-    const scopeAtStart = currentCacheScopeKey();
+    const scope = currentCacheScopeKey();
 
     const [book, sources, bookContent] = await Promise.all([
       this.remote.getBook(bookId),
       this.remote.listSources(bookId),
       this.remote.getBookContent(bookId)
     ]);
-    const sourceContents = await Promise.all(
+    const sourceTexts = await Promise.all(
       sources.map(async (source) => ({
         sourceId: source.id,
         content: await this.remote.getSourceContent(bookId, source.id)
       }))
     );
+    const coverBlob = book.cover ? await this.fetchCoverOrNull(bookId) : null;
+    assertShelfUnchanged(scope);
 
-    let coverBlob: Blob | null = null;
-    if (book.cover) {
-      try {
-        coverBlob = await this.remote.getBookCover(bookId);
-      } catch (err) {
-        coverBlob = null;
-        console.warn(`Failed to download cover for book ${bookId}; continuing without it.`, err);
-      }
-    }
+    const pageAssets = await this.fetchPageAssets(bookId, sources);
+    assertShelfUnchanged(scope);
 
-    if (currentCacheScopeKey() !== scopeAtStart) {
-      throw new Error(DOWNLOAD_SHELF_CHANGED_ERROR);
-    }
+    const { markdown, pdf } = textSourceAssets(book, sources, sourceTexts);
+    const assetsSize = await this.storeSourceAssets(bookId, scope, markdown, false)
+      + await this.storeSourceAssets(bookId, scope, pageAssets, true)
+      + await this.storeSourceAssetsPerFile(bookId, scope, pdf, true);
+    assertShelfUnchanged(scope);
 
-    const imageAssets = await Promise.all(sources.filter((source) => source.format === 'images').map(async (source) => {
-      const pageList = await this.remote.getSourcePages(bookId, source.id);
-      source.page_list = pageList;
-      return { sourceId: source.id, names: [...new Set(pageList.pages.filter((page) => !page.missing).map((page) => page.name))] };
-    }));
-    if (currentCacheScopeKey() !== scopeAtStart) throw new Error(DOWNLOAD_SHELF_CHANGED_ERROR);
-    const currentSource = sources.find((source) => source.id === book.current_source);
-    const effectiveFormat = currentSource?.format ?? book.format ?? 'txt';
-    const currentSourceContent = book.current_source
-      ? sourceContents.filter(({ sourceId }) => sourceId === book.current_source)
-      : sourceContents;
-    const markdownAssets = effectiveFormat === 'md'
-      ? currentSourceContent.map(({ sourceId, content }) => ({ sourceId, names: referencedAssetNames(content) }))
-      : [];
-    const pdfAssets = effectiveFormat === 'pdf'
-      ? currentSourceContent.map(({ sourceId, content }) => {
-          const name = originalFileName(content);
-          if (!name) throw new Error(`Source ${sourceId} names no PDF file`);
-          return { sourceId, names: [name] };
-        })
-      : [];
-    const assetsSize = await this.storeSourceAssets(bookId, markdownAssets)
-      + await this.storeSourceAssets(bookId, imageAssets, true)
-      + (pdfAssets.length
-        ? await this.storeSourceAssetsPerFile(bookId, pdfAssets, this.remote.getSourceAsset.bind(this.remote), true)
-        : 0);
-
-    if (currentCacheScopeKey() !== scopeAtStart) {
-      throw new Error(DOWNLOAD_SHELF_CHANGED_ERROR);
-    }
-
-    const contentSize = new Blob([bookContent.content]).size;
-    const sourcesSize = sourceContents.reduce(
-      (total, { content }) => total + new Blob([content]).size,
-      0
-    );
-    const coverSize = coverBlob ? coverBlob.size : 0;
+    const contentSize = byteSize(bookContent.content);
+    const sourcesSize = sourceTexts.reduce((total, { content }) => total + byteSize(content), 0);
+    const coverSize = coverBlob?.size ?? 0;
 
     await this.cache.saveCachedBookContent(bookId, bookContent);
     await Promise.all(
-      sourceContents.map(({ sourceId, content }) =>
+      sourceTexts.map(({ sourceId, content }) =>
         this.cache.saveCachedSourceContent(bookId, sourceId, content)
       )
     );
@@ -453,38 +473,50 @@ export class MobileBookshelfProvider implements BookshelfReader {
     });
   }
 
+  private async fetchCoverOrNull(bookId: string): Promise<Blob | null> {
+    try {
+      return await this.remote.getBookCover(bookId);
+    } catch (err) {
+      console.warn(`Failed to download cover for book ${bookId}; continuing without it.`, err);
+      return null;
+    }
+  }
+
+  private async fetchPageAssets(bookId: string, sources: SourceMeta[]): Promise<SourceAssets[]> {
+    return Promise.all(
+      sources
+        .filter((source) => source.format === 'images')
+        .map(async (source) => {
+          source.page_list = await this.remote.getSourcePages(bookId, source.id);
+          return { sourceId: source.id, names: presentPageNames(source.page_list) };
+        })
+    );
+  }
+
   private async storeSourceAssets(
     bookId: string,
-    sourceAssets: { sourceId: string; names: string[] }[],
-    requireComplete = false
+    scope: string,
+    sourceAssets: SourceAssets[],
+    requireComplete: boolean
   ): Promise<number> {
     if (!sourceAssets.some((source) => source.names.length)) return 0;
     try {
-      return await this.storeSourceAssetsViaBundle(
-        bookId,
-        sourceAssets,
-        this.remote.getSourceAssetsBundle.bind(this.remote),
-        requireComplete
-      );
+      return await this.storeSourceAssetsViaBundle(bookId, scope, sourceAssets, requireComplete);
     } catch (err) {
+      if (err instanceof ShelfChangedError) throw err;
       console.warn(
         `Asset bundle download failed for book ${bookId}; falling back to per-file fetches.`,
         err
       );
     }
 
-    return this.storeSourceAssetsPerFile(
-      bookId,
-      sourceAssets,
-      this.remote.getSourceAsset.bind(this.remote),
-      requireComplete
-    );
+    return this.storeSourceAssetsPerFile(bookId, scope, sourceAssets, requireComplete);
   }
 
   private async storeSourceAssetsPerFile(
     bookId: string,
-    sourceAssets: { sourceId: string; names: string[] }[],
-    fetchAsset: (bookId: string, sourceId: string, name: string) => Promise<Blob>,
+    scope: string,
+    sourceAssets: SourceAssets[],
     requireComplete: boolean
   ): Promise<number> {
     const pending = sourceAssets.flatMap(({ sourceId, names }) =>
@@ -494,11 +526,10 @@ export class MobileBookshelfProvider implements BookshelfReader {
     let stored = 0;
     await mapWithConcurrency(pending, ASSET_DOWNLOAD_CONCURRENCY, async ({ sourceId, name }) => {
       try {
-        const blob = await fetchAsset(bookId, sourceId, name);
-        await this.cache.saveCachedAsset(bookId, sourceId, name, blob);
-        stored += blob.size;
+        const blob = await this.remote.getSourceAsset(bookId, sourceId, name);
+        stored += await this.saveAsset(bookId, scope, sourceId, name, blob);
       } catch (err) {
-        if (requireComplete) throw err;
+        if (requireComplete || err instanceof ShelfChangedError) throw err;
         console.warn(`Failed to store illustration ${name} for book ${bookId}.`, err);
       }
     });
@@ -508,8 +539,8 @@ export class MobileBookshelfProvider implements BookshelfReader {
 
   private async storeSourceAssetsViaBundle(
     bookId: string,
-    sourceAssets: { sourceId: string; names: string[] }[],
-    fetchBundle: (bookId: string, sourceId: string, names: string[]) => Promise<Blob>,
+    scope: string,
+    sourceAssets: SourceAssets[],
     requireComplete: boolean
   ): Promise<number> {
     let stored = 0;
@@ -517,7 +548,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
     for (const { sourceId, names } of sourceAssets) {
       for (let offset = 0; offset < names.length; offset += ASSET_BUNDLE_CHUNK_SIZE) {
         const chunk = names.slice(offset, offset + ASSET_BUNDLE_CHUNK_SIZE);
-        stored += await this.storeAssetChunkViaBundle(bookId, sourceId, chunk, fetchBundle, requireComplete);
+        stored += await this.storeAssetChunkViaBundle(bookId, scope, sourceId, chunk, requireComplete);
       }
     }
 
@@ -526,12 +557,12 @@ export class MobileBookshelfProvider implements BookshelfReader {
 
   private async storeAssetChunkViaBundle(
     bookId: string,
+    scope: string,
     sourceId: string,
     names: string[],
-    fetchBundle: (bookId: string, sourceId: string, names: string[]) => Promise<Blob>,
     requireComplete: boolean
   ): Promise<number> {
-    const zipBlob = await fetchBundle(bookId, sourceId, names);
+    const zipBlob = await this.remote.getSourceAssetsBundle(bookId, sourceId, names);
     const archive = new Uint8Array(await zipBlob.arrayBuffer());
 
     let stored = 0;
@@ -543,15 +574,26 @@ export class MobileBookshelfProvider implements BookshelfReader {
       }
       try {
         const blob = new Blob([bytes], { type: imageMimeType(name) });
-        await this.cache.saveCachedAsset(bookId, sourceId, name, blob);
-        stored += blob.size;
+        stored += await this.saveAsset(bookId, scope, sourceId, name, blob);
       } catch (err) {
-        if (requireComplete) throw err;
+        if (requireComplete || err instanceof ShelfChangedError) throw err;
         console.warn(`Failed to store illustration ${name} for book ${bookId}.`, err);
       }
     }
 
     return stored;
+  }
+
+  private async saveAsset(
+    bookId: string,
+    scope: string,
+    sourceId: string,
+    name: string,
+    blob: Blob
+  ): Promise<number> {
+    assertShelfUnchanged(scope);
+    await this.cache.saveCachedAsset(bookId, sourceId, name, blob);
+    return blob.size;
   }
 
   async removeDownload(bookId: string): Promise<void> {
