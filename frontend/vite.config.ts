@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import type { PluginOption } from 'vite';
@@ -39,11 +40,46 @@ function thirdPartyNotice(): PluginOption[] {
   ];
 }
 
+const pdfjsWasmDir = new URL('./node_modules/pdfjs-dist/wasm/', import.meta.url);
+const pdfjsVersion: string = JSON.parse(
+  readFileSync(new URL('./node_modules/pdfjs-dist/package.json', import.meta.url), 'utf8')
+).version;
+const pdfjsDecoderFiles = [
+  'openjpeg_nowasm_fallback.js',
+  'jbig2_nowasm_fallback.js',
+  'LICENSE_OPENJPEG',
+  'LICENSE_PDFJS_OPENJPEG',
+  'LICENSE_JBIG2',
+  'LICENSE_PDFJS_JBIG2'
+];
+
+function pdfjsImageDecoders(): PluginOption {
+  const dir = `pdfjs-${pdfjsVersion}`;
+  const read = (name: string) => readFileSync(new URL(name, pdfjsWasmDir));
+  return {
+    name: 'plainshelf:pdfjs-image-decoders',
+    configureServer(server) {
+      server.middlewares.use(`/${dir}/`, (req, res, next) => {
+        const name = req.url?.slice(1).split('?')[0] ?? '';
+        if (!pdfjsDecoderFiles.includes(name)) return next();
+        res.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : 'text/plain');
+        res.end(read(name));
+      });
+    },
+    generateBundle() {
+      for (const name of pdfjsDecoderFiles) {
+        this.emitFile({ type: 'asset', fileName: `${dir}/${name}`, source: read(name) });
+      }
+    }
+  };
+}
+
 export default defineConfig({
   plugins: [
     vue(),
     Icons({ compiler: 'vue3', scale: 1 }),
-    thirdPartyNotice()
+    thirdPartyNotice(),
+    pdfjsImageDecoders()
   ],
   resolve: {
     alias: {

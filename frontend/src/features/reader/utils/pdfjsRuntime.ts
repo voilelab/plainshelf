@@ -19,6 +19,8 @@ class BundledBinaryDataFactory {
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
+const imageDecoderUrl = new URL(`${import.meta.env.BASE_URL}pdfjs-${pdfjs.version}/`, document.baseURI).href;
+
 export function loadPdf(data: Uint8Array): pdfjs.PDFDocumentLoadingTask {
   return pdfjs.getDocument({
     data,
@@ -26,6 +28,7 @@ export function loadPdf(data: Uint8Array): pdfjs.PDFDocumentLoadingTask {
     cMapPacked: true,
     BinaryDataFactory: BundledBinaryDataFactory,
     useWasm: false,
+    wasmUrl: imageDecoderUrl,
     enableXfa: false
   });
 }
