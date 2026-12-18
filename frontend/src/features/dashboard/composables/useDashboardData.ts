@@ -8,6 +8,7 @@ import type { ProgressEntry } from '@/storage/readingProgress';
 import type { Book } from '@/types/book';
 import { mapWithConcurrency } from '@/utils/concurrency';
 import { comicReadingPercent } from '@/utils/comicProgress';
+import { rememberedPdfPageCount } from '@/utils/pdfPageCounts';
 import { t } from '@/i18n';
 
 const READING_ACTIVITY_RANGE_DAYS = 365;
@@ -31,6 +32,10 @@ function estimateReadingPercent(offset: number, charCount: number | undefined): 
   }
   const ratio = (offset / charCount) * 100;
   return Math.min(100, Math.max(0, Math.round(ratio)));
+}
+
+function pdfPageCount(book: Book): number | null {
+  return book.current_source ? rememberedPdfPageCount(book.id, book.current_source) : null;
 }
 
 export interface StarDistribution {
@@ -78,6 +83,11 @@ export function useDashboardData() {
       if (book.format === 'images') {
         const pageCount = comicPageCounts.value[book.id];
         if (pageCount && entry.offset < pageCount - 1) count += 1;
+        continue;
+      }
+      if (book.format === 'pdf') {
+        const pageCount = pdfPageCount(book);
+        if (!pageCount || entry.offset < pageCount - 1) count += 1;
         continue;
       }
       const charCount = book.char_count;
@@ -176,6 +186,20 @@ export function useDashboardData() {
     return streak;
   });
 
+  function recentReadingPercent(book: Book, entry: ProgressEntry | null): number | null {
+    if (book.format === 'images') {
+      return book.id in comicPageCounts.value
+        ? comicReadingPercent(comicOffsets.value[book.id] ?? 0, comicPageCounts.value[book.id])
+        : null;
+    }
+    if (!entry) return null;
+    if (book.format === 'pdf') {
+      const pageCount = pdfPageCount(book);
+      return pageCount ? comicReadingPercent(entry.offset, pageCount) : null;
+    }
+    return estimateReadingPercent(entry.offset, book.char_count);
+  }
+
   async function loadRecentReading(all: Book[]): Promise<RecentReadingItem[]> {
     const historyIDs = await getReadHistoryIDs();
     if (historyIDs.length === 0) {
@@ -193,9 +217,7 @@ export function useDashboardData() {
         const entry = await getLocalReadingEntry(book.id);
         return {
           book,
-          percent: book.format === 'images'
-            ? (book.id in comicPageCounts.value ? comicReadingPercent(comicOffsets.value[book.id] ?? 0, comicPageCounts.value[book.id]) : null)
-            : entry ? estimateReadingPercent(entry.offset, book.char_count) : null,
+          percent: recentReadingPercent(book, entry),
           lastReadAt: entry?.at ?? null
         };
       })

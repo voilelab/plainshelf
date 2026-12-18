@@ -252,7 +252,8 @@ See [Which backend a document actually
 gets](architecture.md#which-backend-a-document-actually-gets).
 
 For text sources, each position is a JavaScript UTF-16 character offset. For
-`images` sources, the same per-device integer stores the zero-based page index.
+`images` and `pdf` sources, the same per-device integer stores the zero-based
+page index.
 Moving or renaming a book does not lose its position because records use the
 persistent book ID rather than a filesystem path.
 
@@ -262,6 +263,9 @@ rune, so this estimate can reach 100% before the end of the source.
 For images, the reader and dashboard divide the displayed page number by the
 parsed page count, including missing pages. The last page is 100%. Empty page
 lists have 0% completion.
+For PDF, the same division uses the page count the reader remembered on this
+device. Without one, the dashboard shows no percentage and still counts the book
+as in progress; it never downloads the file to count pages.
 
 The standalone reader writes into the desktop app's `reading_progress.json` so a
 book read there shows the same position in the desktop library. Launched from the

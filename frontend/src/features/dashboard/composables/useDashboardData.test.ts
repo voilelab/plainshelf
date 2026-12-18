@@ -13,6 +13,7 @@ const getReadingActivityRange = vi.fn();
 const getReadHistoryIDs = vi.fn();
 const getLocalReadingEntry = vi.fn();
 const getLocalReadingEntries = vi.fn();
+const rememberedPdfPageCount = vi.fn();
 
 vi.mock('@/providers', () => ({
   getBookshelfProvider: () => ({ listBooks, getSourcePages, getReadProgress })
@@ -29,6 +30,10 @@ vi.mock('@/storage/readHistory', () => ({
 vi.mock('@/storage/readingProgress', () => ({
   getLocalReadingEntry: (bookID: string) => getLocalReadingEntry(bookID),
   getLocalReadingEntries: () => getLocalReadingEntries()
+}));
+
+vi.mock('@/utils/pdfPageCounts', () => ({
+  rememberedPdfPageCount: (bookId: string, sourceId: string) => rememberedPdfPageCount(bookId, sourceId)
 }));
 
 const { useDashboardData } = await import('./useDashboardData');
@@ -60,6 +65,8 @@ beforeEach(() => {
   getLocalReadingEntry.mockResolvedValue(null);
   getLocalReadingEntries.mockReset();
   getLocalReadingEntries.mockResolvedValue({});
+  rememberedPdfPageCount.mockReset();
+  rememberedPdfPageCount.mockReturnValue(null);
   vi.useFakeTimers();
 });
 
@@ -454,4 +461,46 @@ it('uses comic page counts for completion, including first and last pages and mo
   await store.fetchDashboardData();
   expect(store.recentReading.value[0].percent).toBe(100);
   expect(store.inProgress.value).toBe(0);
+});
+
+describe('pdf progress', () => {
+  const pdfBooks = [
+    makeBook({ id: 'middle', format: 'pdf', current_source: 'scan', char_count: 0 }),
+    makeBook({ id: 'last', format: 'pdf', current_source: 'scan', char_count: 0 }),
+    makeBook({ id: 'unknown', format: 'pdf', current_source: 'scan', char_count: 0 })
+  ];
+  const entries = {
+    middle: { offset: 4, at: 30 },
+    last: { offset: 9, at: 20 },
+    unknown: { offset: 4, at: 10 }
+  };
+
+  beforeEach(() => {
+    listBooks.mockResolvedValue(page(pdfBooks));
+    getReadHistoryIDs.mockResolvedValue(['middle', 'last', 'unknown']);
+    getLocalReadingEntries.mockResolvedValue(entries);
+    getLocalReadingEntry.mockImplementation((id: keyof typeof entries) => Promise.resolve(entries[id]));
+    rememberedPdfPageCount.mockImplementation((id: string, source: string) =>
+      source === 'scan' && id !== 'unknown' ? 10 : null);
+  });
+
+  it('shows remembered-page-count percents in recent reading', async () => {
+    const store = useDashboardData();
+    await store.fetchDashboardData();
+
+    expect(store.recentReading.value.map((item) => [item.book.id, item.percent])).toEqual([
+      ['middle', 50],
+      ['last', 100],
+      ['unknown', null]
+    ]);
+    expect(getSourcePages).not.toHaveBeenCalled();
+  });
+
+  it('counts a middle-page pdf but not one at its last page', async () => {
+    const store = useDashboardData();
+    await store.fetchDashboardData();
+
+    expect(store.inProgress.value).toBe(2);
+    expect(rememberedPdfPageCount).toHaveBeenCalledWith('last', 'scan');
+  });
 });
