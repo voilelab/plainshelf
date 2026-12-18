@@ -1,5 +1,4 @@
-import { getCurrentScope, onScopeDispose, ref } from 'vue';
-import { getPreference, setPreference, subscribePreference } from '@/storage/preferences';
+import { preferenceRef } from '@/composables/preferenceRef';
 import {
   clampComicZoom,
   COMIC_ZOOM_DEFAULT,
@@ -16,21 +15,16 @@ function parseZoom(raw: string | null): number {
 }
 
 export function useComicPageSize() {
-  const fit = ref<ComicFit>(parseComicFit(getPreference(FIT_KEY)));
-  const zoom = ref(parseZoom(getPreference(ZOOM_KEY)));
-  const unsubscribers = [
-    subscribePreference(FIT_KEY, (value) => { fit.value = parseComicFit(value); }),
-    subscribePreference(ZOOM_KEY, (value) => { zoom.value = parseZoom(value); })
-  ];
-  if (getCurrentScope()) onScopeDispose(() => unsubscribers.forEach((unsubscribe) => unsubscribe()));
+  const fitPreference = preferenceRef<ComicFit>(FIT_KEY, { parse: parseComicFit, serialize: (value) => value });
+  const zoomPreference = preferenceRef(ZOOM_KEY, { parse: parseZoom, serialize: String });
+  const fit = fitPreference.value;
+  const zoom = zoomPreference.value;
 
   function setFit(value: string): void {
-    fit.value = parseComicFit(value);
-    setPreference(FIT_KEY, fit.value);
+    fitPreference.set(parseComicFit(value));
   }
   function setZoom(value: number): void {
-    zoom.value = clampComicZoom(value);
-    setPreference(ZOOM_KEY, String(zoom.value));
+    zoomPreference.set(clampComicZoom(value));
   }
 
   return {

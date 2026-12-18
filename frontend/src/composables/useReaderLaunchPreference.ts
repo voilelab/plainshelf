@@ -1,7 +1,4 @@
-import { ref } from 'vue';
-import { getPreference, setPreference, subscribePreference } from '@/storage/preferences';
-
-const STORAGE_KEY = 'reader-launch-mode';
+import { preferenceRef } from './preferenceRef';
 
 const READER_LAUNCH_MODES = ['new-reader', 'in-window'] as const;
 
@@ -16,27 +13,22 @@ export function parseReaderLaunchMode(rawValue: string | null): ReaderLaunchMode
   return DEFAULT_READER_LAUNCH_MODE;
 }
 
-const launchMode = ref<ReaderLaunchMode>(parseReaderLaunchMode(getPreference(STORAGE_KEY)));
-
-subscribePreference(STORAGE_KEY, (value) => {
-  launchMode.value = parseReaderLaunchMode(value);
+const launchMode = preferenceRef('reader-launch-mode', {
+  parse: parseReaderLaunchMode,
+  serialize: (mode) => mode
 });
 
 export function getReaderLaunchMode(): ReaderLaunchMode {
-  const stored = parseReaderLaunchMode(getPreference(STORAGE_KEY));
-  launchMode.value = stored;
-  return stored;
+  return launchMode.reload();
 }
 
 export function setReaderLaunchMode(mode: ReaderLaunchMode): void {
-  const next = parseReaderLaunchMode(mode);
-  launchMode.value = next;
-  setPreference(STORAGE_KEY, next);
+  launchMode.set(mode);
 }
 
 export function useReaderLaunchPreference() {
   return {
-    mode: launchMode,
+    mode: launchMode.value,
     setMode: setReaderLaunchMode
   };
 }
