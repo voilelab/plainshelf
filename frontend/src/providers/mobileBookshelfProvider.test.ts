@@ -655,6 +655,43 @@ describe('MobileBookshelfProvider — (server, shelf) scoping', () => {
     expect(manifest.size_breakdown?.assets).toBeGreaterThan(0);
   });
 
+  it('counts every illustration stored concurrently in the download size', async () => {
+    const provider = makeProvider({
+      getBook: vi.fn().mockResolvedValue(makeBook('book-1', { format: 'md' })),
+      listSources: vi.fn().mockResolvedValue([makeSource('src-1')]),
+      getBookContent: vi.fn().mockResolvedValue({ content: 'text' }),
+      getSourceContent: vi
+        .fn()
+        .mockResolvedValue('![a](assets/a.png)\n\n![b](assets/b.png)\n\n![c](assets/c.png)'),
+      getSourceAssetsBundle: noBundle(),
+      getSourceAsset: vi.fn().mockImplementation(async () => new Blob(['0123456789'], { type: 'image/png' }))
+    });
+
+    await provider.downloadBook('book-1');
+
+    const [manifest] = await cache.listDownloadedManifests();
+    expect(manifest.size_breakdown?.assets).toBe(30);
+  });
+
+  it('stops storing illustrations once the shelf switches mid-download', async () => {
+    const getSourceAsset = vi.fn().mockImplementation(async () => {
+      connectTo(SERVER_A, SHELF_B);
+      return new Blob(['img'], { type: 'image/png' });
+    });
+    const saveCachedAsset = vi.spyOn(cache, 'saveCachedAsset');
+    const provider = makeProvider({
+      getBook: vi.fn().mockResolvedValue(makeBook('book-1', { format: 'md' })),
+      listSources: vi.fn().mockResolvedValue([makeSource('src-1')]),
+      getBookContent: vi.fn().mockResolvedValue({ content: 'text' }),
+      getSourceContent: vi.fn().mockResolvedValue('![a](assets/img-0001.png)\n\n![b](assets/img-0002.png)'),
+      getSourceAssetsBundle: noBundle(),
+      getSourceAsset
+    });
+
+    await expect(provider.downloadBook('book-1')).rejects.toThrow(DOWNLOAD_SHELF_CHANGED_ERROR);
+    expect(saveCachedAsset).not.toHaveBeenCalled();
+  });
+
   it('downloads an indented list image that the Markdown reader renders', async () => {
     const getSourceAsset = vi.fn().mockResolvedValue(new Blob(['map'], { type: 'image/png' }));
     const provider = makeProvider({
@@ -1198,5 +1235,18 @@ describe('MobileBookshelfProvider comics', () => {
     await expect(provider.downloadBook('comic')).rejects.toThrow(DOWNLOAD_SHELF_CHANGED_ERROR);
     expect(remote.getSourceAssetsBundle).not.toHaveBeenCalled();
     expect(await cache.listDownloadedManifests()).toEqual([]);
+  });
+
+  it('writes no page once the shelf switches during the bundle download', async () => {
+    const { provider, remote, cache } = setup();
+    const saveCachedAsset = vi.spyOn(cache, 'saveCachedAsset');
+    const bundle = await remote.getSourceAssetsBundle();
+    remote.getSourceAssetsBundle.mockImplementation(async () => {
+      connectTo(SERVER_A, SHELF_B);
+      return bundle;
+    });
+    await expect(provider.downloadBook('comic')).rejects.toThrow(DOWNLOAD_SHELF_CHANGED_ERROR);
+    expect(saveCachedAsset).not.toHaveBeenCalled();
+    expect(remote.getSourceAsset).not.toHaveBeenCalled();
   });
 });
