@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { useServer } from './support/server';
 import { openReaderTab } from './support/reader';
-import { writePdfFixture } from './support/pdf';
+import { writePdfFixture, writeScannedPdfFixture } from './support/pdf';
 
 const getServer = useServer();
 let fixtureDir = '';
@@ -24,6 +24,14 @@ function watchCspViolations(page: Page): string[] {
     if (text.includes('Content Security Policy') || text.includes('Content-Security-Policy')) violations.push(text);
   });
   return violations;
+}
+
+function watchDecoderRequests(page: Page): string[] {
+  const urls: string[] = [];
+  page.context().on('request', (request) => {
+    if (request.url().includes('nowasm_fallback')) urls.push(request.url());
+  });
+  return urls;
 }
 
 async function importPdf(page: Page, file: string, title: string): Promise<Page> {
@@ -53,7 +61,8 @@ async function inkedPixels(page: Page, label: string): Promise<number> {
   });
 }
 
-test('reads an imported PDF page by page and reopens on the page it left', async ({ page }) => {
+test('reads imported PDFs page by page, scanned pages included, and reopens on the page it left', async ({ page }) => {
+  const decoderRequests = watchDecoderRequests(page);
   const reader = await importPdf(page, writePdfFixture(fixtureDir), 'field-notes');
   const violations = watchCspViolations(reader);
   const counter = reader.locator('.comic-count');
@@ -80,8 +89,29 @@ test('reads an imported PDF page by page and reopens on the page it left', async
   await reader.keyboard.press('ArrowLeft');
   await expect(counter).toHaveText('2 / 3');
   expect(violations, violations.join('\n')).toEqual([]);
+  expect(decoderRequests).toEqual([]);
 
   await reader.close();
   await page.reload();
   await expect(page.locator('.progress-percent')).toHaveText('67%');
+
+  const scanned = await importPdf(page, writeScannedPdfFixture(fixtureDir), 'scanned');
+  const scannedViolations = watchCspViolations(scanned);
+  await expect(scanned.locator('canvas[aria-label="Page 1"]')).toBeVisible();
+  await expect.poll(() => inkedPixels(scanned, 'Page 1')).toBeGreaterThan(1000);
+  await scanned.keyboard.press('ArrowRight');
+  await expect(scanned.locator('canvas[aria-label="Page 2"]')).toBeVisible();
+  await expect.poll(() => inkedPixels(scanned, 'Page 2')).toBeGreaterThan(1000);
+
+  const decoderUrl = (file: string) =>
+    expect.objectContaining({
+      origin: new URL(getServer().baseUrl).origin,
+      pathname: expect.stringMatching(new RegExp(`^/pdfjs-[^/]+/${file}$`))
+    });
+  const decoderUrls = decoderRequests.map((url) => new URL(url));
+  expect(decoderUrls).toHaveLength(2);
+  expect(decoderUrls).toEqual(
+    expect.arrayContaining([decoderUrl('openjpeg_nowasm_fallback.js'), decoderUrl('jbig2_nowasm_fallback.js')])
+  );
+  expect(scannedViolations, scannedViolations.join('\n')).toEqual([]);
 });

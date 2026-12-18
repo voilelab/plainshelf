@@ -34,6 +34,13 @@ storage was cleared, the book page shows 0%.
 The whole file is downloaded before the first page appears, so a large PDF
 takes a while to open. There is no text selection, search or outline.
 
+Scanned books often store their pages as JPEG 2000 or JBIG2 images. The reader draws them with the JavaScript decoders that ship with
+pdf.js, served by PlainShelf itself from `pdfjs-{version}/` next to the app and
+fetched only when a page contains such an image. It does not use the
+WebAssembly builds of these decoders: the app's Content Security Policy does not
+allow WebAssembly, and whether a PDF worker may compile it anyway has not been
+verified in every browser and WebView PlainShelf runs in.
+
 A damaged or password-protected PDF does not open. The reader says so and
 offers **Download original**, which saves the file as the book page's button
 does.
