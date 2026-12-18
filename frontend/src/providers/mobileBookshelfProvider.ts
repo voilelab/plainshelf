@@ -527,7 +527,8 @@ export class MobileBookshelfProvider implements BookshelfReader {
     await mapWithConcurrency(pending, ASSET_DOWNLOAD_CONCURRENCY, async ({ sourceId, name }) => {
       try {
         const blob = await this.remote.getSourceAsset(bookId, sourceId, name);
-        stored += await this.saveAsset(bookId, scope, sourceId, name, blob);
+        const size = await this.saveAsset(bookId, scope, sourceId, name, blob);
+        stored += size;
       } catch (err) {
         if (requireComplete || err instanceof ShelfChangedError) throw err;
         console.warn(`Failed to store illustration ${name} for book ${bookId}.`, err);
@@ -574,7 +575,8 @@ export class MobileBookshelfProvider implements BookshelfReader {
       }
       try {
         const blob = new Blob([bytes], { type: imageMimeType(name) });
-        stored += await this.saveAsset(bookId, scope, sourceId, name, blob);
+        const size = await this.saveAsset(bookId, scope, sourceId, name, blob);
+        stored += size;
       } catch (err) {
         if (requireComplete || err instanceof ShelfChangedError) throw err;
         console.warn(`Failed to store illustration ${name} for book ${bookId}.`, err);
