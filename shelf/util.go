@@ -3,6 +3,7 @@ package shelf
 import (
 	"fmt"
 	"io"
+	"io/fs"
 	"path"
 	"strings"
 	"time"
@@ -30,56 +31,64 @@ func createTempDir(root fsutil.FS, prefix string) (string, error) {
 	return "", util.NewError("failed to create temp directory after multiple attempts")
 }
 
-func copyTreeAcross(srcRoot fsutil.ReadFS, src string, dstRoot fsutil.FS, dst string) error {
-	info, err := srcRoot.Stat(src)
+func copyTree(from fsutil.ReadFS, to fsutil.FS, src, dst string) (int64, error) {
+	if err := to.MkdirAll(dst); err != nil {
+		return 0, util.Errorf("%w", err)
+	}
+	entries, err := from.ReadDir(src)
 	if err != nil {
-		return util.Errorf("%w", err)
+		return 0, util.Errorf("%w", err)
 	}
 
-	if !info.IsDir() {
-		return copyFileAcross(srcRoot, src, dstRoot, dst)
-	}
-
-	if err := dstRoot.MkdirAll(dst); err != nil {
-		return util.Errorf("%w", err)
-	}
-
-	entries, err := srcRoot.ReadDir(src)
-	if err != nil {
-		return util.Errorf("%w", err)
-	}
-
+	var total int64
 	for _, entry := range entries {
-		if err := copyTreeAcross(srcRoot, path.Join(src, entry.Name()), dstRoot, path.Join(dst, entry.Name())); err != nil {
-			return util.Errorf("%w", err)
+		srcPath, dstPath := path.Join(src, entry.Name()), path.Join(dst, entry.Name())
+		isDir := entry.IsDir()
+		if entry.Type()&fs.ModeSymlink != 0 {
+			info, err := from.Stat(srcPath)
+			if err != nil {
+				return 0, util.Errorf("%w", err)
+			}
+			isDir = info.IsDir()
 		}
-	}
+		if isDir {
+			n, err := copyTree(from, to, srcPath, dstPath)
+			if err != nil {
+				return 0, err
+			}
+			total += n
+			continue
+		}
 
-	return nil
+		n, err := copyFile(from, to, srcPath, dstPath)
+		if err != nil {
+			return 0, err
+		}
+		total += n
+	}
+	return total, nil
 }
 
-func copyFileAcross(srcRoot fsutil.ReadFS, src string, dstRoot fsutil.FS, dst string) error {
-	in, err := srcRoot.Open(src)
+func copyFile(from fsutil.ReadFS, to fsutil.FS, src, dst string) (int64, error) {
+	in, err := from.Open(src)
 	if err != nil {
-		return util.Errorf("%w", err)
+		return 0, util.Errorf("%w", err)
 	}
 	defer in.Close()
 
-	out, err := dstRoot.OpenWriter(dst)
+	out, err := to.OpenWriter(dst)
 	if err != nil {
-		return util.Errorf("%w", err)
+		return 0, util.Errorf("%w", err)
 	}
-
-	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		return util.Errorf("%w", err)
+	n, copyErr := io.Copy(out, in)
+	closeErr := out.Close()
+	if copyErr != nil {
+		return 0, util.Errorf("%w", copyErr)
 	}
-
-	if err := out.Close(); err != nil {
-		return util.Errorf("%w", err)
+	if closeErr != nil {
+		return 0, util.Errorf("%w", closeErr)
 	}
-
-	return nil
+	return n, nil
 }
 
 var ErrInvalidFolder = util.NewError("invalid folder name")
