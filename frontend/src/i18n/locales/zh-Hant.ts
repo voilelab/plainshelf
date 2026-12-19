@@ -1048,6 +1048,7 @@ const zhHant = {
       chooseFolder: '選擇目的地',
       newFolder: '新資料夾…',
       newFolderName: '在「{parent}」建立新資料夾',
+      newFolderCancel: '取消新資料夾',
       confirmMove: '移動 {count} 本',
       confirmMoveOne: '移動 1 本',
       moving: '移動中…',

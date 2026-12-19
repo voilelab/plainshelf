@@ -11,9 +11,12 @@
         </select>
       </label>
       <form v-if="newFolderOpen" class="move-books-new-folder" @submit.prevent="submitNewFolder">
-        <label>
-          <span>{{ t('bookCollection.selection.newFolderName', { parent: newFolderParentLabel }) }}</span>
+        <label :for="newFolderInputId">
+          {{ t('bookCollection.selection.newFolderName', { parent: newFolderParentLabel }) }}
+        </label>
+        <div class="move-books-new-folder-row">
           <input
+            :id="newFolderInputId"
             ref="newFolderInput"
             v-model="newFolderName"
             class="input"
@@ -21,13 +24,18 @@
             autocomplete="off"
             :disabled="creatingFolder"
           >
-        </label>
-        <div class="move-books-new-folder-actions">
-          <button type="button" class="button" :disabled="creatingFolder" @click="closeNewFolder">
-            {{ t('common.cancel') }}
-          </button>
           <button type="submit" class="button" :disabled="creatingFolder || !newFolderName.trim()">
             {{ creatingFolder ? t('layout.createFolder.creating') : t('layout.createFolder.create') }}
+          </button>
+          <button
+            type="button"
+            class="button move-books-new-folder-close"
+            :aria-label="t('bookCollection.selection.newFolderCancel')"
+            :title="t('bookCollection.selection.newFolderCancel')"
+            :disabled="creatingFolder"
+            @click="closeNewFolder"
+          >
+            <span aria-hidden="true">×</span>
           </button>
         </div>
       </form>
@@ -54,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import { createFolder } from '@/api/folders';
 import { createdFolderDestination } from '@/composables/useFolderManagement';
@@ -78,6 +86,7 @@ const target = ref('');
 const newFolderOpen = ref(false);
 const newFolderName = ref('');
 const newFolderInput = ref<HTMLInputElement | null>(null);
+const newFolderInputId = `move-books-new-folder-${useId()}`;
 const creatingFolder = ref(false);
 const createdFolder = ref('');
 const newFolderError = ref('');
@@ -151,8 +160,10 @@ async function submitNewFolder(): Promise<void> {
 .move-books-modal h2 { margin: 0; }
 .move-books-modal label { display: grid; gap: 6px; }
 .move-books-modal footer { display: flex; gap: 8px; justify-content: flex-end; }
-.move-books-new-folder { display: grid; gap: 8px; }
-.move-books-new-folder-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.move-books-new-folder { display: grid; gap: 6px; }
+.move-books-new-folder-row { align-items: stretch; display: flex; gap: 8px; }
+.move-books-new-folder-row .input { flex: 1; min-width: 0; }
+.move-books-new-folder-close { font-size: 18px; line-height: 1; padding-inline: 12px; }
 .move-books-new-folder-toggle { justify-self: start; }
 .move-books-error { color: var(--danger-ink); font-size: 13px; margin: 0; }
 </style>

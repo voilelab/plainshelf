@@ -1065,6 +1065,7 @@ const en = {
       chooseFolder: 'Choose a destination',
       newFolder: 'New folder…',
       newFolderName: 'New folder in {parent}',
+      newFolderCancel: 'Cancel new folder',
       confirmMove: 'Move {count} books',
       confirmMoveOne: 'Move 1 book',
       moving: 'Moving...',
