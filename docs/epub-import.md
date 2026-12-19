@@ -115,8 +115,11 @@ file rewrites the note.
 
 ## Choosing the layout
 
-The import dialog offers three layouts once an EPUB is selected. The choice
-decides both how the content is written and the format the book is stored as.
+An EPUB is converted with the default layout from **Settings → Import &
+covers** without asking. The import dialog groups the selected files by format
+and shows the layout each EPUB will get; **Advanced** under the list changes it
+for that batch. The layout decides both how the content is written and the
+format the book is stored as.
 
 ### Markdown (default)
 
@@ -179,7 +182,10 @@ or contains text, a page image is missing or is not `.jpg`, `.jpeg`, `.png`, `.w
 no page has an image. The error names the page. Import a book with text as
 Markdown instead.
 
-This layout applies to one import only and cannot be the default.
+This layout can also be the default. An EPUB without page images is then
+converted to Markdown instead of failing, so a batch of novels and comics
+imports in one go. A layout picked under **Advanced** in the dialog is
+followed as given: an EPUB with text fails there as described above.
 
 ### Description in the text
 
@@ -188,18 +194,18 @@ additionally writes it at the start of the text, before the first chapter.
 
 ## Setting the default
 
-Import options chosen in the dialog apply to that batch only. To change the
-default, open **Settings → Import & covers**.
+Import options chosen under **Advanced** in the dialog apply to that batch
+only. To change the default, open **Settings → Import & covers**, which lists
+what every format keeps and offers the EPUB layout as the one choice.
 
-The desktop app's file picker imports other files immediately. When the
-selection includes an EPUB, the dialog shows the layout options first and
-imports when you choose **Import**.
+The desktop app's file picker imports the chosen files immediately, EPUBs
+included, with the default layout.
 
 The default can be seeded from the server config file:
 
 ```yaml
 epub_import_strategy:
-  preset: markdown        # or: plain; images cannot be the default
+  preset: markdown        # or: plain, images
   include_description: true
 ```
 

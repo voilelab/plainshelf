@@ -65,7 +65,6 @@ func TestAPISettingEPUBImportStrategyContract(t *testing.T) {
 
 	for _, body := range []string{
 		`{"preset":"custom"}`,
-		`{"preset":"images","include_description":true}`,
 		`{"include_description":true}`,
 		`{"preset":"plain","template":"x"}`,
 		`not json`,
@@ -79,6 +78,27 @@ func TestAPISettingEPUBImportStrategyContract(t *testing.T) {
 	if preset, _ := value["preset"].(string); preset != "markdown" {
 		t.Fatalf("preset after delete = %q, want markdown", preset)
 	}
+}
+
+func TestAPIComicDefaultFallsBack(t *testing.T) {
+	env := apitest.New(t)
+	setSetting(t, env, "epub_import_strategy", `{"preset":"images","include_description":false}`, http.StatusNoContent)
+	if preset, _ := settingValue[map[string]any](t, env, "epub_import_strategy")["preset"].(string); preset != "images" {
+		t.Fatalf("preset after set = %q, want images", preset)
+	}
+
+	comic := apitest.ImportFileBook(t, env, "comic.epub", "application/epub+zip", string(testutil.BuildComicTestEPUB(t, 2)))
+	if comic.Meta.Format != "images" {
+		t.Fatalf("comic format = %q, want images from the default", comic.Meta.Format)
+	}
+
+	text := apitest.ImportFileBook(t, env, "novel.epub", "application/epub+zip", string(testutil.BuildTestEPUB(t)))
+	if text.Meta.Format != "md" {
+		t.Fatalf("text format = %q, want md when the comic default finds no pages", text.Meta.Format)
+	}
+
+	apitest.ImportEPUBExpectingStatus(t, env, "novel.epub", string(testutil.BuildTestEPUB(t)),
+		`{"preset":"images","include_description":false}`, http.StatusBadRequest)
 }
 
 func TestAPISettingCoverToJPGContract(t *testing.T) {

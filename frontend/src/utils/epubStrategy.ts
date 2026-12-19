@@ -5,7 +5,7 @@ import {
 } from '@/types/book';
 
 export function normalizeEpubImportPreset(value: unknown): EpubImportPreset {
-  if (value === 'markdown' || value === 'plain') {
+  if (value === 'markdown' || value === 'plain' || value === 'images') {
     return value;
   }
   return DEFAULT_EPUB_IMPORT_STRATEGY.preset;

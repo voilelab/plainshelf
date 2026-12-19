@@ -110,9 +110,7 @@ export interface BookUpdateRequest {
   revision?: string;
 }
 
-export type EpubImportPreset = 'markdown' | 'plain';
-
-export type EpubUploadPreset = EpubImportPreset | 'images';
+export type EpubImportPreset = 'markdown' | 'plain' | 'images';
 
 export interface EpubImportStrategy {
   preset: EpubImportPreset;
@@ -126,15 +124,12 @@ export const DEFAULT_EPUB_IMPORT_STRATEGY: EpubImportStrategy = {
   include_description: true
 };
 
-export interface EpubUploadStrategy extends Omit<EpubImportStrategy, 'preset'> {
-  preset: EpubUploadPreset;
-}
 
 export interface BookCreateRequest {
   title: string;
   folder?: string;
   file: File;
-  strategy?: EpubUploadStrategy;
+  strategy?: EpubImportStrategy;
 }
 
 export interface PaginatedBooks {

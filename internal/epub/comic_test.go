@@ -2,6 +2,7 @@ package epub
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"strings"
 	"testing"
@@ -141,14 +142,15 @@ func TestParseComicRejectsMissingSpineDoc(t *testing.T) {
 	}
 }
 
-func TestStrategyImagesIsNotADefault(t *testing.T) {
-	if err := (Strategy{Preset: PresetImages}).Validate(); err != nil {
-		t.Fatalf("Validate() = %v, want images accepted for one import", err)
+func TestParseComicNotComicIsSentinel(t *testing.T) {
+	for _, doc := range []string{`<p>第一章</p>`, `<div></div>`} {
+		_, err := parseComicEntries(t, comicEntries(t, "", doc))
+		if !errors.Is(err, ErrNotComic) {
+			t.Errorf("ParseComic(%q) = %v, want ErrNotComic", doc, err)
+		}
 	}
-	if err := (Strategy{Preset: PresetImages}).ValidateDefault(); err == nil {
-		t.Fatal("ValidateDefault() accepted images as the default preset")
-	}
-	if err := (Strategy{Preset: PresetPlain}).ValidateDefault(); err != nil {
-		t.Fatalf("ValidateDefault() = %v for plain", err)
+	_, err := parseComicEntries(t, comicEntries(t, "", `<img src="gone.png"/>`))
+	if err == nil || errors.Is(err, ErrNotComic) {
+		t.Fatalf("a broken comic = %v, want an error that is not ErrNotComic", err)
 	}
 }
