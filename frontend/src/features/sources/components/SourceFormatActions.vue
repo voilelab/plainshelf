@@ -5,6 +5,7 @@
       <button class="button" type="button" :disabled="disabled" @click="emit('convert', 'manual-md')">{{ t('sources.formatActions.manualMarkdown') }}</button>
       <button class="button" type="button" :disabled="disabled" @click="emit('convert', 'regex-md')">{{ t('sources.formatActions.regexMarkdown') }}</button>
       <button class="button" type="button" :disabled="disabled" @click="emit('convert', 'line-count-md')">{{ t('sources.formatActions.lineCountMarkdown') }}</button>
+      <span v-if="chapterCount === 0" class="meta" data-testid="no-chapters-hint">{{ t('sources.formatActions.noChapters') }}</span>
     </template>
     <template v-else>
       <button class="button" type="button" :disabled="disabled" @click="emit('convert', 'plain-text')">{{ t('sources.formatActions.plainText') }}</button>
@@ -22,6 +23,7 @@ const { t } = useI18n();
 defineProps<{
   format: 'txt' | 'md';
   disabled: boolean;
+  chapterCount?: number;
 }>();
 
 const emit = defineEmits<{

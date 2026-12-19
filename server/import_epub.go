@@ -63,18 +63,12 @@ func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered,
 		if _, err := book.NewFileSource(original.name, original.data, shelf.NewSourceOptions{Format: original.format}); err != nil {
 			return util.Errorf("%w", err)
 		}
-		source, err := book.NewSourceWithOptions(strings.NewReader(rendered.Text), shelf.NewSourceOptions{Format: rendered.Format})
+		source, err := h.writeEPUBSource(book, parsed, rendered)
 		if err != nil {
-			return util.Errorf("%w", err)
+			return err
 		}
-		h.writeEPUBImagesBestEffort(source, parsed)
 		if err := book.SetCurrentSource(source.ID()); err != nil {
 			return util.Errorf("%w", err)
-		}
-		if comment := epubImportComment(parsed); comment != "" {
-			if err := source.UpdateComment(comment); err != nil {
-				return util.Errorf("%w", err)
-			}
 		}
 
 		h.setEPUBCoverBestEffort(book, parsed)
@@ -96,6 +90,16 @@ func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered,
 
 		return book.SetMeta(meta)
 	}
+}
+
+func (h *importHandlers) writeEPUBSource(book *shelf.Book, parsed *epub.Book, rendered epub.Rendered) (*shelf.Source, error) {
+	options := shelf.NewSourceOptions{Format: rendered.Format, Comment: epubImportComment(parsed)}
+	source, err := book.NewSourceWithOptions(strings.NewReader(rendered.Text), options)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	h.writeEPUBImagesBestEffort(source, parsed)
+	return source, nil
 }
 
 func epubImportComment(parsed *epub.Book) string {

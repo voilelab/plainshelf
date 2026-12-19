@@ -29,6 +29,7 @@
     >
       <p>{{ t('sources.page.deleteSource.question', { id: pendingDeleteSourceId }) }}</p>
       <p v-if="activeSourceId === pendingDeleteSourceId && isDirty" class="delete-warning" role="alert">{{ t('sources.page.deleteSource.dirtyWarning') }}</p>
+      <p v-if="pendingDeleteIsArchive" class="delete-warning" role="alert" data-testid="delete-archive-warning">{{ t('sources.page.deleteSource.archiveWarning') }}</p>
       <p v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</p>
     </ConfirmModal>
     <SourceConversionModal
@@ -158,12 +159,20 @@
           >
             {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
           </button>
+          <ArchiveDeriveForm
+            v-if="isArchiveSource && writesEnabled"
+            :format="activeSourceMeta?.format === 'cbz' ? 'cbz' : 'epub'"
+            :busy="creating"
+            :error="deriveError"
+            @derive="onDeriveFromOriginal"
+          />
         </div>
         <template v-else>
           <SourceFormatActions
             v-if="activeSourceId"
             :format="activeFormat"
             :disabled="isDirty || creating"
+            :chapter-count="textChapterCount"
             @convert="onConvertSource"
           />
           <SourceEditor
@@ -227,6 +236,7 @@ import {
   findMarkdownEditorSection,
   type MarkdownEditorSection
 } from '@/utils/markdownChapters';
+import ArchiveDeriveForm from '@/features/sources/components/ArchiveDeriveForm.vue';
 import ChapterOutline from '@/features/sources/components/ChapterOutline.vue';
 import PageListEditor from '@/features/sources/components/PageListEditor.vue';
 import SourceConversionModal, {
@@ -248,7 +258,8 @@ import {
   type SourceTextEdit
 } from '@/features/sources/utils/chapterEdits';
 import { useI18n } from '@/i18n';
-import { isArchiveFormat, isFileFormat } from '@/types/source';
+import { isArchiveFormat, isFileFormat, type DeriveSourceOptions } from '@/types/source';
+import { countTextChapters } from '@/features/sources/utils/sourceConversions';
 
 const { t } = useI18n();
 
@@ -281,6 +292,8 @@ const {
   saveSuccess,
   deleteError,
   conversionError,
+  deriveError,
+  deriveFromOriginal,
   activeSourceMeta,
   activeFormat,
   isDirty,
@@ -319,6 +332,10 @@ const caretOffset = ref(0);
 const isImagesSource = computed(() => activeSourceMeta.value?.format === 'images');
 const isFileSource = computed(() => isFileFormat(activeSourceMeta.value?.format));
 const isArchiveSource = computed(() => isArchiveFormat(activeSourceMeta.value?.format));
+const pendingDeleteIsArchive = computed(() =>
+  isArchiveFormat(sources.value.find((source) => source.id === pendingDeleteSourceId.value)?.format)
+);
+const textChapterCount = computed(() => (activeFormat.value === 'txt' ? countTextChapters(content.value) : 0));
 const markdownSections = computed(() =>
   activeFormat.value === 'md'
     ? buildMarkdownEditorSections(content.value)
@@ -395,6 +412,11 @@ async function doCreateSource(): Promise<void> {
 async function onSave(): Promise<void> {
   flushEditorDocument();
   await saveSource();
+}
+
+async function onDeriveFromOriginal(options: DeriveSourceOptions): Promise<void> {
+  if (!activeSourceId.value) return;
+  if (await deriveFromOriginal(activeSourceId.value, options)) mobilePane.value = 'editor';
 }
 
 async function onConvertSource(kind: SourceConversionKind): Promise<void> {

@@ -2,7 +2,7 @@ import { computed, ref } from 'vue';
 import { t } from '@/i18n';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import type { Book } from '@/types/book';
-import type { CreateSourceOptions, SourceMeta } from '@/types/source';
+import type { CreateSourceOptions, DeriveSourceOptions, SourceMeta } from '@/types/source';
 
 interface DerivedSourceInput {
   content: string;
@@ -35,6 +35,7 @@ export function useSourceEditorSession(
   const saveSuccess = computed(() => (saveSuccessKey.value ? t(saveSuccessKey.value) : ''));
   const deleteError = ref('');
   const conversionError = ref('');
+  const deriveError = ref('');
 
   let sessionGeneration = 0;
   let contentGeneration = 0;
@@ -319,6 +320,39 @@ export function useSourceEditorSession(
     }
   }
 
+  async function deriveFromOriginal(sourceId: string, options: DeriveSourceOptions): Promise<boolean> {
+    if (!writesEnabled() || !sourceId || creating.value) return false;
+    const generation = sessionGeneration;
+    const requestedBookId = bookId();
+    const startingContentGeneration = contentGeneration;
+    creating.value = true;
+    deriveError.value = '';
+    saveSuccessKey.value = '';
+
+    try {
+      const next = await bookshelfWriter().deriveSource(requestedBookId, sourceId, options);
+      if (!isCurrentSession(generation, requestedBookId)) return false;
+      await Promise.all([
+        reloadSourceMeta(generation, requestedBookId),
+        reloadBookMeta(generation, requestedBookId)
+      ]);
+      if (!isCurrentSession(generation, requestedBookId)) return false;
+      if (contentGeneration === startingContentGeneration) {
+        await loadSourceForSession(next.id, generation, requestedBookId);
+      }
+      if (!isCurrentSession(generation, requestedBookId)) return false;
+      saveSuccessKey.value = 'sources.page.messages.derivedCreated';
+      return true;
+    } catch (error) {
+      if (isCurrentSession(generation, requestedBookId)) {
+        deriveError.value = errorMessage(error, t('sources.page.errors.derive'));
+      }
+      return false;
+    } finally {
+      if (isCurrentSession(generation, requestedBookId)) creating.value = false;
+    }
+  }
+
   async function deleteSource(sourceId: string): Promise<boolean> {
     if (!writesEnabled() || !sourceId || deleting.value) return false;
     const generation = sessionGeneration;
@@ -386,6 +420,7 @@ export function useSourceEditorSession(
     saveSuccess,
     deleteError,
     conversionError,
+    deriveError,
     activeSourceMeta,
     activeFormat,
     isDirty,
@@ -397,6 +432,7 @@ export function useSourceEditorSession(
     setCurrentSource,
     createSource,
     createDerivedSource,
+    deriveFromOriginal,
     deleteSource
   };
 }

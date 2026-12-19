@@ -1,4 +1,4 @@
-import type { BookFormat } from '@/types/book';
+import type { BookFormat, EpubUploadStrategy } from '@/types/book';
 
 export interface SourceMeta {
   schema_version?: number;
@@ -18,6 +18,11 @@ export interface CreateSourceOptions {
   content?: string;
   format?: 'txt' | 'md';
   comment?: string;
+  setCurrent?: boolean;
+}
+
+export interface DeriveSourceOptions {
+  strategy?: EpubUploadStrategy;
   setCurrent?: boolean;
 }
 

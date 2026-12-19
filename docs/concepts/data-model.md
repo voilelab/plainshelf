@@ -605,6 +605,14 @@ to the newest such source the same way. Editing the content and changing its
 assets are refused as for a PDF source, and so is creating one through `POST
 …/sources`.
 
+`POST …/sources/{source-id}/derive` converts an archive source again and adds
+the result as a new source, answering `201` with its metadata. An optional JSON
+body carries `strategy`, in the same shape as the EPUB import strategy (it
+applies to an `epub` source and falls back to the configured one), and
+`set_current`, which makes the new source current. Any other source is refused
+with `400 NOT_ARCHIVE_SOURCE`, and the request needs write access like every
+other change.
+
 ### Book IDs
 
 The book ID is generated once when the book is created and then persisted in
