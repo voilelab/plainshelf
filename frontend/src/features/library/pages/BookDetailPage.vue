@@ -139,6 +139,9 @@
                 :value="readingPercent"
                 :label="t('bookDetail.progress.label', { percent: readingPercent })"
               />
+              <p class="progress-device-note" data-testid="progress-device-note">
+                {{ t('bookDetail.progress.deviceOnly') }}
+              </p>
 
               <div class="primary-actions">
                 <button
@@ -700,6 +703,12 @@ if (!readOnly.value) {
   font-size: 16px;
   font-weight: 720;
   margin-top: 2px;
+}
+
+.progress-device-note {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
 }
 
 .progress-percent {

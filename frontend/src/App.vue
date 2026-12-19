@@ -12,6 +12,7 @@
     {{ t('app.mockModeBadge') }}
   </div>
   <SecurityWarningBanner />
+  <LanExposureNotice />
   <ErrorIncidentNotice />
   <ToastHost />
 </template>
@@ -21,6 +22,7 @@ import { computed, onErrorCaptured, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { isMockApiMode } from '@/api/client';
 import ErrorIncidentNotice from '@/components/ErrorIncidentNotice.vue';
+import LanExposureNotice from '@/components/LanExposureNotice.vue';
 import SecurityWarningBanner from '@/components/SecurityWarningBanner.vue';
 import ToastHost from '@/components/ToastHost.vue';
 import { useErrorIncident } from '@/composables/useErrorIncident';

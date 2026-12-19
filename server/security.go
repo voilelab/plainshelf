@@ -486,9 +486,15 @@ func (sec *Security) IsEnabled() bool {
 	return sec != nil && sec.conf.Mode != SecurityModeNone
 }
 
-func (sec *Security) LogStartup(logger *logutil.Logger) {
+func (sec *Security) LogStartup(logger *logutil.Logger, listenAddr string) {
 	if sec == nil {
 		return
+	}
+	if !isLoopbackListenAddr(listenAddr) {
+		logger.Warn("PlainShelf has no accounts or passwords; anyone on the same network can read and change your books. Only listen beyond loopback on a network you trust",
+			"addr", listenAddr,
+			"setting", "server_conf.addr",
+		)
 	}
 	switch sec.conf.Mode {
 	case SecurityModeLocalToken:
