@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/voilelab/plainshelf/internal/lanshare"
+	"github.com/voilelab/plainshelf/server"
 )
 
 func pairShareOn(t *testing.T) (*lanShareEnv, LANShareStatus) {
@@ -295,5 +296,28 @@ func TestLANPairCodeNeverLogged(t *testing.T) {
 	}
 	if strings.Contains(out, st.Token) {
 		t.Errorf("log contains the token")
+	}
+}
+
+func TestLANPairRotateDuringRedeem(t *testing.T) {
+	env, st := pairShareOn(t)
+	p := startPair(t, env)
+
+	env.share.mu.Lock()
+	done := make(chan int, 1)
+	go func() {
+		code, _ := pairPost(t, st, http.MethodPost, codeBody(p.Code), nil)
+		done <- code
+	}()
+	time.Sleep(100 * time.Millisecond)
+	if _, err := server.RotateDAVExportToken(env.share.tokenFile); err != nil {
+		env.share.mu.Unlock()
+		t.Fatal(err)
+	}
+	env.share.pair.cancel()
+	env.share.mu.Unlock()
+
+	if code := <-done; code != http.StatusNotFound {
+		t.Errorf("code redeemed across Replace token = %d, want 404", code)
 	}
 }

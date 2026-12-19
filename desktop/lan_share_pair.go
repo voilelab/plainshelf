@@ -210,7 +210,8 @@ func (s *lanShare) servePair(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	device := remoteHost(r)
-	switch s.pair.try(code, device) {
+	outcome, text, err := s.redeemPair(code, device)
+	switch outcome {
 	case lanPairNone:
 		http.NotFound(w, r)
 		return
@@ -224,8 +225,6 @@ func (s *lanShare) servePair(w http.ResponseWriter, r *http.Request) {
 		return
 	case lanPairMatch:
 	}
-
-	text, err := s.pairPayloadText()
 	if err != nil {
 		log.Println("LAN share pairing could not build the payload:", err)
 		http.NotFound(w, r)
@@ -238,15 +237,23 @@ func (s *lanShare) servePair(w http.ResponseWriter, r *http.Request) {
 	s.changed()
 }
 
-func (s *lanShare) pairPayloadText() (string, error) {
-	st, err := s.status()
+func (s *lanShare) redeemPair(code, device string) (lanPairOutcome, string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	outcome := s.pair.try(code, device)
+	if outcome != lanPairMatch {
+		return outcome, "", nil
+	}
+	shelves, err := loadDesktopShelves(s.shelvesConfigPath)
 	if err != nil {
-		return "", err
+		return outcome, "", util.Errorf("loading shelf config: %w", err)
 	}
+	st := s.statusLocked(shelves)
 	if !st.Running || st.Token == "" {
-		return "", util.NewError("sharing is not running")
+		return outcome, "", util.NewError("sharing is not running")
 	}
-	return lanshareqr.Text(newLANShareQRPayload(st))
+	text, err := lanshareqr.Text(newLANShareQRPayload(st))
+	return outcome, text, err
 }
 
 func (s *lanShare) startPairing() (LANShareStatus, error) {
