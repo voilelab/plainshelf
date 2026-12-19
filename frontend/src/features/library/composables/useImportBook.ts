@@ -64,6 +64,7 @@ export function useImportBook() {
   const error = ref('');
   const epubStrategy = ref<EpubImportStrategy>({ ...DEFAULT_EPUB_IMPORT_STRATEGY });
   const epubOverridden = ref(false);
+  let defaultEpubStrategy: EpubImportStrategy = { ...DEFAULT_EPUB_IMPORT_STRATEGY };
 
   let controller: AbortController | null = null;
 
@@ -89,6 +90,7 @@ export function useImportBook() {
   });
 
   function showDefaultEpubStrategy(next: EpubImportStrategy): void {
+    defaultEpubStrategy = { ...next };
     epubStrategy.value = { ...next };
     epubOverridden.value = false;
   }
@@ -115,6 +117,7 @@ export function useImportBook() {
     controller?.abort();
     controller = null;
     clearImportSelection();
+    showDefaultEpubStrategy(defaultEpubStrategy);
     success.value = '';
     error.value = '';
   }

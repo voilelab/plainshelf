@@ -223,6 +223,19 @@ describe('useImportBook', () => {
     expect(mocks.importBookFromLocalPath).toHaveBeenNthCalledWith(2, '/books/a.txt', 'novels');
   });
 
+  it('forgets the last batch EPUB choice once the dialog resets', async () => {
+    mocks.importBookFromLocalPath.mockResolvedValue({ id: 'id-novel', path: '/books/novel.epub' });
+
+    const book = useImportBook();
+    book.showDefaultEpubStrategy({ preset: 'plain', include_description: false });
+    book.setEpubStrategy({ preset: 'images', include_description: true });
+    book.reset();
+    expect(book.epubStrategy.value).toEqual({ preset: 'plain', include_description: false });
+    await book.submitLocalPaths(['/books/novel.epub'], '/novels');
+
+    expect(mocks.importBookFromLocalPath).toHaveBeenCalledWith('/books/novel.epub', 'novels');
+  });
+
   it('sends a desktop EPUB the strategy chosen for this import', async () => {
     mocks.importBookFromLocalPath.mockResolvedValue({ id: 'id-comic', path: '/books/comic.epub' });
 
