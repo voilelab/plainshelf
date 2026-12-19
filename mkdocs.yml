@@ -70,6 +70,7 @@ nav:
       - Design records:
           - Shelf and platform capabilities: development/design/platform-capabilities.md
           - Desktop LAN sharing: development/design/desktop-lan-sharing.md
+          - LAN share pairing code: development/design/lan-share-pairing.md
 
 # A missing in-page anchor is only INFO by default, which --strict lets through.
 validation:
