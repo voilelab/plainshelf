@@ -29,7 +29,8 @@ function offStatus(): DesktopLANShareStatus {
     share_text: '',
     error: '',
     keep_awake: false,
-    keep_awake_available: false
+    keep_awake_available: false,
+    pairing: { state: '', code: '', expires_at: 0, device: '' }
   };
 }
 
@@ -50,9 +51,15 @@ function installBinding(state: DesktopLANShareStatus) {
     return { ...state };
   });
   const getLANShare = vi.fn(async () => ({ ...state }));
-  bindWails({ DesktopApp: { GetLANShare: getLANShare, SetLANShare: setLANShare } });
+  const startPairing = vi.fn(async () => {
+    state.pairing = { state: 'active', code: '042517', expires_at: Date.now() + 180_000, device: '' };
+    return { ...state };
+  });
+  bindWails({
+    DesktopApp: { GetLANShare: getLANShare, SetLANShare: setLANShare, StartLANSharePairing: startPairing }
+  });
   Object.assign(window, { __PLAINSHELF_DESKTOP__: true });
-  return { setLANShare, getLANShare };
+  return { setLANShare, getLANShare, startPairing };
 }
 
 async function settle(): Promise<void> {
@@ -234,5 +241,48 @@ describe('LanSharePanel', () => {
 
     expect(getLANShare).toHaveBeenCalledTimes(2);
     expect(host.querySelector('[data-testid="lan-share-shelf-c"]')).not.toBeNull();
+  });
+
+  it('shows a one-time pairing code with a countdown, then its outcome', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      const state = { ...offStatus(), enabled: true, running: true, url: 'http://192.168.1.20:20001/dav/' };
+      const { startPairing } = installBinding(state);
+      const { host } = mount(LanSharePanel);
+      await settle();
+      expect(host.querySelector('[data-testid="lan-share-pair-code"]')).toBeNull();
+
+      click(host, 'lan-share-pair');
+      await settle();
+      expect(startPairing).toHaveBeenCalledTimes(1);
+      expect(host.querySelector('[data-testid="lan-share-pair-code"]')?.textContent?.trim()).toBe('042 517');
+      expect(host.querySelector('[data-testid="lan-share-pairing"]')?.textContent).toContain('3:00');
+
+      vi.advanceTimersByTime(61_000);
+      await settle();
+      expect(host.querySelector('[data-testid="lan-share-pairing"]')?.textContent).toContain('1:59');
+
+      emitWails('lan-share-changed', { ...state, pairing: { state: 'voided', code: '', expires_at: 0, device: '' } });
+      await settle();
+      expect(host.querySelector('[data-testid="lan-share-pair-code"]')).toBeNull();
+      expect(host.querySelector('[data-testid="lan-share-pair-result"]')?.textContent).toContain('voided');
+
+      emitWails('lan-share-changed', { ...state, pairing: { state: 'paired', code: '', expires_at: 0, device: '192.168.1.42' } });
+      await settle();
+      expect(host.querySelector('[data-testid="lan-share-pair-result"]')?.textContent).toContain('192.168.1.42');
+
+      emitWails('lan-share-changed', { ...state, pairing: { state: 'expired', code: '', expires_at: 0, device: '' } });
+      await settle();
+      expect(host.querySelector('[data-testid="lan-share-pair-result"]')?.textContent).toContain('expired');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers pairing only while sharing runs', async () => {
+    installBinding({ ...offStatus(), enabled: true, running: false });
+    const { host } = mount(LanSharePanel);
+    await settle();
+    expect(host.querySelector('[data-testid="lan-share-pair"]')).toBeNull();
   });
 });

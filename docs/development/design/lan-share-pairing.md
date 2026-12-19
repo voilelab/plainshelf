@@ -1,10 +1,10 @@
 # LAN share pairing code design record
 
-**Decided on 2026-12-19 (Asia/Taipei), not yet implemented.** This record fixes
-the security boundary of the pairing endpoint before any code is written, so
-the implementation and its review can be checked against it line by line. The
-implementation is tracked separately; until it lands, nothing described here
-exists in the product.
+**Decided on 2026-12-19 (Asia/Taipei), implemented in the desktop share
+(`desktop/lan_share_pair.go`) and the Android import (`internal/lanshare/pair.go`).**
+This record fixed the security boundary of the pairing endpoint before any code
+was written, so the implementation and its review can be checked against it
+line by line.
 
 ## Requirement
 

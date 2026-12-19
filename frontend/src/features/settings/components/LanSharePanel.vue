@@ -107,6 +107,33 @@
         </dl>
       </div>
 
+      <div v-if="status.running" class="lan-share-pairing" data-testid="lan-share-pairing" aria-live="polite">
+        <button class="button" type="button" :disabled="busy" data-testid="lan-share-pair" @click="onPair">
+          {{ t('settings.lanShare.pair') }}
+        </button>
+        <template v-if="pairing.state === 'active'">
+          <p class="setting-description">
+            {{ t('settings.lanShare.pairActive', { time: pairRemaining }) }}
+          </p>
+          <p
+            class="lan-share-pair-code"
+            data-testid="lan-share-pair-code"
+            :aria-label="t('settings.lanShare.pairCodeLabel')"
+          >
+            {{ pairCode }}
+          </p>
+        </template>
+        <p v-else-if="pairing.state === 'paired'" class="setting-description" data-testid="lan-share-pair-result">
+          {{ t('settings.lanShare.pairPaired', { device: pairing.device }) }}
+        </p>
+        <p v-else-if="pairing.state === 'voided'" class="setting-description" data-testid="lan-share-pair-result">
+          {{ t('settings.lanShare.pairVoided') }}
+        </p>
+        <p v-else-if="pairing.state === 'expired'" class="setting-description" data-testid="lan-share-pair-result">
+          {{ t('settings.lanShare.pairExpired') }}
+        </p>
+      </div>
+
       <label v-if="status.keep_awake_available" class="setting-item">
         <div>
           <div class="setting-label">{{ t('settings.lanShare.keepAwakeLabel') }}</div>
@@ -147,6 +174,8 @@ import {
   onDesktopLANShareChanged,
   rotateDesktopLANShareToken,
   setDesktopLANShare,
+  startDesktopLANSharePairing,
+  type DesktopLANSharePairing,
   type DesktopLANShareStatus
 } from '@/api/desktop';
 import { useShelvesStore } from '@/composables/useShelvesStore';
@@ -160,6 +189,22 @@ const error = ref('');
 const copied = ref(false);
 watch(() => status.value?.share_text, () => {
   copied.value = false;
+});
+
+const NO_PAIRING: DesktopLANSharePairing = { state: '', code: '', expires_at: 0, device: '' };
+const pairing = computed(() => status.value?.pairing ?? NO_PAIRING);
+const pairCode = computed(() => pairing.value.code.replace(/^(\d{3})(\d{3})$/, '$1 $2'));
+const now = ref(Date.now());
+let ticker: ReturnType<typeof setInterval> | undefined;
+watch(() => pairing.value.state === 'active', (active) => {
+  clearInterval(ticker);
+  ticker = undefined;
+  now.value = Date.now();
+  if (active) ticker = setInterval(() => { now.value = Date.now(); }, 1000);
+}, { immediate: true });
+const pairRemaining = computed(() => {
+  const seconds = Math.max(0, Math.ceil((pairing.value.expires_at - now.value) / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 });
 
 const sharedCount = computed(() => status.value?.shelves.filter((s) => s.shared).length ?? 0);
@@ -247,6 +292,10 @@ function onRotate(): void {
   void run(rotateDesktopLANShareToken);
 }
 
+function onPair(): void {
+  void run(startDesktopLANSharePairing);
+}
+
 let stopListening = (): void => {};
 
 onMounted(() => {
@@ -259,6 +308,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopListening();
+  clearInterval(ticker);
 });
 
 const { shelves } = useShelvesStore();
@@ -311,6 +361,20 @@ watch(shelves, () => {
 
 .lan-share-details dd {
   margin: 0 0 8px;
+}
+
+.lan-share-pairing {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.lan-share-pair-code {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  margin: 0;
+  user-select: all;
 }
 
 .lan-share-token {
