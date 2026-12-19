@@ -126,11 +126,10 @@ on every write. See [Image sources](data-model.md#image-sources).
 
 `pdf`, `epub` and `cbz` are part of schema v1 the same way. A `pdf` source keeps
 the imported file in `assets/` and names it in `source.txt` ([PDF
-sources](data-model.md#pdf-sources)). A `cbz` source keeps an imported comic
-archive beside the `images` source read from it ([Original
-archives](data-model.md#original-archives)); `epub` has no reader or import path
-yet. A build from before them refuses metadata edits to such a book
-for the same reason.
+sources](data-model.md#pdf-sources)). An `epub` or `cbz` source keeps an
+imported archive beside the source converted from it, which is what is read
+([Original archives](data-model.md#original-archives)). A build from before them
+refuses metadata edits to such a book for the same reason.
 
 Source schema v1 is written only when creating a new source, including imports
 and explicit TXT/Markdown conversions. A source whose schema version is newer

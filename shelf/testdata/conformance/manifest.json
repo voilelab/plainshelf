@@ -76,6 +76,10 @@
     {
       "name": "cbz-original",
       "covers": "A CBZ imported with its original kept: a cbz source whose source.txt is one line naming the archive, assets/ keeping it byte for byte, char_count 0 and no pages, beside the current images source; the book.json format mirrors images. A second book without a current_source pointer resolves to the newest images source, never to the newer cbz source."
+    },
+    {
+      "name": "epub-original",
+      "covers": "An EPUB imported with its original kept: an epub source whose source.txt is one line naming the file, assets/ keeping it byte for byte, char_count 0 and no pages, beside the current md source converted from it; the book.json format mirrors md."
     }
   ]
 }

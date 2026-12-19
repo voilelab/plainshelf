@@ -13,11 +13,11 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
   public sharing, and plugins are outside the current scope unless the user
   changes it.
 - PDF is kept as its original file in a `pdf` source and read from it; do not
-  convert, OCR, or edit it. `epub` is a reserved source format with no creation
-  path.
-- EPUB is an import format only: it is converted to text/Markdown at import, or
-  to an `images` source when the user picks comic pages, and the original file
-  is not stored. Do not add EPUB rendering or storage.
+  convert, OCR, or edit it.
+- EPUB is converted at import to text/Markdown, or to an `images` source when
+  the user picks comic pages, which is what the reader reads; the original file
+  is also kept unchanged in an `epub` source that never becomes the current
+  source. Do not add EPUB rendering.
 - CBZ is unpacked into an `images` source, which is what the reader reads, and
   the archive is also kept unchanged in a `cbz` source that never becomes the
   current source. Pages keep their original image type; do not transcode them.
