@@ -18,10 +18,15 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lab.voile.plainshelf.gobind.mobile.Mobile;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -40,6 +45,7 @@ public class LanSharePlugin extends Plugin {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<String, JSObject> found = new LinkedHashMap<>();
     private final ArrayDeque<NsdServiceInfo> unresolved = new ArrayDeque<>();
+    private final Set<String> present = new HashSet<>();
     private NsdManager.DiscoveryListener discovery;
     private boolean resolving;
     private boolean discoveryFailed;
@@ -89,6 +95,7 @@ public class LanSharePlugin extends Plugin {
                 public void onServiceFound(NsdServiceInfo info) {
                     main.post(() -> {
                         if (discovery == null) return;
+                        present.add(info.getServiceName());
                         unresolved.add(info);
                         resolveNext();
                     });
@@ -97,7 +104,10 @@ public class LanSharePlugin extends Plugin {
                 @Override
                 public void onServiceLost(NsdServiceInfo info) {
                     main.post(() -> {
-                        if (found.remove(info.getServiceName()) != null) publishFound();
+                        String name = info.getServiceName();
+                        present.remove(name);
+                        unresolved.removeIf(queued -> name.equals(queued.getServiceName()));
+                        if (found.remove(name) != null) publishFound();
                     });
                 }
             };
@@ -133,6 +143,7 @@ public class LanSharePlugin extends Plugin {
         }
         discovery = null;
         unresolved.clear();
+        present.clear();
         found.clear();
     }
 
@@ -156,7 +167,7 @@ public class LanSharePlugin extends Plugin {
                 public void onServiceResolved(NsdServiceInfo info) {
                     main.post(() -> {
                         resolving = false;
-                        if (discovery != null) addResolved(info);
+                        if (discovery != null && present.contains(info.getServiceName())) addResolved(info);
                         resolveNext();
                     });
                 }
@@ -167,17 +178,26 @@ public class LanSharePlugin extends Plugin {
         }
     }
 
-    @SuppressWarnings("deprecation")
     private void addResolved(NsdServiceInfo info) {
-        if (!"plainshelf".equals(attribute(info, "app")) || !(info.getHost() instanceof Inet4Address)) return;
+        Inet4Address ip = ipv4(info);
+        if (!"plainshelf".equals(attribute(info, "app")) || ip == null) return;
         String path = attribute(info, "path");
         JSObject share = new JSObject();
         share.put("name", info.getServiceName());
-        share.put("host", info.getHost().getHostAddress());
+        share.put("host", ip.getHostAddress());
         share.put("port", info.getPort());
         share.put("path", path == null || path.isEmpty() ? "/dav/" : path);
         found.put(info.getServiceName(), share);
         publishFound();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Inet4Address ipv4(NsdServiceInfo info) {
+        List<InetAddress> addresses = Build.VERSION.SDK_INT >= 34 ? info.getHostAddresses() : Collections.singletonList(info.getHost());
+        for (InetAddress address : addresses) {
+            if (address instanceof Inet4Address) return (Inet4Address) address;
+        }
+        return null;
     }
 
     private static String attribute(NsdServiceInfo info, String key) {
