@@ -182,16 +182,16 @@ describe('EditBookSourcesPage chapter conversion', () => {
       .find((button) => button.textContent?.includes('Regex'));
   }
 
-  it('disables splitting a TXT source by chapters when it has no chapter headings', async () => {
+  it('keeps Regex → MD open for a custom pattern when the default finds no chapters', async () => {
     sources.value = [source('plain', 'txt')];
     activeSourceId.value = 'plain';
     content.value = 'one\ntwo\n';
     const host = await mount();
-    expect(regexButton(host)?.disabled).toBe(true);
+    expect(regexButton(host)?.disabled).toBe(false);
     expect(host.querySelector('[data-testid="no-chapters-hint"]')).not.toBeNull();
   });
 
-  it('offers it once chapter headings are found', async () => {
+  it('drops the hint once the default pattern finds chapters', async () => {
     sources.value = [source('plain', 'txt')];
     activeSourceId.value = 'plain';
     content.value = 'Chapter 1\nbody\nChapter 2\nbody\n';

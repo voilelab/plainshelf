@@ -1621,7 +1621,7 @@ const en = {
     formatActions: {
       manualMarkdown: 'Manual TXT → MD',
       regexMarkdown: 'Regex → MD',
-      noChapters: 'No chapter headings found, so Regex → MD has nothing to split on.',
+      noChapters: 'The default pattern finds no chapter headings; give Regex → MD a pattern that matches yours.',
       lineCountMarkdown: 'Fixed lines → MD',
       plainText: 'Create plain-text source',
       plainTextHelp: 'Heading hierarchy and chapter navigation will be lost.'

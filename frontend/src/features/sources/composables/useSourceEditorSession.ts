@@ -324,6 +324,7 @@ export function useSourceEditorSession(
     if (!writesEnabled() || !sourceId || creating.value) return false;
     const generation = sessionGeneration;
     const requestedBookId = bookId();
+    const startingContentGeneration = contentGeneration;
     creating.value = true;
     deriveError.value = '';
     saveSuccessKey.value = '';
@@ -336,7 +337,9 @@ export function useSourceEditorSession(
         reloadBookMeta(generation, requestedBookId)
       ]);
       if (!isCurrentSession(generation, requestedBookId)) return false;
-      await loadSourceForSession(next.id, generation, requestedBookId);
+      if (contentGeneration === startingContentGeneration) {
+        await loadSourceForSession(next.id, generation, requestedBookId);
+      }
       if (!isCurrentSession(generation, requestedBookId)) return false;
       saveSuccessKey.value = 'sources.page.messages.derivedCreated';
       return true;

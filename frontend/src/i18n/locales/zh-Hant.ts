@@ -1602,7 +1602,7 @@ const zhHant = {
     formatActions: {
       manualMarkdown: '手動 TXT → MD',
       regexMarkdown: '正規表示式 → MD',
-      noChapters: '找不到章節標題，正規表示式 → MD 沒有可以切分的地方。',
+      noChapters: '預設樣式找不到章節標題；請在正規表示式 → MD 裡改用符合這本書的樣式。',
       lineCountMarkdown: '固定行數 → MD',
       plainText: '建立純文字內容',
       plainTextHelp: '標題階層與章節導覽會遺失。'
