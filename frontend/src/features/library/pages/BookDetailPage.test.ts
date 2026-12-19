@@ -534,3 +534,14 @@ describe('BookDetailPage transfer on a read-only shelf', () => {
     expect(host.textContent).not.toContain('Transfer to another shelf');
   });
 });
+
+describe('BookDetailPage reading progress', () => {
+  it('says the progress is kept on this device only', async () => {
+    const host = mountPage();
+    await flush();
+
+    expect(host.querySelector('[data-testid="progress-device-note"]')?.textContent?.trim()).toBe(
+      'Progress is saved on this device only; other devices and browsers keep their own.'
+    );
+  });
+});

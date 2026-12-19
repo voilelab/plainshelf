@@ -32,6 +32,12 @@ const en = {
     dismiss: 'Dismiss notification'
   },
   security: {
+    lanNotice: {
+      title: 'Anyone on this network can use this shelf.',
+      body: 'PlainShelf has no accounts or passwords: people on the same network can see and change your books. Only open it on a network you trust.',
+      docsLink: 'What this means',
+      dismiss: 'Got it'
+    },
     insecureWarning: {
       title: 'API authentication is off',
       body: 'Anyone who can reach this address can read, change, and delete your entire library.',
@@ -875,6 +881,7 @@ const en = {
       sectionLabel: 'Reading progress and actions',
       eyebrow: 'Reading progress',
       label: '{percent}% read',
+      deviceOnly: 'Progress is saved on this device only; other devices and browsers keep their own.',
       start: 'Not started',
       continue: 'Continue where you left off',
       reread: 'Finished'

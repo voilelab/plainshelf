@@ -1,5 +1,16 @@
 # Deployment and threat model
 
+!!! summary "In short"
+    PlainShelf has no accounts or passwords. On its own computer, with the
+    default `127.0.0.1` address, nothing else can reach it. Open it to your
+    network and everyone on that network can read, change and delete your books,
+    so only do that on a network where you trust every device: your home Wi-Fi,
+    or a VPN only your own devices join. Never put it on the public internet.
+    While the server listens beyond `127.0.0.1`, the Web UI shows a notice
+    saying this and the server log repeats it at startup.
+
+    The rest of this page explains the same thing in technical terms.
+
 PlainShelf is local-first and single-user. Where you bind the server and which
 security mode you choose decide what it defends against and what it does not.
 This page names three deployment tiers, gives the configuration each one wants,
@@ -112,7 +123,9 @@ limitations](known-issue.md#shelf-cache-limitations).
     `mode: none` on a non-loopback address disables the token and the origin
     checks entirely, and any website open in any browser on that network can
     then drive your server. The Web UI shows a persistent "no API auth" warning
-    whenever it detects this. Use `local_token` and a trusted network instead.
+    whenever it detects this, in place of the dismissible network notice every
+    other non-loopback setup gets. Use `local_token` and a trusted network
+    instead.
 
 ### Tier C — the public internet
 

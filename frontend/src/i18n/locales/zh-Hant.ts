@@ -32,6 +32,12 @@ const zhHant = {
     dismiss: '關閉通知'
   },
   security: {
+    lanNotice: {
+      title: '同一網路上的人都能使用這個書架。',
+      body: 'PlainShelf 沒有帳號密碼；同一網路上的人都能看到並修改你的書。只在信任的網路開啟。',
+      docsLink: '這代表什麼',
+      dismiss: '知道了'
+    },
     insecureWarning: {
       title: 'API 未啟用驗證',
       body: '任何能連到這個位址的裝置，都可以讀取、修改、刪除你的整個書庫。',
@@ -859,6 +865,7 @@ const zhHant = {
       sectionLabel: '閱讀進度與操作',
       eyebrow: '閱讀進度',
       label: '已閱讀 {percent}%',
+      deviceOnly: '閱讀進度只存在這台裝置；其他裝置和瀏覽器各自記錄。',
       start: '尚未開始',
       continue: '繼續上次的進度',
       reread: '已讀完'

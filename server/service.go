@@ -100,7 +100,7 @@ func MainService(confPath string) error {
 	}
 	rootLogger.Info("Start App...done")
 
-	app.security.LogStartup(rootLogger)
+	app.security.LogStartup(rootLogger, conf.ServerConf.Addr)
 
 	server, err := httputil.NewServer(conf.ServerConf)
 	if err != nil {
