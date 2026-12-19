@@ -316,8 +316,7 @@ without `revision` overwrites unconditionally.
 For schema-versioned sources, `sources/{source-id}/meta.json` records `format`
 as `txt`, `md`, `images` (see [Image sources](#image-sources)), `pdf` (see
 [PDF sources](#pdf-sources)), `epub` or `cbz` (see [Original
-archives](#original-archives)). No build creates an `epub` source yet, and EPUB
-import still converts the book.
+archives](#original-archives)).
 `book.json.format` is only a compatibility mirror of the current source for
 older clients. Switching the current source updates it; a metadata edit cannot,
 and the API refuses one with `BOOK_FORMAT_READ_ONLY` unless the current source is
@@ -584,8 +583,8 @@ hashing all leave it out.
 A source whose `format` is `epub` or `cbz` keeps an imported archive exactly as
 it arrived, laid out like a [PDF source](#pdf-sources): `source.txt` names the
 file and `assets/` holds it. Unlike a PDF, the archive is not read directly. The
-book is read from a source made from it, which for a CBZ import is the `images`
-source created in the same import:
+book is read from a source made from it in the same import: the converted text
+or pages for an EPUB, the `images` source for a CBZ:
 
 ```text
 sources/

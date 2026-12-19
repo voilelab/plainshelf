@@ -58,8 +58,11 @@ func epubBookTitle(supplied, filename, parsedTitle string) string {
 	return filename
 }
 
-func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered) func(*shelf.Book) error {
+func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered, original *originalFile) func(*shelf.Book) error {
 	return func(book *shelf.Book) error {
+		if _, err := book.NewFileSource(original.name, original.data, shelf.NewSourceOptions{Format: original.format}); err != nil {
+			return util.Errorf("%w", err)
+		}
 		source, err := book.NewSourceWithOptions(strings.NewReader(rendered.Text), shelf.NewSourceOptions{Format: rendered.Format})
 		if err != nil {
 			return util.Errorf("%w", err)
@@ -177,6 +180,7 @@ func (h *importHandlers) importEPUB(
 	if strategy.Preset == epub.PresetImages {
 		return h.importEPUBComic(shelfData, r, size, filename, suppliedTitle, folderParts)
 	}
+	original := epubOriginal(r, size, filename)
 
 	parsed, err := epub.Parse(r, size, strategy.ParseOptions())
 	if err != nil {
@@ -186,7 +190,7 @@ func (h *importHandlers) importEPUB(
 	rendered := epub.Render(parsed, strategy)
 	title := epubBookTitle(suppliedTitle, filename, parsed.Title)
 
-	book, err := shelfData.NewBookWith(folderParts, title, h.initEPUBBook(parsed, rendered))
+	book, err := shelfData.NewBookWith(folderParts, title, h.initEPUBBook(parsed, rendered, original))
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
@@ -211,6 +215,7 @@ func (h *importHandlers) importEPUBComic(
 		title:     epubBookTitle(suppliedTitle, filename, parsed.Title),
 		direction: parsed.Direction,
 		pages:     parsed.Pages,
+		original:  epubOriginal(r, size, filename),
 		setMeta: func(meta *shelf.BookMeta) {
 			meta.Authors = parsed.Authors
 			meta.Comments = parsed.Description
@@ -222,6 +227,14 @@ func (h *importHandlers) importEPUBComic(
 		},
 	}
 	return book.create(shelfData, folderParts, func(err error) error { return &epubInputError{cause: err} })
+}
+
+func epubOriginal(r io.ReaderAt, size int64, filename string) *originalFile {
+	return &originalFile{
+		name:   originalAssetName(filename, ".epub"),
+		format: shelf.BookFormatEPUB,
+		data:   io.NewSectionReader(r, 0, size),
+	}
 }
 
 func inheritOptionalImportFields(strategy, fallback epub.Strategy) epub.Strategy {

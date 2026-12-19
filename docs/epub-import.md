@@ -1,15 +1,16 @@
 # EPUB import
 
-PlainShelf can import EPUB files. EPUB is an **import format, not a storage
-format**: the text is extracted and stored as an ordinary book, exactly like a
-`.txt` or `.md` import. Nothing on the shelf becomes a binary blob, and every
-imported book stays readable in a text editor.
+PlainShelf can import EPUB files. The text is extracted and stored as an
+ordinary book, exactly like a `.txt` or `.md` import, so every imported book
+stays readable in a text editor. The original `.epub` is kept beside it,
+unchanged, but PlainShelf never reads it directly: the book is read from the
+converted text.
 
 ![Swimlane diagram of the EPUB import pipeline: a client uploads an archive, the
 server reads the import strategy, internal/epub parses and renders it to Markdown
 or plain text, and only the final write step runs under the exclusive shelf lock,
-producing a book package. The original archive is never
-stored.](assets/plainshelf-epub-import.svg)
+producing a book package that holds the converted text and keeps the original
+archive.](assets/plainshelf-epub-import.svg)
 
 Parsing and rendering happen **before** the shelf lock is taken. The exclusive
 lock is held only for the write step, so converting a large EPUB does not block
@@ -28,6 +29,7 @@ readers for the length of the conversion.
 | `dc:identifier` | Identifiers, keyed by scheme (for example `isbn`) |
 | `dc:date` | Published date |
 | Cover image | `cover.jpg` / `cover.png` / … in the book directory |
+| The `.epub` file itself | An `epub` source beside the converted one (see [The original file](#the-original-file)) |
 | Embedded illustrations | `sources/{source-id}/assets/`, linked from the text where they appeared |
 
 The book's own `dc:title` is preferred over the uploaded filename. If you type a
@@ -59,8 +61,6 @@ import dialog yet.
 
 ## What is dropped
 
-- **The original `.epub` file.** It is not stored anywhere. Keep your own copy if
-  you want one.
 - **Illustrations the shelf cannot store**, listed under
   [Illustrations](#illustrations) above. The import counts them and records the
   total on the imported source, so the loss stays visible after the fact — see
@@ -71,8 +71,17 @@ import dialog yet.
 - **Inline emphasis**, when the output is plain text. The Markdown layout keeps
   bold and italic.
 
-Because the original is not retained, re-importing is the only way to pick up
-improvements to the converter.
+## The original file
+
+The imported `.epub` is stored byte for byte in its own source, whose format is
+`epub` (see [Original archives](concepts/data-model.md#original-archives)). The
+converted text, plain text or comic pages are a second source, and that one is
+the book's current source. The `epub` source cannot be edited or made current,
+because nothing reads an EPUB directly.
+
+Converting the kept original again, to pick up improvements to the converter
+or to try another layout, is not available yet; for now, re-import the file. A
+book imported before the original was kept has only its converted source.
 
 ## What is recorded
 
