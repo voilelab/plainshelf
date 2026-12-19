@@ -13,7 +13,7 @@ const zhHant = {
     none: '找不到分享。有些網路會阻擋裝置互相發現。請在下方輸入網址，或返回改用「掃描 QR code 或貼上分享內容」。',
     failed: '這台裝置無法搜尋網路。請在下方輸入網址，或返回改用「掃描 QR code 或貼上分享內容」。',
     pick: '使用 {address}',
-    addShelfId: '在網址最後補上分享端顯示的書庫 ID，再輸入 token。'
+    addShelfId: '在網址最後補上分享端顯示的書架 ID，再輸入 token。'
   },
   app: {
     name: 'PlainShelf',

@@ -78,9 +78,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .mobile-lan-finder { display: grid; gap: 6px; }
-.mobile-lan-finder-title { font-weight: 600; }
+.mobile-lan-finder-title { color: var(--text); font-size: 0.85rem; font-weight: 600; }
 .mobile-lan-finder-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .mobile-lan-finder-share { width: 100%; display: grid; justify-items: start; gap: 2px; text-align: start; }
-.mobile-lan-finder-address { font-size: 0.875em; opacity: 0.75; overflow-wrap: anywhere; }
-.mobile-lan-finder-hint { margin: 0; font-size: 0.875em; opacity: 0.75; }
+.mobile-lan-finder-address { color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.mobile-lan-finder-hint { margin: 0; color: var(--muted); font-size: 0.8rem; }
 </style>
