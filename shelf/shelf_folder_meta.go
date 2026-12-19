@@ -83,10 +83,8 @@ func (s *Shelf) ReadFolderMeta(folder FolderPath) (FolderMeta, error) {
 		return FolderMeta{}, util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
-		return FolderMeta{}, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	return s.loadFolderMeta(s.dbRoot, folder)
 }
@@ -166,10 +164,8 @@ func (s *Shelf) updateFolderMeta(folder FolderPath, version string, mutate func(
 		return util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
 	dirPath := path.Join(booksFolder, path.Join(folder...))
 	info, err := s.dbRoot.Stat(dirPath)
@@ -256,10 +252,8 @@ func (target *Shelf) CopyFolderMetaFrom(source *Shelf, from, to FolderPath) (str
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}
-	if err := target.shelfLock.Lock(); err != nil {
-		return "", util.Errorf("%w", err)
-	}
-	defer target.shelfLock.Unlock()
+	target.structMu.Lock()
+	defer target.structMu.Unlock()
 
 	dirPath := path.Join(booksFolder, path.Join(to...))
 	info, err := target.dbRoot.Stat(dirPath)
@@ -289,10 +283,8 @@ func (target *Shelf) CopyFolderMetaFrom(source *Shelf, from, to FolderPath) (str
 }
 
 func (s *Shelf) readFolderMetaLocked(folder FolderPath) ([]byte, error) {
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	data, err := readFolderMetaFile(s.dbRoot, folderMetaPath(folder))
 	if err != nil {
@@ -306,10 +298,8 @@ func (s *Shelf) ListFolderMeta() (map[string]FolderMeta, error) {
 		return nil, s.notReady()
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	s.scheduleBookCacheRefreshIfNeeded()
 

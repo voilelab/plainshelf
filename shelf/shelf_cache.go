@@ -3,7 +3,6 @@ package shelf
 import (
 	"cmp"
 	"context"
-	"errors"
 	"maps"
 	"slices"
 	"sync"
@@ -286,13 +285,8 @@ func (s *Shelf) scheduleBookCacheRefreshIfNeeded() {
 		if ctx.Err() != nil {
 			return
 		}
-		if err := s.rlockContext(ctx); err != nil {
-			if !errors.Is(err, context.Canceled) {
-				s.Warn("background book check skipped: failed to acquire lock", "error", err)
-			}
-			return
-		}
-		defer s.shelfLock.Unlock()
+		s.structMu.RLock()
+		defer s.structMu.RUnlock()
 
 		_ = s.onlyRefreshBooksInCache(ctx)
 	})
