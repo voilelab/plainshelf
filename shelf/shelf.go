@@ -42,6 +42,7 @@ type Shelf struct {
 	readOnly  bool
 	close     func() error
 	shelfLock ShelfLock
+	structMu  sync.RWMutex
 	bookCache *bookCache
 	ready     atomic.Bool
 	readyCh   chan struct{}
@@ -314,7 +315,15 @@ func startShelf(conf *ShelfConf, settings *shelfSettings, dbRoot fsutil.ReadFS, 
 		configure(s)
 	}
 
+	if err := shelfLock.Acquire(); err != nil {
+		if closeRoot != nil {
+			_ = closeRoot()
+		}
+		return nil, util.Errorf("%w", err)
+	}
+
 	if err := s.makeStructure(); err != nil {
+		_ = shelfLock.Close()
 		if closeRoot != nil {
 			_ = closeRoot()
 		}
@@ -574,13 +583,6 @@ func (s *Shelf) whileOpen(fn func(context.Context) error) error {
 	defer s.background.Done()
 
 	return fn(s.backgroundCtx)
-}
-
-func (s *Shelf) rlockContext(ctx context.Context) error {
-	if flock, ok := s.shelfLock.(*flockLock); ok {
-		return flock.rlockContext(ctx)
-	}
-	return s.shelfLock.RLock()
 }
 
 func (s *Shelf) stopBackground() {

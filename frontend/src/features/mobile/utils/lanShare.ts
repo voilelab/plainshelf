@@ -11,12 +11,27 @@ export interface LanShareStatus {
   idleLimitMinutes: number;
 }
 
+export interface NearbyLanShare {
+  name: string;
+  host: string;
+  port: number;
+  path: string;
+}
+
+interface NearbyLanShares {
+  shares: NearbyLanShare[];
+  failed: boolean;
+}
+
 interface LanSharePlugin {
   getStatus(): Promise<LanShareStatus>;
   start(options: { shelfIds: string[] }): Promise<LanShareStatus>;
   rotateToken(): Promise<LanShareStatus>;
   stop(): Promise<LanShareStatus>;
+  startDiscovery(): Promise<void>;
+  stopDiscovery(): Promise<void>;
   addListener(event: 'lanShareChanged', listener: (status: LanShareStatus) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'lanSharesFound', listener: (found: NearbyLanShares) => void): Promise<PluginListenerHandle>;
 }
 
 export const LanShare = registerPlugin<LanSharePlugin>('PlainShelfLanShare');

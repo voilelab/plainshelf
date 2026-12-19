@@ -23,15 +23,18 @@ type lanShareEnv struct {
 	serverApp    *server.App
 	share        *lanShare
 	shelfRootsBy map[string]string
+	adverts      *advertLog
 }
 
 func newLANShareEnv(t *testing.T) *lanShareEnv {
 	t.Helper()
-	oldPort, oldAddrs, oldListen, oldSave := lanShareDefaultPort, lanAddresses, lanListen, saveLANShare
+	oldPort, oldAddrs, oldListen, oldSave, oldAdvertise := lanShareDefaultPort, lanAddresses, lanListen, saveLANShare, lanAdvertise
 	lanShareDefaultPort = 0
 	lanAddresses = func() ([]string, error) { return []string{"127.0.0.1"}, nil }
+	adverts := &advertLog{live: map[*fakeAdvert]string{}}
+	lanAdvertise = adverts.advertise
 	t.Cleanup(func() {
-		lanShareDefaultPort, lanAddresses, lanListen, saveLANShare = oldPort, oldAddrs, oldListen, oldSave
+		lanShareDefaultPort, lanAddresses, lanListen, saveLANShare, lanAdvertise = oldPort, oldAddrs, oldListen, oldSave, oldAdvertise
 	})
 
 	dataRoot := t.TempDir()
@@ -39,6 +42,7 @@ func newLANShareEnv(t *testing.T) *lanShareEnv {
 		dataRoot:     dataRoot,
 		shelvesConf:  filepath.Join(dataRoot, "shelves.json"),
 		shelfRootsBy: map[string]string{"a": t.TempDir(), "b": t.TempDir()},
+		adverts:      adverts,
 	}
 	conf := &desktopShelvesConfig{}
 	var shelves []*shelf.ShelfConfWithID

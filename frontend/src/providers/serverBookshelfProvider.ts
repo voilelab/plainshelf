@@ -29,6 +29,7 @@ import {
 import {
   createSource,
   deleteSource,
+  deriveSource,
   deleteSourceComment,
   deleteSourcePage,
   getSource,
@@ -69,7 +70,7 @@ import type {
   TrashedBookListing
 } from '@/types/book';
 import type { BookTransferMode, ComicOverlapReport, FingerprintStatus, SimilarBookPair } from '@/api/books';
-import type { CreateSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
+import type { CreateSourceOptions, DeriveSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
 import type { BookBatchRequest, TaskChain } from '@/types/task';
 import type {
   BookshelfReader,
@@ -271,6 +272,10 @@ export class ServerBookshelfProvider implements BookshelfReader, BookshelfWriter
 
   createSource(bookId: string, options?: CreateSourceOptions): Promise<SourceMeta> {
     return createSource(bookId, options);
+  }
+
+  deriveSource(bookId: string, sourceId: string, options?: DeriveSourceOptions): Promise<SourceMeta> {
+    return deriveSource(bookId, sourceId, options);
   }
 
   deleteSource(bookId: string, sourceId: string): Promise<void> {

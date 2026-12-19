@@ -95,10 +95,7 @@ func (target *Shelf) CopyBookFrom(source *Shelf, bookID string, targetFolder Fol
 		return nil, util.Errorf("%w", err)
 	}
 
-	locked, unlock, err := lockForTransfer(source, target)
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
+	locked, unlock := lockForTransfer(source, target)
 	defer unlock()
 
 	sourceBook, _, err := source.getUpdatedBookFromBookID(bookID)

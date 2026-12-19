@@ -7,6 +7,14 @@ const zhHant = {
     failed: '掃描失敗。請允許相機權限、檢查相機後重試，或手動輸入網址與 token。',
     invalid: '無效的區網分享 QR 內容。'
   },
+  mobileLanFinder: {
+    title: '這個網路上的分享',
+    searching: '正在尋找這個網路上的 PlainShelf 分享…',
+    none: '找不到分享。有些網路會阻擋裝置互相發現。請在下方輸入網址，或返回改用「掃描 QR code 或貼上分享內容」。',
+    failed: '這台裝置無法搜尋網路。請在下方輸入網址，或返回改用「掃描 QR code 或貼上分享內容」。',
+    pick: '使用 {address}',
+    addShelfId: '在網址最後補上分享端顯示的書架 ID，再輸入 token。'
+  },
   app: {
     name: 'PlainShelf',
     mockModeBadge: '模擬 API 模式',
@@ -1584,14 +1592,6 @@ const zhHant = {
         one: '已匯入 1 本書。',
         many: '已匯入 {count} 本書。',
         partial: '已匯入 {count} 本書，共 {total} 本。'
-      },
-      chapterSuggestion: {
-        prompt: '在這份文字裡偵測到 {count} 章，要現在轉成有章節的版本嗎？',
-        convert: '轉成章節',
-        converting: '轉換中...',
-        dismiss: '先不要',
-        done: '已建立含 {count} 章的版本，並設為使用中的內容。',
-        failed: '無法把這本書轉成章節。'
       }
     }
   },
@@ -1614,9 +1614,21 @@ const zhHant = {
     formatActions: {
       manualMarkdown: '手動 TXT → MD',
       regexMarkdown: '正規表示式 → MD',
+      noChapters: '預設樣式找不到章節標題；請在正規表示式 → MD 裡改用符合這本書的樣式。',
       lineCountMarkdown: '固定行數 → MD',
       plainText: '建立純文字內容',
       plainTextHelp: '標題階層與章節導覽會遺失。'
+    },
+    derive: {
+      presetLabel: '轉換成',
+      presetMarkdown: 'Markdown（章節標題）',
+      presetPlain: '純文字',
+      presetImages: '漫畫頁面（圖片）',
+      includeDescription: '把書籍簡介放在開頭',
+      setCurrent: '之後改讀新產生的版本',
+      convert: '從原檔轉換',
+      splitPages: '重新拆頁',
+      busy: '轉換中...'
     },
     fileSource: {
       readOnly: '保留匯入時的原檔',
@@ -1758,7 +1770,8 @@ const zhHant = {
         title: '要刪除這份內容嗎？',
         confirm: '刪除',
         question: '確定要刪除內容「{id}」嗎？這個動作無法復原。',
-        dirtyWarning: '你有尚未儲存的變更，將會遺失。'
+        dirtyWarning: '你有尚未儲存的變更，將會遺失。',
+        archiveWarning: '這是匯入時保留的原檔。刪除後，就不能再從原檔重新轉換這本書。'
       },
       renameChapter: {
         title: '重新命名章節',
@@ -1782,6 +1795,7 @@ const zhHant = {
         setCurrent: '設定使用中內容失敗',
         create: '建立內容失敗',
         createDerived: '建立衍生內容失敗',
+        derive: '從原檔轉換失敗',
         delete: '刪除內容失敗'
       }
     },

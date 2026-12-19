@@ -171,6 +171,11 @@ var apiErrorTable = []struct {
 		status:  http.StatusConflict,
 		message: "a pdf, epub or cbz source keeps its original file; its content cannot be changed",
 	}},
+	{errNotArchiveSource, apiError{
+		code:    "NOT_ARCHIVE_SOURCE",
+		status:  http.StatusBadRequest,
+		message: "only an epub or cbz source can be converted again",
+	}},
 	{shelf.ErrArchiveNotCurrent, apiError{
 		code:    "ARCHIVE_NOT_CURRENT",
 		status:  http.StatusConflict,

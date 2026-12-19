@@ -1,0 +1,202 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { computed, createApp, defineComponent, h, nextTick, ref, type App, type PropType } from 'vue';
+import type { SourceMeta } from '@/types/source';
+
+const session = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
+
+const passThrough = defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) });
+const empty = defineComponent({ render: () => null });
+
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: { bookId: 'b1' } }) }));
+vi.mock('reka-ui', () => ({ SplitterGroup: passThrough, SplitterPanel: passThrough, SplitterResizeHandle: empty }));
+vi.mock('@/composables/useWriteAccess', async () => {
+  const { ref: vueRef } = await import('vue');
+  return { useWriteAccess: () => ({ writesEnabled: vueRef(true) }) };
+});
+vi.mock('@/composables/useSafeBackNavigation', () => ({ useSafeBackNavigation: () => ({ goBack: vi.fn() }) }));
+vi.mock('@/composables/useDocumentTitle', () => ({ useDocumentTitle: () => undefined }));
+vi.mock('@/composables/useUnsavedChangesGuard', async () => {
+  const { ref: vueRef } = await import('vue');
+  return {
+    useUnsavedChangesGuard: () => ({
+      showDiscardConfirmation: vueRef(false),
+      requestLeave: vi.fn(),
+      cancelLeave: vi.fn(),
+      confirmLeave: vi.fn()
+    })
+  };
+});
+vi.mock('@/components/ConfirmModal.vue', async () => {
+  const { defineComponent: define, h: render } = await import('vue');
+  return {
+    default: define({
+      props: { open: Boolean },
+      setup: (props, { slots }) => () => (props.open ? render('div', { class: 'confirm-modal' }, slots.default?.()) : null)
+    })
+  };
+});
+vi.mock('@/features/sources/components/SourceList.vue', async () => {
+  const { defineComponent: define, h: render } = await import('vue');
+  return {
+    default: define({
+      props: { sources: { type: Array as PropType<SourceMeta[]>, default: () => [] } },
+      emits: ['delete'],
+      setup: (props, { emit }) => () =>
+        render('div', props.sources.map((source) =>
+          render('button', { 'data-delete': source.id, onClick: () => emit('delete', source.id) }, source.id)
+        ))
+    })
+  };
+});
+for (const path of [
+  '@/features/sources/components/SourceEditor.vue',
+  '@/features/sources/components/PageListEditor.vue',
+  '@/features/sources/components/ChapterOutline.vue',
+  '@/features/sources/components/SourceConversionModal.vue'
+]) {
+  vi.doMock(path, () => ({ default: empty }));
+}
+vi.mock('@/features/sources/composables/useSourceEditorSession', () => ({
+  useSourceEditorSession: () => session.current
+}));
+
+const { setLocale } = await import('@/i18n');
+const { default: EditBookSourcesPage } = await import('./EditBookSourcesPage.vue');
+
+const sources = ref<SourceMeta[]>([]);
+const activeSourceId = ref('');
+const content = ref('');
+const deriveFromOriginal = vi.fn(async () => true);
+
+function useFakeSession(): Record<string, unknown> {
+  const activeSourceMeta = computed(() => sources.value.find((source) => source.id === activeSourceId.value) ?? null);
+  return {
+    book: ref({ id: 'b1', title: 'Novel', current_source: 'conv' }),
+    sources,
+    activeSourceId,
+    content,
+    initialLoading: ref(false),
+    listLoading: ref(false),
+    contentLoading: ref(false),
+    saving: ref(false),
+    creating: ref(false),
+    deleting: ref(false),
+    settingCurrent: ref(false),
+    loadError: ref(''),
+    editorError: ref(''),
+    saveSuccess: ref(''),
+    deleteError: ref(''),
+    conversionError: ref(''),
+    deriveError: ref(''),
+    deriveFromOriginal,
+    activeSourceMeta,
+    activeFormat: computed(() => (activeSourceMeta.value?.format === 'md' ? 'md' : 'txt')),
+    isDirty: ref(false),
+    disableSave: ref(true),
+    fetchInitial: vi.fn(),
+    loadSource: vi.fn(),
+    reloadSourceMeta: vi.fn(),
+    save: vi.fn(),
+    setCurrentSource: vi.fn(),
+    createSource: vi.fn(),
+    createDerivedSource: vi.fn(),
+    deleteSource: vi.fn(async () => true)
+  };
+}
+
+let app: App | null = null;
+
+async function mount(): Promise<HTMLElement> {
+  session.current = useFakeSession();
+  const host = document.createElement('div');
+  document.body.append(host);
+  app = createApp({ setup: () => () => h(EditBookSourcesPage) });
+  app.mount(host);
+  await nextTick();
+  return host;
+}
+
+function source(id: string, format: string): SourceMeta {
+  return { id, format, created_at: '', comment: '', md5_hash: '' };
+}
+
+beforeEach(() => {
+  setLocale('en');
+  sources.value = [source('orig', 'epub'), source('conv', 'md')];
+  activeSourceId.value = 'orig';
+  content.value = '';
+  deriveFromOriginal.mockClear();
+});
+
+afterEach(() => {
+  app?.unmount();
+  app = null;
+  document.body.innerHTML = '';
+});
+
+describe('EditBookSourcesPage originals', () => {
+  it('warns that deleting the original ends conversions from it', async () => {
+    const host = await mount();
+    host.querySelector<HTMLButtonElement>('[data-delete="orig"]')?.click();
+    await nextTick();
+    expect(document.body.querySelector('[data-testid="delete-archive-warning"]')?.textContent)
+      .toContain('can no longer be converted');
+  });
+
+  it('gives no such warning for a converted source', async () => {
+    const host = await mount();
+    host.querySelector<HTMLButtonElement>('[data-delete="conv"]')?.click();
+    await nextTick();
+    expect(document.body.querySelector('.confirm-modal')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="delete-archive-warning"]')).toBeNull();
+  });
+
+  it('converts an EPUB original with the chosen layout', async () => {
+    const host = await mount();
+    const select = host.querySelector<HTMLSelectElement>('[data-testid="archive-derive"] select');
+    if (!select) throw new Error('the layout choice is missing');
+    select.value = 'plain';
+    select.dispatchEvent(new Event('change'));
+    host.querySelector<HTMLFormElement>('[data-testid="archive-derive"]')?.requestSubmit();
+    await nextTick();
+    expect(deriveFromOriginal).toHaveBeenCalledWith('orig', {
+      strategy: { preset: 'plain', include_description: true },
+      setCurrent: true
+    });
+  });
+
+  it('splits a CBZ original without a layout choice', async () => {
+    sources.value = [source('orig', 'cbz'), source('conv', 'images')];
+    const host = await mount();
+    expect(host.querySelector('[data-testid="archive-derive"] select')).toBeNull();
+    host.querySelector<HTMLFormElement>('[data-testid="archive-derive"]')?.requestSubmit();
+    await nextTick();
+    expect(deriveFromOriginal).toHaveBeenCalledWith('orig', { setCurrent: true });
+  });
+});
+
+describe('EditBookSourcesPage chapter conversion', () => {
+  function regexButton(host: HTMLElement): HTMLButtonElement | undefined {
+    return [...host.querySelectorAll<HTMLButtonElement>('.source-format-actions button')]
+      .find((button) => button.textContent?.includes('Regex'));
+  }
+
+  it('keeps Regex → MD open for a custom pattern when the default finds no chapters', async () => {
+    sources.value = [source('plain', 'txt')];
+    activeSourceId.value = 'plain';
+    content.value = 'one\ntwo\n';
+    const host = await mount();
+    expect(regexButton(host)?.disabled).toBe(false);
+    expect(host.querySelector('[data-testid="no-chapters-hint"]')).not.toBeNull();
+  });
+
+  it('drops the hint once the default pattern finds chapters', async () => {
+    sources.value = [source('plain', 'txt')];
+    activeSourceId.value = 'plain';
+    content.value = 'Chapter 1\nbody\nChapter 2\nbody\n';
+    const host = await mount();
+    expect(regexButton(host)?.disabled).toBe(false);
+    expect(host.querySelector('[data-testid="no-chapters-hint"]')).toBeNull();
+  });
+});

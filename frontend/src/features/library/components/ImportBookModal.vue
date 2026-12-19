@@ -25,32 +25,6 @@
       <div v-if="success" class="success">{{ success }}</div>
       <div v-if="error" class="error">{{ error }}</div>
 
-      <section v-if="chapterSuggestion" class="chapter-suggestion" aria-live="polite">
-        <p class="chapter-suggestion-prompt">
-          {{ t('libraryForms.importBook.chapterSuggestion.prompt', { count: chapterSuggestion.chapters }) }}
-        </p>
-        <div class="chapter-suggestion-actions">
-          <button
-            class="button primary"
-            type="button"
-            :disabled="convertingChapters"
-            @click="onConvertChapters"
-          >
-            {{ convertingChapters
-              ? t('libraryForms.importBook.chapterSuggestion.converting')
-              : t('libraryForms.importBook.chapterSuggestion.convert') }}
-          </button>
-          <button
-            class="button"
-            type="button"
-            :disabled="convertingChapters"
-            @click="onDismissChapters"
-          >
-            {{ t('libraryForms.importBook.chapterSuggestion.dismiss') }}
-          </button>
-        </div>
-        <p v-if="chapterConversionError" class="file-error" role="alert">{{ chapterConversionError }}</p>
-      </section>
 
       <form class="import-form" @submit.prevent="onSubmit">
         <label class="field">
@@ -224,9 +198,6 @@ const {
   epubStrategy,
   pendingLocalPaths,
   progress,
-  chapterSuggestion,
-  convertingChapters,
-  chapterConversionError,
   setEpubStrategy,
   hasEpubFile,
   setBookFiles,
@@ -234,9 +205,6 @@ const {
   submitFiles,
   submitLocalPaths,
   submitPendingLocalPaths,
-  detectChapterConversion,
-  applyChapterConversion,
-  dismissChapterSuggestion,
   clearImportSelection,
   abort,
   reset
@@ -356,13 +324,7 @@ async function finishImport(result: ImportSubmitResult | null): Promise<void> {
 
   emit('imported', result);
 
-  await detectChapterConversion(result);
-
   if (result.cancelled || result.failedCount > 0) {
-    return;
-  }
-
-  if (chapterSuggestion.value) {
     return;
   }
 
@@ -373,19 +335,6 @@ function clearImportedFiles(): void {
   clearFileInputs();
   selectedFiles.value = [];
   clearImportSelection();
-}
-
-async function onConvertChapters(): Promise<void> {
-  if (!(await applyChapterConversion())) {
-    return;
-  }
-  clearImportedFiles();
-  await fetchBooks();
-}
-
-function onDismissChapters(): void {
-  dismissChapterSuggestion();
-  clearImportedFiles();
 }
 
 async function onSubmit(): Promise<void> {
@@ -660,26 +609,6 @@ watch(
   border-radius: 10px;
   color: var(--success-text);
   padding: 14px;
-}
-
-.chapter-suggestion {
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  border-radius: 10px;
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-}
-
-.chapter-suggestion-prompt {
-  color: var(--accent-text);
-  font-weight: 600;
-  margin: 0;
-}
-
-.chapter-suggestion-actions {
-  display: flex;
-  gap: 8px;
 }
 
 @media (max-width: 720px) {

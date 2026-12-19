@@ -21,7 +21,7 @@
 
     <MobileQRImport v-if="type === 'qr'" @busy="qrBusy = $event" />
 
-    <form v-else class="mobile-shelf-form-form" @submit.prevent="onSave">
+    <form v-else ref="formEl" class="mobile-shelf-form-form" @submit.prevent="onSave">
       <fieldset class="mobile-shelf-form-fields" :disabled="saving">
       <label class="mobile-shelf-form-field">
         <span class="mobile-shelf-form-label">
@@ -106,6 +106,10 @@
       <p v-else-if="type === 'local'" class="mobile-shelf-form-hint">{{ t('mobileShelfForm.localHint') }}</p>
 
       <template v-else-if="type === 'dav'">
+        <MobileLanFinder v-if="!entry && davSource === 'plainshelf'" @pick="onLanSharePick" />
+        <p v-if="pickedShareUrl && davUrl === pickedShareUrl" class="mobile-shelf-form-hint">
+          {{ t('mobileLanFinder.addShelfId') }}
+        </p>
         <RemoteSourceFields
           v-model:kind="davSource"
           v-model:url="davUrl"
@@ -220,7 +224,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -251,6 +255,7 @@ import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
 import { checkPCloudShelf } from '@/features/mobile/utils/pcloudSetup';
 import type { ShelfSourceKind } from '@/utils/shelfSourceCheck';
 import MobileQRImport from '@/features/mobile/components/MobileQRImport.vue';
+import MobileLanFinder from '@/features/mobile/components/MobileLanFinder.vue';
 import RemoteSourceFields from '@/components/shelfSource/RemoteSourceFields.vue';
 import ShelfSourceChosen from '@/components/shelfSource/ShelfSourceChosen.vue';
 import ShelfSourcePicker from '@/components/shelfSource/ShelfSourcePicker.vue';
@@ -342,6 +347,15 @@ const davCheck = useSourceCheck(
 );
 
 const qrBusy = ref(false);
+const formEl = ref<HTMLFormElement | null>(null);
+const pickedShareUrl = ref('');
+
+async function onLanSharePick(url: string): Promise<void> {
+  davUrl.value = url;
+  pickedShareUrl.value = url;
+  await nextTick();
+  formEl.value?.querySelector<HTMLInputElement>('[data-testid="shelf-source-url"]')?.focus();
+}
 const saving = ref(false);
 const authorizing = ref(false);
 const verifying = ref(false);

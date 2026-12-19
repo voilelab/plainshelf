@@ -55,10 +55,8 @@ func (s *Shelf) MoveBookToTrash(bookID string) error {
 		return util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
 	book, originalFolder, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
@@ -98,10 +96,8 @@ func (s *Shelf) MoveBookToTrash(bookID string) error {
 }
 
 func (s *Shelf) ListTrashedBooks() ([]*TrashedBook, error) {
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	entries, err := s.dbRoot.ReadDir(trashBooksFolder)
 	if err != nil {
@@ -153,10 +149,8 @@ func (s *Shelf) newTrashedBook(book *Book, meta *trashMeta) *TrashedBook {
 }
 
 func (s *Shelf) GetTrashedBook(bookID string) (*TrashedBook, error) {
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	_, book, meta, err := s.findTrashedBook(bookID)
 	if err != nil {
@@ -167,10 +161,8 @@ func (s *Shelf) GetTrashedBook(bookID string) (*TrashedBook, error) {
 }
 
 func (s *Shelf) ListTrashedBookIDs() ([]string, error) {
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	entries, err := s.dbRoot.ReadDir(trashBooksFolder)
 	if err != nil {
@@ -198,10 +190,8 @@ func (s *Shelf) RestoreTrashedBook(bookID string) error {
 		return util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
 	trashPath, book, meta, err := s.findTrashedBook(bookID)
 	if err != nil {
@@ -265,10 +255,8 @@ func (s *Shelf) DeleteTrashedBook(bookID string) error {
 		return util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
 	trashPath := path.Join(trashBooksFolder, bookID+bookExtension)
 	if _, err := s.dbRoot.Stat(trashPath); err != nil {

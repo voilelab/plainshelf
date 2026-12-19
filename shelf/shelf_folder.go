@@ -30,10 +30,8 @@ func (s *Shelf) GetAllFolders() ([]FolderPath, error) {
 		return nil, s.notReady()
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	s.scheduleBookCacheRefreshIfNeeded()
 
@@ -54,10 +52,8 @@ func (s *Shelf) NewFolder(parent FolderPath, name string) error {
 		return util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
 	folderPath := path.Join(booksFolder, path.Join(folder...))
 	err = root.MkdirAll(folderPath)
@@ -90,10 +86,8 @@ func (s *Shelf) deleteFolder(folder FolderPath, dropMeta func([]byte) bool) erro
 		return util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
 	folderPath := path.Join(booksFolder, path.Join(folder...))
 
@@ -143,10 +137,8 @@ func (s *Shelf) RenameFolder(folder FolderPath, newName string) error {
 		return util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
 	oldFolderPath := path.Join(booksFolder, path.Join(folder...))
 	newFolderPath := path.Join(booksFolder, path.Join(newFolder...))
@@ -198,10 +190,8 @@ func (s *Shelf) MoveFolder(folder FolderPath, targetParent FolderPath) error {
 		return util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
 	oldFolderPath := path.Join(booksFolder, path.Join(folder...))
 	targetParentPath := path.Join(booksFolder, path.Join(targetParent...))

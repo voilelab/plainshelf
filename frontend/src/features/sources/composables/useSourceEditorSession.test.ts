@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   updateSourceContent: vi.fn(),
   setCurrentSource: vi.fn(),
   createSource: vi.fn(),
+  deriveSource: vi.fn(),
   deleteSource: vi.fn()
 }));
 
@@ -235,5 +236,34 @@ describe('useSourceEditorSession', () => {
     expect(session.book.value?.current_source).toBe('source-1');
     expect(session.activeSourceId.value).toBe('source-2');
     expect(session.saveSuccess.value).toBe('');
+  });
+
+  it('opens a converted original once it is ready', async () => {
+    const session = useSourceEditorSession(() => currentBookId, () => true);
+    await session.fetchInitial();
+    mocks.deriveSource.mockResolvedValue(source('source-3'));
+    mocks.listSources.mockResolvedValue([source('source-1'), source('source-2'), source('source-3')]);
+
+    expect(await session.deriveFromOriginal('source-1', { setCurrent: true })).toBe(true);
+    expect(mocks.deriveSource).toHaveBeenCalledWith('book-1', 'source-1', { setCurrent: true });
+    expect(session.activeSourceId.value).toBe('source-3');
+  });
+
+  it('keeps an edit in another source made while a conversion runs', async () => {
+    const session = useSourceEditorSession(() => currentBookId, () => true);
+    await session.fetchInitial();
+    const request = deferred<ReturnType<typeof source>>();
+    mocks.deriveSource.mockReturnValue(request.promise);
+    mocks.listSources.mockResolvedValue([source('source-1'), source('source-2'), source('source-3')]);
+
+    const converting = session.deriveFromOriginal('source-1', { setCurrent: false });
+    await session.loadSource('source-2');
+    session.content.value = 'unsaved edit';
+    request.resolve(source('source-3'));
+    expect(await converting).toBe(true);
+
+    expect(session.activeSourceId.value).toBe('source-2');
+    expect(session.content.value).toBe('unsaved edit');
+    expect(session.isDirty.value).toBe(true);
   });
 });
