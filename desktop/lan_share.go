@@ -93,10 +93,11 @@ type lanShare struct {
 	tokenFile         string
 	shelvesConfigPath string
 
-	mu   sync.Mutex
-	conf lanShareConfig
-	srv  *http.Server
-	ln   net.Listener
+	mu     sync.Mutex
+	conf   lanShareConfig
+	srv    *http.Server
+	ln     net.Listener
+	advert lanAdvert
 
 	requested, bound string
 
@@ -245,11 +246,29 @@ func (s *lanShare) listen(host string) error {
 	}()
 	s.srv, s.ln = srv, ln
 	s.requested, s.bound = addr, ln.Addr().String()
+	s.advertise(host, s.bound)
 	return nil
+}
+
+func (s *lanShare) advertise(host, bound string) {
+	_, portText, _ := net.SplitHostPort(bound)
+	port, _ := strconv.Atoi(portText)
+	advert, err := lanAdvertise(host, port)
+	if err != nil {
+		log.Println("LAN share is not advertised over mDNS:", err)
+		return
+	}
+	s.advert = advert
 }
 
 func (s *lanShare) close() {
 	s.letSleep()
+	if s.advert != nil {
+		if err := s.advert.Shutdown(); err != nil {
+			log.Println("Failed to stop LAN share mDNS:", err)
+		}
+		s.advert = nil
+	}
 	if s.srv == nil {
 		return
 	}

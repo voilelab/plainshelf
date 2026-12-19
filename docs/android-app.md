@@ -239,6 +239,14 @@ phone's), or a WebDAV server holding a shelf directory.
 1. Pick **Another PlainShelf** or **WebDAV**, and enter the URL of the shelf
    folder, the one that holds `books/`. A LAN share shows it as
    `http://<address>:20001/dav/<shelf id>/`.
+   With **Another PlainShelf** on a new shelf, the form also lists PlainShelf
+   shares it finds on the same Wi-Fi over mDNS (`_webdav._tcp` with
+   `app=plainshelf`), from the desktop app or another phone. Choosing one fills
+   `http://<address>:<port>/dav/`; add the shelf ID the sharing device shows.
+   The search runs only while the form is open. Some networks stop devices
+   finding each other, for example with client isolation or blocked
+   multicast; the form then says nothing was found, and the address can be
+   typed or the share scanned or pasted as before.
 2. Enter the token (another PlainShelf) or, for WebDAV, the account and its
    password or token if the server asks for one.
 3. The form checks the shelf once the address and token are filled in and
@@ -326,7 +334,8 @@ It is a temporary share, not a server:
   capacity, the panel explains why and keeps the address and token available;
   share fewer shelves or enter their connection details manually.
 - While it runs a notification shows the address and a **Stop** button, and the
-  share is announced over mDNS as `_webdav._tcp` with `path=/dav/`.
+  share is announced over mDNS as `_webdav._tcp` with `app=plainshelf` and
+  `path=/dav/`.
 - It stops by itself, with a notification saying why, after 30 minutes without
   a read the token admitted, or when the Wi-Fi network changes or drops. A
   request without the token does not keep it open.

@@ -5,10 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   checkSource: vi.fn(),
   upsertShelfEntry: vi.fn(),
-  listServerShelves: vi.fn()
+  listServerShelves: vi.fn(),
+  nearby: null as null | ((found: { shares: unknown[]; failed: boolean }) => void)
 }));
 
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, registerPlugin: () => ({}) }));
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => true },
+  registerPlugin: () => ({
+    addListener: (_event: string, fn: (found: { shares: unknown[]; failed: boolean }) => void) => {
+      mocks.nearby = fn;
+      return Promise.resolve({ remove: () => Promise.resolve() });
+    },
+    startDiscovery: () => Promise.resolve(),
+    stopDiscovery: () => Promise.resolve()
+  })
+}));
 vi.mock('@capacitor/browser', () => ({ Browser: { open: vi.fn(), close: vi.fn() } }));
 vi.mock('@/providers/localShelf', () => ({ LocalShelf: { checkSource: mocks.checkSource } }));
 vi.mock('@/providers/mobileConfig', () => ({
@@ -86,6 +97,25 @@ afterEach(() => {
 });
 
 describe('MobileShelfForm dav entries', () => {
+  it('fills the URL from a nearby share and asks for the shelf ID', async () => {
+    const host = mountForm();
+    selectMode(host, 'Another device');
+    await flush();
+    mocks.nearby?.({ shares: [{ name: 'PlainShelf (desk)', host: '192.168.1.20', port: 20001, path: '/dav/' }], failed: false });
+    await flush();
+
+    button(host, 'PlainShelf (desk)192.168.1.20:20001').click();
+    await flush();
+
+    const url = host.querySelector('input[type="url"]') as HTMLInputElement;
+    expect(url.value).toBe('http://192.168.1.20:20001/dav/');
+    expect(document.activeElement).toBe(url);
+    expect(host.textContent).toContain('Add the shelf ID');
+    type(url, 'http://192.168.1.20:20001/dav/a/');
+    await flush();
+    expect(host.textContent).not.toContain('Add the shelf ID');
+  });
+
   it('checks the values on save and saves them when the shelf answers', async () => {
     mocks.checkSource.mockResolvedValue({ books: 2 });
     const host = mountForm();

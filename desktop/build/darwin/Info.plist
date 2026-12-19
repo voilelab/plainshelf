@@ -20,5 +20,11 @@
         <string>13.0.0</string>
         <key>NSHighResolutionCapable</key>
         <string>true</string>
+        <key>NSLocalNetworkUsageDescription</key>
+        <string>PlainShelf announces your shared shelves so devices on this network can find them.</string>
+        <key>NSBonjourServices</key>
+        <array>
+            <string>_webdav._tcp</string>
+        </array>
     </dict>
 </plist>
