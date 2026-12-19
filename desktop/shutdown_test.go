@@ -38,6 +38,11 @@ func diskOffset(t *testing.T, store *readingprogress.Store, shelfID, bookID stri
 }
 
 func newShutdownApp(t *testing.T, timeout time.Duration) (*DesktopApp, *readingprogress.Store, string) {
+	app, store, addr, _ := newShutdownAppEnv(t, timeout)
+	return app, store, addr
+}
+
+func newShutdownAppEnv(t *testing.T, timeout time.Duration) (*DesktopApp, *readingprogress.Store, string, *lanShareEnv) {
 	t.Helper()
 	env := newLANShareEnv(t)
 	st, err := env.share.apply(LANShareParams{Enabled: true, ShelfIDs: []string{"a"}})
@@ -51,11 +56,11 @@ func newShutdownApp(t *testing.T, timeout time.Duration) (*DesktopApp, *readingp
 		progressStager: readingclose.NewStager(store, timeout),
 	}
 	addr := strings.TrimSuffix(strings.TrimPrefix(st.URL, "http://"), "/dav/")
-	return app, store, addr
+	return app, store, addr, env
 }
 
 func TestShutdownWritesProgressThenStopsLAN(t *testing.T) {
-	app, store, addr := newShutdownApp(t, time.Second)
+	app, store, addr, env := newShutdownAppEnv(t, time.Second)
 	app.StageReadingProgress("a", "book-a", 420, 1000)
 
 	if prevent := app.beforeClose(t.Context()); prevent {
@@ -67,6 +72,9 @@ func TestShutdownWritesProgressThenStopsLAN(t *testing.T) {
 	}
 	if lanDialable(addr) {
 		t.Fatalf("LAN share still accepts connections on %s after shutdown", addr)
+	}
+	if live := env.adverts.liveAddrs(); len(live) != 0 {
+		t.Fatalf("mDNS adverts after shutdown = %v, want none", live)
 	}
 }
 
