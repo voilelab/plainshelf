@@ -90,8 +90,12 @@ func desktopAppWithSecrets(t *testing.T, secrets *fakeSecrets) *DesktopApp {
 	if err != nil {
 		t.Fatalf("NewApp: %v", err)
 	}
-	t.Cleanup(func() { serverApp.Close() })
 	a := &DesktopApp{app: serverApp, shelvesConfigPath: filepath.Join(dir, "shelves.json"), secrets: secrets}
+	t.Cleanup(func() {
+		if a.app != nil {
+			a.app.Close()
+		}
+	})
 	if err := a.AddShelf(AddShelfParams{Name: "Local", LibRoot: filepath.Join(dir, "local")}); err != nil {
 		t.Fatalf("AddShelf local: %v", err)
 	}
@@ -251,6 +255,8 @@ func TestVirtualEntryOpensInOlderBuild(t *testing.T) {
 	if len(confs) != 1 || confs[0].ID != "local" {
 		t.Fatalf("an older build reads shelves %+v, want the local one", legacy.Shelves)
 	}
+	a.app.Close()
+	a.app = nil
 	old, err := server.NewApp(&server.AppConf{
 		Shelves:   confs,
 		StorePath: filepath.Join(t.TempDir(), "store"),

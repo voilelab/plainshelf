@@ -31,6 +31,13 @@ Read the relevant section before working in that area. Add entries according to
   repo break; prefix the install with `GOTOOLCHAIN=go<go.mod's version>`. A full
   local scan is still impossible: the network policy 403s `vuln.go.dev`.
   (`.golangci.yml`, `.github/workflows/ci.yml`)
+- **Desktop and reader modules without GTK:** a plain `go test` there dies in
+  `pkg-config` looking for `gtk4` and `webkitgtk-6.0`, which reads like "cannot
+  be checked in this container". `CGO_ENABLED=0 go test -tags purego -skip Menu
+  ./...` builds them through Wails' purego path; only the menu tests need a GUI
+  runtime and panic. `golangci-lint run --build-tags purego` works the same way.
+  CI runs the desktop tests inside its `Go tests` job, so skipping them locally
+  hides failures there. (`desktop/menu_test.go`)
 - **Frontend suite needs a supported Node:** ten unrelated suites fail at import
   with `TypeError: Cannot read properties of undefined (reading 'getItem')`
   pointing at `src/api/client.ts`. From Node 26 the runtime defines its own
