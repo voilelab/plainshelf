@@ -58,6 +58,10 @@ func (h *importHandlers) deriveSource(w http.ResponseWriter, r *http.Request) {
 	defer original.close()
 
 	derived, err := h.derive(book, source.GetMeta().Format, original, strategy)
+	if comicDefaultMissed(strategy, request.Strategy == nil, err) {
+		strategy.Preset = epub.PresetMarkdown
+		derived, err = h.derive(book, source.GetMeta().Format, original, strategy)
+	}
 	if err != nil {
 		h.writeDeriveError(w, r, err)
 		return

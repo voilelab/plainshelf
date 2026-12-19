@@ -38,7 +38,6 @@ describe('useImportBook', () => {
     book.setBookFiles([new File(['zip'], 'Comic.CBZ', { type: 'application/zip' })]);
     expect(book.error.value).toBe('');
     expect(book.files.value[0].title).toBe('Comic');
-    expect(book.hasEpubFile()).toBe(false);
     const result = await book.submitFiles('/');
     expect(result?.successCount).toBe(1);
     expect(mocks.importBook).toHaveBeenCalledTimes(1);
@@ -210,37 +209,56 @@ describe('useImportBook', () => {
     expect(book.progress.value.percentage).toBe(100);
   });
 
-  it('holds desktop EPUB paths until submit and sends the chosen strategy', async () => {
+  it('imports desktop EPUB paths at once and leaves the strategy to the server default', async () => {
     mocks.importBookFromLocalPath
-      .mockResolvedValueOnce({ id: 'id-comic', path: '/books/comic.epub' })
+      .mockResolvedValueOnce({ id: 'id-novel', path: '/books/novel.epub' })
       .mockResolvedValueOnce({ id: 'id-a', path: '/books/a.txt' });
 
     const book = useImportBook();
-    book.setLocalPaths(['/books/comic.epub', '/books/a.txt']);
-    expect(book.hasEpubFile()).toBe(true);
-    expect(book.files.value.map((item) => item.status)).toEqual(['pending', 'pending']);
-    expect(mocks.importBookFromLocalPath).not.toHaveBeenCalled();
-
-    book.setEpubStrategy({ preset: 'images', include_description: true });
-    const result = await book.submitPendingLocalPaths('/comics');
+    book.showDefaultEpubStrategy({ preset: 'images', include_description: true });
+    const result = await book.submitLocalPaths(['/books/novel.epub', '/books/a.txt'], '/novels');
 
     expect(result?.successCount).toBe(2);
-    expect(mocks.importBookFromLocalPath).toHaveBeenNthCalledWith(
-      1,
+    expect(mocks.importBookFromLocalPath).toHaveBeenNthCalledWith(1, '/books/novel.epub', 'novels');
+    expect(mocks.importBookFromLocalPath).toHaveBeenNthCalledWith(2, '/books/a.txt', 'novels');
+  });
+
+  it('forgets the last batch EPUB choice once the dialog resets', async () => {
+    mocks.importBookFromLocalPath.mockResolvedValue({ id: 'id-novel', path: '/books/novel.epub' });
+
+    const book = useImportBook();
+    book.showDefaultEpubStrategy({ preset: 'plain', include_description: false });
+    book.setEpubStrategy({ preset: 'images', include_description: true });
+    book.reset();
+    expect(book.epubStrategy.value).toEqual({ preset: 'plain', include_description: false });
+    await book.submitLocalPaths(['/books/novel.epub'], '/novels');
+
+    expect(mocks.importBookFromLocalPath).toHaveBeenCalledWith('/books/novel.epub', 'novels');
+  });
+
+  it('sends a desktop EPUB the strategy chosen for this import', async () => {
+    mocks.importBookFromLocalPath.mockResolvedValue({ id: 'id-comic', path: '/books/comic.epub' });
+
+    const book = useImportBook();
+    book.setEpubStrategy({ preset: 'images', include_description: true });
+    await book.submitLocalPaths(['/books/comic.epub'], '/comics');
+
+    expect(mocks.importBookFromLocalPath).toHaveBeenCalledWith(
       '/books/comic.epub',
       'comics',
       JSON.stringify({ preset: 'images', include_description: true })
     );
-    expect(mocks.importBookFromLocalPath).toHaveBeenNthCalledWith(2, '/books/a.txt', 'comics');
   });
 
-  it('drops pending desktop paths when files are chosen instead', () => {
+  it('leaves an uploaded EPUB to the server default until a strategy is chosen', async () => {
+    mocks.importBook.mockResolvedValue({ id: 'novel' });
     const book = useImportBook();
-    book.setLocalPaths(['/books/comic.epub']);
-    book.setBookFiles([bookFile('a.txt')]);
+    book.showDefaultEpubStrategy({ preset: 'plain', include_description: false });
+    book.setBookFiles([new File(['zip'], 'novel.epub', { type: 'application/epub+zip' })]);
 
-    expect(book.pendingLocalPaths.value).toEqual([]);
-    expect(book.hasEpubFile()).toBe(false);
+    await book.submitFiles('/');
+
+    expect(mocks.importBook).toHaveBeenCalledWith(expect.objectContaining({ strategy: undefined }));
   });
 
   it('sends the images preset with an uploaded EPUB', async () => {

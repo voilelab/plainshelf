@@ -5,6 +5,7 @@ describe('normalizeEpubImportPreset', () => {
   it('keeps the known presets', () => {
     expect(normalizeEpubImportPreset('markdown')).toBe('markdown');
     expect(normalizeEpubImportPreset('plain')).toBe('plain');
+    expect(normalizeEpubImportPreset('images')).toBe('images');
   });
 
   it('falls back to markdown for anything else', () => {

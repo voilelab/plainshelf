@@ -416,14 +416,21 @@ const zhHant = {
       system: '系統'
     },
     epubImport: {
-      title: 'EPUB 轉換',
+      title: '匯入預設',
       description:
-        'EPUB 匯入時會轉換成 source，不保留原始檔案；Markdown 可保留支援的圖片。這裡設定預設值，匯入時可針對單次批次覆寫。',
-      presetLabel: '轉換成',
+        '每次匯入都會保留原檔，並依格式準備閱讀用的版本。只有 EPUB 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
+      formats: {
+        text: 'TXT 與 Markdown',
+        textOutcome: '存成 UTF-8 文字，直接閱讀。',
+        pdfOutcome: '保留原檔並直接閱讀。',
+        cbzOutcome: '保留原檔；閱讀從中拆出的漫畫頁面。'
+      },
+      presetLabel: 'EPUB：轉換成',
       presetHelp:
-        'Markdown 以 H2 保存章節並保留支援的圖片；純文字沒有章節導覽，也不支援 Markdown 圖片。',
+        'Markdown 以 H2 保存章節並保留支援的圖片；純文字沒有章節導覽，也不支援 Markdown 圖片。漫畫頁面適合由頁面圖片組成的 EPUB；沒有頁面圖片的 EPUB 會改轉成 Markdown。',
       presetMarkdown: 'Markdown（章節標題）',
       presetPlain: '純文字',
+      presetImages: '漫畫頁面（圖片）',
       includeDescriptionLabel: '正文開頭放入簡介',
       includeDescriptionHelp: '把書籍簡介也寫在正文開頭。無論是否勾選，簡介都會存進書籍中繼資料。',
       save: '儲存',
@@ -1551,9 +1558,21 @@ const zhHant = {
       closeLabel: '關閉匯入對話框',
       description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。',
       fileLabel: '書籍檔案（.txt、.md、.epub、.cbz、.pdf）',
-      epubTitle: 'EPUB 轉換',
-      epubDescription:
-        'EPUB 匯入時會轉換成 source，不保留原始檔案；Markdown 預設可保留支援的圖片。',
+      advanced: '進階：這次匯入的 EPUB 轉換方式',
+      groups: {
+        count: '{count} 個檔案',
+        original: '原檔',
+        reading: '閱讀版',
+        kept: '原封不動保留',
+        asText: '存成 UTF-8 文字',
+        unsupported: '不支援',
+        other: '其他',
+        readDirectly: '直接閱讀',
+        toPages: '漫畫頁面',
+        toPagesOrMarkdown: '漫畫頁面；沒有頁面圖片時改用 Markdown',
+        toMarkdown: 'Markdown（章節標題）',
+        toPlain: '純文字'
+      },
       convertTo: '轉換成',
       presetMarkdown: 'Markdown（章節標題）',
       presetPlain: '純文字',

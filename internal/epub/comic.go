@@ -3,6 +3,7 @@ package epub
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
 	"io"
 	"path"
 	"strings"
@@ -34,6 +35,13 @@ type comicDocument struct {
 	images []*zip.File
 }
 
+var ErrNotComic = util.NewError("epub is not made of page images")
+
+type notComicError string
+
+func (e notComicError) Error() string        { return string(e) }
+func (e notComicError) Is(target error) bool { return target == ErrNotComic }
+
 func ParseComic(r io.ReaderAt, size int64) (*Comic, error) {
 	opened, err := openPackage(r, size)
 	if err != nil {
@@ -51,7 +59,7 @@ func ParseComic(r io.ReaderAt, size int64) (*Comic, error) {
 		entries = comicPageEntries(docs, true)
 	}
 	if len(entries) == 0 {
-		return nil, util.NewError("epub contains no page images")
+		return nil, notComicError("epub contains no page images")
 	}
 	if len(entries) > maxComicPages {
 		return nil, util.Errorf("epub exceeds %d page limit", maxComicPages)
@@ -120,7 +128,7 @@ func readComicDocuments(opened *epubPackage) ([]comicDocument, error) {
 			body = doc
 		}
 		if hasVisibleText(body) {
-			return nil, util.Errorf("epub page %q contains text; import it as Markdown or plain text instead", docPath)
+			return nil, notComicError(fmt.Sprintf("epub page %q contains text; import it as Markdown or plain text instead", docPath))
 		}
 
 		docDir := path.Dir(docPath)
