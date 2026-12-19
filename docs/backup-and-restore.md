@@ -131,11 +131,12 @@ formality:
 - **The application store is a database directory,** not a plain file. A copy
   taken while the process is running can catch it mid-compaction, and the copy
   is not a point-in-time snapshot of the whole directory.
-- **The shelf lock does not help you.** `app/library.lock` coordinates
-  PlainShelf's own writers against each other. It does not stop `cp` or `rsync`
-  from reading a file, and it is not a snapshot mechanism. What it *does* give
-  you is that each individual file is written atomically (a temp file renamed
-  over its destination), so a copy never catches a half-written `book.json`. See
+- **The shelf lock does not help you.** `app/library.lock` keeps a second
+  PlainShelf from opening a shelf that one already has open. It does not stop
+  `cp` or `rsync` from reading a file, and it is not a snapshot mechanism. What
+  it *does* give you is that each individual file is written atomically (a temp
+  file renamed over its destination), so a copy never catches a half-written
+  `book.json`. See
   [Write safety](concepts/shelf-cache-and-io.md#write-safety).
 
 So the risk of copying a running shelf is not a torn file; it is a torn

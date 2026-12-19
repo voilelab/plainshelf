@@ -28,9 +28,11 @@ upgrades. What a network mount does *not* add is any coordination or
 change notification on top of that filesystem, so four things are not
 guaranteed, whatever you set the intervals to:
 
-- **One PlainShelf writes a shelf at a time.** Nothing coordinates two
-  PlainShelf server processes that open the same shelf; SMB file locking is
-  unreliable enough that running two against one shelf can corrupt it (see
+- **One PlainShelf writes a shelf at a time.** A PlainShelf holds
+  `app/library.lock` for as long as it has the shelf open, and a second one
+  that tries to open the shelf fails after `lock_timeout`. That only works as
+  far as the mount honors file locks, and SMB locking is unreliable enough that
+  two PlainShelf processes on one shelf can still corrupt it (see
   [Before you start](#before-you-start)). Within one server, saving **Edit book
   details** is refused when the book changed after the form was opened, so
   the other edit is not overwritten; other edits to the same book, such as a
@@ -134,7 +136,7 @@ matter for an SMB shelf are:
 | `lib_root` | Path to the shelf directory. | Use the local mount path, not an `smb://` or `//server/share` URL. |
 | `scan_interval` | How often PlainShelf performs a full on-disk scan. | Increase this on large or high-latency shares to reduce network I/O. |
 | `book_check_interval` | How often list operations check per-book metadata freshness. | Increase this when browsing feels slow over SMB. |
-| `lock_timeout` | Maximum time to wait for the shelf file lock. | Keep a finite timeout so unreliable SMB locking cannot hang indefinitely. |
+| `lock_timeout` | Maximum time to wait for the shelf file lock when the shelf is opened. | Keep a finite timeout so a lock that another machine still holds, or unreliable SMB locking, fails startup with an error instead of hanging. |
 | `scan_cache` | Whether a scan may skip listing folders whose modification time has not changed. | Leave it on: it turns most of a scan's directory listings into single stats, which is exactly what SMB round trips make expensive. Turn it off only if the share does not update directory times. |
 | `server_conf.write_timeout` | Maximum time for the HTTP server to write a response. | Increase this when large books transfer slowly over the network. |
 
@@ -239,6 +241,7 @@ the host with normal file copy commands.
 
 ### Lock errors or hangs
 
-Make sure only one PlainShelf server uses the shelf. Keep `lock_timeout` set to
-a finite duration such as `30s` so lock problems fail with an error instead of
-hanging forever.
+A shelf that fails to open with "shelf is busy" is held by another PlainShelf:
+`app/library.lock` stays locked for as long as that process has the shelf open.
+Stop the other server or desktop app, then open the shelf again. Keep `lock_timeout` set to a finite duration such as `30s` so
+lock problems fail with an error instead of hanging forever.
