@@ -33,7 +33,11 @@ func CheckPCloudShelf(host, token, folder string) (out string, err error) {
 	default:
 		check = pcloudShelfCheck{IsShelf: true, Books: books}
 	}
-	return marshalJSON(check)
+	bs, err := json.Marshal(check, jsonopt.API())
+	if err != nil {
+		return "", util.Errorf("%w", err)
+	}
+	return string(bs), nil
 }
 
 type pcloudSubfolder struct {
@@ -68,11 +72,7 @@ func ListPCloudFolder(host, token string, folderID int64) (out string, err error
 		}
 	}
 	listing.IsShelf = shelf.IsShelfRoot(names)
-	return marshalJSON(listing)
-}
-
-func marshalJSON(v any) (string, error) {
-	bs, err := json.Marshal(v, jsonopt.API())
+	bs, err := json.Marshal(listing, jsonopt.API())
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}
