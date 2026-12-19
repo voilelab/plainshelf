@@ -91,6 +91,7 @@ func MainService(confPath string) error {
 
 	app.SetInsecureNetworkWarning(app.security.InsecureNetworkExposure(conf.ServerConf.Addr))
 	app.AllowListenHost(conf.ServerConf.Addr)
+	app.SetServerAccess(confPath, conf.ServerConf.Addr)
 
 	rootLogger.Info("Start App...")
 	err = app.Start()

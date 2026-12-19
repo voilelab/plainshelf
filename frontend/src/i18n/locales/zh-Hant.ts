@@ -461,6 +461,26 @@ const zhHant = {
       success: '書籍快取已更新。',
       failed: '更新書籍快取失敗。'
     },
+    serverAccess: {
+      title: '網路連線',
+      loadFailed: '無法讀取伺服器的連線設定。',
+      confPath: '設定檔',
+      confPathUnknown: '未提供',
+      listenAddr: '監聽位址',
+      reach: '可連線的裝置',
+      reachLoopback: '只有這台電腦',
+      reachLAN: '區網內的其他裝置',
+      securityMode: '安全模式',
+      protectRead: '閱讀也需要 token（protect_read）',
+      on: '開啟',
+      off: '關閉',
+      allowedOrigins: '允許的來源（allowed_origins）',
+      openTitle: '要讓區網內的其他裝置連線',
+      openSteps:
+        '在設定檔改這三項：用 server_conf.addr 監聽所有網路介面、保留 app_conf.security.mode，並把其他裝置要開啟的位址加進 app_conf.security.allowed_origins。',
+      openNoLAN: '伺服器沒有找到區網位址，請把 <LAN-IP> 換成這台電腦在區網中的位址。',
+      openRestart: '存檔後重新啟動伺服器；監聽位址只在啟動時讀取。'
+    },
     shelves: {
       title: '書架',
       loadFailed: '載入書架失敗',

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/internal/util"
@@ -39,7 +40,17 @@ type Security struct {
 	allowedOrigins map[string]struct{}
 	allowedHosts   map[string]struct{}
 	allowedNames   map[string]struct{}
+
+	logger         *logutil.Logger
+	warnedOriginMu sync.Mutex
+	warnedOrigins  map[string]struct{}
 }
+
+const (
+	codeForbiddenOrigin   = "FORBIDDEN_ORIGIN"
+	allowedOriginsSetting = "app_conf.security.allowed_origins"
+	maxWarnedOrigins      = 256
+)
 
 func NewSecurity(conf *SecurityConf) (*Security, error) {
 	confValue := normalizeSecurityConf(conf)
@@ -55,6 +66,7 @@ func NewSecurity(conf *SecurityConf) (*Security, error) {
 		allowedOrigins: make(map[string]struct{}, len(confValue.AllowedOrigins)),
 		allowedHosts:   make(map[string]struct{}, len(confValue.AllowedOrigins)),
 		allowedNames:   map[string]struct{}{"localhost": {}},
+		warnedOrigins:  map[string]struct{}{},
 	}
 
 	for _, origin := range confValue.AllowedOrigins {
@@ -214,7 +226,7 @@ func (sec *Security) Middleware(next http.Handler) http.Handler {
 
 		if r.Method == http.MethodOptions && strings.HasPrefix(r.URL.Path, "/api/") {
 			if !sec.isAllowedRequestOrigin(r) {
-				http.Error(w, "forbidden origin", http.StatusForbidden)
+				sec.rejectOrigin(w, r)
 				return
 			}
 			w.WriteHeader(http.StatusNoContent)
@@ -229,18 +241,64 @@ func (sec *Security) Middleware(next http.Handler) http.Handler {
 				return
 			}
 			if !sec.originAllowedForProtectedRequest(r, tokenOK) {
-				http.Error(w, "forbidden origin", http.StatusForbidden)
+				sec.rejectOrigin(w, r)
 				return
 			}
 		case sec.isTokenExemptScan(r):
 			if !sec.originAllowedForTokenExemptRequest(r) {
-				http.Error(w, "forbidden origin", http.StatusForbidden)
+				sec.rejectOrigin(w, r)
 				return
 			}
 		}
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+func (sec *Security) rejectOrigin(w http.ResponseWriter, r *http.Request) {
+	origin, _ := sec.requestOrigin(r)
+	sec.warnRejectedOrigin(origin, r)
+
+	detail := apiErrorDetail{
+		Code:    codeForbiddenOrigin,
+		Message: "the request has no usable Origin or Referer header, so " + allowedOriginsSetting + " cannot match it",
+	}
+	if origin != "" {
+		detail.Message = "origin " + origin + " is not in " + allowedOriginsSetting + "; add it there and restart the server"
+		detail.Entries = []string{origin}
+	}
+	bs, err := marshalAPIResponse(apiErrorBody{Error: detail})
+	if err != nil {
+		http.Error(w, "forbidden origin", http.StatusForbidden)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusForbidden)
+	_, _ = w.Write(bs)
+}
+
+func (sec *Security) warnRejectedOrigin(origin string, r *http.Request) {
+	if sec.logger == nil {
+		return
+	}
+	sec.warnedOriginMu.Lock()
+	_, seen := sec.warnedOrigins[origin]
+	if !seen {
+		if len(sec.warnedOrigins) >= maxWarnedOrigins {
+			clear(sec.warnedOrigins)
+		}
+		sec.warnedOrigins[origin] = struct{}{}
+	}
+	sec.warnedOriginMu.Unlock()
+	if seen {
+		return
+	}
+	sec.logger.Warn("Rejected a request whose origin is not allowed; add the origin to the setting and restart",
+		"origin", origin,
+		"setting", allowedOriginsSetting,
+		"method", r.Method,
+		"path", r.URL.Path,
+	)
 }
 
 func (sec *Security) requiresToken(r *http.Request) bool {
@@ -253,7 +311,7 @@ func (sec *Security) requiresToken(r *http.Request) bool {
 	if !strings.HasPrefix(r.URL.Path, "/api/") {
 		return false
 	}
-	if IsLogAPIPath(r.URL.Path) {
+	if IsLogAPIPath(r.URL.Path) || r.URL.Path == ServerAccessPath {
 		return true
 	}
 	if sec.conf.ProtectRead {

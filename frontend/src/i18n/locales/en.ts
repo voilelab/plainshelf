@@ -475,6 +475,27 @@ const en = {
       success: 'Book cache updated.',
       failed: 'Failed to update the book cache.'
     },
+    serverAccess: {
+      title: 'Network access',
+      loadFailed: 'Could not read the server access settings.',
+      confPath: 'Config file',
+      confPathUnknown: 'not reported',
+      listenAddr: 'Listening on',
+      reach: 'Who can connect',
+      reachLoopback: 'Only this computer',
+      reachLAN: 'Other devices on the network',
+      securityMode: 'Security mode',
+      protectRead: 'Reading needs the token (protect_read)',
+      on: 'On',
+      off: 'Off',
+      allowedOrigins: 'Allowed origins (allowed_origins)',
+      openTitle: 'To open the shelf to other devices on your network',
+      openSteps:
+        'Edit these three settings in the config file: listen on all interfaces with server_conf.addr, keep app_conf.security.mode set, and add the address the other device will open to app_conf.security.allowed_origins.',
+      openNoLAN:
+        'This server found no local network address. Replace <LAN-IP> with this computer\'s address on your network.',
+      openRestart: 'Restart the server after saving the file; the listening address is only read at startup.'
+    },
     shelves: {
       title: 'Shelves',
       loadFailed: 'Failed to load shelves',

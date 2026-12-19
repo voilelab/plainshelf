@@ -208,6 +208,24 @@ describe('error responses', () => {
     expect(err.entries).toEqual(['.DS_Store', 'child/']);
   });
 
+  it('names the rejected origin and allowed_origins for a forbidden origin', async () => {
+    const message =
+      'origin http://192.168.1.50:20000 is not in app_conf.security.allowed_origins; add it there and restart the server';
+    const err = await failedRequest(
+      errorResponse(
+        JSON.stringify({
+          error: { code: 'FORBIDDEN_ORIGIN', message, entries: ['http://192.168.1.50:20000'] }
+        }),
+        'application/json; charset=utf-8',
+        403
+      )
+    );
+
+    expect(err.message).toBe(message);
+    expect(err.code).toBe('FORBIDDEN_ORIGIN');
+    expect(err.entries).toEqual(['http://192.168.1.50:20000']);
+  });
+
   it('falls back to the raw text for a plain-text refusal', async () => {
     const err = await failedRequest(errorResponse('shelf not found', 'text/plain; charset=utf-8'));
 
