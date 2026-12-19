@@ -878,7 +878,7 @@ const zhHant = {
       downloadPdf: '下載 PDF',
       exporting: '匯出中...',
       more: '更多',
-      editMetadata: '編輯書籍資訊',
+      edit: '編輯',
       editSources: '編輯書籍內容',
       updateStats: '更新內容統計',
       updatingStats: '更新統計中...',
@@ -1046,6 +1046,8 @@ const zhHant = {
       moveTarget: '目的地',
       rootFolder: '所有書籍（最上層）',
       chooseFolder: '選擇目的地',
+      newFolder: '新資料夾…',
+      newFolderName: '在「{parent}」建立新資料夾',
       confirmMove: '移動 {count} 本',
       confirmMoveOne: '移動 1 本',
       moving: '移動中…',
@@ -1540,6 +1542,7 @@ const zhHant = {
     },
     importBook: {
       title: '匯入書籍',
+      done: '完成',
       closeLabel: '關閉匯入對話框',
       description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。',
       fileLabel: '書籍檔案（.txt、.md、.epub、.cbz、.pdf）',
@@ -1577,9 +1580,9 @@ const zhHant = {
         cancelled: '匯入已取消。'
       },
       results: {
-        one: '匯入成功。',
-        many: '已匯入 {count} 個檔案。',
-        partial: '已匯入 {count} 個檔案，共 {total} 個。'
+        one: '已匯入 1 本書。',
+        many: '已匯入 {count} 本書。',
+        partial: '已匯入 {count} 本書，共 {total} 本。'
       },
       chapterSuggestion: {
         prompt: '在這份文字裡偵測到 {count} 章，要現在轉成有章節的版本嗎？',

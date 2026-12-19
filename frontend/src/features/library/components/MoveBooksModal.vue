@@ -1,19 +1,51 @@
 <template>
-  <BaseDialog :open="open" :title="heading" :busy="busy" @close="emit('cancel')">
+  <BaseDialog :open="open" :title="heading" :busy="busy || creatingFolder" @close="emit('cancel')">
     <section class="panel move-books-modal">
       <h2>{{ heading }}</h2>
       <label>
         <span>{{ t('bookCollection.selection.moveTarget') }}</span>
-        <select v-model="target" class="input">
+        <select v-model="target" class="input" :disabled="creatingFolder">
           <option value="" disabled>{{ t('bookCollection.selection.chooseFolder') }}</option>
           <option value="/">{{ t('bookCollection.selection.rootFolder') }}</option>
-          <option v-for="option in options" :key="option" :value="option">{{ option }}</option>
+          <option v-for="option in targetOptions" :key="option" :value="option">{{ option }}</option>
         </select>
       </label>
-      <p v-if="error" class="move-books-error" role="alert">{{ error }}</p>
+      <form v-if="newFolderOpen" class="move-books-new-folder" @submit.prevent="submitNewFolder">
+        <label>
+          <span>{{ t('bookCollection.selection.newFolderName', { parent: newFolderParentLabel }) }}</span>
+          <input
+            ref="newFolderInput"
+            v-model="newFolderName"
+            class="input"
+            type="text"
+            autocomplete="off"
+            :disabled="creatingFolder"
+          >
+        </label>
+        <div class="move-books-new-folder-actions">
+          <button type="button" class="button" :disabled="creatingFolder" @click="closeNewFolder">
+            {{ t('common.cancel') }}
+          </button>
+          <button type="submit" class="button" :disabled="creatingFolder || !newFolderName.trim()">
+            {{ creatingFolder ? t('layout.createFolder.creating') : t('layout.createFolder.create') }}
+          </button>
+        </div>
+      </form>
+      <button
+        v-else
+        type="button"
+        class="button move-books-new-folder-toggle"
+        :disabled="busy"
+        @click="openNewFolder"
+      >
+        {{ t('bookCollection.selection.newFolder') }}
+      </button>
+      <p v-if="shownError" class="move-books-error" role="alert">{{ shownError }}</p>
       <footer>
-        <button type="button" class="button" :disabled="busy" @click="emit('cancel')">{{ t('common.cancel') }}</button>
-        <button type="button" class="button primary" :disabled="busy || !target" @click="submit">
+        <button type="button" class="button" :disabled="busy || creatingFolder" @click="emit('cancel')">
+          {{ t('common.cancel') }}
+        </button>
+        <button type="button" class="button primary" :disabled="busy || creatingFolder || !target" @click="submit">
           {{ busy ? busyText : confirmText }}
         </button>
       </footer>
@@ -22,8 +54,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import { createFolder } from '@/api/folders';
+import { createdFolderDestination } from '@/composables/useFolderManagement';
+import { useFolderStore } from '@/composables/useFolderStore';
 import { useI18n } from '@/i18n';
 
 const props = defineProps<{
@@ -38,7 +73,15 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ cancel: []; submit: [targetFolder: string] }>();
 const { t } = useI18n();
+const { fetchFolders } = useFolderStore();
 const target = ref('');
+const newFolderOpen = ref(false);
+const newFolderName = ref('');
+const newFolderInput = ref<HTMLInputElement | null>(null);
+const creatingFolder = ref(false);
+const createdFolder = ref('');
+const newFolderError = ref('');
+
 const heading = computed(() => props.title ?? t('bookCollection.selection.moveTitle'));
 const busyText = computed(() => props.busyLabel ?? t('bookCollection.selection.moving'));
 const confirmText = computed(() => (
@@ -47,8 +90,60 @@ const confirmText = computed(() => (
       ? t('bookCollection.selection.confirmMoveOne')
       : t('bookCollection.selection.confirmMove', { count: props.count }))
 ));
-watch(() => props.open, (open) => { if (open) target.value = ''; });
+const targetOptions = computed(() => (
+  createdFolder.value && !props.options.includes(createdFolder.value)
+    ? [...props.options, createdFolder.value]
+    : props.options
+));
+const newFolderParent = computed(() => (target.value === '/' ? '' : target.value));
+const newFolderParentLabel = computed(() => newFolderParent.value || t('bookCollection.selection.rootFolder'));
+const shownError = computed(() => newFolderError.value || props.error);
+
+watch(() => props.open, (open) => {
+  if (!open) return;
+  target.value = '';
+  createdFolder.value = '';
+  closeNewFolder();
+});
+
 function submit(): void { if (target.value) emit('submit', target.value === '/' ? '' : target.value); }
+
+async function openNewFolder(): Promise<void> {
+  newFolderOpen.value = true;
+  newFolderName.value = '';
+  newFolderError.value = '';
+  await nextTick();
+  newFolderInput.value?.focus();
+}
+
+function closeNewFolder(): void {
+  newFolderOpen.value = false;
+  newFolderName.value = '';
+  newFolderError.value = '';
+}
+
+async function submitNewFolder(): Promise<void> {
+  const name = newFolderName.value.trim();
+  if (!name || creatingFolder.value) return;
+  if (name.includes('/')) {
+    newFolderError.value = t('layout.createFolder.invalidName');
+    return;
+  }
+  const path = createdFolderDestination(newFolderParent.value, name);
+  creatingFolder.value = true;
+  newFolderError.value = '';
+  try {
+    await createFolder(path);
+    await fetchFolders();
+    createdFolder.value = path;
+    target.value = path;
+    closeNewFolder();
+  } catch (err) {
+    newFolderError.value = err instanceof Error && err.message ? err.message : t('layout.folderErrors.createFailed');
+  } finally {
+    creatingFolder.value = false;
+  }
+}
 </script>
 
 <style scoped>
@@ -56,5 +151,8 @@ function submit(): void { if (target.value) emit('submit', target.value === '/' 
 .move-books-modal h2 { margin: 0; }
 .move-books-modal label { display: grid; gap: 6px; }
 .move-books-modal footer { display: flex; gap: 8px; justify-content: flex-end; }
+.move-books-new-folder { display: grid; gap: 8px; }
+.move-books-new-folder-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.move-books-new-folder-toggle { justify-self: start; }
 .move-books-error { color: var(--danger-ink); font-size: 13px; margin: 0; }
 </style>

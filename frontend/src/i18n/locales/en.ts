@@ -894,7 +894,7 @@ const en = {
       downloadPdf: 'Download PDF',
       exporting: 'Exporting...',
       more: 'More',
-      editMetadata: 'Edit book details',
+      edit: 'Edit',
       editSources: 'Manage sources',
       updateStats: 'Update content stats',
       updatingStats: 'Updating stats...',
@@ -1063,6 +1063,8 @@ const en = {
       moveTarget: 'Destination',
       rootFolder: 'All books (top level)',
       chooseFolder: 'Choose a destination',
+      newFolder: 'New folder…',
+      newFolderName: 'New folder in {parent}',
       confirmMove: 'Move {count} books',
       confirmMoveOne: 'Move 1 book',
       moving: 'Moving...',
@@ -1557,6 +1559,7 @@ const en = {
     },
     importBook: {
       title: 'Import Book',
+      done: 'Done',
       closeLabel: 'Close import dialog',
       description:
         'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here.',
@@ -1596,9 +1599,9 @@ const en = {
         cancelled: 'Import cancelled.'
       },
       results: {
-        one: 'Import successful.',
-        many: 'Imported {count} files.',
-        partial: 'Imported {count} of {total} files.'
+        one: 'Imported 1 book.',
+        many: 'Imported {count} books.',
+        partial: 'Imported {count} of {total} books.'
       },
       chapterSuggestion: {
         prompt: 'Detected {count} chapters in this text. Convert it into a chaptered version now?',

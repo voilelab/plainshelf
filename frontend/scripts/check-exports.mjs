@@ -59,7 +59,6 @@ const ALLOWED = new Set([
   'src/api/pcloud/auth.ts#hostForLocationId',
   'src/composables/shelfInitRetry.ts#SHELF_INIT_MAX_AUTO_RETRIES',
   'src/composables/shelfInitRetry.ts#SHELF_INIT_RETRY_DELAY_MS',
-  'src/composables/useFolderManagement.ts#createdFolderDestination',
   'src/composables/useFolderManagement.ts#movedFolderDestination',
   'src/composables/useFolderManagement.ts#renamedFolderDestination',
   'src/composables/useReaderLaunchPreference.ts#DEFAULT_READER_LAUNCH_MODE',
