@@ -421,14 +421,21 @@ const en = {
       system: 'System'
     },
     epubImport: {
-      title: 'EPUB conversion',
+      title: 'Import defaults',
       description:
-        'EPUB files are converted into a source when imported. The original file is not kept; supported illustrations can be retained by Markdown. These defaults can be overridden for one batch.',
-      presetLabel: 'Convert to',
+        'Every import keeps the original file and reads a copy suited to its format. Only EPUB has a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
+      formats: {
+        text: 'TXT and Markdown',
+        textOutcome: 'Saved as UTF-8 text and read directly.',
+        pdfOutcome: 'Original kept and read directly.',
+        cbzOutcome: 'Original kept; read as the comic pages unpacked from it.'
+      },
+      presetLabel: 'EPUB: convert to',
       presetHelp:
-        'Markdown stores chapters as H2 headings and keeps supported illustrations. Plain text has no chapter navigation or Markdown images.',
+        'Markdown stores chapters as H2 headings and keeps supported illustrations. Plain text has no chapter navigation or Markdown images. Comic pages suit an EPUB made of page images; an EPUB without them is converted to Markdown instead.',
       presetMarkdown: 'Markdown (chapter headings)',
       presetPlain: 'Plain text',
+      presetImages: 'Comic pages (images)',
       includeDescriptionLabel: 'Description in the text',
       includeDescriptionHelp:
         'Put the book description at the start of the text as well. It is always saved to the book metadata either way.',
@@ -1561,9 +1568,21 @@ const en = {
       description:
         'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here.',
       fileLabel: 'Book File (.txt, .md, .epub, .cbz, .pdf)',
-      epubTitle: 'EPUB Conversion',
-      epubDescription:
-        'EPUB files are converted into a source. The original file is not kept; supported illustrations are retained by the Markdown preset.',
+      advanced: 'Advanced: EPUB conversion for this import',
+      groups: {
+        count: '{count} file(s)',
+        original: 'Original',
+        reading: 'Read as',
+        kept: 'Kept unchanged',
+        asText: 'Saved as UTF-8 text',
+        unsupported: 'Not supported',
+        other: 'Other',
+        readDirectly: 'Read directly',
+        toPages: 'Comic pages',
+        toPagesOrMarkdown: 'Comic pages, or Markdown when it has none',
+        toMarkdown: 'Markdown (chapter headings)',
+        toPlain: 'Plain text'
+      },
       convertTo: 'Convert to',
       presetMarkdown: 'Markdown (chapter headings)',
       presetPlain: 'Plain text',

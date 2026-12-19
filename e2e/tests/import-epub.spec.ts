@@ -72,7 +72,9 @@ test('should import an EPUB and name its sections after the table of contents', 
 
     const dialog = await openImportWithEpub(page);
 
-    await expect(dialog.getByText('EPUB Conversion')).toBeVisible();
+    const epubGroup = dialog.locator('[data-format="epub"]');
+    await expect(epubGroup.getByTestId('reading-outcome')).toHaveText('Markdown (chapter headings)');
+    await expect(dialog.getByTestId('epub-advanced')).not.toHaveAttribute('open', '');
 
     await runImport(dialog);
 

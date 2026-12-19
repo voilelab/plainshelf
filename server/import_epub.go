@@ -202,6 +202,28 @@ func (h *importHandlers) importEPUB(
 	return book, nil
 }
 
+func (h *importHandlers) importEPUBWithDefault(
+	shelfData *shelf.ShelfData,
+	r io.ReaderAt,
+	size int64,
+	filename string,
+	suppliedTitle string,
+	folderParts shelf.FolderPath,
+	strategy epub.Strategy,
+	isDefault bool,
+) (*shelf.Book, error) {
+	book, err := h.importEPUB(shelfData, r, size, filename, suppliedTitle, folderParts, strategy)
+	if !comicDefaultMissed(strategy, isDefault, err) {
+		return book, err
+	}
+	strategy.Preset = epub.PresetMarkdown
+	return h.importEPUB(shelfData, r, size, filename, suppliedTitle, folderParts, strategy)
+}
+
+func comicDefaultMissed(strategy epub.Strategy, isDefault bool, err error) bool {
+	return isDefault && strategy.Preset == epub.PresetImages && errors.Is(err, epub.ErrNotComic)
+}
+
 func (h *importHandlers) importEPUBComic(
 	shelfData *shelf.ShelfData,
 	r io.ReaderAt,
