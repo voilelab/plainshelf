@@ -1599,14 +1599,6 @@ const en = {
         one: 'Import successful.',
         many: 'Imported {count} files.',
         partial: 'Imported {count} of {total} files.'
-      },
-      chapterSuggestion: {
-        prompt: 'Detected {count} chapters in this text. Convert it into a chaptered version now?',
-        convert: 'Convert to chapters',
-        converting: 'Converting...',
-        dismiss: 'Not now',
-        done: 'Created a chaptered version with {count} chapters and set it as current.',
-        failed: 'Could not convert this book into chapters.'
       }
     }
   },
@@ -1629,9 +1621,21 @@ const en = {
     formatActions: {
       manualMarkdown: 'Manual TXT → MD',
       regexMarkdown: 'Regex → MD',
+      noChapters: 'No chapter headings found, so Regex → MD has nothing to split on.',
       lineCountMarkdown: 'Fixed lines → MD',
       plainText: 'Create plain-text source',
       plainTextHelp: 'Heading hierarchy and chapter navigation will be lost.'
+    },
+    derive: {
+      presetLabel: 'Convert to',
+      presetMarkdown: 'Markdown (chapter headings)',
+      presetPlain: 'Plain text',
+      presetImages: 'Comic pages (images)',
+      includeDescription: 'Put the book description at the start',
+      setCurrent: 'Read the new source from now on',
+      convert: 'Convert the original',
+      splitPages: 'Split the pages again',
+      busy: 'Converting...'
     },
     fileSource: {
       readOnly: 'Original file kept as imported',
@@ -1775,7 +1779,8 @@ const en = {
         title: 'Delete source?',
         confirm: 'Delete',
         question: 'Are you sure you want to delete source {id}? This action cannot be undone.',
-        dirtyWarning: 'You have unsaved changes that will be lost.'
+        dirtyWarning: 'You have unsaved changes that will be lost.',
+        archiveWarning: 'This is the original file. Once it is deleted, the book can no longer be converted from it again.'
       },
       renameChapter: {
         title: 'Rename chapter',
@@ -1799,6 +1804,7 @@ const en = {
         setCurrent: 'Failed to set current source',
         create: 'Failed to create source',
         createDerived: 'Failed to create derived source',
+        derive: 'Failed to convert the original',
         delete: 'Failed to delete source'
       }
     },

@@ -10,8 +10,10 @@ random name. It does not convert images or create thumbnails.
 The book also keeps the original CBZ, unchanged, in a second source whose format
 is `cbz` (see [Original archives](concepts/data-model.md#original-archives)). The
 reader always reads the `images` source; the `cbz` source cannot be edited or
-made current. A comic imported before this keeps only its `images` source and
-reads the same as before.
+made current. Selecting it in the book's sources editor offers **Split the pages
+again**, which unpacks the archive into a new `images` source, for example after
+the pages of the first one were edited or deleted. A comic imported before this
+keeps only its `images` source and reads the same as before.
 
 ## Pages and metadata
 

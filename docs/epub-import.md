@@ -79,9 +79,16 @@ converted text, plain text or comic pages are a second source, and that one is
 the book's current source. The `epub` source cannot be edited or made current,
 because nothing reads an EPUB directly.
 
-Converting the kept original again, to pick up improvements to the converter
-or to try another layout, is not available yet; for now, re-import the file. A
-book imported before the original was kept has only its converted source.
+To convert the kept original again, to pick up improvements to the converter
+or to try another layout, open the book's sources editor and select the `epub`
+source. Choose Markdown, plain text or comic pages, and **Convert the
+original**. The result is a new source beside the existing ones, nothing is
+overwritten, and by default the book reads the new source from then on. The
+book's title, metadata and cover are left as they are.
+
+Deleting the `epub` source asks for confirmation first, because the book can no
+longer be converted from it afterwards. A book imported before the original was
+kept has only its converted source and cannot be converted again.
 
 ## What is recorded
 
