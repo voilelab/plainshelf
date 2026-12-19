@@ -34,8 +34,6 @@ const (
 	lanShareWriteTimeout      = 300 * time.Second
 )
 
-var lanShareDefaultPort = lanshare.DefaultPort
-
 var lanAddresses = detectLANAddresses
 
 var (
@@ -174,7 +172,7 @@ func (s *lanShare) port() int {
 	if s.conf.Port != 0 {
 		return s.conf.Port
 	}
-	return lanShareDefaultPort
+	return lanshare.DefaultPort
 }
 
 func (s *lanShare) startSaved() {
