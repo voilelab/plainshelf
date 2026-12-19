@@ -17,6 +17,8 @@ func contentTypeForExt(ext string) string {
 		return "application/pdf"
 	case ".epub":
 		return "application/epub+zip"
+	case ".cbz":
+		return "application/vnd.comicbook+zip"
 	default:
 		return "image/jpeg"
 	}

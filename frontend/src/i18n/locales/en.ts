@@ -1628,7 +1628,8 @@ const en = {
     },
     fileSource: {
       readOnly: 'Original file kept as imported',
-      notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here; download it from the book page.'
+      notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here; download it from the book page.',
+      archiveNotice: 'This source keeps the original EPUB or CBZ file as it was imported. The book is read from a source made from it, so this one cannot be edited or made current.'
     },
     editor: {
       loading: 'Loading source...',

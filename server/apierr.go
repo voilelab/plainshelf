@@ -169,7 +169,12 @@ var apiErrorTable = []struct {
 	{shelf.ErrFileSourceReadOnly, apiError{
 		code:    "FILE_SOURCE_READ_ONLY",
 		status:  http.StatusConflict,
-		message: "a pdf or epub source keeps its original file; its content cannot be changed",
+		message: "a pdf, epub or cbz source keeps its original file; its content cannot be changed",
+	}},
+	{shelf.ErrArchiveNotCurrent, apiError{
+		code:    "ARCHIVE_NOT_CURRENT",
+		status:  http.StatusConflict,
+		message: "an epub or cbz source keeps the imported original; read the source made from it instead",
 	}},
 
 	{fsutil.ErrSourceUnauthorized, apiError{

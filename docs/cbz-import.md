@@ -5,8 +5,13 @@ import dialog. The desktop file picker also accepts CBZ files.
 
 PlainShelf extracts the archive into an `images` source. It keeps each supported
 image's original bytes and extension in `sources/{source-id}/assets/`, under a
-random name. It does not convert images or create thumbnails. The original CBZ
-is not stored; keep your own copy if you need it.
+random name. It does not convert images or create thumbnails.
+
+The book also keeps the original CBZ, unchanged, in a second source whose format
+is `cbz` (see [Original archives](concepts/data-model.md#original-archives)). The
+reader always reads the `images` source; the `cbz` source cannot be edited or
+made current. A comic imported before this keeps only its `images` source and
+reads the same as before.
 
 ## Pages and metadata
 

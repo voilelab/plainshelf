@@ -8,6 +8,7 @@ import (
 	"image/jpeg"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -132,5 +133,40 @@ func assertNoBookPackages(t *testing.T, env *apitest.Env) {
 	}
 	if len(entries) != 0 {
 		t.Errorf("books/ holds %v after a failed import, want it empty", entries)
+	}
+}
+
+func TestAPIImportCBZKeepsArchive(t *testing.T) {
+	archive := testutil.BuildCBZ(t, map[string][]byte{"1.png": testutil.OnePixelPNG()})
+	env := apitest.New(t)
+	book := apitest.ImportFileBook(t, env, "Volume 1.cbz", "application/zip", string(archive))
+
+	sources := apitest.GetJSON[[]shelf.SourceMeta](t, env, apitest.BookURL(book.Meta.ID, "sources"))
+	if len(sources) != 2 || sources[0].Format != "cbz" || sources[1].Format != "images" {
+		t.Fatalf("sources = %+v, want the cbz original then the images source", sources)
+	}
+	original := sources[0]
+	if book.Meta.CurrentSource != sources[1].ID || book.Meta.Format != "images" {
+		t.Fatalf("book = %+v, want the images source current", book.Meta)
+	}
+
+	asset := env.Get(apitest.AssetURL(book.Meta.ID, original.ID, url.PathEscape("Volume 1.cbz")))
+	apitest.AssertStatus(t, asset, http.StatusOK)
+	if got := asset.Header().Get("Content-Type"); got != "application/vnd.comicbook+zip" {
+		t.Fatalf("Content-Type = %q, want application/vnd.comicbook+zip", got)
+	}
+	if !bytes.Equal(asset.Body.Bytes(), archive) {
+		t.Fatal("kept archive differs from the upload")
+	}
+
+	rec := env.Put(apitest.SourceURL(book.Meta.ID, original.ID, "current"), nil)
+	apitest.AssertErrorEnvelope(t, rec, http.StatusConflict, "ARCHIVE_NOT_CURRENT",
+		"an epub or cbz source keeps the imported original; read the source made from it instead")
+	rec = env.PatchContent(apitest.SourceURL(book.Meta.ID, original.ID, "content"), apitest.PlainTextContentType, strings.NewReader("other.cbz\n"))
+	apitest.AssertStatus(t, rec, http.StatusConflict)
+
+	after := apitest.GetJSON[server.Book](t, env, apitest.BookURL(book.Meta.ID))
+	if after.Meta.CurrentSource != sources[1].ID {
+		t.Fatalf("current source = %q after a refused switch, want %q", after.Meta.CurrentSource, sources[1].ID)
 	}
 }

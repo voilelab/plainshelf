@@ -84,6 +84,6 @@ plain text or Markdown, or, for an image-only comic, to an images source, and
 stored like any other book; the original `.epub` is not retained. What survives
 the conversion, illustrations included, is in [EPUB import](epub-import.md).
 
-[CBZ import](cbz-import.md) extracts images without retaining the archive.
+[CBZ import](cbz-import.md) extracts images and keeps the archive unchanged beside them.
 An images source stores its ordered page list as text and its original images
 as separate assets, and the book opens in the comic reader.

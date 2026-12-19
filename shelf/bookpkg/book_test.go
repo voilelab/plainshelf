@@ -1300,7 +1300,7 @@ func TestSetMetaFormat(t *testing.T) {
 		t.Fatalf("Failed to create new book: %v", err)
 	}
 
-	for _, format := range []string{BookFormatMarkdown, BookFormatText, BookFormatPDF, BookFormatEPUB, ""} {
+	for _, format := range []string{BookFormatMarkdown, BookFormatText, BookFormatPDF, BookFormatEPUB, BookFormatCBZ, ""} {
 		meta := book.GetMeta()
 		meta.Format = format
 

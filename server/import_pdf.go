@@ -12,9 +12,9 @@ import (
 	"github.com/voilelab/plainshelf/shelf"
 )
 
-const fallbackPDFAssetName = "book.pdf"
+const fallbackOriginalStem = "book"
 
-const maxPDFAssetNameBytes = 200
+const maxOriginalNameBytes = 200
 
 var pdfMagic = []byte("%PDF-")
 
@@ -36,7 +36,7 @@ func (h *importHandlers) importPDF(data *shelf.ShelfData, r io.Reader, filename,
 		title = deriveTitleFromFilename(filename)
 	}
 	return data.NewBookWith(folders, title, func(book *shelf.Book) error {
-		source, err := book.NewFileSource(pdfAssetName(filename), file, shelf.NewSourceOptions{Format: shelf.BookFormatPDF})
+		source, err := book.NewFileSource(originalAssetName(filename, ".pdf"), file, shelf.NewSourceOptions{Format: shelf.BookFormatPDF})
 		if err != nil {
 			return err
 		}
@@ -44,13 +44,13 @@ func (h *importHandlers) importPDF(data *shelf.ShelfData, r io.Reader, filename,
 	})
 }
 
-func pdfAssetName(filename string) string {
+func originalAssetName(filename, ext string) string {
 	stem := strings.TrimSpace(deriveTitleFromFilename(filename))
-	name := stem + ".pdf"
+	name := stem + ext
 	if stem == "" || strings.HasPrefix(stem, ".") || strings.HasSuffix(stem, ".") ||
-		len(name) > maxPDFAssetNameBytes || !utf8.ValidString(name) ||
+		len(name) > maxOriginalNameBytes || !utf8.ValidString(name) ||
 		strings.ContainsFunc(name, isNonPortableNameRune) {
-		return fallbackPDFAssetName
+		return fallbackOriginalStem + ext
 	}
 	return name
 }

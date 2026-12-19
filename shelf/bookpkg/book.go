@@ -62,9 +62,10 @@ const (
 	BookFormatImages   = shelfutil.BookFormatImages
 	BookFormatPDF      = shelfutil.BookFormatPDF
 	BookFormatEPUB     = shelfutil.BookFormatEPUB
+	BookFormatCBZ      = shelfutil.BookFormatCBZ
 )
 
-var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md", "images", "pdf" or "epub"`)
+var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md", "images", "pdf", "epub" or "cbz"`)
 
 var ErrUnsupportedBookSchemaVersion = util.NewError("book.json schema version is newer than this build supports")
 
@@ -314,6 +315,9 @@ func (b *Book) SetCurrentSource(sourceID string) error {
 	source, err := b.GetSource(sourceID)
 	if err != nil {
 		return util.Errorf("%w", err)
+	}
+	if source.HoldsArchive() {
+		return util.Errorf("%w: %s", ErrArchiveNotCurrent, sourceID)
 	}
 
 	meta := b.GetMeta()
@@ -628,6 +632,11 @@ func (b *Book) ResolveCurrentSource() (*Source, error) {
 		return nil, util.Errorf("%w", ErrSourceNotFound)
 	}
 
+	for i := len(sources) - 1; i >= 0; i-- {
+		if !sources[i].HoldsArchive() {
+			return sources[i], nil
+		}
+	}
 	return sources[len(sources)-1], nil
 }
 
@@ -642,7 +651,7 @@ func (b *Book) latestSourceExcluding(excludeID string) (*Source, error) {
 
 	var latest *Source
 	for _, source := range sources {
-		if source.ID() == excludeID {
+		if source.ID() == excludeID || source.HoldsArchive() {
 			continue
 		}
 		if latest == nil || source.ID() > latest.ID() {

@@ -10,16 +10,27 @@ import (
 	"github.com/voilelab/plainshelf/shelf/internal/shelfutil"
 )
 
-var ErrFileSourceReadOnly = util.NewError("a pdf or epub source keeps its original file unchanged")
+var ErrFileSourceReadOnly = util.NewError("a pdf, epub or cbz source keeps its original file unchanged")
+
+var ErrArchiveNotCurrent = util.NewError("an epub or cbz source keeps the imported original and is read through a source made from it")
 
 var fileFormatExts = map[string]string{
 	BookFormatPDF:  ".pdf",
 	BookFormatEPUB: ".epub",
+	BookFormatCBZ:  ".cbz",
 }
 
 func IsFileFormat(format string) bool {
 	_, ok := fileFormatExts[format]
 	return ok
+}
+
+func IsArchiveFormat(format string) bool {
+	return format == BookFormatEPUB || format == BookFormatCBZ
+}
+
+func (r *Source) HoldsArchive() bool {
+	return IsArchiveFormat(r.meta.Format)
 }
 
 func (r *Source) HoldsText() bool {

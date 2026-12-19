@@ -91,14 +91,22 @@ func TestCBZImportPages(t *testing.T) {
 	if err != nil || !bytes.Equal(cover, webp) || filepath.Ext(meta.Cover) != ".webp" {
 		t.Fatalf("cover changed: %v", err)
 	}
-	err = filepath.WalkDir(app.conf.Shelves[0].LibRoot, func(path string, entry fs.DirEntry, err error) error {
-		if strings.HasSuffix(strings.ToLower(path), ".cbz") {
-			t.Errorf("original archive stored: %s", path)
-		}
-		return err
-	})
+	sources, err := book.ListSource()
+	if err != nil || len(sources) != 2 {
+		t.Fatalf("sources = %v, %v; want the original and the pages", sources, err)
+	}
+	original := sources[0]
+	if original.GetMeta().Format != "cbz" || original.ID() == book.CurrentSource() {
+		t.Fatalf("original source = %+v; want a cbz source that is not current", original.GetMeta())
+	}
+	kept, err := original.OpenAsset("comic.cbz")
 	if err != nil {
 		t.Fatal(err)
+	}
+	keptBytes, err := io.ReadAll(kept.File)
+	kept.File.Close()
+	if err != nil || !bytes.Equal(keptBytes, archive) {
+		t.Fatalf("kept archive differs from the upload: %v", err)
 	}
 }
 

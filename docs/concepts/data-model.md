@@ -315,8 +315,9 @@ without `revision` overwrites unconditionally.
 
 For schema-versioned sources, `sources/{source-id}/meta.json` records `format`
 as `txt`, `md`, `images` (see [Image sources](#image-sources)), `pdf` (see
-[PDF sources](#pdf-sources)) or `epub`. `epub` is reserved: no build creates
-such a source yet, and EPUB import still converts the book.
+[PDF sources](#pdf-sources)), `epub` or `cbz` (see [Original
+archives](#original-archives)). No build creates an `epub` source yet, and EPUB
+import still converts the book.
 `book.json.format` is only a compatibility mirror of the current source for
 older clients. Switching the current source updates it; a metadata edit cannot,
 and the API refuses one with `BOOK_FORMAT_READ_ONLY` unless the current source is
@@ -375,7 +376,7 @@ missing source, not a server error.
 |---|---|
 | `md5_hash` | MD5 of `source.txt` |
 | `line_count` | Number of lines in `source.txt` |
-| `char_count` | Number of characters (runes) of text; `0` for an `images`, `pdf` or `epub` source |
+| `char_count` | Number of characters (runes) of text; `0` for an `images`, `pdf`, `epub` or `cbz` source |
 
 They are a record of the last measurement, not a description that is kept
 true. PlainShelf measures and writes them whenever it writes the source itself:
@@ -566,8 +567,8 @@ sources/{source-id}/
 
 The file is the bytes that were imported, unchanged. Its name is the imported
 file name when that is portable across file systems, otherwise `book.pdf`. A
-`.pdf` asset is valid only in a `pdf` source, and an `epub` source would hold a
-`.epub` file the same way.
+`.pdf` asset is valid only in a `pdf` source; `epub` and `cbz` sources hold their
+`.epub` and `.cbz` file the same way.
 
 PlainShelf never rewrites the file or `source.txt` after import: editing the
 content, uploading or deleting a `.pdf` asset, and creating a `pdf` source
@@ -577,6 +578,33 @@ file as `application/pdf` rather than `source.txt`, and so does `GET
 …/sources/{source-id}/assets/{name}`. The source has no text, so `char_count`
 stays `0`, and fingerprints, Similar Books, duplicate detection and comic page
 hashing all leave it out.
+
+### Original archives
+
+A source whose `format` is `epub` or `cbz` keeps an imported archive exactly as
+it arrived, laid out like a [PDF source](#pdf-sources): `source.txt` names the
+file and `assets/` holds it. Unlike a PDF, the archive is not read directly. The
+book is read from a source made from it, which for a CBZ import is the `images`
+source created in the same import:
+
+```text
+sources/
+├─ 20260402-090000/      format: "cbz"
+│  ├─ source.txt         Volume 1.cbz
+│  └─ assets/
+│     └─ Volume 1.cbz
+└─ 20260402-090000-1/    format: "images", current
+   ├─ source.txt         page list
+   └─ assets/            pages
+```
+
+An archive source never becomes the current source. Making it current through
+`PUT …/sources/{source-id}/current` is refused with `409 ARCHIVE_NOT_CURRENT`.
+When `book.json` names no usable current source, the reader falls back to the
+newest source that is not an archive, and deleting the current source hands over
+to the newest such source the same way. Editing the content and changing its
+assets are refused as for a PDF source, and so is creating one through `POST
+…/sources`.
 
 ### Book IDs
 

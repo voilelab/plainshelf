@@ -32,6 +32,11 @@ func (h *importHandlers) importCBZ(data *shelf.ShelfData, r io.ReaderAt, size in
 		direction: parsed.Direction,
 		pages:     parsed.Pages,
 		setMeta:   func(meta *shelf.BookMeta) { meta.Authors = parsed.Authors },
+		original: &originalFile{
+			name:   originalAssetName(filename, ".cbz"),
+			format: shelf.BookFormatCBZ,
+			data:   io.NewSectionReader(r, 0, size),
+		},
 	}
 	return book.create(data, folders, func(err error) error { return &cbzInputError{err} })
 }
@@ -41,6 +46,13 @@ type imagesBook struct {
 	direction string
 	pages     []cbz.Page
 	setMeta   func(*shelf.BookMeta)
+	original  *originalFile
+}
+
+type originalFile struct {
+	name   string
+	format string
+	data   io.Reader
 }
 
 func (b imagesBook) create(data *shelf.ShelfData, folders shelf.FolderPath, inputErr func(error) error) (*shelf.Book, error) {
@@ -61,6 +73,11 @@ func (b imagesBook) create(data *shelf.ShelfData, folders shelf.FolderPath, inpu
 		names = append(names, page.Name)
 	}
 	return data.NewBookWith(folders, b.title, func(book *shelf.Book) error {
+		if b.original != nil {
+			if _, err := book.NewFileSource(b.original.name, b.original.data, shelf.NewSourceOptions{Format: b.original.format}); err != nil {
+				return err
+			}
+		}
 		source, err := book.NewSourceWithOptions(strings.NewReader(strings.Join(names, "\n")+"\n"), shelf.NewSourceOptions{Format: shelf.BookFormatImages, PageDirection: b.direction})
 		if err != nil {
 			return err
