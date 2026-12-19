@@ -28,7 +28,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from '@/i18n';
-import type { EpubUploadPreset } from '@/types/book';
+import type { EpubImportPreset } from '@/types/book';
 import type { DeriveSourceOptions } from '@/types/source';
 
 const props = defineProps<{
@@ -43,7 +43,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-const preset = ref<EpubUploadPreset>('markdown');
+const preset = ref<EpubImportPreset>('markdown');
 const includeDescription = ref(true);
 const setCurrent = ref(true);
 

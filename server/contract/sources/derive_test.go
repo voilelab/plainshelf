@@ -109,3 +109,17 @@ func TestAPIDeriveRefusesWithoutWrites(t *testing.T) {
 		t.Fatalf("sources = %d after refused conversions, want 2", len(sources))
 	}
 }
+
+func TestAPIDeriveComicDefaultFallsBack(t *testing.T) {
+	env := apitest.New(t)
+	book, original := importWithOriginal(t, env, "Novel.epub", "application/epub+zip", testutil.BuildTestEPUB(t))
+	rec := env.RequestTyped(http.MethodPost, apitest.SettingURL("epub_import_strategy"), "application/json",
+		strings.NewReader(`{"preset":"images","include_description":false}`))
+	apitest.AssertStatus(t, rec, http.StatusNoContent)
+
+	rec = env.Post(deriveURL(book.Meta.ID, original.ID), nil)
+	apitest.AssertStatus(t, rec, http.StatusCreated)
+	if derived := apitest.DecodeJSON[shelf.SourceMeta](t, rec); derived.Format != "md" {
+		t.Fatalf("derived = %+v, want md when the comic default finds no pages", derived)
+	}
+}

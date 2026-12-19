@@ -276,7 +276,8 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		newBook, err := h.importEPUB(shelfData, f, header.Size, header.Filename, r.FormValue("title"), folderParts, strategy)
+		isDefault := strings.TrimSpace(r.FormValue("strategy")) == ""
+		newBook, err := h.importEPUBWithDefault(shelfData, f, header.Size, header.Filename, r.FormValue("title"), folderParts, strategy, isDefault)
 		if err != nil {
 			h.writeEPUBImportError(w, r, err)
 			return
@@ -393,7 +394,8 @@ func (h *importHandlers) fromLocalPath(shelfID string, localPath string, folderP
 			return nil, util.Errorf("%w", err)
 		}
 
-		return h.importEPUB(shelfData, fp, info.Size(), filepath.Base(cleanPath), "", folderParts, strategy)
+		isDefault := strings.TrimSpace(rawStrategy) == ""
+		return h.importEPUBWithDefault(shelfData, fp, info.Size(), filepath.Base(cleanPath), "", folderParts, strategy, isDefault)
 	}
 
 	if strings.EqualFold(filepath.Ext(cleanPath), ".cbz") {

@@ -38,13 +38,6 @@ func (s Strategy) Validate() error {
 	}
 }
 
-func (s Strategy) ValidateDefault() error {
-	if s.Preset == PresetImages {
-		return util.Errorf("epub import preset %q applies to a single import and cannot be the default", string(s.Preset))
-	}
-	return s.Validate()
-}
-
 func (s Strategy) Normalized() Strategy {
 	if s.Preset == "" {
 		s.Preset = DefaultStrategy().Preset
