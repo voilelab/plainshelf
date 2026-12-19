@@ -2,7 +2,11 @@ package lab.voile.plainshelf;
 
 import android.Manifest;
 import android.content.Intent;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -13,6 +17,11 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.net.Inet4Address;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import lab.voile.plainshelf.gobind.mobile.Mobile;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -26,6 +35,15 @@ import org.json.JSONObject;
     permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) }
 )
 public class LanSharePlugin extends Plugin {
+    private static final String NSD_TYPE = "_webdav._tcp";
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Map<String, JSObject> found = new LinkedHashMap<>();
+    private final ArrayDeque<NsdServiceInfo> unresolved = new ArrayDeque<>();
+    private NsdManager.DiscoveryListener discovery;
+    private boolean resolving;
+    private boolean discoveryFailed;
+
     @Override
     public void load() {
         LanShareService.setListener(() -> {
@@ -40,6 +58,138 @@ public class LanSharePlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         LanShareService.setListener(null);
+        main.post(this::endDiscovery);
+    }
+
+    @PluginMethod
+    public void startDiscovery(PluginCall call) {
+        main.post(() -> {
+            endDiscovery();
+            discoveryFailed = false;
+            discovery = new NsdManager.DiscoveryListener() {
+                @Override
+                public void onDiscoveryStarted(String type) {}
+
+                @Override
+                public void onDiscoveryStopped(String type) {}
+
+                @Override
+                public void onStartDiscoveryFailed(String type, int code) {
+                    main.post(() -> {
+                        discovery = null;
+                        discoveryFailed = true;
+                        publishFound();
+                    });
+                }
+
+                @Override
+                public void onStopDiscoveryFailed(String type, int code) {}
+
+                @Override
+                public void onServiceFound(NsdServiceInfo info) {
+                    main.post(() -> {
+                        if (discovery == null) return;
+                        unresolved.add(info);
+                        resolveNext();
+                    });
+                }
+
+                @Override
+                public void onServiceLost(NsdServiceInfo info) {
+                    main.post(() -> {
+                        if (found.remove(info.getServiceName()) != null) publishFound();
+                    });
+                }
+            };
+            try {
+                nsd().discoverServices(NSD_TYPE, NsdManager.PROTOCOL_DNS_SD, discovery);
+            } catch (RuntimeException e) {
+                discovery = null;
+                discoveryFailed = true;
+            }
+            publishFound();
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void stopDiscovery(PluginCall call) {
+        main.post(() -> {
+            endDiscovery();
+            call.resolve();
+        });
+    }
+
+    private NsdManager nsd() {
+        return getContext().getSystemService(NsdManager.class);
+    }
+
+    private void endDiscovery() {
+        if (discovery != null) {
+            try {
+                nsd().stopServiceDiscovery(discovery);
+            } catch (RuntimeException ignored) {
+            }
+        }
+        discovery = null;
+        unresolved.clear();
+        found.clear();
+    }
+
+    /** Before API 34 NsdManager resolves one service at a time (FAILURE_ALREADY_ACTIVE). */
+    @SuppressWarnings("deprecation")
+    private void resolveNext() {
+        if (resolving || discovery == null || unresolved.isEmpty()) return;
+        resolving = true;
+        NsdServiceInfo next = unresolved.poll();
+        try {
+            nsd().resolveService(next, new NsdManager.ResolveListener() {
+                @Override
+                public void onResolveFailed(NsdServiceInfo info, int code) {
+                    main.post(() -> {
+                        resolving = false;
+                        resolveNext();
+                    });
+                }
+
+                @Override
+                public void onServiceResolved(NsdServiceInfo info) {
+                    main.post(() -> {
+                        resolving = false;
+                        if (discovery != null) addResolved(info);
+                        resolveNext();
+                    });
+                }
+            });
+        } catch (RuntimeException e) {
+            resolving = false;
+            main.post(this::resolveNext);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void addResolved(NsdServiceInfo info) {
+        if (!"plainshelf".equals(attribute(info, "app")) || !(info.getHost() instanceof Inet4Address)) return;
+        String path = attribute(info, "path");
+        JSObject share = new JSObject();
+        share.put("name", info.getServiceName());
+        share.put("host", info.getHost().getHostAddress());
+        share.put("port", info.getPort());
+        share.put("path", path == null || path.isEmpty() ? "/dav/" : path);
+        found.put(info.getServiceName(), share);
+        publishFound();
+    }
+
+    private static String attribute(NsdServiceInfo info, String key) {
+        byte[] value = info.getAttributes().get(key);
+        return value == null ? null : new String(value, StandardCharsets.UTF_8);
+    }
+
+    private void publishFound() {
+        JSObject out = new JSObject();
+        out.put("shares", new JSArray(found.values()));
+        out.put("failed", discoveryFailed);
+        notifyListeners("lanSharesFound", out);
     }
 
     @PluginMethod

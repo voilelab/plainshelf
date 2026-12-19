@@ -7,6 +7,14 @@ const zhHant = {
     failed: '掃描失敗。請允許相機權限、檢查相機後重試，或手動輸入網址與 token。',
     invalid: '無效的區網分享 QR 內容。'
   },
+  mobileLanFinder: {
+    title: '這個網路上的分享',
+    searching: '正在尋找這個網路上的 PlainShelf 分享…',
+    none: '找不到分享。有些網路會阻擋裝置互相發現。請在下方輸入網址，或返回改用「掃描 QR code 或貼上分享內容」。',
+    failed: '這台裝置無法搜尋網路。請在下方輸入網址，或返回改用「掃描 QR code 或貼上分享內容」。',
+    pick: '使用 {address}',
+    addShelfId: '在網址最後補上分享端顯示的書庫 ID，再輸入 token。'
+  },
   app: {
     name: 'PlainShelf',
     mockModeBadge: '模擬 API 模式',

@@ -210,6 +210,15 @@ read-only, to other devices on the same network. It is the server's
 - The switch, the ticked shelves and the token are kept in the app's data
   directory (`lan_share.json`, `lan_share.token`), not in any shelf, and
   survive a restart. The port is `20001` unless `lan_share.json` sets `port`.
+- While it runs, the share is announced over mDNS on that address's network
+  as `_webdav._tcp`, named `PlainShelf (<computer name>)`, with the TXT records
+  `app=plainshelf` and `path=/dav/`; the Android app lists it under
+  [Another device](android-app.md#read-a-shelf-from-another-device). The
+  announcement carries no token and no shelf. It stops with the share, and
+  nothing is announced while sharing is off. If the network does not allow
+  multicast, sharing still runs and the address is entered by hand. On macOS
+  the first share may ask to allow PlainShelf to find devices on the local
+  network; refusing blocks the announcement, not the share.
 - On macOS, a PlainShelf icon sits in the menu bar while sharing is running and
   disappears when it stops. Its menu lists the shared shelves and the address,
   and offers **Copy URL** (the same address the settings page shows),

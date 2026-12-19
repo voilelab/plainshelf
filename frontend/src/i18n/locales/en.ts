@@ -7,6 +7,14 @@ const en = {
     failed: 'Could not scan. Allow camera access, check the camera, and try again, or enter the address and token manually.',
     invalid: 'Invalid LAN share QR payload.'
   },
+  mobileLanFinder: {
+    title: 'Shares on this network',
+    searching: 'Looking for PlainShelf shares on this network…',
+    none: 'No share found. Some networks block devices from finding each other. Type the address below, or go back and scan or paste a LAN share.',
+    failed: 'This device could not search the network. Type the address below, or go back and scan or paste a LAN share.',
+    pick: 'Use {address}',
+    addShelfId: 'Add the shelf ID shown on the sharing device to the end of the URL, then enter its token.'
+  },
   app: {
     name: 'PlainShelf',
     mockModeBadge: 'MOCK API MODE',
