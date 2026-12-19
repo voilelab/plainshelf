@@ -218,6 +218,14 @@ Read the relevant section before working in that area. Add entries according to
 
 ## Filesystem and API
 
+- **One `flock.Flock` is not a goroutine lock:** `gofrs/flock` returns at once
+  from `Lock()` on an instance that already holds the lock, and an `RLock()` on
+  that instance converts the holder's exclusive lock to shared, so the reader's
+  `Unlock()` releases it for the whole process. The shelf therefore holds
+  `app/library.lock` for its lifetime and serializes its own work with
+  `Shelf.structMu`; `internal/lockedfile` opens a new `Flock` per acquisition
+  for the same reason. Never share one instance across goroutines as a mutex.
+  (`shelf/lock.go`, `shelf/lock_test.go`)
 - **JSON encoding:** marshal through `internal/jsonopt`, not bare
   `encoding/json/v2` options. v2 leaves map order unspecified, which defeats the
   three "unchanged, do not rewrite" checks (`fingerprint/cache.go`'s byte

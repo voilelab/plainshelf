@@ -87,12 +87,15 @@ shelves](concepts/exported-book-cache.md#folder-metadata-freshness-on-remote-she
 
 ## Concurrent change handling
 
-PlainShelf is designed for single-user operation. Shelf-level structural
-operations (creating, moving, trashing, and restoring books) are serialized by a
-file lock, and every file write goes through an atomic temp-file-then-rename
-pattern, so a crash cannot leave a half-written file in the shelf. However,
-per-book mutations (editing metadata, changing covers, updating source content)
-are not individually serialized, which produces the following known behavior.
+PlainShelf is designed for single-user operation. A PlainShelf that opens a
+shelf for writing holds `app/library.lock` until it closes the shelf, so a second
+PlainShelf cannot open the same shelf at the same time. Within one PlainShelf,
+shelf-level structural operations (creating, moving, trashing, and restoring
+books) run one at a time, and every file write goes through an atomic
+temp-file-then-rename pattern, so a crash cannot leave a half-written file in
+the shelf. However, per-book mutations (editing metadata, changing covers,
+updating source content) are not individually serialized, which produces the
+following known behavior.
 
 ### Last-writer-wins on the same book
 

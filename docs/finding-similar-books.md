@@ -163,7 +163,8 @@ rest.
 
 ### Several machines, one shelf
 
-If more than one machine opens the same shelf, their fingerprints **merge** into
+If more than one machine opens the same shelf, one after another (a PlainShelf
+cannot open a shelf for writing while another one has it open), their fingerprints **merge** into
 the one shared file rather than overwriting each other. A fingerprint depends only
 on a source's content, so every machine computes the same answer for the same
 book, and whichever machine fingerprints a given book contributes it to the

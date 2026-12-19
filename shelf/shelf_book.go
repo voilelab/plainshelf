@@ -41,10 +41,8 @@ func (s *Shelf) ListBooksWithCharCount() ([]BookListing, error) {
 		return nil, s.notReady()
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	s.scheduleBookCacheRefreshIfNeeded()
 
@@ -56,10 +54,8 @@ func (s *Shelf) GetBook(bookID string) (*Book, error) {
 		return nil, s.notReady()
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	book, _, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
@@ -82,11 +78,8 @@ func (s *Shelf) NewBookWith(folders FolderPath, title string, init func(*Book) e
 		return nil, util.Errorf("%w", err)
 	}
 
-	locked, err := lockShelfForWrite(s)
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	locked := lockShelfForWrite(s)
+	defer s.structMu.Unlock()
 
 	bookPath, err := createTempDir(root, path.Join(appFolder, appTmpFolder, "book"))
 	if err != nil {
@@ -153,10 +146,8 @@ func (s *Shelf) GetBookListing(bookID string) (BookListing, error) {
 		return BookListing{}, s.notReady()
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
-		return BookListing{}, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	book, folders, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
@@ -201,10 +192,8 @@ func (s *Shelf) MoveBook(bookID string, newFolders FolderPath) (*Book, error) {
 		return nil, util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
 	book, _, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
@@ -244,11 +233,8 @@ func (s *Shelf) CopyBook(bookID string, targetFolder FolderPath) (*Book, error) 
 		return nil, util.Errorf("%w", err)
 	}
 
-	locked, err := lockShelfForWrite(s)
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	locked := lockShelfForWrite(s)
+	defer s.structMu.Unlock()
 
 	sourceBook, _, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
