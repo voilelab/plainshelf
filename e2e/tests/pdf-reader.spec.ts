@@ -42,8 +42,7 @@ async function importPdf(page: Page, file: string, title: string): Promise<Page>
   await dialog.locator('input[type="file"]').setInputFiles(file);
   const importButton = dialog.getByRole('button', { name: 'Import', exact: true });
   await importButton.click();
-  await expect(importButton).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
 
   const card = page.locator('.book-card-view').getByRole('heading', { name: title, exact: true });
   await expect(card).toBeVisible();

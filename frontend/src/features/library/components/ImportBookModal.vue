@@ -110,10 +110,15 @@
           >
             {{ cancelRequested ? t('libraryForms.importBook.aborting') : t('libraryForms.importBook.abort') }}
           </button>
-          <button class="button" type="button" :disabled="submitting" @click="onClose">{{ t('common.cancel') }}</button>
-          <button class="button primary" type="submit" :disabled="submitting || files.length === 0">
-            {{ submitting ? t('libraryForms.importBook.submitting') : t('libraryForms.importBook.submit') }}
+          <button v-if="completed" class="button primary" type="button" @click="onClose">
+            {{ t('libraryForms.importBook.done') }}
           </button>
+          <template v-else>
+            <button class="button" type="button" :disabled="submitting" @click="onClose">{{ t('common.cancel') }}</button>
+            <button class="button primary" type="submit" :disabled="submitting || files.length === 0">
+              {{ submitting ? t('libraryForms.importBook.submitting') : t('libraryForms.importBook.submit') }}
+            </button>
+          </template>
         </div>
       </form>
     </section>
@@ -178,6 +183,7 @@ const {
   setBookFiles,
   submitFiles,
   submitLocalPaths,
+  clearImportSelection,
   abort,
   reset
 } = useImportBook();
@@ -239,6 +245,7 @@ const groups = computed(() =>
 const hasEpub = computed(() => groups.value.some((group) => group.format === 'epub'));
 
 const showProgress = computed(() => submitting.value && progress.value.total > 1);
+const completed = computed(() => Boolean(success.value) && files.value.length === 0 && !submitting.value);
 
 const progressText = computed(() =>
   t('libraryForms.importBook.progress', {
@@ -346,13 +353,13 @@ async function finishImport(result: ImportSubmitResult | null): Promise<void> {
     return;
   }
 
-  resetImportForm();
+  clearImportedFiles();
 }
 
-function resetImportForm(): void {
+function clearImportedFiles(): void {
   clearFileInputs();
   selectedFiles.value = [];
-  reset();
+  clearImportSelection();
 }
 
 async function onSubmit(): Promise<void> {

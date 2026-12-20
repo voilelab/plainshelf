@@ -204,6 +204,16 @@
                 <span class="sidebar-section-title" aria-hidden="true">{{ t('layout.sections.folders') }}</span>
                 <span class="sidebar-section-toggle-icon" aria-hidden="true">{{ collapsedSidebarSections.folders ? '▸' : '▾' }}</span>
               </button>
+              <button
+                v-if="!readOnly"
+                type="button"
+                class="sidebar-section-add"
+                :aria-label="t('layout.createFolder.add')"
+                :title="t('layout.createFolder.add')"
+                @click="openCreateFolderModal('/')"
+              >
+                <span aria-hidden="true">+</span>
+              </button>
             </div>
 
             <div v-show="!collapsedSidebarSections.folders" id="sidebar-section-folders" class="sidebar-foldable-content">
@@ -732,6 +742,39 @@ onMounted(async () => {
 
 .sidebar-section-toggle .sidebar-section-title {
   flex: 1;
+}
+
+.sidebar-section-add {
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-subtle);
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 16px;
+  height: 28px;
+  justify-content: center;
+  line-height: 1;
+  width: 28px;
+}
+
+.sidebar-section-add:hover {
+  background: var(--surface-sunken);
+  border-color: var(--border);
+}
+
+.sidebar-section-add:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .sidebar-section-add {
+    height: 40px;
+    width: 40px;
+  }
 }
 
 .sidebar-section-toggle-icon {

@@ -112,8 +112,8 @@ that it contains both edits.
 Affected operations: cover uploads/deletes, source content updates, and
 current-source selection.
 
-**Edit book details is the exception.** The form remembers which version of the
-book's details it opened. If the book was changed after that, in another tab,
+**Editing book details is the exception.** The form, opened with **Edit** on the
+book page, remembers which version of the book's details it opened. If the book was changed after that, in another tab,
 another client, or by another write, saving is refused with "This book was
 changed somewhere else after you opened it" and `book.json` is left as the other
 edit wrote it. The form keeps what you typed; **Reload latest details** replaces
