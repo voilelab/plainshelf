@@ -183,6 +183,10 @@ func (s *Shelf) DeleteBook(bookID string) error {
 }
 
 func (s *Shelf) MoveBook(bookID string, newFolders FolderPath) (*Book, error) {
+	return s.MoveBookAndEditMeta(bookID, newFolders, nil, nil)
+}
+
+func (s *Shelf) MoveBookAndEditMeta(bookID string, newFolders FolderPath, baseRevision *string, edit func(*BookMeta)) (*Book, error) {
 	if err := s.ValidateFolderPath(newFolders); err != nil {
 		return nil, util.Errorf("%w", err)
 	}
@@ -195,9 +199,15 @@ func (s *Shelf) MoveBook(bookID string, newFolders FolderPath) (*Book, error) {
 	s.structMu.Lock()
 	defer s.structMu.Unlock()
 
-	book, _, err := s.getUpdatedBookFromBookID(bookID)
+	book, oldFolders, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
+	}
+
+	if baseRevision != nil {
+		if err := book.CheckRevision(*baseRevision); err != nil {
+			return nil, util.Errorf("%w", err)
+		}
 	}
 
 	newFolderPath := path.Join(booksFolder, path.Join(newFolders...))
@@ -208,20 +218,48 @@ func (s *Shelf) MoveBook(bookID string, newFolders FolderPath) (*Book, error) {
 
 	s.addFolderToBookCache(newFolders)
 
-	newBookPath := path.Join(newFolderPath, path.Base(book.PackagePath()))
-	err = root.Rename(book.PackagePath(), newBookPath)
+	oldBookPath := book.PackagePath()
+	newBookPath := path.Join(newFolderPath, path.Base(oldBookPath))
+	err = root.Rename(oldBookPath, newBookPath)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
 
 	movedBook, err := bookpkg.Open(s.dbRoot, s.Logger, newBookPath)
+	if err == nil && edit != nil {
+		err = setEditedMeta(movedBook, baseRevision, edit)
+	}
 	if err != nil {
+		if undoErr := s.undoBookMove(root, newBookPath, oldBookPath, oldFolders); undoErr != nil {
+			return nil, util.Errorf("%w", errors.Join(err, undoErr))
+		}
 		return nil, util.Errorf("%w", err)
 	}
 
 	s.updateBookCacheEntry(newFolders, newBookPath, movedBook)
 
 	return movedBook, nil
+}
+
+func setEditedMeta(book *Book, baseRevision *string, edit func(*BookMeta)) error {
+	meta := book.GetMeta()
+	edit(meta)
+	if baseRevision == nil {
+		return book.SetMeta(meta)
+	}
+	return book.SetMetaAt(*baseRevision, meta)
+}
+
+func (s *Shelf) undoBookMove(root fsutil.FS, movedPath, originalPath string, folders FolderPath) error {
+	if err := root.Rename(movedPath, originalPath); err != nil {
+		return util.Errorf("moving the book back to %s: %w", originalPath, err)
+	}
+	book, err := bookpkg.Open(s.dbRoot, s.Logger, originalPath)
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
+	s.updateBookCacheEntry(folders, originalPath, book)
+	return nil
 }
 
 func (s *Shelf) CopyBook(bookID string, targetFolder FolderPath) (*Book, error) {
