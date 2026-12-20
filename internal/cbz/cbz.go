@@ -115,7 +115,11 @@ func Open(r io.ReaderAt, size int64) (*Book, error) {
 			if err != nil {
 				return nil, err
 			}
-			book.Title, book.Authors, book.Direction, book.Series = meta.Title, meta.Authors, meta.Direction, meta.Series
+			book.Title, book.Series = meta.Title, meta.Series
+			book.Authors = append(book.Authors, meta.Authors...)
+			if meta.Direction != "" {
+				book.Direction = meta.Direction
+			}
 			continue
 		}
 		ext := path.Ext(entry.Name)

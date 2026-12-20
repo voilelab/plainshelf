@@ -192,3 +192,18 @@ func onePixelPNG(t *testing.T) []byte {
 	}
 	return buf.Bytes()
 }
+
+func TestOpenMergesComicInfoFiles(t *testing.T) {
+	archive := buildZip(t, map[string][]byte{
+		"1.png":           onePixelPNG(t),
+		"a/ComicInfo.xml": []byte("<ComicInfo><Title>First</Title><Writer>A</Writer><Manga>YesAndRightToLeft</Manga></ComicInfo>"),
+		"b/ComicInfo.xml": []byte("<ComicInfo><Title>Second</Title><Writer>B</Writer></ComicInfo>"),
+	})
+	book, err := Open(bytes.NewReader(archive), int64(len(archive)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if book.Title != "Second" || !reflect.DeepEqual(book.Authors, []string{"A", "B"}) || book.Direction != "rtl" {
+		t.Fatalf("book = %+v, want the last title, authors from both files, and rtl kept", book)
+	}
+}
