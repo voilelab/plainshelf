@@ -1,7 +1,8 @@
 # PlainShelf documentation
 
-PlainShelf is a local-first, single-user reading library for plain text and
-Markdown content. The shelf on disk is the source of truth; the application
+PlainShelf is a local-first, single-user library for organizing, preserving,
+and reading your personal collection. The shelf on disk is a folder of plain,
+human-readable files and the source of truth; the application
 adds a web interface, desktop integration, and an experimental Android client.
 
 ![PlainShelf library in card view, with nested folders in the sidebar](assets/plainshelf-library.png)
@@ -21,10 +22,11 @@ To look around first, [try the demo](try-the-demo.md) in your browser: the full
 app, with nothing to install and nothing uploaded.
 
 1. [Install a release](installation.md) with Homebrew, a server archive, or Docker.
-2. [Start a library](getting-started.md) and import a TXT or Markdown book.
-   [EPUB import](epub-import.md) and [CBZ import](cbz-import.md) cover how those
-   files are converted, and [Library and reader](library-and-reader.md) covers
-   search, the book detail page and the reader.
+2. [Start a library](getting-started.md) and import your first book.
+   [EPUB import](epub-import.md), [CBZ import](cbz-import.md), and
+   [PDF import](pdf-import.md) cover how each format is stored, and
+   [Library and reader](library-and-reader.md) covers search, the book detail
+   page and the reader.
 3. Configure a [local shelf](configuring-local-shelf.md), or review the
    best-effort [SMB setup](configuring-smb-shelf.md). Every key the config file
    accepts is listed in the
