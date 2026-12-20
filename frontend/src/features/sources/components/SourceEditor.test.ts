@@ -80,6 +80,24 @@ describe('SourceEditor find bar', () => {
     expect(findBar(host)).toBeNull();
   });
 
+  it('closes on Escape from the editor after a find moved focus there', async () => {
+    findOpen.value = true;
+    const host = await mount();
+    const input = findBar(host)?.querySelector('input');
+    if (!input) throw new Error('find field is missing');
+    input.value = 'one';
+    input.dispatchEvent(new Event('input'));
+    await nextTick();
+    press(input, 'Enter');
+    await nextTick();
+    const content = host.querySelector('.cm-content');
+    expect(content?.contains(document.activeElement), 'a match moves focus into the editor').toBe(true);
+    press(content as Element, 'Escape');
+    await nextTick();
+    expect(findBar(host)).toBeNull();
+    expect(host.querySelectorAll('.cm-searchMatch')).toHaveLength(0);
+  });
+
   it('shows no save status of its own', async () => {
     const host = await mount();
     expect(host.textContent).not.toContain('No pending changes');

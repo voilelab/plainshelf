@@ -6,7 +6,6 @@
       class="editor-find-replace"
       role="group"
       :aria-label="t('sources.editor.find.groupLabel')"
-      @keydown.esc.prevent="closeFind"
     >
       <label class="control-field">
         <span class="field-label">{{ t('sources.editor.find.findLabel') }}</span>
@@ -140,6 +139,11 @@ function focusFindInput(): void {
 }
 
 function onPanelKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && findOpen.value) {
+    event.preventDefault();
+    closeFind();
+    return;
+  }
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return;
   if (!props.sourceId) return;
   event.preventDefault();
