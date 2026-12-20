@@ -252,7 +252,7 @@ which case it is in:
 | "the shelf is open in another process", naming this computer's host name and "Close that PlainShelf" | Another PlainShelf on this computer has the shelf open. | Close that server or desktop app, then open the shelf again. |
 | "the shelf is open in another process", naming another host and "Close PlainShelf on that machine" | A PlainShelf on another machine has the shelf open, or had it open and its lock outlived it. | Close PlainShelf on that machine. If it no longer runs PlainShelf, the network drive may still hold its lock: handle it as a stale lock (next row). |
 | "the shelf lock is probably stale" | The recorded holder ran on this computer and has exited, but the lock is still held. A network drive can keep a lock after the client that took it is gone, for example after a crash or a dropped connection. | Wait for the drive to drop the old connection, or end that session on the NAS or file server (its list of open files or SMB sessions), then open the shelf again. |
-| "the shelf is open in another process: … the holder did not record who it is" | The lock is held and no holder record could be read. | Close any other PlainShelf using this shelf, then open it again. |
+| "the shelf is locked by another process" | The lock is held and no holder record could be read. | Close any other PlainShelf using this shelf, then open it again. |
 | "the shelf is already open in this PlainShelf" | Two shelves in one configuration point at the same folder. | Remove one of them. |
 | "the shelf's filesystem does not support file locks" | The mount rejected the lock request itself. | Mount the share with lock support, or set `lock_mode: none` and make sure only one PlainShelf ever writes to this shelf. |
 
