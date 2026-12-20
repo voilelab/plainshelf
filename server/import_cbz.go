@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/voilelab/plainshelf/internal/cbz"
+	"github.com/voilelab/plainshelf/internal/seriesmeta"
 	"github.com/voilelab/plainshelf/shelf"
 )
 
@@ -32,7 +33,10 @@ func (h *importHandlers) importCBZ(data *shelf.ShelfData, r io.ReaderAt, size in
 		title:     title,
 		direction: parsed.Direction,
 		pages:     parsed.Pages,
-		setMeta:   func(meta *shelf.BookMeta) { meta.Authors = parsed.Authors },
+		setMeta: func(meta *shelf.BookMeta) {
+			meta.Authors = parsed.Authors
+			meta.Series = bookSeries(parsed.Series)
+		},
 		original: &originalFile{
 			name:   originalAssetName(filename, ".cbz"),
 			format: shelf.BookFormatCBZ,
@@ -136,4 +140,11 @@ func (p stagedPages) writeSource(book *shelf.Book, direction string) (*shelf.Sou
 		}
 	}
 	return source, nil
+}
+
+func bookSeries(series *seriesmeta.Series) *shelf.BookSeries {
+	if series == nil {
+		return nil
+	}
+	return &shelf.BookSeries{Name: series.Name, Index: series.Index}
 }

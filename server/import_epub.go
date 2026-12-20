@@ -78,6 +78,7 @@ func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered,
 		meta.Authors = parsed.Authors
 		meta.Comments = parsed.Description
 		meta.Identifiers = parsed.Identifiers
+		meta.Series = bookSeries(parsed.Series)
 
 		meta.Language = strings.TrimSpace(parsed.Language)
 		if meta.Language == "" {
@@ -246,6 +247,7 @@ func (h *importHandlers) importEPUBComic(
 			meta.Authors = parsed.Authors
 			meta.Comments = parsed.Description
 			meta.Identifiers = parsed.Identifiers
+			meta.Series = bookSeries(parsed.Series)
 			meta.Language = parsed.Language
 			if published, ok := parseEPUBDate(parsed.PublishedAt); ok {
 				meta.PublishedAt = published

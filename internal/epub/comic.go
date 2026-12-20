@@ -11,6 +11,7 @@ import (
 	"golang.org/x/net/html"
 
 	"github.com/voilelab/plainshelf/internal/cbz"
+	"github.com/voilelab/plainshelf/internal/seriesmeta"
 	"github.com/voilelab/plainshelf/internal/util"
 )
 
@@ -26,6 +27,7 @@ type Comic struct {
 	Description string
 	Identifiers map[string]string
 	PublishedAt string
+	Series      *seriesmeta.Series
 	Direction   string
 	Pages       []cbz.Page
 }
@@ -72,6 +74,7 @@ func ParseComic(r io.ReaderAt, size int64) (*Comic, error) {
 		Description: firstNonEmpty(pkg.Metadata.Descriptions),
 		PublishedAt: firstNonEmpty(pkg.Metadata.Dates),
 		Identifiers: collectIdentifiers(pkg.Metadata.Identifiers),
+		Series:      readSeries(pkg.Metadata.Metas),
 	}
 	if strings.EqualFold(strings.TrimSpace(pkg.Spine.PageProgressionDirection), "rtl") {
 		comic.Direction = "rtl"

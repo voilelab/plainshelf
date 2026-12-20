@@ -10,6 +10,11 @@ const TestEPUBTitle = "星塵集"
 
 func BuildTestEPUB(t *testing.T) []byte {
 	t.Helper()
+	return BuildTestEPUBWithMeta(t, "")
+}
+
+func BuildTestEPUBWithMeta(t *testing.T, metadata string) []byte {
+	t.Helper()
 
 	entries := []struct{ name, body string }{
 		{"mimetype", "application/epub+zip"},
@@ -26,6 +31,7 @@ func BuildTestEPUB(t *testing.T) []byte {
     <dc:description>一部關於旅途的短篇小說。</dc:description>
     <dc:date>2024-03-01</dc:date>
     <dc:identifier id="pub-id">urn:isbn:9781234567897</dc:identifier>
+    ` + metadata + `
   </metadata>
   <manifest>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>

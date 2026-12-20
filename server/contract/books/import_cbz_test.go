@@ -170,3 +170,36 @@ func TestAPIImportCBZKeepsArchive(t *testing.T) {
 		t.Fatalf("current source = %q after a refused switch, want %q", after.Meta.CurrentSource, sources[1].ID)
 	}
 }
+
+func TestAPIImportCBZSeries(t *testing.T) {
+	for _, tc := range []struct {
+		name, info string
+		want       *shelf.BookSeries
+	}{
+		{"series and number", `<Series>Saga</Series><Number>3</Number>`, &shelf.BookSeries{Name: "Saga", Index: 3}},
+		{"special number", `<Series>Saga</Series><Number>Special</Number>`, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := apitest.New(t)
+			archive := testutil.BuildCBZ(t, map[string][]byte{
+				"1.png":         testutil.OnePixelPNG(),
+				"ComicInfo.xml": []byte("<ComicInfo>" + tc.info + "</ComicInfo>"),
+			})
+			imported := apitest.ImportFileBook(t, env, "book.cbz", "application/zip", string(archive))
+			assertSeries(t, "GET book", apitest.GetJSON[server.Book](t, env, apitest.BookURL(imported.Meta.ID)).Meta.Series, tc.want)
+		})
+	}
+}
+
+func TestAPIImportCBZNoSeriesKey(t *testing.T) {
+	env := apitest.New(t)
+	archive := testutil.BuildCBZ(t, map[string][]byte{"1.png": testutil.OnePixelPNG()})
+	imported := apitest.ImportFileBook(t, env, "book.cbz", "application/zip", string(archive))
+	raw, err := os.ReadFile(env.BookMetaPath(t, imported.Meta.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(raw, []byte(`"series"`)) {
+		t.Fatalf("book.json = %s, want no series key", raw)
+	}
+}
