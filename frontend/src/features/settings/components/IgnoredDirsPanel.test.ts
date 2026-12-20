@@ -19,13 +19,15 @@ vi.mock('@/composables/useWriteAccess', async () => {
 const stores = vi.hoisted(() => ({ fetchBooks: vi.fn(), fetchFolders: vi.fn() }));
 vi.mock('@/composables/useBookStore', () => ({ useBookStore: () => ({ fetchBooks: stores.fetchBooks }) }));
 vi.mock('@/composables/useFolderStore', () => ({ useFolderStore: () => ({ fetchFolders: stores.fetchFolders }) }));
+const shelf = vi.hoisted(() => ({ id: null as null | { value: string } }));
 vi.mock('@/composables/useShelvesStore', async () => {
   const { computed: c, ref: r } = await import('vue');
   const selectedShelfID = r('s1');
+  shelf.id = selectedShelfID;
   return {
     useShelvesStore: () => ({
       selectedShelfID,
-      selectedShelf: c(() => ({ id: 's1', name: 'NAS shelf' })),
+      selectedShelf: c(() => ({ id: selectedShelfID.value, name: 'NAS shelf' })),
       ensureShelvesLoaded: () => Promise.resolve()
     })
   };
@@ -80,6 +82,7 @@ function type(input: HTMLInputElement, value: string): void {
 }
 
 beforeEach(() => {
+  if (shelf.id) shelf.id.value = 's1';
   setLocale('en');
   access.writesEnabled = true;
   vi.clearAllMocks();
@@ -190,5 +193,25 @@ describe('IgnoredDirsPanel', () => {
     expect(host.textContent).toContain('changed since this list was loaded');
     expect(names(host)[0].value).toBe('Thumbs');
     expect(host.querySelector('.ignored-dirs-reload')).not.toBeNull();
+  });
+
+  it('drops a save answer that arrives after the user switched shelves', async () => {
+    const host = await mountPanel(state({ version: 'a1' }));
+    type(names(host)[0], 'Thumbs');
+    await flush();
+    let answerSave: (value: unknown) => void = () => {};
+    api.saveIgnoredDirs.mockReturnValueOnce(new Promise((resolve) => { answerSave = resolve; }));
+    button(host, 'ignored-dirs-save')?.click();
+    await flush();
+
+    api.getIgnoredDirs.mockResolvedValueOnce(state({ dirs: [{ name: 'B-only', reason: '' }], version: 'b1' }));
+    shelf.id!.value = 's2';
+    await flush();
+    answerSave(state({ fromShelfConfig: true, dirs: [{ name: 'Thumbs', reason: '' }], version: 'a2' }));
+    await flush();
+
+    expect(names(host).map((input) => input.value)).toEqual(['B-only']);
+    expect(host.textContent).not.toContain('Saved.');
+    expect(stores.fetchBooks).not.toHaveBeenCalled();
   });
 });

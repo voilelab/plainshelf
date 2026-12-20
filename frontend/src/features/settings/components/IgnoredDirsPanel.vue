@@ -215,10 +215,17 @@ async function write(request: (version: string, shelfID: string) => Promise<Igno
   error.value = '';
   conflict.value = false;
   try {
-    show(await request(state.value.version, shelfID));
+    const next = await request(state.value.version, shelfID);
+    if (shelfID !== selectedShelfID.value) {
+      return;
+    }
+    show(next);
     saved.value = true;
     void Promise.all([useBookStore().fetchBooks(), useFolderStore().fetchFolders()]);
   } catch (err) {
+    if (shelfID !== selectedShelfID.value) {
+      return;
+    }
     conflict.value = err instanceof ApiError && err.code === SHELF_CONFIG_CONFLICT;
     error.value = conflict.value
       ? t('settings.ignoredDirs.conflict')
