@@ -152,7 +152,7 @@ func TestBookCacheExportOmitsIgnoredDirs(t *testing.T) {
 
 	for _, folder := range cache.Folders {
 		for segment := range strings.SplitSeq(folder, "/") {
-			if segment != "" && shelf.ignore.IsIgnoredDir(segment) {
+			if segment != "" && shelf.ignoreRules().IsIgnoredDir(segment) {
 				t.Errorf("Exported cache layer %q contains ignored directory %q", folder, segment)
 			}
 		}

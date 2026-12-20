@@ -260,6 +260,7 @@ func bookFolderPath(folderPath string) FolderPath {
 func (s *Shelf) iterateShelfTree(ctx context.Context, walk *scancache.Walk, onFolder func(FolderPath) bool, onFolderMeta func(FolderPath), onBook func(*Book) bool) error {
 	skipAll := false
 
+	ignore := s.ignoreRules()
 	root := s.walkRoot()
 	var unavailable error
 
@@ -309,7 +310,7 @@ func (s *Shelf) iterateShelfTree(ctx context.Context, walk *scancache.Walk, onFo
 		}
 
 		folderName := path.Base(pth)
-		if s.ignore.IsIgnoredDir(folderName) {
+		if ignore.IsIgnoredDir(folderName) {
 			return
 		}
 
