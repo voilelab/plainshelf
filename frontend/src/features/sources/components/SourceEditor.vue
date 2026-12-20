@@ -1,27 +1,17 @@
 <template>
-  <section class="editor-panel">
-    <div class="source-editor-status" role="status">
-      <p v-if="loading" class="meta">{{ t('sources.editor.loading') }}</p>
-      <p v-else-if="!sourceId" class="meta">{{ t('sources.editor.noSelection') }}</p>
-      <p v-else-if="dirty" class="meta dirty">{{ t('sources.editor.dirty') }}</p>
-      <p v-else class="meta">{{ t('sources.editor.clean') }}</p>
-      <span v-if="sourceId && !loading" class="status-spacer"></span>
-      <span v-if="sourceId && !loading && isCurrent" class="current-badge">{{ t('sources.list.current') }}</span>
-      <button
-        v-if="sourceId && !loading && !isCurrent"
-        class="button set-current-btn"
-        type="button"
-        :disabled="settingCurrent"
-        @click="$emit('setCurrent')"
-      >
-        {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
-      </button>
-    </div>
-
-    <div class="editor-find-replace" role="group" :aria-label="t('sources.editor.find.groupLabel')">
+  <section class="editor-panel" @keydown="onPanelKeydown">
+    <div
+      v-if="findOpen"
+      :id="findBarId"
+      class="editor-find-replace"
+      role="group"
+      :aria-label="t('sources.editor.find.groupLabel')"
+      @keydown.esc.prevent="closeFind"
+    >
       <label class="control-field">
         <span class="field-label">{{ t('sources.editor.find.findLabel') }}</span>
         <input
+          ref="findInputRef"
           v-model="findQuery"
           class="control-input"
           type="text"
@@ -100,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import {
   SelectContent,
   SelectItem,
@@ -128,10 +118,8 @@ const props = defineProps<{
   sourceId: string;
   loading?: boolean;
   saving?: boolean;
-  dirty?: boolean;
   error?: string;
-  isCurrent?: boolean;
-  settingCurrent?: boolean;
+  findBarId: string;
   viewRange?: SourceEditorViewRange | null;
   focused?: boolean;
   format?: 'txt' | 'md';
@@ -139,8 +127,34 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   documentEdit: [edit: SourceDocumentEdit];
-  setCurrent: [];
 }>();
+
+const findOpen = defineModel<boolean>('findOpen', { default: false });
+const findInputRef = ref<HTMLInputElement | null>(null);
+
+function focusFindInput(): void {
+  void nextTick(() => {
+    findInputRef.value?.focus();
+    findInputRef.value?.select();
+  });
+}
+
+function onPanelKeydown(event: KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return;
+  if (!props.sourceId) return;
+  event.preventDefault();
+  findOpen.value = true;
+  focusFindInput();
+}
+
+function closeFind(): void {
+  findOpen.value = false;
+  void nextTick(focusEditor);
+}
+
+watch(findOpen, (open) => {
+  if (open) focusFindInput();
+});
 
 const isEditorDisabled = computed(() => !props.sourceId || props.loading || props.saving);
 const findScope = ref<SourceFindScope>(props.focused ? 'section' : 'source');
@@ -185,13 +199,15 @@ const {
   replaceRange,
   replaceRangeQuietly,
   jumpToOffset,
-  focusAndSelect
+  focusAndSelect,
+  focusEditor
 } = useSourceCodeMirror({
   content: () => props.modelValue,
   sourceId: () => props.sourceId,
   disabled: () => isEditorDisabled.value,
   viewRange: () => props.viewRange ?? null,
   findScope: () => findScope.value,
+  findOpen: () => findOpen.value,
   format: () => props.format ?? 'txt',
   contentLabel: () => t('sources.editor.contentLabel'),
   updateDocument: (edit) => emit('documentEdit', edit)
@@ -218,43 +234,6 @@ defineExpose<SourceEditorHandle>({
   overflow: hidden;
 }
 
-.source-editor-status {
-  flex-shrink: 0;
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-subtle);
-}
-
-.source-editor-status p {
-  margin: 0;
-}
-
-.source-editor-status .dirty {
-  color: var(--warning-text);
-}
-
-.status-spacer {
-  flex: 1;
-}
-
-.current-badge {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--success-text);
-  background: var(--success-soft);
-  border: 1px solid var(--success-border);
-  border-radius: 10px;
-  padding: 2px 8px;
-}
-
-.set-current-btn {
-  font-size: 12px;
-  padding: 3px 10px;
-}
-
 /*
  * The host box only owns the layout; everything inside it is CodeMirror's own
  * DOM and is styled through EditorView.theme, which reaches past this scoped
@@ -272,31 +251,38 @@ defineExpose<SourceEditorHandle>({
 
 .editor-find-replace {
   flex-shrink: 0;
-  padding: 10px 12px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--border);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(140px, auto) auto;
-  gap: 8px 10px;
-  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
   background: var(--surface-subtle);
 }
 
-.scope-field {
-  min-width: 140px;
+.control-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
-.control-field {
-  display: grid;
-  gap: 4px;
+.scope-field {
+  flex: 0 0 auto;
 }
 
 .field-label {
   font-size: 12px;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .control-input {
-  height: 34px;
+  box-sizing: border-box;
+  height: 32px;
+  min-width: 0;
+  flex: 1;
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0 10px;
@@ -312,21 +298,26 @@ defineExpose<SourceEditorHandle>({
   cursor: pointer;
   display: inline-flex;
   text-align: left;
-  width: 100%;
+  min-width: 140px;
 }
 
 .find-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.find-actions .button {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px;
 }
 
 .find-options {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
+  gap: 4px 12px;
 }
 
 .find-option {
@@ -340,9 +331,7 @@ defineExpose<SourceEditorHandle>({
 .find-status {
   color: var(--muted);
   font-size: 12px;
-  grid-column: 1 / -1;
   margin: 0;
-  min-height: 1.2em;
 }
 
 .editor-error {
@@ -351,10 +340,6 @@ defineExpose<SourceEditorHandle>({
 }
 
 @media (max-width: 900px) {
-  .editor-find-replace {
-    grid-template-columns: 1fr;
-  }
-
   .find-actions {
     flex-wrap: wrap;
   }

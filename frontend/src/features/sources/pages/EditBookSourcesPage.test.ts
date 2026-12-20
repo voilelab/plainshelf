@@ -200,3 +200,30 @@ describe('EditBookSourcesPage chapter conversion', () => {
     expect(host.querySelector('[data-testid="no-chapters-hint"]')).toBeNull();
   });
 });
+
+describe('EditBookSourcesPage editor toolbar', () => {
+  function findToggle(host: HTMLElement): HTMLButtonElement | null {
+    return host.querySelector<HTMLButtonElement>('.source-editor-toolbar .find-toggle');
+  }
+
+  it('keeps format actions, current state and the find toggle on one row', async () => {
+    sources.value = [source('plain', 'txt')];
+    activeSourceId.value = 'plain';
+    const host = await mount();
+    const toolbar = host.querySelector('.source-editor-toolbar');
+    expect(toolbar?.querySelector('.source-format-actions')).not.toBeNull();
+    expect(toolbar?.textContent).toContain('Set as current');
+    expect(findToggle(host)).not.toBeNull();
+  });
+
+  it('toggles the find bar from the toolbar', async () => {
+    sources.value = [source('plain', 'txt')];
+    activeSourceId.value = 'plain';
+    const host = await mount();
+    const toggle = findToggle(host);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    toggle?.click();
+    await nextTick();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+  });
+});

@@ -168,28 +168,50 @@
           />
         </div>
         <template v-else>
-          <SourceFormatActions
-            v-if="activeSourceId"
-            :format="activeFormat"
-            :disabled="isDirty || creating"
-            :chapter-count="textChapterCount"
-            @convert="onConvertSource"
-          />
+          <div class="source-editor-toolbar">
+            <p v-if="contentLoading" class="meta">{{ t('sources.editor.loading') }}</p>
+            <p v-else-if="!activeSourceId" class="meta">{{ t('sources.editor.noSelection') }}</p>
+            <template v-else>
+              <SourceFormatActions
+                :format="activeFormat"
+                :disabled="isDirty || creating"
+                :chapter-count="textChapterCount"
+                @convert="onConvertSource"
+              />
+              <span v-if="activeSourceId === book?.current_source" class="current-badge">{{ t('sources.list.current') }}</span>
+              <button
+                v-else
+                class="button"
+                type="button"
+                :disabled="settingCurrent"
+                @click="onSetCurrentSource"
+              >
+                {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
+              </button>
+              <button
+                class="button find-toggle"
+                type="button"
+                :aria-expanded="findOpen"
+                :aria-controls="findOpen ? FIND_BAR_ID : undefined"
+                @click="findOpen = !findOpen"
+              >
+                {{ t('sources.editor.find.toggle') }}
+              </button>
+            </template>
+          </div>
           <SourceEditor
             ref="editorRef"
+            v-model:find-open="findOpen"
             :modelValue="content"
             :sourceId="activeSourceId"
             :loading="contentLoading"
             :saving="saving"
-            :dirty="isDirty"
             :error="editorError"
-            :isCurrent="activeSourceId === book?.current_source"
-            :settingCurrent="settingCurrent"
+            :find-bar-id="FIND_BAR_ID"
             :viewRange="editorViewRange"
             :focused="editorFocused"
             :format="activeFormat"
             @document-edit="onDocumentEdit"
-            @set-current="onSetCurrentSource"
           />
         </template>
       </SplitterPanel>
@@ -270,6 +292,7 @@ type PendingSourceTransition =
 
 // Reka UI 2.10.5 SplitterResizeHandle re-registers when watched hitAreaMargins changes, including during a drag.
 const SOURCE_LIST_RESIZE_HIT_AREA_MARGINS = { coarse: 12, fine: 6 };
+const FIND_BAR_ID = 'source-editor-find-bar';
 
 const { writesEnabled } = useWriteAccess();
 const route = useRoute();
@@ -317,6 +340,7 @@ const {
   confirmLeave
 } = useUnsavedChangesGuard(isDirty, { goBack, beforeCheck: flushEditorDocument });
 const mobilePane = ref<'sources' | 'editor' | 'chapters'>('editor');
+const findOpen = ref(false);
 const pendingTransition = ref<PendingSourceTransition | null>(null);
 const showDiscardModal = computed(() => pendingTransition.value !== null);
 const showDeleteModal = ref(false);
@@ -694,6 +718,39 @@ watch(
 
 .editor-loading {
   margin: 12px;
+}
+
+.source-editor-toolbar {
+  flex-shrink: 0;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--paper);
+}
+
+.source-editor-toolbar p {
+  margin: 0;
+}
+
+.source-editor-toolbar :deep(.button) {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px;
+}
+
+.current-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success-text);
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  border-radius: 10px;
+  padding: 2px 8px;
 }
 
 .file-source-notice {

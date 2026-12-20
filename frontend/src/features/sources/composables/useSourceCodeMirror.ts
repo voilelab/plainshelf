@@ -45,6 +45,7 @@ interface SourceCodeMirrorOptions {
   disabled: () => boolean;
   viewRange: () => SourceEditorViewRange | null;
   findScope: () => SourceFindScope;
+  findOpen: () => boolean;
   format: () => 'txt' | 'md';
   contentLabel: () => string;
   updateDocument: (edit: SourceDocumentEdit) => void;
@@ -586,7 +587,7 @@ export function useSourceCodeMirror(options: SourceCodeMirrorOptions) {
 
   function readyView(): EditorView | null {
     const current = view.value;
-    if (!current || options.disabled() || !findQuery.value) return null;
+    if (!current || options.disabled() || !options.findOpen() || !findQuery.value) return null;
     if (!pushSearchQuery()) {
       findState.value = { kind: 'invalidRegexp' };
       return null;
@@ -724,6 +725,10 @@ export function useSourceCodeMirror(options: SourceCodeMirrorOptions) {
     });
   }
 
+  function focusEditor(): void {
+    view.value?.focus();
+  }
+
   function jumpToOffset(offset: number): void {
     focusAndSelect(offset, offset);
   }
@@ -768,15 +773,13 @@ export function useSourceCodeMirror(options: SourceCodeMirrorOptions) {
 
   watch(options.viewRange, pushSectionRange);
 
-  watch([findQuery, replaceQuery, caseSensitive, useRegexp, wholeWord], () => {
+  function refreshSearchQuery(): void {
     findState.value = null;
-    if (findQuery.value) pushSearchQuery();
-  });
+    if (options.findOpen() && findQuery.value) pushSearchQuery();
+    else view.value?.dispatch({ effects: setActiveQuery.of(null) });
+  }
 
-  watch(options.findScope, () => {
-    findState.value = null;
-    if (findQuery.value) pushSearchQuery();
-  });
+  watch([findQuery, replaceQuery, caseSensitive, useRegexp, wholeWord, options.findScope, options.findOpen], refreshSearchQuery);
 
   onBeforeUnmount(destroyView);
 
@@ -800,6 +803,7 @@ export function useSourceCodeMirror(options: SourceCodeMirrorOptions) {
     replaceRange,
     replaceRangeQuietly,
     jumpToOffset,
-    focusAndSelect
+    focusAndSelect,
+    focusEditor
   };
 }

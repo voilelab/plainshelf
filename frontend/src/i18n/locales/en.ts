@@ -1829,6 +1829,7 @@ const en = {
       contentLabel: 'Source content',
       find: {
         groupLabel: 'Find and replace',
+        toggle: 'Find',
         findLabel: 'Find',
         findPlaceholder: 'Search text',
         replaceLabel: 'Replace',

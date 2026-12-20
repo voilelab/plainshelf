@@ -29,6 +29,8 @@ interface Harness {
   setViewRange: (range: SourceEditorViewRange | null) => Promise<void>;
   dimmed: () => string[];
   setFindScope: (scope: SourceFindScope) => Promise<void>;
+  setFindOpen: (open: boolean) => Promise<void>;
+  matches: () => string[];
   type: (from: number, to: number, insert: string) => void;
 }
 
@@ -36,6 +38,7 @@ async function mountEditor(initialContent: string): Promise<Harness> {
   const content = ref(initialContent);
   const viewRange = ref<SourceEditorViewRange | null>(null);
   const findScope = ref<SourceFindScope>('source');
+  const findOpen = ref(true);
   const format = ref<'txt' | 'md'>('md');
   const edits: SourceDocumentEdit[] = [];
   let editor!: Editor;
@@ -48,6 +51,7 @@ async function mountEditor(initialContent: string): Promise<Harness> {
         disabled: () => false,
         viewRange: () => viewRange.value,
         findScope: () => findScope.value,
+        findOpen: () => findOpen.value,
         format: () => format.value,
         contentLabel: () => 'Source content',
         updateDocument: (edit) => {
@@ -95,6 +99,12 @@ async function mountEditor(initialContent: string): Promise<Harness> {
       findScope.value = scope;
       await nextTick();
     },
+    setFindOpen: async (open) => {
+      findOpen.value = open;
+      await nextTick();
+    },
+    matches: () =>
+      Array.from(view().dom.querySelectorAll('.cm-searchMatch'), (node) => node.textContent ?? ''),
     type: (from, to, insert) => {
       view().dispatch({
         changes: { from, to, insert },
@@ -273,6 +283,31 @@ describe('useSourceCodeMirror find and replace', () => {
     await nextTick();
     editor.editor.replaceAll();
     expect(editor.doc()).toBe('box cats box\n');
+  });
+
+  it('clears match highlights while the find bar is closed', async () => {
+    const editor = await mount('one two one\n');
+    editor.editor.findQuery.value = 'one';
+    await nextTick();
+    expect(editor.matches()).toEqual(['one', 'one']);
+
+    await editor.setFindOpen(false);
+    expect(editor.matches(), 'closing the bar removes highlights').toEqual([]);
+    const parked = editor.selection();
+    editor.editor.findNext();
+    expect(editor.selection(), 'a closed bar does not search').toEqual(parked);
+
+    await editor.setFindOpen(true);
+    expect(editor.matches(), 'reopening restores the query').toEqual(['one', 'one']);
+  });
+
+  it('clears match highlights when the query is emptied', async () => {
+    const editor = await mount('one two one\n');
+    editor.editor.findQuery.value = 'one';
+    await nextTick();
+    editor.editor.findQuery.value = '';
+    await nextTick();
+    expect(editor.matches()).toEqual([]);
   });
 
   it('reports an invalid regular expression instead of searching', async () => {

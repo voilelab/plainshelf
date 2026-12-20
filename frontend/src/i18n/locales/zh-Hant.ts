@@ -1739,6 +1739,7 @@ const zhHant = {
       contentLabel: '內容文字',
       find: {
         groupLabel: '尋找與取代',
+        toggle: '尋找',
         findLabel: '尋找',
         findPlaceholder: '搜尋文字',
         replaceLabel: '取代',
