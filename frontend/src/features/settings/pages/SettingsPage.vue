@@ -69,6 +69,7 @@
 
       <TabsContent value="shelves" class="settings-tab-content">
         <ShelvesPanel />
+        <IgnoredDirsPanel v-if="ignoredDirsAvailable" />
         <LanSharePanel v-if="lanShareAvailable" />
       </TabsContent>
 
@@ -87,13 +88,14 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import AboutPanel from '@/features/settings/components/AboutPanel.vue';
 import CoverPanel from '@/features/settings/components/CoverPanel.vue';
 import DemoStoragePanel from '@/features/settings/components/DemoStoragePanel.vue';
 import DeviceNsfwPanel from '@/features/settings/components/DeviceNsfwPanel.vue';
 import EpubImportPanel from '@/features/settings/components/EpubImportPanel.vue';
+import IgnoredDirsPanel from '@/features/settings/components/IgnoredDirsPanel.vue';
 import ImportNotificationsPanel from '@/features/settings/components/ImportNotificationsPanel.vue';
 import LanSharePanel from '@/features/settings/components/LanSharePanel.vue';
 import LanguagePanel from '@/features/settings/components/LanguagePanel.vue';
@@ -106,6 +108,7 @@ import ShelvesPanel from '@/features/settings/components/ShelvesPanel.vue';
 import ThemePanel from '@/features/settings/components/ThemePanel.vue';
 import { hasDesktopLANShareBinding } from '@/api/desktop';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
+import { isMobileRuntime } from '@/providers';
 import { useDeviceNsfwPreference } from '@/composables/useDeviceNsfwPreference';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useWriteAccess } from '@/composables/useWriteAccess';
@@ -118,6 +121,7 @@ const { t } = useI18n();
 const { serverSettingsEditable } = useWriteAccess();
 const wasmDemo = isWasmDemo();
 const lanShareAvailable = hasDesktopLANShareBinding();
+const ignoredDirsAvailable = computed(() => serverSettingsEditable.value && !isMobileRuntime());
 const importNotificationsAvailable = getPlatformCapabilities().notifyImportFinished !== undefined;
 const { activeSettingsTab } = useSettingsTabs(serverSettingsEditable);
 const { showNsfw: showNsfwOnDevice, setShowNsfw: setShowNsfwOnDevice } = useDeviceNsfwPreference();

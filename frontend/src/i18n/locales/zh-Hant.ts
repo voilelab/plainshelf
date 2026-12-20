@@ -488,6 +488,35 @@ const zhHant = {
       description: '管理已下載到這台裝置、供離線閱讀的書籍。',
       open: '管理已下載書籍'
     },
+    ignoredDirs: {
+      title: '略過的目錄',
+      description:
+        '{shelf} 裡名稱符合下列項目的目錄不會成為資料夾：掃描時會略過，裡面的書也不會列出。名稱不分大小寫，出現在任何層級都算。名稱以點開頭的目錄一律略過。',
+      replaces: '這份清單會取代內建預設，而不是加在預設之上。仍想略過的預設項目請保留在清單裡。',
+      sourceDefault: '這個書架使用內建預設。',
+      sourceShelfConfig: '這個書架使用自己的清單，存在書架的 shelf.json 裡。',
+      missingDefaults:
+        '這份清單少了 {names}，這些是 PlainShelf 預設會略過的目錄。這些名稱的目錄將被列為資料夾，裡面的書也會出現在書庫中。',
+      empty: '除了隱藏目錄之外，不略過任何目錄。',
+      name: '目錄名稱',
+      reason: '原因',
+      reasonPlaceholder: '選填',
+      add: '新增目錄',
+      remove: '移除',
+      discard: '放棄變更',
+      reset: '改用預設',
+      resetHelp: '改用預設會移除這個書架自己的清單，之後書架會跟著內建預設走，包括日後版本新增的項目。',
+      save: '儲存',
+      saving: '儲存中...',
+      saved: '已儲存，書庫現在使用這份清單。',
+      nameRequired: '每一列都需要填目錄名稱。',
+      readOnly: '這個書架是唯讀的，無法在這裡修改清單。',
+      loading: '載入中...',
+      loadFailed: '無法載入略過的目錄。',
+      saveFailed: '無法儲存略過的目錄。',
+      conflict: '書架的 shelf.json 在載入後被修改過。請重新載入以查看目前的清單。',
+      reload: '重新載入'
+    },
     bookCache: {
       title: '行動裝置書籍快取',
       description:
