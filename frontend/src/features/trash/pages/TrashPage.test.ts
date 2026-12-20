@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { nextTick } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TrashedBook } from '@/types/book';
+import type { Book, TrashedBook } from '@/types/book';
 import { mount } from '#testing/mount';
 
 const BOOK_ID = '0f3c2b8e-5d1a-4c7e-9b2f-6a8d4e1c7f90';
 
 const mocks = vi.hoisted(() => ({
   listTrashedBooks: vi.fn(),
-  restoreTrashedBook: vi.fn(async () => {})
+  restoreTrashedBook: vi.fn(async () => {}),
+  shelfAfterRestore: [] as Book[]
 }));
 
 vi.mock('vue-router', async () => {
@@ -29,10 +30,25 @@ vi.mock('@/composables/useWriteAccess', async () => {
   const { ref } = await import('vue');
   return { useWriteAccess: () => ({ writesEnabled: ref(true) }) };
 });
-vi.mock('@/composables/useBookStore', () => ({ useBookStore: () => ({ fetchBooks: async () => {} }) }));
+vi.mock('@/composables/useBookStore', async () => {
+  const { ref } = await import('vue');
+  const books = ref<Book[]>([]);
+  return {
+    useBookStore: () => ({
+      books,
+      fetchBooks: async () => {
+        books.value = mocks.shelfAfterRestore;
+      }
+    })
+  };
+});
 vi.mock('@/composables/useFolderStore', () => ({ useFolderStore: () => ({ fetchFolders: async () => {} }) }));
 
 const TrashPage = (await import('./TrashPage.vue')).default;
+
+function shelfBook(folders: string[]): Book {
+  return { id: BOOK_ID, title: 'River', authors: [], tags: [], folders };
+}
 
 function trashed(overrides: Partial<TrashedBook> = {}): TrashedBook {
   return { id: BOOK_ID, title: 'River', authors: [], original_folder: ['fiction', 'quiet'], ...overrides };
@@ -51,6 +67,7 @@ function button(host: HTMLElement, label: string): HTMLButtonElement | undefined
 
 beforeEach(() => {
   mocks.listTrashedBooks.mockResolvedValue({ books: [trashed()], complete: true });
+  mocks.shelfAfterRestore = [shelfBook(['fiction', 'quiet'])];
 });
 
 afterEach(() => {
@@ -97,8 +114,8 @@ describe('TrashPage', () => {
     expect(host.querySelector('[role="status"]')?.textContent).toBe('Restored “River” to fiction/quiet.');
   });
 
-  it('says a book without a folder went back to the top level', async () => {
-    mocks.listTrashedBooks.mockResolvedValue({ books: [trashed({ original_folder: [] })], complete: true });
+  it('names the folder the shelf lists the book in, not the one it was trashed from', async () => {
+    mocks.shelfAfterRestore = [shelfBook([])];
     const { host } = mount(TrashPage);
     await settle();
 
@@ -106,5 +123,16 @@ describe('TrashPage', () => {
     await settle();
 
     expect(host.querySelector('[role="status"]')?.textContent).toBe('Restored “River” to the top level.');
+  });
+
+  it('names no folder when the restored book is not in the refreshed list', async () => {
+    mocks.shelfAfterRestore = [];
+    const { host } = mount(TrashPage);
+    await settle();
+
+    button(host, 'Restore')?.click();
+    await settle();
+
+    expect(host.querySelector('[role="status"]')?.textContent).toBe('Restored “River”.');
   });
 });

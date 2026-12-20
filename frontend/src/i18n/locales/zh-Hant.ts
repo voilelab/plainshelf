@@ -1158,6 +1158,7 @@ const zhHant = {
     permanentDeleteFailed: '永久刪除書籍失敗',
     restored: '已將「{title}」還原到「{folder}」。',
     restoredToTop: '已將「{title}」還原到最上層。',
+    restoredElsewhere: '已還原「{title}」。',
     columns: {
       title: '標題',
       authors: '作者',

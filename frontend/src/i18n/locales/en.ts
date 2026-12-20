@@ -1207,6 +1207,7 @@ const en = {
     permanentDeleteFailed: 'Failed to permanently delete book',
     restored: 'Restored “{title}” to {folder}.',
     restoredToTop: 'Restored “{title}” to the top level.',
+    restoredElsewhere: 'Restored “{title}”.',
     columns: {
       title: 'Title',
       authors: 'Authors',

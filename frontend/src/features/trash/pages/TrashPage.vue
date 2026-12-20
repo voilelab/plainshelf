@@ -140,13 +140,14 @@ import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useTaskChainProgress } from '@/composables/useTaskChainProgress';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useI18n } from '@/i18n';
-import type { TrashedBook } from '@/types/book';
+import type { Book, TrashedBook } from '@/types/book';
+import { getFolderPath } from '@/utils/folders';
 
 const route = useRoute();
 const { t } = useI18n();
 const { writesEnabled } = useWriteAccess();
 const readOnly = computed(() => !writesEnabled.value);
-const { fetchBooks } = useBookStore();
+const { books, fetchBooks } = useBookStore();
 const { fetchFolders } = useFolderStore();
 const items = ref<TrashedBook[]>([]);
 const listingComplete = ref(true);
@@ -272,16 +273,19 @@ async function restore(id: string): Promise<void> {
   try {
     await bookshelfWriter().restoreTrashedBook(id);
     await Promise.all([loadTrash(), fetchBooks(), fetchFolders()]);
-    const title = book?.title ?? id;
-    restoreNotice.value = book?.original_folder?.length
-      ? t('trash.restored', { title, folder: book.original_folder.join('/') })
-      : t('trash.restoredToTop', { title });
+    restoreNotice.value = restoredNotice(book?.title ?? id, books.value.find((item) => item.id === id));
   } catch (err) {
     actionError.value = err instanceof Error ? err.message : t('trash.restoreFailed');
   } finally {
     const { [id]: _ignored, ...rest } = busyMap.value;
     busyMap.value = rest;
   }
+}
+
+function restoredNotice(title: string, restored: Book | undefined): string {
+  if (!restored) return t('trash.restoredElsewhere', { title });
+  const folder = getFolderPath(restored);
+  return folder ? t('trash.restored', { title, folder }) : t('trash.restoredToTop', { title });
 }
 
 function requestPermanentDelete(book: TrashedBook): void {
