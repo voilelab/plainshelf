@@ -62,6 +62,15 @@
               />
               <span>{{ t('library.filters.value.any') }}</span>
             </label>
+            <label v-if="field.filter.facetOffersHas" class="filter-option">
+              <input
+                type="radio"
+                :name="`${field.filter.key}-facet`"
+                :checked="isFieldKind(field.value, 'has')"
+                @change="setField(field.filter, { kind: 'has' })"
+              />
+              <span>{{ t('library.filters.value.has') }}</span>
+            </label>
             <label class="filter-option">
               <input
                 type="radio"

@@ -125,3 +125,16 @@ describe('BookCardView download state', () => {
     expect(host.querySelector('.book-download-badge')).toBeNull();
   });
 });
+
+describe('BookCardView series badge', () => {
+  it('shows the series and number only on books that have one', () => {
+    const { host } = mountCard(false, [
+      { ...sampleBook, id: 'a', series: { name: 'Saga', index: 2 } },
+      { ...sampleBook, id: 'b', series: { name: ' ', index: 1 } },
+      { ...sampleBook, id: 'c' }
+    ]);
+
+    const badges = [...host.querySelectorAll('.book-series-badge')].map((badge) => badge.textContent?.trim());
+    expect(badges).toEqual(['Saga #2']);
+  });
+});

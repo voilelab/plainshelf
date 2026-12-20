@@ -869,6 +869,10 @@ const zhHant = {
           label: '標籤',
           emptyNote: '沒有標籤、或標籤只有空字串的書籍算作未標記。'
         },
+        series: {
+          label: '系列',
+          emptyNote: '沒有系列名稱的書籍算作未設定。'
+        },
         language: {
           label: '語言',
           emptyNote: '沒有設定語言的書籍算作未設定。'

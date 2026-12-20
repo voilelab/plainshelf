@@ -23,6 +23,7 @@
           />
           <BookCoverImg :book-id="book.id" :cover-url="book.cover_url" :alt="book.title" class="book-card-cover" />
           <BookDownloadBadge :state="book.download_state" class="book-card-download" />
+          <BookSeriesBadge :book="book" class="book-card-series" />
 
           <div class="book-card-body">
             <div class="book-card-folder-row">
@@ -98,6 +99,7 @@ import {
 import BookCoverImg from './BookCoverImg.vue';
 import BookDownloadBadge from './BookDownloadBadge.vue';
 import BookNsfwBadge from './BookNsfwBadge.vue';
+import BookSeriesBadge from './BookSeriesBadge.vue';
 import BookSelectionCheckbox from './BookSelectionCheckbox.vue';
 import { useBookItemInteractions } from '@/composables/useBookItemInteractions';
 import { useBookSummaries } from '@/composables/useBookSummaries';
@@ -176,10 +178,11 @@ function primaryDateLabel(book: Book): string {
 }
 
 .book-card-view {
+  --book-card-cover-height: 220px;
   position: relative;
   cursor: pointer;
   display: grid;
-  grid-template-rows: 220px minmax(0, 1fr);
+  grid-template-rows: var(--book-card-cover-height) minmax(0, 1fr);
   min-height: 100%;
   overflow: hidden;
   transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
@@ -205,7 +208,7 @@ function primaryDateLabel(book: Book): string {
 
 .book-card-cover {
   width: 100%;
-  height: 220px;
+  height: var(--book-card-cover-height);
   object-fit: cover;
   background: var(--surface-sunken);
 }
@@ -219,6 +222,15 @@ function primaryDateLabel(book: Book): string {
   position: absolute;
   right: 8px;
   top: 8px;
+  z-index: 2;
+}
+
+.book-card-series {
+  left: 8px;
+  max-width: calc(100% - 16px);
+  position: absolute;
+  top: calc(var(--book-card-cover-height) - 8px);
+  transform: translateY(-100%);
   z-index: 2;
 }
 
@@ -291,11 +303,7 @@ function primaryDateLabel(book: Book): string {
 
 @media (max-width: 760px) {
   .book-card-view {
-    grid-template-rows: 180px minmax(0, 1fr);
-  }
-
-  .book-card-cover {
-    height: 180px;
+    --book-card-cover-height: 180px;
   }
 }
 

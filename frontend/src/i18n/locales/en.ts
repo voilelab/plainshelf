@@ -911,6 +911,10 @@ const en = {
           label: 'Tags',
           emptyNote: 'A book with no tags, or only blank tags, counts as untagged.'
         },
+        series: {
+          label: 'Series',
+          emptyNote: 'A book with no series name counts as unset.'
+        },
         language: {
           label: 'Language',
           emptyNote: 'A book with no language set counts as unset.'
