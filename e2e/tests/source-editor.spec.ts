@@ -4,6 +4,7 @@ import { importBookAs, helloFixturePath } from './support/books';
 import { openReaderTab } from './support/reader';
 import {
   hasMarkdownStyling,
+  openFindReplace,
   editorScrollTop,
   editorSelectionText,
   editorText,
@@ -77,7 +78,7 @@ test('should edit source content and see the change reflected in the reader', { 
     `${original}\nrepeat repeat\n${wrappedOffscreenFiller}\nDeep search marker.\nEdited by E2E source editor.`
   );
 
-  const findReplace = page.getByRole('group', { name: 'Find and replace' });
+  const findReplace = await openFindReplace(page);
   await findReplace.getByLabel('Find').fill('PlainShelf');
   await findReplace.getByRole('button', { name: 'Next' }).click();
   await expect(findReplace.getByRole('status')).toHaveText('Match 1 of 1.');

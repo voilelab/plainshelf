@@ -15,6 +15,15 @@ export function sourceEditor(page: Page): Locator {
   return page.locator('.source-content-editor .cm-content');
 }
 
+export async function openFindReplace(page: Page): Promise<Locator> {
+  const group = page.getByRole('group', { name: 'Find and replace' });
+  if (!(await group.isVisible())) {
+    await page.getByRole('button', { name: 'Find', exact: true }).click();
+  }
+  await expect(group).toBeVisible();
+  return group;
+}
+
 export function editorText(page: Page): Promise<string> {
   return page.evaluate(`${FIND_CODEMIRROR_VIEW}.state.doc.toString()`) as Promise<string>;
 }
