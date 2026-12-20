@@ -107,7 +107,7 @@ What you do **not** get back:
   config file if it sets one, to the built-in default otherwise. Adult content
   goes back to hidden.
 - **Offline copies of virtual shelves.** They are in the application store too.
-- **Shelf backgrounds.** The color or image chosen under **Background** in the
+- **Shelf backgrounds.** The color or image chosen under **Shelf background** in the
   library page's **⋯** menu is kept by the browser or desktop app that set it,
   never in the shelf, so other devices and a restored shelf show the default
   look.

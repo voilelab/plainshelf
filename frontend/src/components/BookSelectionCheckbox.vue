@@ -1,5 +1,5 @@
 <template>
-  <label class="book-selection-checkbox" @click.stop>
+  <label class="book-selection-checkbox" :title="label" @click.stop>
     <input
       type="checkbox"
       :checked="selected"

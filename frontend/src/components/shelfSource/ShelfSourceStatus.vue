@@ -4,7 +4,7 @@
   </p>
   <p v-else-if="status === 'ok'" class="shelf-source-status ok" role="status">
     <Icon name="check" class="shelf-source-status-icon" />
-    {{ t('shelfSource.shelfFound', { count: String(books) }) }}
+    {{ t('shelfSource.shelfFound', { count: books }) }}
   </p>
   <p v-else-if="status === 'error'" class="shelf-source-status error" role="alert">{{ error }}</p>
 </template>

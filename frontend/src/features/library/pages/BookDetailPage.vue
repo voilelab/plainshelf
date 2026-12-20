@@ -41,7 +41,7 @@
       <DeleteModal
         :open="!!deleteTarget"
         :item-name="deleteTarget?.title || id"
-        :description="t('bookDetail.delete.description')"
+        trash
         :busy="deleting"
         @cancel="cancelDelete"
         @confirm="confirmDelete"

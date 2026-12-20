@@ -1,9 +1,9 @@
 <template>
   <span
-    v-if="state"
+    v-if="shownState"
     class="book-download-badge"
-    :class="`is-${state}`"
-    :data-download-state="state"
+    :class="`is-${shownState}`"
+    :data-download-state="shownState"
   >
     <span class="book-download-dot" aria-hidden="true"></span>
     <span class="book-download-text">{{ label }}</span>
@@ -14,6 +14,7 @@
 import { computed } from 'vue';
 import type { DownloadState } from '@/types/book';
 import { useI18n } from '@/i18n';
+import { isMobileRuntime } from '@/providers/runtime';
 
 const props = defineProps<{ state?: DownloadState }>();
 
@@ -27,7 +28,11 @@ const LABEL_KEYS: Record<DownloadState, string> = {
   failed: 'bookCollection.downloadState.failed'
 };
 
-const label = computed(() => (props.state ? t(LABEL_KEYS[props.state]) : ''));
+const shownState = computed(() =>
+  props.state === 'not_downloaded' && !isMobileRuntime() ? undefined : props.state
+);
+
+const label = computed(() => (shownState.value ? t(LABEL_KEYS[shownState.value]) : ''));
 </script>
 
 <style scoped>

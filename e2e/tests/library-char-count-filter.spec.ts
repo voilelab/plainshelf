@@ -48,7 +48,7 @@ test('updates the content statistics of books with an unknown character count', 
 
     await page.getByRole('button', { name: 'More library actions' }).click();
     await page.getByRole('menuitem', { name: 'Update book list' }).click();
-    await expect(page.locator('.reka-toast-viewport .reka-toast')).toContainText(/Found 1 books/);
+    await expect(page.locator('.reka-toast-viewport .reka-toast')).toContainText(/Found 1 book in /);
 
     await page.goto(`${server.baseUrl}/books?maxChars=1`);
 
@@ -59,7 +59,7 @@ test('updates the content statistics of books with an unknown character count', 
     await expect(page.getByText('1 with an unknown character count')).toBeVisible();
 
     const refreshButton = page.getByRole('button', { name: /^Update statistics for/ });
-    await expect(refreshButton).toHaveText('Update statistics for 1 books');
+    await expect(refreshButton).toHaveText('Update statistics for 1 book');
     await refreshButton.click();
 
     await expect(bookRow).toBeHidden();

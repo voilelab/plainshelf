@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Book } from '@/types/book';
 import BookTitleView from './BookTitleView.vue';
 import { mount } from '#testing/mount';
+
+vi.mock('@/providers/runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers/runtime')>()),
+  isMobileRuntime: () => true
+}));
 
 
 function book(overrides: Partial<Book> = {}): Book {

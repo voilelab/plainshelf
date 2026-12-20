@@ -145,7 +145,7 @@ const interactions = useBookItemInteractions({
 
 function folderLabel(book: Book): string {
   const path = getFolderPath(book);
-  return path === '' ? '/' : folderPathLabel(path);
+  return folderPathLabel(path);
 }
 
 const summaries = useBookSummaries(() => props.books);
@@ -163,7 +163,7 @@ function summaryText(book: Book): string {
 
 function primaryDateLabel(book: Book): string {
   const rawValue = book.updated_at || book.published_at || book.created_at;
-  return rawValue ? formatDateLabel(rawValue) : 'No date';
+  return rawValue ? formatDateLabel(rawValue) : t('bookCollection.noDate');
 }
 
 </script>

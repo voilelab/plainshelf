@@ -27,7 +27,7 @@
       @cancel="cancelDelete"
       @confirm="confirmDelete"
     >
-      <p>{{ t('sources.page.deleteSource.question', { id: pendingDeleteSourceId }) }}</p>
+      <p>{{ t('sources.page.deleteSource.question', { name: sourceDisplayName(pendingDeleteSourceId) }) }}</p>
       <p v-if="activeSourceId === pendingDeleteSourceId && isDirty" class="delete-warning" role="alert">{{ t('sources.page.deleteSource.dirtyWarning') }}</p>
       <p v-if="pendingDeleteIsArchive" class="delete-warning" role="alert" data-testid="delete-archive-warning">{{ t('sources.page.deleteSource.archiveWarning') }}</p>
       <p v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</p>
@@ -78,7 +78,7 @@
 
       <div class="topbar-title" :title="book?.title || bookId">{{ book?.title || bookId }}</div>
       <div class="topbar-sep">/</div>
-      <div class="topbar-source" :title="activeSourceId || '-'">{{ activeSourceId || '-' }}</div>
+      <div class="topbar-source" :title="activeSourceId || '-'">{{ activeSourceId ? sourceDisplayName(activeSourceId) : '-' }}</div>
 
       <div class="topbar-spacer"></div>
 
@@ -260,6 +260,7 @@ import {
 import { useI18n } from '@/i18n';
 import { isArchiveFormat, isFileFormat, type DeriveSourceOptions } from '@/types/source';
 import { countTextChapters } from '@/features/sources/utils/sourceConversions';
+import { sourceLabel } from '@/features/sources/utils/sourceLabel';
 
 const { t } = useI18n();
 
@@ -320,6 +321,10 @@ const pendingTransition = ref<PendingSourceTransition | null>(null);
 const showDiscardModal = computed(() => pendingTransition.value !== null);
 const showDeleteModal = ref(false);
 const pendingDeleteSourceId = ref('');
+
+function sourceDisplayName(id: string): string {
+  return sourceLabel(sources.value.find((source) => source.id === id), id);
+}
 const showConversionModal = ref(false);
 const conversionKind = ref<SourceConversionKind>('manual-md');
 const pendingRenameChapterIndex = ref<number | null>(null);

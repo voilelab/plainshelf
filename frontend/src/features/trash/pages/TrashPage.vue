@@ -52,12 +52,13 @@
         >
           {{ t('trash.emptyAll.action') }}
         </button>
-        <button type="button" class="button" :disabled="loading" @click="loadTrash">
+        <button v-if="error" type="button" class="button" :disabled="loading" @click="loadTrash">
           {{ t('common.retry') }}
         </button>
       </div>
     </header>
 
+    <p v-if="restoreNotice && !error" class="restore-notice" role="status">{{ restoreNotice }}</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="actionError && pendingDeleteBook === null" class="error" role="alert">{{ actionError }}</p>
     <p v-else-if="loading" class="loading">{{ t('trash.loading') }}</p>
@@ -77,7 +78,6 @@
             <th>{{ t('trash.columns.originalFolder') }}</th>
             <th>{{ t('trash.columns.originalPath') }}</th>
             <th>{{ t('trash.columns.deletedAt') }}</th>
-            <th>{{ t('trash.columns.bookId') }}</th>
             <th>{{ t('trash.columns.actions') }}</th>
           </tr>
         </thead>
@@ -88,7 +88,6 @@
             <td>{{ formatFolder(book.original_folder) }}</td>
             <td>{{ book.original_path ?? '-' }}</td>
             <td>{{ formatDeletedAt(book.deleted_at) }}</td>
-            <td class="book-id">{{ book.id }}</td>
             <td class="actions">
               <template v-if="!readOnly">
                 <button
@@ -155,6 +154,7 @@ const loading = ref(false);
 const loaded = ref(false);
 const error = ref('');
 const actionError = ref('');
+const restoreNotice = ref('');
 const pendingDeleteBook = ref<TrashedBook | null>(null);
 const busyMap = ref<Record<string, boolean>>({});
 
@@ -266,10 +266,16 @@ async function restore(id: string): Promise<void> {
   }
 
   actionError.value = '';
+  restoreNotice.value = '';
+  const book = items.value.find((item) => item.id === id);
   busyMap.value = { ...busyMap.value, [id]: true };
   try {
     await bookshelfWriter().restoreTrashedBook(id);
     await Promise.all([loadTrash(), fetchBooks(), fetchFolders()]);
+    const title = book?.title ?? id;
+    restoreNotice.value = book?.original_folder?.length
+      ? t('trash.restored', { title, folder: book.original_folder.join('/') })
+      : t('trash.restoredToTop', { title });
   } catch (err) {
     actionError.value = err instanceof Error ? err.message : t('trash.restoreFailed');
   } finally {
@@ -377,10 +383,8 @@ onMounted(() => {
   vertical-align: top;
 }
 
-.book-id {
+.restore-notice {
   color: var(--muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  font-size: 13px;
 }
 
 .header-actions {

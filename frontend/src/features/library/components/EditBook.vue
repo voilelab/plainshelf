@@ -2,7 +2,6 @@
   <article :class="['edit-panel', { panel: !embedded, 'edit-panel-embedded': embedded }]">
     <header v-if="!embedded" class="edit-header">
       <h2>{{ t('libraryForms.editBook.title') }}</h2>
-      <p class="meta">{{ t('libraryForms.editBook.description') }}</p>
     </header>
 
     <form class="edit-form" :aria-busy="saving" @submit.prevent="onSubmit">

@@ -593,7 +593,7 @@ describe('LAN QR import', () => {
     expect(importLANShareQR).toHaveBeenCalledWith('secret JSON');
     expect(form.qrText.value).toBe('');
     expect(form.qrResults.value[0].status).toBe('added');
-    expect(notifyImportFinished).toHaveBeenCalledWith('Import finished', 'Added 1 shelf(s), 1 failed.');
+    expect(notifyImportFinished).toHaveBeenCalledWith('Import finished', 'Added 1 shelf, 1 failed.');
     expect(notifyImportFinished.mock.calls[0][1]).not.toContain('lan/dav');
     expect(form.showAddShelfModal.value).toBe(true);
     form.closeAddShelfModal();

@@ -22,9 +22,6 @@ interface UseBookActionsOptions {
   onTransferred?: (book: Book, mode: BookTransferMode, status: TaskStatus) => void;
 }
 
-export const DELETE_BOOK_DESCRIPTION =
-  'The book will be moved to Trash. You can restore it later.';
-
 function sanitizeDownloadName(name: string): string {
   return name
     .replace(/[\\/:*?"<>|]+/g, '-')

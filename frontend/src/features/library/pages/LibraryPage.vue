@@ -58,7 +58,7 @@
     <DeleteModal
       :open="!!deleteTarget"
       :item-name="deleteTarget?.title || ''"
-      :description="DELETE_BOOK_DESCRIPTION"
+      trash
       :busy="deleting"
       :error="actionError"
       @cancel="cancelDelete"
@@ -300,7 +300,6 @@ import { summarizeSeries } from '@/utils/series';
 import FilterPanel from '@/features/library/components/FilterPanel.vue';
 import ActiveFilterChips from '@/features/library/components/ActiveFilterChips.vue';
 import { useBookFilters } from '@/features/library/composables/useBookFilters';
-import { DELETE_BOOK_DESCRIPTION } from '@/composables/useBookActions';
 import { useBookCollectionActions } from '@/composables/useBookCollectionActions';
 import { countPages, pageSlice } from '@/composables/useBookCollectionRoute';
 import { useBookStore } from '@/composables/useBookStore';

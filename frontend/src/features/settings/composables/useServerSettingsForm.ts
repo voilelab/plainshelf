@@ -34,6 +34,7 @@ interface ServerSettingsForm {
   loading: Ref<boolean>;
   saving: Ref<boolean>;
   error: Ref<string>;
+  loadFailed: Ref<boolean>;
   coverToJpg: Ref<boolean>;
   showNsfw: Ref<boolean>;
   logRetentionDays: Ref<number>;
@@ -61,6 +62,7 @@ export function useServerSettingsForm(options: {
   const loading = ref(false);
   const saving = ref(false);
   const error = ref('');
+  const loadFailed = ref(false);
   const coverToJpg = ref(false);
   const showNsfw = ref(false);
   const logRetentionDays = ref(DEFAULT_LOG_RETENTION_DAYS);
@@ -74,6 +76,7 @@ export function useServerSettingsForm(options: {
   async function loadSettings(): Promise<void> {
     loading.value = true;
     error.value = '';
+    loadFailed.value = false;
 
     try {
       readHistoryLimit.value = await getReadHistoryLimit();
@@ -94,6 +97,7 @@ export function useServerSettingsForm(options: {
       hydrateEpubImportDraft(nextEpubStrategy);
     } catch (err) {
       error.value = err instanceof Error ? err.message : t('settings.loadFailed');
+      loadFailed.value = true;
     } finally {
       loading.value = false;
     }
@@ -222,6 +226,7 @@ export function useServerSettingsForm(options: {
     loading,
     saving,
     error,
+    loadFailed,
     coverToJpg,
     showNsfw,
     logRetentionDays,

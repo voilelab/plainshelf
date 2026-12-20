@@ -81,7 +81,7 @@ function compactMeta(book: Book): string {
   }
 
   const path = getFolderPath(book);
-  const folder = path === '' ? '/' : folderPathLabel(path);
+  const folder = folderPathLabel(path);
   if (folder) {
     metaParts.push(folder);
   }

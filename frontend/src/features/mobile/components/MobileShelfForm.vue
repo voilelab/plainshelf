@@ -193,7 +193,7 @@
         </button>
 
         <p v-if="pcloudBookCount !== null" class="mobile-shelf-form-hint" role="status">
-          {{ t('mobileShelfForm.pcloud.shelfFound', { count: String(pcloudBookCount) }) }}
+          {{ t('mobileShelfForm.pcloud.shelfFound', { count: pcloudBookCount }) }}
         </p>
 
         <PCloudFolderPicker
