@@ -21,6 +21,9 @@ type ignoredDirsResponse struct {
 		Name   string `json:"name"`
 		Reason string `json:"reason"`
 	} `json:"ignored_dirs"`
+	Defaults []struct {
+		Name string `json:"name"`
+	} `json:"defaults"`
 	Version  string `json:"version"`
 	ReadOnly bool   `json:"read_only"`
 }
@@ -69,12 +72,19 @@ func TestAPIIgnoredDirsRoundTripContract(t *testing.T) {
 		t.Fatalf("fresh shelf = %+v, want the built-in defaults", got)
 	}
 
+	if len(got.Defaults) != 4 || got.Defaults[0].Name != "@eaDir" {
+		t.Fatalf("defaults = %+v, want the built-in list", got.Defaults)
+	}
+
 	rec := putIgnoredDirs(env, `[{"name":"@Snapshot","reason":"snapshots"}]`, got.Version)
 	apitest.AssertStatus(t, rec, http.StatusOK)
 	written := apitest.DecodeJSON[ignoredDirsResponse](t, rec)
 	if written.Source != "shelf_json" || written.Version == "" ||
 		len(written.IgnoredDirs) != 1 || written.IgnoredDirs[0].Name != "@Snapshot" || written.IgnoredDirs[0].Reason != "snapshots" {
 		t.Fatalf("PUT response = %+v, want the written list from shelf.json", written)
+	}
+	if len(written.Defaults) != 4 {
+		t.Fatalf("PUT defaults = %+v, want the built-in list beside a replacing one", written.Defaults)
 	}
 	if again := getIgnoredDirs(t, env); again.Version != written.Version || again.Source != "shelf_json" {
 		t.Fatalf("GET after PUT = %+v, want %+v", again, written)

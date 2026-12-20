@@ -213,8 +213,10 @@ cache and disk I/O](concepts/shelf-cache-and-io.md#scan_cache).
 Directories such as `@eaDir`, `#recycle`, `$RECYCLE.BIN` and `lost+found` are
 skipped by default, together with anything whose name starts with a dot. If your
 share carries another one, such as a snapshot directory or a thumbnail cache,
-list it in `shelf.json` at the shelf root and restart. The list replaces the
-defaults, so keep the ones you still need:
+add it under **Settings → Shelves → Skipped directories**, which applies at
+once. That list is saved as `shelf.json` at the shelf root, which you can also
+write by hand and then restart. The list replaces the defaults, so keep the ones
+you still need:
 
 ```json
 {

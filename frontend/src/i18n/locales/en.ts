@@ -507,6 +507,37 @@ const en = {
       description: 'Manage books saved to this device for offline reading.',
       open: 'Manage downloads'
     },
+    ignoredDirs: {
+      title: 'Skipped directories',
+      description:
+        'Directories with these names on {shelf} are not folders: the scan skips them and the books inside them are not listed. A name matches wherever it appears and without regard to case. Directories whose names start with a dot are always skipped.',
+      replaces:
+        'This list replaces the built-in defaults rather than adding to them. Keep every default you still want skipped.',
+      sourceDefault: 'This shelf uses the built-in defaults.',
+      sourceShelfConfig: "This shelf uses its own list, saved in the shelf's shelf.json.",
+      missingDefaults:
+        'This list leaves out {names}, which PlainShelf skips by default. Directories with those names will be listed as folders, and any books inside them will appear in the library.',
+      empty: 'Nothing is skipped except hidden directories.',
+      name: 'Directory name',
+      reason: 'Reason',
+      reasonPlaceholder: 'Optional',
+      add: 'Add directory',
+      remove: 'Remove',
+      discard: 'Discard changes',
+      reset: 'Use the defaults',
+      resetHelp:
+        "Using the defaults removes this shelf's own list, so the shelf follows the built-in defaults, including any a later version adds.",
+      save: 'Save',
+      saving: 'Saving…',
+      saved: 'Saved. The library now uses this list.',
+      nameRequired: 'Every row needs a directory name.',
+      readOnly: 'This shelf is read-only, so its list cannot be changed here.',
+      loading: 'Loading…',
+      loadFailed: 'Failed to load the skipped directories.',
+      saveFailed: 'Failed to save the skipped directories.',
+      conflict: "The shelf's shelf.json changed since this list was loaded. Reload to see the current list.",
+      reload: 'Reload'
+    },
     bookCache: {
       title: 'Mobile book cache',
       description:

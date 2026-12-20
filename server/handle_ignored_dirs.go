@@ -19,6 +19,8 @@ type ignoredDirsResponse struct {
 
 	IgnoredDirs []ignoredDirJSON `json:"ignored_dirs"`
 
+	Defaults []ignoredDirJSON `json:"defaults"`
+
 	Version string `json:"version"`
 
 	ReadOnly bool `json:"read_only"`
@@ -38,17 +40,23 @@ type setIgnoredDirsRequest struct {
 func newIgnoredDirsResponse(dirs shelf.IgnoredDirs, readOnly bool) ignoredDirsResponse {
 	resp := ignoredDirsResponse{
 		Source:      ignoredDirsSourceDefault,
-		IgnoredDirs: make([]ignoredDirJSON, 0, len(dirs.Dirs)),
+		IgnoredDirs: ignoredDirsJSON(dirs.Dirs),
+		Defaults:    ignoredDirsJSON(shelf.DefaultIgnoredDirs()),
 		Version:     dirs.Version,
 		ReadOnly:    readOnly,
 	}
 	if dirs.FromShelfConfig {
 		resp.Source = ignoredDirsSourceShelfConfig
 	}
-	for _, dir := range dirs.Dirs {
-		resp.IgnoredDirs = append(resp.IgnoredDirs, ignoredDirJSON(dir))
-	}
 	return resp
+}
+
+func ignoredDirsJSON(dirs []shelf.IgnoredDir) []ignoredDirJSON {
+	out := make([]ignoredDirJSON, 0, len(dirs))
+	for _, dir := range dirs {
+		out = append(out, ignoredDirJSON(dir))
+	}
+	return out
 }
 
 func (h *shelfHandlers) getIgnoredDirs(w http.ResponseWriter, r *http.Request) {

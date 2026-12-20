@@ -35,6 +35,10 @@ type IgnoredDirs struct {
 	Version string
 }
 
+func DefaultIgnoredDirs() []IgnoredDir {
+	return shelfutil.DefaultIgnoredDirs()
+}
+
 func (s *Shelf) ignoreRules() shelfutil.IgnoreRules {
 	return s.ignore.Load().rules
 }

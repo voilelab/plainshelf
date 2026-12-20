@@ -203,9 +203,16 @@ nothing on disk was moved or deleted in the meantime.
 
 Because the setting lives in the shelf, every PlainShelf reading that shelf
 applies it, the Android client reading it from pCloud included. A hand edit is
-read when the shelf is opened, so restart the server after making one. The
-server's API can also replace the list, which applies without a restart; see
-[`shelf.json`](data-model.md#shelfjson). There is no settings page for it yet.
+read when the shelf is opened, so restart the server after making one.
+
+You can also edit the list without touching the file: **Settings → Shelves →
+Skipped directories**, in the web app and the desktop app, shows the list in
+effect for the selected shelf. A save there applies at once, with no restart.
+The page warns when your list leaves out a default, and **Use the defaults**
+removes the shelf's own list rather than writing the default names into it, so
+the shelf keeps following the defaults a later version may add. A read-only
+shelf shows its list without a way to change it. See
+[`shelf.json`](data-model.md#shelfjson) for what a save writes.
 
 ## Marking a folder as adult content
 
