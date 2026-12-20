@@ -258,9 +258,22 @@ func bookFolderPath(folderPath string) FolderPath {
 }
 
 func (s *Shelf) iterateShelfTree(ctx context.Context, walk *scancache.Walk, onFolder func(FolderPath) bool, onFolderMeta func(FolderPath), onBook func(*Book) bool) error {
+	return s.walkShelfTree(ctx, walk, shelfTreeVisitor{onFolder: onFolder, onFolderMeta: onFolderMeta, onBook: onBook})
+}
+
+type shelfTreeVisitor struct {
+	onFolder     func(FolderPath) bool
+	onFolderMeta func(FolderPath)
+	onBook       func(*Book) bool
+	onSkipped    func(SkippedDir)
+}
+
+func (s *Shelf) walkShelfTree(ctx context.Context, walk *scancache.Walk, visit shelfTreeVisitor) error {
+	onFolder, onFolderMeta, onBook := visit.onFolder, visit.onFolderMeta, visit.onBook
 	skipAll := false
 
-	ignore := s.ignoreRules()
+	ignoreState := s.ignore.Load()
+	ignore := ignoreState.rules
 	root := s.walkRoot()
 	var unavailable error
 
@@ -310,7 +323,14 @@ func (s *Shelf) iterateShelfTree(ctx context.Context, walk *scancache.Walk, onFo
 		}
 
 		folderName := path.Base(pth)
-		if ignore.IsIgnoredDir(folderName) {
+		if reason, ignored := ignore.MatchIgnoredDir(folderName); ignored {
+			if visit.onSkipped != nil {
+				visit.onSkipped(SkippedDir{
+					Folder: strings.Split(pth, "/")[1:],
+					Rule:   skipRuleFor(folderName, ignoreState.fromConfig),
+					Reason: reason,
+				})
+			}
 			return
 		}
 

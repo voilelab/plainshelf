@@ -84,6 +84,7 @@ func (h *apiHandlers) serve(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/shelves/{shelf_id}/scans", h.shelves.rescanShelf)
 	mux.HandleFunc("GET /api/shelves/{shelf_id}/ignored-dirs", h.shelves.getIgnoredDirs)
 	mux.HandleFunc("PUT /api/shelves/{shelf_id}/ignored-dirs", h.shelves.setIgnoredDirs)
+	mux.HandleFunc("GET /api/shelves/{shelf_id}/skipped-dirs", h.shelves.getSkippedDirs)
 
 	mux.HandleFunc("GET /api/shelves/{shelf_id}/books", h.books.getBooks)
 	mux.HandleFunc("POST /api/shelves/{shelf_id}/books", h.books.createBook)

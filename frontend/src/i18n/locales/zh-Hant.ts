@@ -517,6 +517,25 @@ const zhHant = {
       conflict: '書架的 shelf.json 在載入後被修改過。請重新載入以查看目前的清單。',
       reload: '重新載入'
     },
+    skippedDirs: {
+      title: '上次掃描略過的目錄',
+      description:
+        '書庫裡找不到的書，可能放在被略過的目錄裡。檢查後會列出上次掃描略過的目錄，並計算每個目錄裡有幾本書。在網路共用資料夾上，這會讀遍每個被略過的目錄，可能需要一點時間。',
+      check: '檢查略過的目錄',
+      checking: '檢查中...',
+      unavailable: '這個書架是從匯出的書籍快取列出，而不是掃描出來的，所以沒有可回報的內容。更新書目清單即可掃描。',
+      none: '上次掃描沒有略過任何目錄。',
+      holdBooks: '有 {count} 個被略過的目錄裡有書，這些書不會出現在書庫中。',
+      books: '{count} 本書',
+      noBooks: '被略過的目錄裡都沒有書。',
+      noBooksHere: '沒有書',
+      unreadable: '無法讀取',
+      showRest: '顯示 {count} 個沒有書的略過目錄',
+      ruleHidden: '名稱以點開頭',
+      ruleDefault: '內建預設',
+      ruleShelfConfig: '這個書架的清單',
+      failed: '無法檢查略過的目錄。'
+    },
     bookCache: {
       title: '行動裝置書籍快取',
       description:
