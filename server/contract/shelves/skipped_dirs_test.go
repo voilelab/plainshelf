@@ -113,3 +113,16 @@ func TestAPISkippedDirsCleanShelf(t *testing.T) {
 		t.Fatalf("response = %+v, want an available, empty list", resp)
 	}
 }
+
+func TestAPISkippedDirsWholeShelfSkipped(t *testing.T) {
+	env := apitest.New(t)
+	apitest.ImportTextBook(t, env, "Kept", "Fiction", "kept.txt", "body")
+	rec := putIgnoredDirs(env, `[{"name":"books"}]`, "")
+	apitest.AssertStatus(t, rec, http.StatusOK)
+	apitest.ListedBookIDs(t, env)
+
+	resp, books := skippedByFolder(t, env)
+	if got, ok := books[""]; !resp.Available || !ok || got != 1 {
+		t.Fatalf("skipped = %v, want the shelf root reported with its one book", books)
+	}
+}

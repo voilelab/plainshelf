@@ -7,5 +7,5 @@ export function splitSkippedDirs(dirs: SkippedDir[]): { withBooks: SkippedDir[];
 }
 
 export function skippedDirPath(dir: SkippedDir): string {
-  return dir.folder.join('/');
+  return dir.folder.length === 0 ? '/' : dir.folder.join('/');
 }

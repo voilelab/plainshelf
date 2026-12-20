@@ -48,7 +48,10 @@ func (h *shelfHandlers) getSkippedDirs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, dir := range report.Dirs {
-		parent := dir.Folder[:len(dir.Folder)-1]
+		var parent shelf.FolderPath
+		if len(dir.Folder) > 0 {
+			parent = dir.Folder[:len(dir.Folder)-1]
+		}
 		if !visible[parent.String()] || (!visibility.showNSFW && shelfData.IsNSFWFolder(dir.Folder)) {
 			continue
 		}

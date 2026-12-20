@@ -18,3 +18,9 @@ describe('splitSkippedDirs', () => {
     expect(splitSkippedDirs([dir('@eaDir', 0)]).withBooks).toEqual([]);
   });
 });
+
+describe('skippedDirPath', () => {
+  it('names a skipped shelf root as the root', () => {
+    expect(skippedDirPath({ folder: [], rule: 'shelf_json', reason: '', books: 3 })).toBe('/');
+  });
+});

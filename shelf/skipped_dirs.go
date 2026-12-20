@@ -10,6 +10,7 @@ import (
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
 	"github.com/voilelab/plainshelf/internal/util"
+	"github.com/voilelab/plainshelf/shelf/scancache"
 )
 
 type SkipRule string
@@ -120,14 +121,19 @@ func countBookPackagesUnder(ctx context.Context, root fsutil.ReadFS, dir string)
 	}
 	n := 0
 	for _, entry := range entries {
-		if !entry.IsDir() {
+		child := path.Join(dir, entry.Name())
+		isDir, err := scancache.ChildIsDir(root, child, &scancache.DirChild{
+			File:    !entry.IsDir() && entry.Type()&fs.ModeSymlink == 0,
+			Symlink: entry.Type()&fs.ModeSymlink != 0,
+		})
+		if err != nil || !isDir {
 			continue
 		}
 		if IsBookPackage(entry.Name()) {
 			n++
 			continue
 		}
-		sub, err := countBookPackagesUnder(ctx, root, path.Join(dir, entry.Name()))
+		sub, err := countBookPackagesUnder(ctx, root, child)
 		if err != nil {
 			return 0, err
 		}

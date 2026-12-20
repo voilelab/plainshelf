@@ -384,3 +384,24 @@ func TestSkippedDirsCountsOncePerScan(t *testing.T) {
 		t.Errorf("books after rescan = %d, want 2", got)
 	}
 }
+
+func TestSkippedDirsFollowsDirSymlinks(t *testing.T) {
+	requireSymlinks(t)
+
+	libRoot := t.TempDir()
+	makeUserFolderTree(t, libRoot)
+	writeFixtureBook(t, libRoot, "../stash", "linked-0001")
+	recycle := path.Join(libRoot, booksFolder, "#recycle")
+	if err := os.MkdirAll(recycle, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(path.Join("..", "..", "stash"), path.Join(recycle, "Stash")); err != nil {
+		t.Fatal(err)
+	}
+
+	s := newTestShelf(t, &ShelfConf{LibRoot: libRoot, LockMode: "none"})
+
+	if got := skippedReport(t, s)["#recycle"].Books; got != 1 {
+		t.Errorf("books = %d, want the book behind a directory symlink counted as the scan would find it", got)
+	}
+}
