@@ -30,6 +30,11 @@ const codeMalformedMetadata = "MALFORMED_METADATA"
 
 const codeFolderNotEmpty = "FOLDER_NOT_EMPTY"
 
+const (
+	codeShelfLocked          = "SHELF_LOCKED"
+	codeShelfLockUnsupported = "SHELF_LOCK_UNSUPPORTED"
+)
+
 var apiErrorTable = []struct {
 	sentinel error
 	response apiError
@@ -120,11 +125,15 @@ var apiErrorTable = []struct {
 		message:    "shelf is initializing, please retry shortly",
 		retryAfter: "3",
 	}},
-	{shelf.ErrShelfLockTimeout, apiError{
-		code:       "SHELF_LOCK_TIMEOUT",
-		status:     http.StatusServiceUnavailable,
-		message:    "shelf is busy, please retry shortly",
-		retryAfter: "5",
+	{shelf.ErrShelfLocked, apiError{
+		code:    codeShelfLocked,
+		status:  http.StatusConflict,
+		message: "the shelf is open in another process; close it there, then open the shelf again",
+	}},
+	{shelf.ErrShelfLockUnsupported, apiError{
+		code:    codeShelfLockUnsupported,
+		status:  http.StatusServiceUnavailable,
+		message: "the shelf's filesystem does not support file locks; mount it with lock support, or set lock_mode: none",
 	}},
 	{shelf.ErrBookNotFound, apiError{
 		code:    "BOOK_NOT_FOUND",
@@ -305,6 +314,14 @@ func apiErrorFor(err error) (apiError, bool) {
 			message: "folder is not empty; remove what it still holds first",
 			entries: notEmpty.Entries,
 		}, true
+	}
+
+	if locked, ok := errors.AsType[*shelf.ShelfLockedError](err); ok {
+		return apiError{code: codeShelfLocked, status: http.StatusConflict, message: locked.Error()}, true
+	}
+
+	if unsupported, ok := errors.AsType[*shelf.LockUnsupportedError](err); ok {
+		return apiError{code: codeShelfLockUnsupported, status: http.StatusServiceUnavailable, message: unsupported.Error()}, true
 	}
 
 	for _, entry := range apiErrorTable {

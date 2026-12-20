@@ -372,7 +372,7 @@ cp -a ~/Backups/shelf-2026-09-03 /path/to/your/shelf
 `cp -a src dst` copies *into* `dst` when `dst` already exists, which is why each
 snippet moves the current directory aside first.
 
-You can skip `app/library.lock`, `app/tmp/`, `app/scan-cache.json`, and
+You can skip `app/library.lock`, `app/library-lock-holder.json`, `app/tmp/`, `app/scan-cache.json`, and
 `app/book-cache-*.json` when restoring, or drop `app/` entirely; the server
 recreates all of it on the next startup. Restore `books/` and `trash/` in full:
 both hold books, and a restored `.trash/` from an older backup is renamed to

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
 	"github.com/voilelab/plainshelf/internal/logutil"
@@ -84,11 +85,29 @@ func TestAPIErrorForKnownSentinels(t *testing.T) {
 			wantRetryAfter: "3",
 		},
 		{
-			name:           "shelf lock timeout",
-			err:            shelf.ErrShelfLockTimeout,
-			wantStatus:     http.StatusServiceUnavailable,
-			wantMessage:    "shelf is busy, please retry shortly",
-			wantRetryAfter: "5",
+			name:        "shelf locked",
+			err:         shelf.ErrShelfLocked,
+			wantStatus:  http.StatusConflict,
+			wantMessage: "the shelf is open in another process; close it there, then open the shelf again",
+		},
+		{
+			name: "shelf locked names the holder",
+			err: &shelf.ShelfLockedError{
+				LockPath: "/mnt/nas/shelf/app/library.lock",
+				Holder:   &shelf.LockHolder{Host: "nas-reader", PID: 4242, Acquired: time.Date(2026, 12, 20, 9, 30, 0, 0, time.UTC)},
+			},
+			wantStatus: http.StatusConflict,
+			wantMessage: "the shelf is open in another process: /mnt/nas/shelf/app/library.lock is held by PID 4242 on nas-reader, since 2026-12-20T09:30:00Z. " +
+				"Close PlainShelf on that machine, then open the shelf again. " +
+				"If that machine no longer runs PlainShelf, the network drive may still hold its lock: " +
+				"wait for the drive to drop the old connection, or end that session on the NAS or file server. " +
+				"Do not delete the lock file while another process holds it.",
+		},
+		{
+			name:        "shelf lock unsupported",
+			err:         &shelf.LockUnsupportedError{LockPath: "/mnt/nas/shelf/app/library.lock", Err: errors.ErrUnsupported},
+			wantStatus:  http.StatusServiceUnavailable,
+			wantMessage: "the shelf's filesystem does not support file locks: locking /mnt/nas/shelf/app/library.lock failed (unsupported operation). Mount the share with lock support, or set lock_mode: none and make sure only one PlainShelf writes to this shelf.",
 		},
 		{
 			name:        "book not found",
@@ -162,7 +181,7 @@ func TestWriteErrSendsRetryAfterHeader(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	app.handlers.core.writeErr(rec, httptest.NewRequest(http.MethodPost, "/api/shelves/s/trash", nil),
-		util.Errorf("%w", shelf.ErrShelfLockTimeout), "failed to restore trashed book")
+		util.Errorf("%w", taskutil.ErrWorkerBusy), "failed to restore trashed book")
 
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusServiceUnavailable)
@@ -171,11 +190,11 @@ func TestWriteErrSendsRetryAfterHeader(t *testing.T) {
 		t.Fatalf("Retry-After = %q, want %q", got, "5")
 	}
 	got := decodeErrorEnvelope(t, rec)
-	if got.Code != "SHELF_LOCK_TIMEOUT" {
-		t.Fatalf("code = %q, want %q", got.Code, "SHELF_LOCK_TIMEOUT")
+	if got.Code != "WORKER_BUSY" {
+		t.Fatalf("code = %q, want %q", got.Code, "WORKER_BUSY")
 	}
-	if got.Message != "shelf is busy, please retry shortly" {
-		t.Fatalf("message = %q, want the shelf-busy message", got.Message)
+	if got.Message != "background worker is busy" {
+		t.Fatalf("message = %q, want the worker-busy message", got.Message)
 	}
 }
 
@@ -279,7 +298,8 @@ func TestAPIErrorCodeListIsPinned(t *testing.T) {
 		"SHELF_CONFIG_NOT_WRITABLE",
 		"SHELF_CONFIG_TOO_LARGE",
 		"SHELF_INITIALIZING",
-		"SHELF_LOCK_TIMEOUT",
+		"SHELF_LOCKED",
+		"SHELF_LOCK_UNSUPPORTED",
 		"BOOK_NOT_FOUND",
 		"BOOK_ID_CONFLICT",
 		"TRASHED_BOOK_NOT_FOUND",

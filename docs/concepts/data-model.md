@@ -27,6 +27,7 @@ A typical shelf looks like this:
 │        └─ trash.json
 └─ app/
    ├─ library.lock
+   ├─ library-lock-holder.json
    ├─ book-cache-{writer-id}.json
    ├─ scan-cache.json
    ├─ fingerprint-cache.json
@@ -135,6 +136,12 @@ is genuinely disposable, `app/`, is the one you would least mind seeing.
 Runtime state used by the server: file lock, temporary files, and an exported
 book listing. All of it is rebuildable and none of it is user data — the server
 recreates it on the next startup.
+
+`library.lock` is the lock a PlainShelf holds while it has the shelf open for
+writing, and `library-lock-holder.json` records which host and process hold it,
+so a second PlainShelf that is refused can say who has the shelf. Neither is
+safe to delete while a PlainShelf has the shelf open. See [Lock errors or
+hangs](../configuring-smb-shelf.md#lock-errors-or-hangs).
 
 `book-cache-{writer-id}.json` is a copy of the shelf's book listing, kept so
 that a client reading the shelf over a slow or request-metered connection, such
