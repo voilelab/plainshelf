@@ -35,7 +35,7 @@ func CountBookPackages(root fsutil.ReadFS) (int, error) {
 		return 0, ErrNotAShelf
 	}
 	logger := logutil.Logger{Logger: slog.New(slog.DiscardHandler)}
-	ignore := loadShelfRules(root, logger).ignore
+	ignore := loadShelfRules(root, logger).ignore.rules
 
 	var count func(dir string) (int, error)
 	count = func(dir string) (int, error) {

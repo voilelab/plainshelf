@@ -54,7 +54,7 @@ type shelfConfigJSON struct {
 // ignoredDirJSON is the object form of one entry.
 type ignoredDirJSON struct {
 	Name   string `json:"name"`
-	Reason string `json:"reason"`
+	Reason string `json:"reason,omitzero"`
 }
 
 func parseIgnoredDir(raw jsontext.Value) (shelfutil.IgnoredDir, error) {
@@ -80,8 +80,14 @@ func parseNSFWFolder(raw jsontext.Value) (shelfutil.NSFWFolder, error) {
 }
 
 type shelfRules struct {
-	ignore shelfutil.IgnoreRules
+	ignore ignoreState
 	nsfw   shelfutil.NSFWRules
+}
+
+type ignoreState struct {
+	rules      shelfutil.IgnoreRules
+	dirs       []shelfutil.IgnoredDir
+	fromConfig bool
 }
 
 func loadShelfRules(root fsutil.ReadFS, logger logutil.Logger) shelfRules {
@@ -121,9 +127,10 @@ func nsfwRulesFrom(conf shelfConfigJSON, hasConfig bool, logger logutil.Logger) 
 	return rules
 }
 
-func ignoreRulesFrom(conf shelfConfigJSON, hasConfig bool, logger logutil.Logger) shelfutil.IgnoreRules {
+func ignoreRulesFrom(conf shelfConfigJSON, hasConfig bool, logger logutil.Logger) ignoreState {
 	if !hasConfig || conf.Scan.IgnoredDirs == nil {
-		return shelfutil.NewIgnoreRules(shelfutil.DefaultIgnoredDirs())
+		defaults := shelfutil.DefaultIgnoredDirs()
+		return ignoreState{rules: shelfutil.NewIgnoreRules(defaults), dirs: defaults}
 	}
 
 	dirs := make([]shelfutil.IgnoredDir, 0, len(conf.Scan.IgnoredDirs))
@@ -144,7 +151,7 @@ func ignoreRulesFrom(conf shelfConfigJSON, hasConfig bool, logger logutil.Logger
 	logger.Info("shelf configuration replaces the directories skipped while scanning",
 		"file", shelfConfigFile, "ignored_dirs", rules.Names())
 	warnAboutDroppedDefaults(rules, logger)
-	return rules
+	return ignoreState{rules: rules, dirs: dirs, fromConfig: true}
 }
 
 func warnAboutDroppedDefaults(rules shelfutil.IgnoreRules, logger logutil.Logger) {
@@ -162,24 +169,48 @@ func warnAboutDroppedDefaults(rules shelfutil.IgnoreRules, logger logutil.Logger
 		"file", shelfConfigFile, "dropped", dropped)
 }
 
-func readShelfConfig(root fsutil.ReadFS, logger logutil.Logger) (shelfConfigJSON, bool) {
+var errShelfConfigTooLarge = util.Errorf("%s is larger than %d bytes", shelfConfigFile, maxShelfConfigBytes)
+
+func readShelfConfigBytes(root fsutil.ReadFS) ([]byte, error) {
 	file, err := root.Open(shelfConfigFile)
 	if err != nil {
-		if !errors.Is(err, fs.ErrNotExist) {
-			logger.Warn("ignoring an unreadable shelf configuration", "file", shelfConfigFile, "error", err)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
 		}
-		return shelfConfigJSON{}, false
+		return nil, util.Errorf("%w", err)
 	}
 	defer file.Close()
 
-	if info, statErr := file.Stat(); statErr == nil && info.Size() > maxShelfConfigBytes {
+	data, err := io.ReadAll(io.LimitReader(file, maxShelfConfigBytes+1))
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	if len(data) > maxShelfConfigBytes {
+		return data, util.Errorf("%w", errShelfConfigTooLarge)
+	}
+	return data, nil
+}
+
+func readShelfConfig(root fsutil.ReadFS, logger logutil.Logger) (shelfConfigJSON, bool) {
+	data, err := readShelfConfigBytes(root)
+	if errors.Is(err, errShelfConfigTooLarge) {
 		logger.Warn("ignoring a shelf configuration larger than this build reads",
-			"file", shelfConfigFile, "size", info.Size(), "limit", maxShelfConfigBytes)
+			"file", shelfConfigFile, "limit", maxShelfConfigBytes)
 		return shelfConfigJSON{}, false
 	}
+	if err != nil {
+		logger.Warn("ignoring an unreadable shelf configuration", "file", shelfConfigFile, "error", err)
+		return shelfConfigJSON{}, false
+	}
+	if data == nil {
+		return shelfConfigJSON{}, false
+	}
+	return parseShelfConfig(data, logger)
+}
 
+func parseShelfConfig(data []byte, logger logutil.Logger) (shelfConfigJSON, bool) {
 	var conf shelfConfigJSON
-	if err := json.UnmarshalRead(io.LimitReader(file, maxShelfConfigBytes), &conf); err != nil {
+	if err := json.Unmarshal(data, &conf); err != nil {
 		logger.Warn("ignoring a shelf configuration that could not be read as JSON", "file", shelfConfigFile, "error", err)
 		return shelfConfigJSON{}, false
 	}
@@ -198,7 +229,7 @@ func (s *Shelf) ValidateFolderPath(folders FolderPath) error {
 	}
 
 	for _, folder := range folders {
-		if reason, ignored := s.ignore.MatchIgnoredDir(folder); ignored {
+		if reason, ignored := s.ignoreRules().MatchIgnoredDir(folder); ignored {
 			return &IgnoredFolderNameError{Folder: folder, Reason: reason}
 		}
 	}

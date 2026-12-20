@@ -202,9 +202,10 @@ the name back out of the file and the directory returns after the next scan —
 nothing on disk was moved or deleted in the meantime.
 
 Because the setting lives in the shelf, every PlainShelf reading that shelf
-applies it, the Android client reading it from pCloud included. The file is read
-when the shelf is opened, so restart the server after editing it. There is no
-settings page for it yet; it is a file you write by hand.
+applies it, the Android client reading it from pCloud included. A hand edit is
+read when the shelf is opened, so restart the server after making one. The
+server's API can also replace the list, which applies without a restart; see
+[`shelf.json`](data-model.md#shelfjson). There is no settings page for it yet.
 
 ## Marking a folder as adult content
 

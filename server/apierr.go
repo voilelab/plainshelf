@@ -94,6 +94,21 @@ var apiErrorTable = []struct {
 		status:  http.StatusConflict,
 		message: "folder.json cannot be read safely by this server, so it was left unchanged; repair or remove the file",
 	}},
+	{shelf.ErrInvalidIgnoredDir, apiError{
+		code:    "INVALID_IGNORED_DIR",
+		status:  http.StatusBadRequest,
+		message: "invalid ignored directory: each name is one directory name, not a path, and cannot start with a dot",
+	}},
+	{shelf.ErrShelfConfigConflict, apiError{
+		code:    "SHELF_CONFIG_CONFLICT",
+		status:  http.StatusConflict,
+		message: "shelf.json changed since it was read; read it again and retry",
+	}},
+	{shelf.ErrShelfConfigNotWritable, apiError{
+		code:    "SHELF_CONFIG_NOT_WRITABLE",
+		status:  http.StatusConflict,
+		message: "shelf.json cannot be read safely by this server, so it was left unchanged; repair or remove the file",
+	}},
 	{shelf.ErrShelfInitializing, apiError{
 		code:       "SHELF_INITIALIZING",
 		status:     http.StatusServiceUnavailable,

@@ -217,10 +217,18 @@ field the shelf skips the defaults, and with `"ignored_dirs": []` it skips
 nothing but hidden directories, which are a rule rather than a name and are
 never listed here.
 
-PlainShelf only ever reads this file. Nothing rewrites it, so your formatting
-and key order survive, and the settings are read when the shelf is opened: edit
-the file and restart the server (or reopen the shelf in the desktop app) for the
-change to take effect.
+The settings are read when the shelf is opened: edit the file by hand and
+restart the server (or reopen the shelf in the desktop app) for the change to
+take effect.
+
+The one exception is `scan.ignored_dirs`, which the server can also write
+(`GET`/`PUT /api/shelves/{id}/ignored-dirs`). A write takes effect on the next
+book or folder listing, with no restart. It refuses a shelf opened read-only,
+and a file that changed since it was read or that it cannot parse, rather than
+overwrite it. It keeps every other key, including ones this build does not know
+and `schema_version`, but it rewrites the file with keys in sorted order and its
+own indentation. Until something writes the file, your formatting and key order
+survive.
 
 An entry that cannot name a directory or a folder is skipped rather than fatal:
 one containing a `/` where a name is expected, one whose path names no folder at

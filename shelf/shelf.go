@@ -54,7 +54,7 @@ type Shelf struct {
 
 	scanCache *scancache.Cache
 
-	ignore shelfutil.IgnoreRules
+	ignore atomic.Pointer[ignoreState]
 
 	nsfw shelfutil.NSFWRules
 
@@ -303,14 +303,14 @@ func startShelf(conf *ShelfConf, settings *shelfSettings, dbRoot fsutil.ReadFS, 
 		shelfLock: shelfLock,
 		readyCh:   make(chan struct{}),
 
-		ignore: rules.ignore,
-		nsfw:   rules.nsfw,
+		nsfw: rules.nsfw,
 
 		bookCache:         newBookCache(settings.scanInterval, settings.bookCheckInterval),
 		scanCache:         newScanCache(dbRoot, settings.scanCacheEnabled, *logger),
 		bookCacheWriterID: settings.bookCacheWriterID,
 		bookCacheInterval: settings.bookCacheInterval,
 	}
+	s.ignore.Store(&rules.ignore)
 	if configure != nil {
 		configure(s)
 	}
