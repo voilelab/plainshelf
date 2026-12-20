@@ -10,8 +10,8 @@ Your books. Your files. Your library.
 PlainShelf is a local-first, single-user library for organizing, preserving,
 and reading your personal collection. The library is a folder of plain,
 human-readable files that you can browse, back up, and move without PlainShelf,
-and imported files are kept as they are. PlainShelf provides web, desktop, and
-experimental Android clients. Local-first is also a security stance:
+and imported EPUB, CBZ, and PDF files are kept as they are. PlainShelf provides
+web, desktop, and experimental Android clients. Local-first is also a security stance:
 PlainShelf operates no service that holds your library, reading records or
 credentials. Your own server or device reads the credentials needed for the
 remote sources you configure. See
