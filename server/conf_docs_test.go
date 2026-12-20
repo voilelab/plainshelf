@@ -13,7 +13,7 @@ import (
 	"github.com/voilelab/plainshelf/internal/httputil"
 	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/shelf"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const docsConfigReference = "../docs/reference/configuration.md"
