@@ -22,9 +22,11 @@ In the sidebar, **All books** lists every book on the shelf, including those in
 folders, and selecting a folder lists only the books directly inside it, not
 those in its subfolders. Books in no folder are listed under **No folder**, just
 below **All books**; that entry appears only while at least one such book
-exists. To create a top-level folder, right-click **All books** and choose
-**Add folder**; dropping a book or a folder on **All books** moves it to the top
-level.
+exists. To create a top-level folder, use the **+** beside the **Folders**
+heading, or right-click **All books** and choose **Add folder**; dropping a book
+or a folder on **All books** moves it to the top level. **Move to…** and
+**Copy to…** can also create a folder: **New folder…** creates it inside the
+destination already chosen, or at the top level, and selects it.
 
 Create folders, move books between them, and delete empty ones from the web
 interface — none of it needs the filesystem touched by hand. A folder change you

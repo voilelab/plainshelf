@@ -3,14 +3,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount as mountComponent } from '../../../../testing/mount';
 
 const mocks = vi.hoisted(() => ({
-  scan: vi.fn(), parse: vi.fn(), check: vi.fn(), save: vi.fn(),
+  scan: vi.fn(), parse: vi.fn(), pair: vi.fn(), check: vi.fn(), save: vi.fn(), listener: null as null | ((found: unknown) => void),
   available: vi.fn(() => true), entries: [] as Array<Record<string, string>>
 }));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true, isPluginAvailable: mocks.available },
   registerPlugin: () => ({ scan: mocks.scan })
 }));
-vi.mock('@/providers/localShelf', () => ({ LocalShelf: { parseLANShareQR: mocks.parse, checkSource: mocks.check } }));
+vi.mock('@/providers/localShelf', () => ({ LocalShelf: { parseLANShareQR: mocks.parse, pairLANShare: mocks.pair, checkSource: mocks.check } }));
+vi.mock('@/features/mobile/utils/lanShare', () => ({
+  LanShare: {
+    addListener: vi.fn(async (_event: string, fn: (found: unknown) => void) => {
+      mocks.listener = fn;
+      return { remove: vi.fn(async () => {}) };
+    }),
+    startDiscovery: vi.fn(async () => {}),
+    stopDiscovery: vi.fn(async () => {})
+  }
+}));
 vi.mock('@/providers/mobileConfig', () => ({
   getShelfEntries: () => mocks.entries,
   newShelfEntry: () => ({ id: 'new' }),
@@ -23,6 +33,16 @@ import { setLocale } from '@/i18n';
 const one = { id: 'one', name: 'One', url: 'http://192.168.1.20/dav/one/' };
 afterEach(() => vi.restoreAllMocks());
 async function flush(): Promise<void> { await new Promise((r) => setTimeout(r)); }
+function input(host: HTMLElement, label: string): HTMLInputElement {
+  const found = [...host.querySelectorAll('label')].find((l) => l.textContent?.trim() === label);
+  const el = found && host.querySelector<HTMLInputElement>(`[id="${found.htmlFor}"]`);
+  if (!el) throw new Error(`missing ${label}`);
+  return el;
+}
+function type(el: HTMLInputElement, value: string): void {
+  el.value = value;
+  el.dispatchEvent(new Event('input'));
+}
 function button(host: HTMLElement, label: string): HTMLButtonElement {
   const found = [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
   if (!found) throw new Error(`missing ${label}`);
@@ -41,6 +61,7 @@ beforeEach(() => {
   mocks.entries = [];
   mocks.scan.mockResolvedValue({ cancelled: false, text: 'private JSON' });
   mocks.parse.mockResolvedValue({ token: 'secret-token', shelves: [one] });
+  mocks.pair.mockResolvedValue({ token: 'secret-token', shelves: [one] });
   mocks.check.mockResolvedValue({ books: 2 });
   mocks.save.mockResolvedValue(undefined);
 });
@@ -150,6 +171,47 @@ describe('Android QR import', () => {
     mounted.unmount();
     resolve({ cancelled: false, text: 'private JSON' }); await flush();
     expect(mocks.parse).not.toHaveBeenCalled();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it('pairs with an address and code, then imports through the same preview and confirmation', async () => {
+    const { host } = mountComponent(MobileQRImport);
+    expect(button(host, 'Pair').disabled).toBe(true);
+    type(input(host, 'Share address'), ' 192.168.1.20:20001 ');
+    type(input(host, 'Pairing code'), '123 456');
+    await flush();
+    button(host, 'Pair').click(); await flush();
+    expect(mocks.pair).toHaveBeenCalledWith({ address: '192.168.1.20:20001', code: '123 456' });
+    expect(input(host, 'Pairing code').value).toBe('');
+    expect(host.textContent).toContain(one.url);
+    expect(host.textContent).not.toContain('secret-token');
+    expect(mocks.check).not.toHaveBeenCalled();
+    expect(mocks.save).not.toHaveBeenCalled();
+    button(host, 'Import shelves').click(); await flush();
+    expect(mocks.check).toHaveBeenCalledWith({ source: 'plainshelf', url: one.url, username: '', secret: 'secret-token' });
+    expect(mocks.save).toHaveBeenCalledWith({ id: 'new', type: 'dav', name: 'One', davSource: 'plainshelf', davUrl: one.url }, 'secret-token');
+  });
+  it('fills the address from a share found on the network', async () => {
+    const { host } = mountComponent(MobileQRImport);
+    await flush();
+    mocks.listener?.({ shares: [{ name: 'PlainShelf (desk)', host: '192.168.1.20', port: 20001, path: '/dav/' }], failed: false });
+    await flush();
+    button(host, 'PlainShelf (desk)192.168.1.20:20001').click(); await flush();
+    expect(input(host, 'Share address').value).toBe('http://192.168.1.20:20001/dav/');
+  });
+  it.each([
+    ['pairing code is wrong', 'That code is wrong'],
+    ['no pairing code is waiting at that address', 'No code is waiting'],
+    ['could not reach the share at that address', 'Could not reach the share'],
+    ["enter the share's IP address, such as 192.168.1.20:20001", "Enter the share's IP address"]
+  ])('explains a pairing refusal: %s', async (reason, shown) => {
+    mocks.pair.mockRejectedValue(new Error(reason));
+    const { host } = mountComponent(MobileQRImport);
+    type(input(host, 'Share address'), '192.168.1.20');
+    type(input(host, 'Pairing code'), '654321');
+    await flush();
+    button(host, 'Pair').click(); await flush();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(shown);
+    expect(host.textContent).not.toContain('654321');
     expect(mocks.save).not.toHaveBeenCalled();
   });
 });

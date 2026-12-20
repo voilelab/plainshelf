@@ -5,7 +5,17 @@ const en = {
     open: 'Open imported shelf',
     unavailable: 'QR scanning is unavailable on this device. Paste the share text below, or enter the address and token manually.',
     failed: 'Could not scan. Allow camera access, check the camera, and try again, or enter the address and token manually.',
-    invalid: 'Invalid LAN share QR payload.'
+    invalid: 'Invalid LAN share QR payload.',
+    pairTitle: 'Or pair with a code',
+    pairHelp: 'On the computer, press Pair a new device in Share on local network, then type its address and the code it shows.',
+    pairAddress: 'Share address',
+    pairCode: 'Pairing code',
+    pair: 'Pair',
+    pairWrongCode: 'That code is wrong. Check the code on the computer and try again; too many wrong codes void it.',
+    pairNotWaiting: 'No code is waiting at that address. It may have expired, been used, or been voided. Press Pair a new device on the computer for a new one.',
+    pairUnreachable: 'Could not reach the share at that address. Check that both devices are on the same network.',
+    pairAddressInvalid: "Enter the share's IP address, such as 192.168.1.20:20001.",
+    pairCodeInvalid: 'The pairing code is 6 digits.'
   },
   mobileLanFinder: {
     title: 'Shares on this network',
@@ -397,6 +407,12 @@ const en = {
       rotate: 'Replace token',
       copy: 'Copy share text',
       copied: 'Copied. Send it to the other device and paste it under Add a shelf.',
+      pair: 'Pair a new device',
+      pairActive: 'On the other device, enter this code. It works once and expires in {time}.',
+      pairCodeLabel: 'Pairing code',
+      pairPaired: 'A device at {device} paired. If you did not expect this, press Replace token.',
+      pairVoided: 'The code was voided after too many wrong attempts. Press Pair a new device for a new one.',
+      pairExpired: 'The code expired. Press Pair a new device for a new one.',
       keepAwakeLabel: 'Keep this Mac awake while sharing',
       keepAwakeDescription:
         'Stops the Mac from sleeping when idle, so other devices can keep reading. The display can still turn off. Closing the lid still puts a laptop to sleep unless it is on power with an external display.',
@@ -930,7 +946,7 @@ const en = {
       downloadPdf: 'Download PDF',
       exporting: 'Exporting...',
       more: 'More',
-      editMetadata: 'Edit book details',
+      edit: 'Edit',
       editSources: 'Edit content',
       updateStats: 'Update content stats',
       updatingStats: 'Updating stats...',
@@ -1100,6 +1116,9 @@ const en = {
       moveTarget: 'Destination',
       rootFolder: 'All books (top level)',
       chooseFolder: 'Choose a destination',
+      newFolder: 'New folder…',
+      newFolderName: 'New folder in {parent}',
+      newFolderCancel: 'Cancel new folder',
       confirmMove: 'Move {count} books',
       confirmMoveOne: 'Move 1 book',
       moving: 'Moving...',
@@ -1632,6 +1651,7 @@ const en = {
     },
     importBook: {
       title: 'Import Book',
+      done: 'Done',
       closeLabel: 'Close import dialog',
       description:
         'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here.',
@@ -1689,9 +1709,9 @@ const en = {
         cancelled: 'Import cancelled.'
       },
       results: {
-        one: 'Import successful.',
-        many: 'Imported {count} files.',
-        partial: 'Imported {count} of {total} files.'
+        one: 'Imported 1 book.',
+        many: 'Imported {count} books.',
+        partial: 'Imported {count} of {total} books.'
       }
     }
   },

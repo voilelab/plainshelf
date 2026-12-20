@@ -15,8 +15,7 @@ test('should edit book metadata and see the updated values on the detail page', 
   const detailURL = page.url();
   const historyLength = await page.evaluate(() => window.history.length);
 
-  await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: 'Edit book details' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page).toHaveURL(detailURL);
   await expect(page.getByRole('dialog', { name: 'Edit metadata' })).toBeVisible();
 

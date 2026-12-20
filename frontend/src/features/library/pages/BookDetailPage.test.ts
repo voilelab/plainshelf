@@ -315,8 +315,8 @@ async function flush(): Promise<void> {
 }
 
 function editMetadataButton(host: HTMLElement): HTMLButtonElement | undefined {
-  return [...host.querySelectorAll<HTMLButtonElement>('.reka-menu-item')]
-    .find((button) => button.textContent?.includes('Edit book details'));
+  return [...host.querySelectorAll<HTMLButtonElement>('.primary-actions > button')]
+    .find((button) => button.textContent?.trim() === 'Edit');
 }
 
 beforeEach(() => {
@@ -359,6 +359,16 @@ afterEach(() => {
 });
 
 describe('BookDetailPage metadata editor', () => {
+  it('shows Edit beside More and keeps the other actions in More', async () => {
+    const host = mountPage();
+    await flush();
+
+    expect(editMetadataButton(host)).toBeDefined();
+    const menuLabels = [...host.querySelectorAll('.reka-menu-item')].map((item) => item.textContent?.trim());
+    expect(menuLabels).not.toContain('Edit');
+    expect(menuLabels).toEqual(expect.arrayContaining(['Edit content', 'Move to…', 'Move to trash']));
+  });
+
   it('opens and cancels the modal without changing the route or adding history', async () => {
     const host = mountPage();
     await flush();

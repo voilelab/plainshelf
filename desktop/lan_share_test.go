@@ -28,13 +28,13 @@ type lanShareEnv struct {
 
 func newLANShareEnv(t *testing.T) *lanShareEnv {
 	t.Helper()
-	oldPort, oldAddrs, oldListen, oldSave, oldAdvertise := lanShareDefaultPort, lanAddresses, lanListen, saveLANShare, lanAdvertise
-	lanShareDefaultPort = 0
+	oldAddrs, oldListen, oldSave, oldAdvertise := lanAddresses, lanListen, saveLANShare, lanAdvertise
+	lanListen = listenAnyPort("")
 	lanAddresses = func() ([]string, error) { return []string{"127.0.0.1"}, nil }
 	adverts := &advertLog{live: map[*fakeAdvert]string{}}
 	lanAdvertise = adverts.advertise
 	t.Cleanup(func() {
-		lanShareDefaultPort, lanAddresses, lanListen, saveLANShare, lanAdvertise = oldPort, oldAddrs, oldListen, oldSave, oldAdvertise
+		lanAddresses, lanListen, saveLANShare, lanAdvertise = oldAddrs, oldListen, oldSave, oldAdvertise
 	})
 
 	dataRoot := t.TempDir()
@@ -74,6 +74,19 @@ func newLANShareEnv(t *testing.T) *lanShareEnv {
 	env.serverApp = app
 	env.share = env.reopen(t)
 	return env
+}
+
+func listenAnyPort(host string) func(network, addr string) (net.Listener, error) {
+	return func(network, addr string) (net.Listener, error) {
+		h, _, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		if host != "" {
+			h = host
+		}
+		return net.Listen(network, net.JoinHostPort(h, "0"))
+	}
 }
 
 func (e *lanShareEnv) reopen(t *testing.T) *lanShare {
@@ -318,13 +331,7 @@ func TestLANShareRecoversFromGoneAddress(t *testing.T) {
 	env.share.stop()
 
 	lanAddresses = func() ([]string, error) { return []string{"192.0.2.7"}, nil }
-	lanListen = func(network, addr string) (net.Listener, error) {
-		_, port, err := net.SplitHostPort(addr)
-		if err != nil {
-			return nil, err
-		}
-		return net.Listen(network, net.JoinHostPort("127.0.0.1", port))
-	}
+	lanListen = listenAnyPort("127.0.0.1")
 	again := env.reopen(t)
 	again.startSaved()
 

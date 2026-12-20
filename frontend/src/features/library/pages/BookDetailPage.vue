@@ -165,6 +165,15 @@
                   {{ offlineDownloadButtonLabel }}
                 </button>
 
+                <button
+                  v-if="!readOnly"
+                  class="button"
+                  type="button"
+                  @click="openMetadataEditor"
+                >
+                  {{ t('bookDetail.actions.edit') }}
+                </button>
+
                 <DropdownMenuRoot v-if="showManagementMenu">
                   <DropdownMenuTrigger class="button more-trigger" type="button">
                     {{ t('bookDetail.actions.more') }}
@@ -172,13 +181,6 @@
                   </DropdownMenuTrigger>
                   <DropdownMenuPortal>
                     <DropdownMenuContent class="reka-menu detail-actions-menu" align="end" :side-offset="6">
-                      <DropdownMenuItem
-                        v-if="!readOnly"
-                        class="reka-menu-item"
-                        @select="openMetadataEditor"
-                      >
-                        {{ t('bookDetail.actions.editMetadata') }}
-                      </DropdownMenuItem>
                       <DropdownMenuItem
                         v-if="!readOnly"
                         class="reka-menu-item"

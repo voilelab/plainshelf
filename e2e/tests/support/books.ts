@@ -37,9 +37,8 @@ export async function importBookFromPath(page: Page, filePath: string): Promise<
 
   const importButton = dialog.getByRole('button', { name: 'Import', exact: true });
   await importButton.click();
-  await expect(importButton).toBeDisabled();
-
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog.getByText('Imported 1 book.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).not.toBeVisible();
 }
 

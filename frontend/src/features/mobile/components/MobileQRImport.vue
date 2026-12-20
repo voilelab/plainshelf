@@ -16,6 +16,36 @@
     <button type="button" class="button" :disabled="busy || !pasted.trim()" @click="previewPasted">
       {{ t('settings.shelves.qrPreview') }}
     </button>
+    <fieldset class="mobile-qr-pair">
+      <legend>{{ t('mobileQR.pairTitle') }}</legend>
+      <p>{{ t('mobileQR.pairHelp') }}</p>
+      <MobileLanFinder @pick="pairAddress = $event" />
+      <label :for="`${pasteId}-address`">{{ t('mobileQR.pairAddress') }}</label>
+      <input
+        :id="`${pasteId}-address`"
+        v-model="pairAddress"
+        type="text"
+        inputmode="url"
+        placeholder="192.168.1.20:20001"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        :disabled="busy"
+      />
+      <label :for="`${pasteId}-code`">{{ t('mobileQR.pairCode') }}</label>
+      <input
+        :id="`${pasteId}-code`"
+        v-model="pairCode"
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="7"
+        :disabled="busy"
+      />
+      <button type="button" class="button" :disabled="busy || !pairAddress.trim() || !pairCode.trim()" @click="pair">
+        {{ t('mobileQR.pair') }}
+      </button>
+    </fieldset>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="preview">
       <p>{{ t('settings.shelves.qrHelp') }}</p>
@@ -44,6 +74,7 @@ import { LocalShelf } from '@/providers/localShelf';
 import { getShelfEntries, newShelfEntry, upsertShelfEntry } from '@/providers/mobileConfig';
 import { shelfSourceCheckMessageKey } from '@/utils/shelfSourceCheck';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
+import MobileLanFinder from '@/features/mobile/components/MobileLanFinder.vue';
 
 const Scanner = registerPlugin<{
   scan(): Promise<{ cancelled: boolean; text?: string }>;
@@ -56,6 +87,15 @@ watch(busy, (value) => emit('busy', value), { flush: 'sync' });
 const error = ref('');
 const pasted = ref('');
 const pasteId = useId();
+const pairAddress = ref('');
+const pairCode = ref('');
+const PAIR_ERROR_KEYS: Array<[string, string]> = [
+  ['pairing code is wrong', 'mobileQR.pairWrongCode'],
+  ['no pairing code is waiting', 'mobileQR.pairNotWaiting'],
+  ['could not reach the share', 'mobileQR.pairUnreachable'],
+  ["enter the share's IP address", 'mobileQR.pairAddressInvalid'],
+  ['pairing code must be 6 digits', 'mobileQR.pairCodeInvalid']
+];
 const results = ref<Array<{ name: string; message: string }>>([]);
 const added = ref(false);
 let alive = true;
@@ -91,6 +131,26 @@ async function previewPasted(): Promise<void> {
   try {
     await parse(text);
   } finally {
+    busy.value = false;
+  }
+}
+
+async function pair(): Promise<void> {
+  if (busy.value) return;
+  const address = pairAddress.value.trim();
+  const code = pairCode.value;
+  clear();
+  results.value = [];
+  busy.value = true;
+  try {
+    const parsed = await LocalShelf.pairLANShare({ address, code });
+    if (alive) preview.value = parsed;
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : '';
+    const key = PAIR_ERROR_KEYS.find(([needle]) => message.includes(needle))?.[1];
+    error.value = key ? t(key) : message || t('mobileQR.invalid');
+  } finally {
+    pairCode.value = '';
     busy.value = false;
   }
 }
@@ -160,6 +220,9 @@ async function confirm(): Promise<void> {
 
 <style scoped>
 .mobile-qr-import { display: grid; gap: 8px; }
-textarea { width: 100%; box-sizing: border-box; font: inherit; }
+textarea, input { width: 100%; box-sizing: border-box; font: inherit; }
+.mobile-qr-pair { display: grid; gap: 8px; margin: 0; padding: 0; border: none; }
+.mobile-qr-pair legend { padding: 0; font-weight: 600; }
+.mobile-qr-pair p { margin: 0; }
 ul { padding-inline-start: 20px; overflow-wrap: anywhere; }
 </style>

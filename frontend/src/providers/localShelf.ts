@@ -23,6 +23,10 @@ interface LocalShelfPlugin {
     token: string;
     shelves: Array<{ id: string; name: string; url: string }>;
   }>;
+  pairLANShare(options: { address: string; code: string }): Promise<{
+    token: string;
+    shelves: Array<{ id: string; name: string; url: string }>;
+  }>;
   listShelves(): Promise<{ shelves: LocalShelfInfo[] }>;
   createShelf(options: { name: string }): Promise<{ id: string }>;
   renameShelf(options: { id: string; name: string }): Promise<void>;

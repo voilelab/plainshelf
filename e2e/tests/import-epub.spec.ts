@@ -45,9 +45,8 @@ async function openImportWithEpub(page: Page, filePath = epubFixturePath): Promi
 async function runImport(dialog: Locator): Promise<void> {
   const importButton = dialog.getByRole('button', { name: 'Import', exact: true });
   await importButton.click();
-  await expect(importButton).toBeDisabled();
 
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).not.toBeVisible();
 }
 

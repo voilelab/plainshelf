@@ -65,6 +65,14 @@ export interface DesktopLANShareStatus {
   error: string;
   keep_awake: boolean;
   keep_awake_available: boolean;
+  pairing: DesktopLANSharePairing;
+}
+
+export interface DesktopLANSharePairing {
+  state: '' | 'active' | 'paired' | 'voided' | 'expired';
+  code: string;
+  expires_at: number;
+  device: string;
 }
 
 interface DesktopLANShareParams {
@@ -114,6 +122,7 @@ interface DesktopAppBinding {
   GetLANShare: () => Promise<DesktopLANShareStatus>;
   SetLANShare: (params: DesktopLANShareParams) => Promise<DesktopLANShareStatus>;
   RotateLANShareToken: () => Promise<DesktopLANShareStatus>;
+  StartLANSharePairing: () => Promise<DesktopLANShareStatus>;
   ReadReadHistory: () => Promise<string>;
   RecordReadHistory: (shelfKey: string, bookID: string) => Promise<void>;
   ClearReadHistory: (shelfKey: string) => Promise<void>;
@@ -258,6 +267,10 @@ export async function setDesktopLANShare(
 
 export async function rotateDesktopLANShareToken(): Promise<DesktopLANShareStatus> {
   return callDesktop('RotateLANShareToken');
+}
+
+export async function startDesktopLANSharePairing(): Promise<DesktopLANShareStatus> {
+  return callDesktop('StartLANSharePairing');
 }
 
 export function onDesktopLANShareChanged(

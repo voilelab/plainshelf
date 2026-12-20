@@ -204,6 +204,20 @@ read-only, to other devices on the same network. It is the server's
   without a camera: send it there any way you like and paste it under
   **Add a shelf**. It works past the QR code's size limit too.
   **Replace token** revokes the old one at once.
+- **Pair a new device** shows a six-digit code, `123 456`, with a three-minute
+  countdown, for an Android phone without a camera: type the share's address
+  and the code under
+  [Scan or paste a LAN share](android-app.md#scan-or-paste-a-lan-share), and
+  the phone receives the same payload as the QR code. The code works once.
+  Five wrong codes void it, and the panel says so; the panel also shows the
+  address of a device that paired. Pressing the button again replaces the code.
+  Turning sharing off, changing the address, **Replace token** and quitting the
+  app cancel it. Pairing does not replace the token: a paired device holds the
+  current one, and **Replace token** is still how to revoke it. The code is
+  sent in a request body to `POST /pair` on the share's port, never in a URL,
+  a log line or the mDNS announcement; `/pair` answers `404` when no code is
+  waiting. See the
+  [pairing code design record](development/design/lan-share-pairing.md).
 - It binds one detected local LAN IPv4 address and refuses `0.0.0.0`; with more than one network
   the page lets you choose which. If that address is gone at the next start,
   the switch stays on and the page says why it is not running.
@@ -299,7 +313,7 @@ Imported tokens use the existing OS keychain flow, never `shelves.json`, logs
 or URLs. The pasted JSON is cleared after import or closing the dialog.
 The share publisher's existing `lan_share.token` storage is separate from
 imported credentials. For Android, use **Add a shelf → Scan or paste a LAN share to add them all**,
-scan the code or paste the share text, then preview and confirm the shelves. The Android reader uses this same parser and import
+scan the code, paste the share text or pair with a code, then preview and confirm the shelves. The Android reader uses this same parser and import
 semantics, with tokens in Android Keystore; see
 [Android QR import](android-app.md#scan-or-paste-a-lan-share) for camera
 permissions, results and device verification.

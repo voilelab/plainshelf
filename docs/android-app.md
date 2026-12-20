@@ -360,11 +360,20 @@ the source list, then either:
 - on a phone without a camera, click **Copy share text** on the desktop's
   [share panel](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app),
   send the text to the phone (a message to yourself, email, Nearby Share),
-  paste it into the box, and tap **Preview shelves**.
+  paste it into the box, and tap **Preview shelves**; or
+- on a phone without a camera, press **Pair a new device** on the desktop's
+  share panel, then under **Or pair with a code** choose the share from the
+  list found on the network, or type its address (`192.168.1.20:20001`; the
+  port defaults to `20001`), type the six-digit code the desktop shows, and
+  tap **Pair**. The app's Go code sends the code to the desktop over plain
+  HTTP, not the WebView, and receives the same payload as the QR code. A
+  wrong code says so; five wrong codes void it on the desktop. A code that
+  expired, was used or was voided answers that nothing is waiting: press
+  **Pair a new device** again. The code box empties after every attempt.
 
 Check the listed names and URLs, then confirm **Import shelves**. The pasted
-text holds the token, so delete the message you sent it in afterwards. Previewing makes no network request and saves no
-credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
+text holds the token, so delete the message you sent it in afterwards. Previewing a scan or pasted text makes no network request,
+and no preview saves credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
 before becoming a read-only `plainshelf` entry. Results stay visible until you
 choose **Open imported shelf** or scan again. Failed sources are not saved;
 scan or paste and confirm again to retry them. Existing PlainShelf URLs (ignoring trailing

@@ -5,7 +5,17 @@ const zhHant = {
     open: '開啟匯入的書庫',
     unavailable: '此裝置無法掃描 QR code，請在下方貼上分享內容，或手動輸入網址與 token。',
     failed: '掃描失敗。請允許相機權限、檢查相機後重試，或手動輸入網址與 token。',
-    invalid: '無效的區網分享 QR 內容。'
+    invalid: '無效的區網分享 QR 內容。',
+    pairTitle: '或用配對碼',
+    pairHelp: '在電腦的「分享到區網」按「配對新裝置」，再輸入它的位址和顯示的配對碼。',
+    pairAddress: '分享端位址',
+    pairCode: '配對碼',
+    pair: '配對',
+    pairWrongCode: '配對碼錯誤。請核對電腦上的碼再試一次；錯太多次碼會作廢。',
+    pairNotWaiting: '這個位址沒有等待中的配對碼，可能已過期、用過或作廢。請在電腦上按「配對新裝置」取得新碼。',
+    pairUnreachable: '連不到這個位址的分享端。請確認兩台裝置在同一個網路。',
+    pairAddressInvalid: '請輸入分享端的 IP 位址，例如 192.168.1.20:20001。',
+    pairCodeInvalid: '配對碼是 6 位數字。'
   },
   mobileLanFinder: {
     title: '這個網路上的分享',
@@ -372,6 +382,12 @@ const zhHant = {
       rotate: '更換 token',
       copy: '複製分享內容',
       copied: '已複製。傳到另一台裝置，在「新增書架」貼上。',
+      pair: '配對新裝置',
+      pairActive: '在另一台裝置輸入這組碼。只能用一次，{time} 後失效。',
+      pairCodeLabel: '配對碼',
+      pairPaired: '位於 {device} 的裝置已配對。如果不是你預期的，請按「更換 token」。',
+      pairVoided: '錯誤次數過多，配對碼已作廢。請按「配對新裝置」取得新碼。',
+      pairExpired: '配對碼已過期。請按「配對新裝置」取得新碼。',
       keepAwakeLabel: '分享期間讓這台 Mac 保持喚醒',
       keepAwakeDescription:
         '閒置時不讓 Mac 進入睡眠，其他裝置才能繼續讀取。螢幕仍可關閉。筆電闔上螢幕仍會睡眠，除非接著電源和外接螢幕。',
@@ -894,7 +910,7 @@ const zhHant = {
       downloadPdf: '下載 PDF',
       exporting: '匯出中...',
       more: '更多',
-      editMetadata: '編輯書籍資訊',
+      edit: '編輯',
       editSources: '編輯內文',
       updateStats: '更新內容統計',
       updatingStats: '更新統計中...',
@@ -1060,6 +1076,9 @@ const zhHant = {
       moveTarget: '目的地',
       rootFolder: '所有書籍（最上層）',
       chooseFolder: '選擇目的地',
+      newFolder: '新資料夾…',
+      newFolderName: '在「{parent}」建立新資料夾',
+      newFolderCancel: '取消新資料夾',
       confirmMove: '移動 {count} 本',
       confirmMoveOne: '移動 1 本',
       moving: '移動中…',
@@ -1562,6 +1581,7 @@ const zhHant = {
     },
     importBook: {
       title: '匯入書籍',
+      done: '完成',
       closeLabel: '關閉匯入對話框',
       description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。',
       fileLabel: '書籍檔案（.txt、.md、.epub、.cbz、.pdf）',
@@ -1611,9 +1631,9 @@ const zhHant = {
         cancelled: '匯入已取消。'
       },
       results: {
-        one: '匯入成功。',
-        many: '已匯入 {count} 個檔案。',
-        partial: '已匯入 {count} 個檔案，共 {total} 個。'
+        one: '已匯入 1 本書。',
+        many: '已匯入 {count} 本書。',
+        partial: '已匯入 {count} 本書，共 {total} 本。'
       }
     }
   },

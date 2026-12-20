@@ -213,11 +213,10 @@ or when that network changes. See
 Why the desktop share works this way, and the alternatives it rejected, are in
 the [desktop LAN sharing decision record](development/design/desktop-lan-sharing.md).
 
-A **pairing code** for phones without a camera is decided but not implemented.
-When it lands, the desktop share's listener gains `POST /pair`, the first route
-on it that needs no token: while the owner has pressed **Pair a new device**, a
-six-digit code sent there returns the same payload as the QR code, token
-included. It answers `404` at every other time, accepts five wrong codes before
+A **pairing code** for phones without a camera adds `POST /pair` to the desktop
+share's listener, the first route on it that needs no token: while the owner
+has pressed **Pair a new device**, a six-digit code sent there returns the same
+payload as the QR code, token included. It answers `404` at every other time, accepts five wrong codes before
 voiding the code, and never puts the code in a URL, a log or the mDNS record.
 Over plain HTTP the code and the returned token can be read on the same network
 segment, the same exposure the token already has. The values and their reasons
