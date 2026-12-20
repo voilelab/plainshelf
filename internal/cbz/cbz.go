@@ -16,6 +16,8 @@ import (
 	"strings"
 
 	_ "golang.org/x/image/webp"
+
+	"github.com/voilelab/plainshelf/internal/seriesmeta"
 )
 
 const (
@@ -34,6 +36,7 @@ type Book struct {
 	Title     string
 	Authors   []string
 	Direction string
+	Series    *seriesmeta.Series
 	Pages     []Page
 }
 
@@ -41,6 +44,8 @@ type comicInfo struct {
 	Title  string
 	Writer string
 	Manga  string
+	Series string
+	Number string
 }
 
 func Open(r io.ReaderAt, size int64) (*Book, error) {
@@ -92,6 +97,7 @@ func Open(r io.ReaderAt, size int64) (*Book, error) {
 			if strings.TrimSpace(info.Manga) == "YesAndRightToLeft" {
 				book.Direction = "rtl"
 			}
+			book.Series = seriesmeta.Parse(info.Series, info.Number)
 			continue
 		}
 		ext := path.Ext(entry.Name)

@@ -28,12 +28,23 @@ readers for the length of the conversion.
 | `dc:description` | Book comments, and optionally the start of the text |
 | `dc:identifier` | Identifiers, keyed by scheme (for example `isbn`) |
 | `dc:date` | Published date |
+| Series name and number | Series (see [Series](#series)) |
 | Cover image | `cover.jpg` / `cover.png` / … in the book directory |
 | The `.epub` file itself | An `epub` source beside the converted one (see [The original file](#the-original-file)) |
 | Embedded illustrations | `sources/{source-id}/assets/`, linked from the text where they appeared |
 
 The book's own `dc:title` is preferred over the uploaded filename. If you type a
 title in the import dialog, that wins.
+
+### Series
+
+An EPUB 3 collection, `<meta property="belongs-to-collection" id="…">` with a
+`group-position` refining it, sets the book's series name and number. A
+collection whose `collection-type` is anything other than `series` is skipped.
+Without one, calibre's `calibre:series` and `calibre:series_index` are used.
+The series is left unset, and the import still succeeds, when the name is blank
+or the number is missing, negative, or not a number. You can change it later in
+the book's details.
 
 ### Illustrations
 
@@ -171,8 +182,8 @@ CBZ. Each page image becomes a page of an `images` source, the same layout a
   repeats the first page. A book made only of cover pages keeps them. The first
   remaining page becomes the book cover.
 - `page-progression-direction="rtl"` on the spine sets right-to-left reading.
-- Title, authors, language, description, identifiers, and published date are
-  read as for the other layouts. Nothing is written into the text.
+- Title, authors, language, description, identifiers, published date, and
+  series are read as for the other layouts. Nothing is written into the text.
 - Page images keep their original bytes and extension. They are checked with
   the [CBZ limits](cbz-import.md#limits): 20 MiB and 100 million pixels per
   image, and at most 2,000 pages.

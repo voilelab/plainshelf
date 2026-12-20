@@ -4,9 +4,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"fmt"
+	"image"
+	"image/png"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/voilelab/plainshelf/internal/seriesmeta"
 )
 
 func TestArchiveLimits(t *testing.T) {
@@ -89,4 +93,53 @@ func TestRejectSymlink(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "not a regular file") {
 		t.Fatalf("err = %v", err)
 	}
+}
+
+func TestComicInfoSeries(t *testing.T) {
+	for _, tc := range []struct {
+		name, info string
+		want       *seriesmeta.Series
+	}{
+		{"series and number", `<Series>Saga</Series><Number>3</Number>`, &seriesmeta.Series{Name: "Saga", Index: 3}},
+		{"fractional number", `<Series> Saga </Series><Number>1.5</Number>`, &seriesmeta.Series{Name: "Saga", Index: 1.5}},
+		{"name only", `<Series>Saga</Series>`, nil},
+		{"special number", `<Series>Saga</Series><Number>Special</Number>`, nil},
+		{"negative number", `<Series>Saga</Series><Number>-1</Number>`, nil},
+		{"empty number", `<Series>Saga</Series><Number></Number>`, nil},
+		{"blank name", `<Series> </Series><Number>1</Number>`, nil},
+		{"none", ``, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			zw := zip.NewWriter(&buf)
+			for name, body := range map[string][]byte{"1.png": onePixelPNG(t), "ComicInfo.xml": []byte("<ComicInfo>" + tc.info + "</ComicInfo>")} {
+				w, err := zw.Create(name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := w.Write(body); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := zw.Close(); err != nil {
+				t.Fatal(err)
+			}
+			book, err := Open(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (book.Series == nil) != (tc.want == nil) || book.Series != nil && *book.Series != *tc.want {
+				t.Fatalf("Series = %+v, want %+v", book.Series, tc.want)
+			}
+		})
+	}
+}
+
+func onePixelPNG(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewGray(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
 }

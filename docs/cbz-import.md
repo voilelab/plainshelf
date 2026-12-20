@@ -31,6 +31,8 @@ and `Writer` as the authors, separated by commas. A title entered in the import
 dialog takes precedence over the metadata. Without a metadata title, the
 filename without `.cbz` is the title. `Manga=YesAndRightToLeft` sets
 `page_direction` to `rtl`; otherwise the source defaults to left to right.
+`Series` and `Number` set the book's series; a blank series, or a number that
+is missing, negative, or not a number, leaves the series unset.
 Malformed ComicInfo XML fails the import.
 
 ## Reading comics
