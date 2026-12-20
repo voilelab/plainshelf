@@ -2,6 +2,7 @@ package shelf
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -42,6 +43,7 @@ type flockLock struct {
 	path    string
 	fl      *flock.Flock
 	timeout time.Duration
+	holder  bool
 }
 
 func newFlockLock(lockFilePath string, timeout time.Duration) ShelfLock {
@@ -56,25 +58,37 @@ func (l *flockLock) Acquire() error {
 	if err := os.MkdirAll(filepath.Dir(l.path), 0o755); err != nil {
 		return util.Errorf("%w", err)
 	}
+	if err := l.lock(); err != nil {
+		return err
+	}
+	l.holder = writeLockHolder(l.path, currentLockHolder(time.Now())) == nil
+	return nil
+}
+
+func (l *flockLock) lock() error {
 	if l.timeout == 0 {
 		if err := l.fl.Lock(); err != nil {
-			return util.Errorf("%w", err)
+			return lockAcquireError(l.path, err)
 		}
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), l.timeout)
 	defer cancel()
 	locked, err := l.fl.TryLockContext(ctx, lockRetryDelay)
-	if err != nil {
-		return util.Errorf("%w: %s: %w", ErrShelfLockTimeout, l.path, err)
+	if err != nil && !errors.Is(err, context.DeadlineExceeded) {
+		return lockAcquireError(l.path, err)
 	}
 	if !locked {
-		return util.Errorf("%w: another process holds %s", ErrShelfLockTimeout, l.path)
+		return lockedError(l.path)
 	}
 	return nil
 }
 
 func (l *flockLock) Close() error {
+	if l.holder {
+		_ = os.Remove(holderPath(l.path))
+		l.holder = false
+	}
 	return l.fl.Close()
 }
 

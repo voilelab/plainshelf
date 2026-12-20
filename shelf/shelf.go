@@ -30,7 +30,6 @@ const libraryLockFile = "library.lock"
 
 var ErrBookNotFound = util.NewError("book not found")
 var ErrShelfInitializing = util.NewError("shelf is initializing, please retry shortly")
-var ErrShelfLockTimeout = util.NewError("shelf is busy, please retry shortly")
 
 const defaultLockTimeout = 30 * time.Second
 const lockRetryDelay = 50 * time.Millisecond

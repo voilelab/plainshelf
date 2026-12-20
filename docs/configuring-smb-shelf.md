@@ -241,7 +241,41 @@ the host with normal file copy commands.
 
 ### Lock errors or hangs
 
-A shelf that fails to open with "shelf is busy" is held by another PlainShelf:
-`app/library.lock` stays locked for as long as that process has the shelf open.
-Stop the other server or desktop app, then open the shelf again. Keep `lock_timeout` set to a finite duration such as `30s` so
-lock problems fail with an error instead of hanging forever.
+A PlainShelf that opens a shelf for writing holds `app/library.lock` until it
+closes the shelf, and records who it is in `app/library-lock-holder.json`: the
+host name, process ID, and time it took the lock. A second PlainShelf that
+cannot take the lock within `lock_timeout` refuses to open the shelf and says
+which case it is in:
+
+| Message starts with | What it means | What to do |
+|---|---|---|
+| "the shelf is open in another process", naming this computer's host name and "Close that PlainShelf" | Another PlainShelf on this computer has the shelf open. | Close that server or desktop app, then open the shelf again. |
+| "the shelf is open in another process", naming another host and "Close PlainShelf on that machine" | A PlainShelf on another machine has the shelf open, or had it open and its lock outlived it. | Close PlainShelf on that machine. If it no longer runs PlainShelf, the network drive may still hold its lock: handle it as a stale lock (next row). |
+| "the shelf lock is probably stale" | The recorded holder ran on this computer and has exited, but the lock is still held. A network drive can keep a lock after the client that took it is gone, for example after a crash or a dropped connection. | Wait for the drive to drop the old connection, or end that session on the NAS or file server (its list of open files or SMB sessions), then open the shelf again. |
+| "the shelf is open in another process: … the holder did not record who it is" | The lock is held and no holder record could be read. | Close any other PlainShelf using this shelf, then open it again. |
+| "the shelf is already open in this PlainShelf" | Two shelves in one configuration point at the same folder. | Remove one of them. |
+| "the shelf's filesystem does not support file locks" | The mount rejected the lock request itself. | Mount the share with lock support, or set `lock_mode: none` and make sure only one PlainShelf ever writes to this shelf. |
+
+PlainShelf never takes over a lock that another process holds, and it does not
+offer a way to. Do not delete `app/library.lock` or the holder record to get
+past this error: while the other process still has the shelf open, both would
+then write to it.
+
+Keep `lock_timeout` set to a finite duration such as `30s` so lock problems fail
+with an error instead of hanging forever.
+
+#### Check that the mount carries locks between machines
+
+A lock only protects the shelf if the mount passes it to the file server, so
+that another machine sees it. Some mounts keep locks on the client: on Linux,
+for example, a CIFS mount with the `nobrl` option does not send byte-range locks
+to the server. PlainShelf cannot detect this, so check it on your own mounts:
+
+1. Open the shelf in PlainShelf on machine A.
+2. On machine B, with the same share mounted, start a second PlainShelf with
+   `lib_root` pointing at the same directory.
+3. Machine B should refuse to open the shelf with "the shelf is open in another
+   process". If it opens the shelf instead, the mount does not carry locks
+   between the machines: never run PlainShelf on both at once.
+
+Repeat the check after changing mount options or the NAS's SMB settings.
