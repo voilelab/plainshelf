@@ -27,6 +27,7 @@
         <div class="book-list-head">
           <h3 class="book-list-title">{{ book.title }}</h3>
           <div class="book-list-head-actions">
+            <BookSeriesBadge :book="book" />
             <BookNsfwBadge :book="book" />
             <BookDownloadBadge :state="book.download_state" />
             <p class="book-list-folder">{{ folderLabel(book) }}</p>
@@ -49,6 +50,7 @@
 import BookCoverImg from './BookCoverImg.vue';
 import BookDownloadBadge from './BookDownloadBadge.vue';
 import BookNsfwBadge from './BookNsfwBadge.vue';
+import BookSeriesBadge from './BookSeriesBadge.vue';
 import BookSelectionCheckbox from './BookSelectionCheckbox.vue';
 import { useBookItemInteractions } from '@/composables/useBookItemInteractions';
 import { useBookSummaries } from '@/composables/useBookSummaries';

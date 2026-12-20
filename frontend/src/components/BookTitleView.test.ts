@@ -52,3 +52,15 @@ describe('BookTitleView row activation', () => {
     expect(row?.getAttribute('aria-pressed')).toBeNull();
   });
 });
+
+describe('BookTitleView series badge', () => {
+  it('shows the series and number only on books that have one', () => {
+    const host = mountTitles([
+      book({ id: 'a', series: { name: 'Saga', index: 2 } }),
+      book({ id: 'b' })
+    ]);
+
+    const badges = [...host.querySelectorAll('.book-series-badge')].map((badge) => badge.textContent?.trim());
+    expect(badges).toEqual(['Saga #2']);
+  });
+});

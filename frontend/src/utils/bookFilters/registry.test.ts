@@ -15,6 +15,7 @@ const {
   authorFilter,
   coverFilter,
   languageFilter,
+  seriesFilter,
   tagsFilter
 } = await import('./registry');
 
@@ -120,5 +121,27 @@ describe('metadata field filters', () => {
     const none = tagsFilter.parse({ tags: 'none' });
     expect(tagsFilter.predicate(metaBook({ tags: [] }), none)).toBe(true);
     expect(tagsFilter.predicate(metaBook({ tags: ['待整理'] }), none)).toBe(false);
+  });
+
+  it('decides series by none/has/eq over the trimmed series name', () => {
+    const saga = metaBook({ series: { name: ' Saga ', index: 2 } });
+    const blank = metaBook({ series: { name: '  ', index: 1 } });
+    const unset = metaBook();
+    const none = seriesFilter.parse({ series: 'none' });
+    const has = seriesFilter.parse({ series: 'has' });
+    const eq = seriesFilter.parse({ series: 'eq:Saga' });
+
+    expect([saga, blank, unset].map((b) => seriesFilter.predicate(b, none))).toEqual([false, true, true]);
+    expect([saga, blank, unset].map((b) => seriesFilter.predicate(b, has))).toEqual([true, false, false]);
+    expect([saga, blank, unset].map((b) => seriesFilter.predicate(b, eq))).toEqual([true, false, false]);
+    expect(seriesFilter.predicate(saga, seriesFilter.parse({ series: 'eq:Missing' }))).toBe(false);
+    expect(seriesFilter.serialize(has)).toEqual({ series: 'has' });
+  });
+
+  it('leaves every book in when no series is chosen', () => {
+    const value = seriesFilter.parse({});
+    expect(seriesFilter.isActive(value)).toBe(false);
+    expect(seriesFilter.predicate(metaBook(), value)).toBe(true);
+    expect(seriesFilter.predicate(metaBook({ series: { name: 'Saga', index: 1 } }), value)).toBe(true);
   });
 });

@@ -95,6 +95,7 @@ const ALLOWED = new Set([
   'src/utils/bookFilters/registry.ts#authorFilter',
   'src/utils/bookFilters/registry.ts#coverFilter',
   'src/utils/bookFilters/registry.ts#languageFilter',
+  'src/utils/bookFilters/registry.ts#seriesFilter',
   'src/utils/bookFilters/registry.ts#tagsFilter',
   'src/utils/charCountFilter.ts#parseCharCountBound',
   'src/utils/folders.ts#flattenFolderTreePaths',

@@ -45,6 +45,7 @@ interface BookFilterDef<T> {
   readonly panelControl?: PanelControlKind;
   readonly clearedValue?: T;
   facetValues?(book: Book): string[];
+  readonly facetOffersHas?: boolean;
 }
 
 export type AnyBookFilterDef = BookFilterDef<unknown>;
@@ -173,6 +174,10 @@ function languageValues(book: Book): string[] {
   return nonBlankValues(book.language);
 }
 
+function seriesValues(book: Book): string[] {
+  return nonBlankValues(book.series?.name);
+}
+
 function matchesFieldValue(values: readonly string[], value: FilterFieldValue): boolean {
   switch (value.kind) {
     case 'none':
@@ -187,13 +192,15 @@ function matchesFieldValue(values: readonly string[], value: FilterFieldValue): 
 function fieldFilter(
   key: string,
   values: (book: Book) => string[],
-  panelControl: PanelControlKind
+  panelControl: PanelControlKind,
+  facetOffersHas = false
 ): BookFilterDef<FilterFieldValue | undefined> {
   return defineBookFilter<FilterFieldValue | undefined>({
     key,
     queryKeys: [key],
     chrome: 'panel',
     panelControl,
+    facetOffersHas,
     clearedValue: undefined,
     facetValues: values,
     parse: (query) => parseFilterField(toSingleQueryValue(query[key])),
@@ -206,6 +213,7 @@ function fieldFilter(
 export const authorFilter = fieldFilter('author', authorValues, 'facetSingle');
 export const coverFilter = fieldFilter('cover', coverValues, 'triState');
 export const languageFilter = fieldFilter('language', languageValues, 'facetSingle');
+export const seriesFilter = fieldFilter('series', seriesValues, 'facetSingle', true);
 
 export interface MultiFieldValue {
   readonly values: readonly FilterFieldValue[];
@@ -250,12 +258,14 @@ export const BOOK_FILTERS: readonly AnyBookFilterDef[] = [
   authorFilter,
   tagsFilter,
   coverFilter,
-  languageFilter
+  languageFilter,
+  seriesFilter
 ] as unknown as readonly AnyBookFilterDef[];
 
 export const PANEL_BOOK_FILTERS: readonly AnyBookFilterDef[] = [
   authorFilter,
   tagsFilter,
+  seriesFilter,
   languageFilter,
   coverFilter,
   charCountFilter

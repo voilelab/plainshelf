@@ -63,6 +63,12 @@ such as 1.5 does not survive. **Cancel** discards the changes. The button is abs
 on read-only shelves and for a series with a single book, and disabled for a
 series of more than 200 books.
 
+Every book view in the library and under **Series** marks a book that has a
+series with its name and number, such as `Saga #2`. The library's **Filter**
+panel has a **Series** field: **Present** lists books with any series,
+**Unset** lists books without one, and picking a name lists that series. To
+find books that still need a series, choose **Unset**.
+
 ## Reading on a phone or narrow screen
 
 On the Android app and narrow browser screens, the reader uses an immersive
