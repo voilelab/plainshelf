@@ -44,7 +44,7 @@ func (s *Shelf) IgnoredDirs() (IgnoredDirs, error) {
 	defer s.structMu.RUnlock()
 
 	data, err := readShelfConfigBytes(s.dbRoot)
-	if err != nil && !errors.Is(err, errShelfConfigTooLarge) {
+	if err != nil && !errors.Is(err, ErrShelfConfigTooLarge) {
 		return IgnoredDirs{}, util.Errorf("%w", err)
 	}
 	return s.ignoredDirsAt(shelfConfigVersion(data)), nil
@@ -90,7 +90,7 @@ func (s *Shelf) updateIgnoredDirs(version string, mutate func(scan jsonopt.Objec
 
 	data, err := readShelfConfigBytes(s.dbRoot)
 	if err != nil {
-		if errors.Is(err, errShelfConfigTooLarge) {
+		if errors.Is(err, ErrShelfConfigTooLarge) {
 			return IgnoredDirs{}, util.Errorf("%w: %w", ErrShelfConfigNotWritable, err)
 		}
 		return IgnoredDirs{}, util.Errorf("%w", err)
@@ -124,14 +124,17 @@ func (s *Shelf) updateIgnoredDirs(version string, mutate func(scan jsonopt.Objec
 	if err != nil {
 		return IgnoredDirs{}, util.Errorf("%w", err)
 	}
+	if len(payload) > maxShelfConfigBytes {
+		return IgnoredDirs{}, util.Errorf("%w", ErrShelfConfigTooLarge)
+	}
+	var conf shelfConfigJSON
+	if err := json.Unmarshal(payload, &conf); err != nil {
+		return IgnoredDirs{}, util.Errorf("%w: %w", ErrShelfConfigNotWritable, err)
+	}
 	if err := fsutil.WriteFileAtomic(root, shelfConfigFile, payload); err != nil {
 		return IgnoredDirs{}, util.Errorf("%w", err)
 	}
 
-	var conf shelfConfigJSON
-	if err := json.Unmarshal(payload, &conf); err != nil {
-		return IgnoredDirs{}, util.Errorf("%w", err)
-	}
 	state := ignoreRulesFrom(conf, true, s.Logger)
 	s.ignore.Store(&state)
 	s.markBookCacheTreeDirty()

@@ -169,7 +169,7 @@ func warnAboutDroppedDefaults(rules shelfutil.IgnoreRules, logger logutil.Logger
 		"file", shelfConfigFile, "dropped", dropped)
 }
 
-var errShelfConfigTooLarge = util.Errorf("%s is larger than %d bytes", shelfConfigFile, maxShelfConfigBytes)
+var ErrShelfConfigTooLarge = util.Errorf("%s is larger than %d bytes", shelfConfigFile, maxShelfConfigBytes)
 
 func readShelfConfigBytes(root fsutil.ReadFS) ([]byte, error) {
 	file, err := root.Open(shelfConfigFile)
@@ -186,14 +186,14 @@ func readShelfConfigBytes(root fsutil.ReadFS) ([]byte, error) {
 		return nil, util.Errorf("%w", err)
 	}
 	if len(data) > maxShelfConfigBytes {
-		return data, util.Errorf("%w", errShelfConfigTooLarge)
+		return data, util.Errorf("%w", ErrShelfConfigTooLarge)
 	}
 	return data, nil
 }
 
 func readShelfConfig(root fsutil.ReadFS, logger logutil.Logger) (shelfConfigJSON, bool) {
 	data, err := readShelfConfigBytes(root)
-	if errors.Is(err, errShelfConfigTooLarge) {
+	if errors.Is(err, ErrShelfConfigTooLarge) {
 		logger.Warn("ignoring a shelf configuration larger than this build reads",
 			"file", shelfConfigFile, "limit", maxShelfConfigBytes)
 		return shelfConfigJSON{}, false

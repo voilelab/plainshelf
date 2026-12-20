@@ -466,6 +466,8 @@ func TestSetIgnoredDirsRefusesUnreadableFile(t *testing.T) {
 		"not json":         "this is not json",
 		"scan not object":  `{"scan": "everything"}`,
 		"duplicate member": `{"scan": {}, "scan": {}}`,
+		"bad known member": `{"schema_version": "bad", "scan": {}}`,
+		"bad content":      `{"content": "bad"}`,
 		"too large":        `{}` + strings.Repeat(" ", maxShelfConfigBytes),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -491,5 +493,20 @@ func TestSetIgnoredDirsReadOnlyShelf(t *testing.T) {
 	}
 	if _, err := os.Stat(path.Join(libRoot, shelfConfigFile)); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("Stat(%s) = %v, want nothing written", shelfConfigFile, err)
+	}
+}
+
+func TestSetIgnoredDirsRejectsTooLarge(t *testing.T) {
+	s, libRoot := openConfiguredLibRoot(t, "")
+
+	huge := []IgnoredDir{{Name: snapshotDir, Reason: strings.Repeat("x", maxShelfConfigBytes)}}
+	if _, err := s.SetIgnoredDirs(huge, ""); !errors.Is(err, ErrShelfConfigTooLarge) {
+		t.Errorf("SetIgnoredDirs error = %v, want %v", err, ErrShelfConfigTooLarge)
+	}
+	if _, err := os.Stat(path.Join(libRoot, shelfConfigFile)); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("Stat(%s) = %v, want nothing written", shelfConfigFile, err)
+	}
+	if !slices.Contains(listedFolders(t, s), snapshotDir) {
+		t.Errorf("Expected the refused list not to apply")
 	}
 }

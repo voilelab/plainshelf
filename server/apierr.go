@@ -109,6 +109,11 @@ var apiErrorTable = []struct {
 		status:  http.StatusConflict,
 		message: "shelf.json cannot be read safely by this server, so it was left unchanged; repair or remove the file",
 	}},
+	{shelf.ErrShelfConfigTooLarge, apiError{
+		code:    "SHELF_CONFIG_TOO_LARGE",
+		status:  http.StatusRequestEntityTooLarge,
+		message: "this list would make shelf.json larger than PlainShelf reads, so it was not written",
+	}},
 	{shelf.ErrShelfInitializing, apiError{
 		code:       "SHELF_INITIALIZING",
 		status:     http.StatusServiceUnavailable,

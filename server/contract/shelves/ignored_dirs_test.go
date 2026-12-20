@@ -127,11 +127,16 @@ func TestAPIIgnoredDirsRefusalsContract(t *testing.T) {
 	apitest.AssertStatus(t, env.Put(ignoredDirsURL(), strings.NewReader(`{"version":""}`)), http.StatusBadRequest)
 	assertNoShelfConfig(t, env)
 
+	huge := `[{"name":"@Snapshot","reason":"` + strings.Repeat("x", 1<<20) + `"}]`
+	apitest.AssertErrorEnvelope(t, putIgnoredDirs(env, huge, ""), http.StatusRequestEntityTooLarge,
+		"SHELF_CONFIG_TOO_LARGE", "this list would make shelf.json larger than PlainShelf reads, so it was not written")
+	assertNoShelfConfig(t, env)
+
 	apitest.AssertStatus(t, putIgnoredDirs(env, `[]`, ""), http.StatusOK)
 	apitest.AssertErrorEnvelope(t, putIgnoredDirs(env, `[]`, ""), http.StatusConflict,
 		"SHELF_CONFIG_CONFLICT", "shelf.json changed since it was read; read it again and retry")
 
-	if err := os.WriteFile(shelfConfigPath(env), []byte(`not json`), 0o600); err != nil {
+	if err := os.WriteFile(shelfConfigPath(env), []byte(`{"schema_version": "bad"}`), 0o600); err != nil {
 		t.Fatalf("write shelf.json: %v", err)
 	}
 	apitest.AssertErrorEnvelope(t, putIgnoredDirs(env, `[]`, getIgnoredDirs(t, env).Version), http.StatusConflict,
