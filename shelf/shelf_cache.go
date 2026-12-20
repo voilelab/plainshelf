@@ -93,6 +93,8 @@ type bookCache struct {
 	exporting        bool
 
 	remoteDigest string
+
+	skipped *skippedScan
 }
 
 func newBookCache(scanInterval, bookCheckInterval time.Duration) *bookCache {
@@ -148,20 +150,24 @@ func (s *Shelf) scanToBookCache(ctx context.Context) error {
 
 	var folders, metaFolders []FolderPath
 
+	skipped := []SkippedDir{}
+
 	walk := s.scanCache.NewWalk()
-	err := s.iterateShelfTree(ctx, walk, func(ls FolderPath) bool {
+	err := s.walkShelfTree(ctx, walk, shelfTreeVisitor{onFolder: func(ls FolderPath) bool {
 		folders = append(folders, ls)
 		return true
-	}, func(folder FolderPath) {
+	}, onFolderMeta: func(folder FolderPath) {
 		metaFolders = append(metaFolders, folder)
-	}, func(b *Book) bool {
+	}, onBook: func(b *Book) bool {
 		entry := readBookIDCacheEntry(bookFolderPath(b.PackagePath()), b.PackagePath(), b)
 		if s.offline != nil {
 			entry.book = bookpkg.FromSnapshot(s.dbRoot, s.Logger, b.PackagePath(), b.GetMeta())
 		}
 		cache[b.ID()] = entry
 		return true
-	})
+	}, onSkipped: func(dir SkippedDir) {
+		skipped = append(skipped, dir)
+	}})
 	if err != nil {
 		walk.Abandon()
 		return util.Errorf("%w", err)
@@ -188,6 +194,7 @@ func (s *Shelf) scanToBookCache(ctx context.Context) error {
 	s.bookCache.cache = cache
 	s.bookCache.folders = folders
 	s.bookCache.folderMeta = folderMeta
+	s.bookCache.skipped = &skippedScan{at: scanStart, dirs: skipped}
 	s.bookCache.treeDirty = false
 	s.bookCache.lastFullScan = time.Now()
 	s.bookCache.lastScanStart = scanStart

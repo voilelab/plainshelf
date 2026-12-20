@@ -2,6 +2,7 @@ package shelf
 
 import (
 	"errors"
+	"maps"
 	"os"
 	"path"
 	"slices"
@@ -268,5 +269,139 @@ func TestNewFolderRejectsIgnoredNames(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "Synology index and thumbnail sidecar") {
 		t.Errorf("Expected the error to carry the reason the name is skipped, got %v", err)
+	}
+}
+
+func skippedReport(t *testing.T, s *Shelf) map[string]SkippedDirBooks {
+	t.Helper()
+
+	report, err := s.SkippedDirs(t.Context())
+	if err != nil {
+		t.Fatalf("SkippedDirs: %v", err)
+	}
+	if !report.Available {
+		t.Fatalf("SkippedDirs() = %+v, want a report after a full scan", report)
+	}
+	byFolder := map[string]SkippedDirBooks{}
+	for _, dir := range report.Dirs {
+		byFolder[dir.Folder.String()] = dir
+	}
+	return byFolder
+}
+
+func TestSkippedDirsReportsRuleAndBooks(t *testing.T) {
+	libRoot := t.TempDir()
+	makeUserFolderTree(t, libRoot)
+	writeFixtureBook(t, libRoot, "Fiction/Classics", "keep-0001")
+	writeFixtureBook(t, libRoot, "#recycle", "recycled-0002")
+	writeFixtureBook(t, libRoot, "Fiction/@eaDir", "sidecar-0003")
+	writeFixtureBook(t, libRoot, "Fiction/@eaDir/deeper/still", "sidecar-0004")
+	writeFixtureBook(t, libRoot, ".stfolder", "synced-0005")
+	if err := os.MkdirAll(path.Join(libRoot, booksFolder, "Empty", "@eaDir", "thumbs"), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	s := newTestShelf(t, &ShelfConf{LibRoot: libRoot, LockMode: "none"})
+	got := skippedReport(t, s)
+
+	want := map[string]SkippedDirBooks{
+		"#recycle":       {SkippedDir: SkippedDir{Rule: SkipRuleDefault, Reason: "Synology network recycle bin"}, Books: 1},
+		"Fiction/@eaDir": {SkippedDir: SkippedDir{Rule: SkipRuleDefault, Reason: "Synology index and thumbnail sidecar"}, Books: 2},
+		".stfolder":      {SkippedDir: SkippedDir{Rule: SkipRuleHidden, Reason: shelfutil.DirIgnoreReasonHidden}, Books: 1},
+		"Empty/@eaDir":   {SkippedDir: SkippedDir{Rule: SkipRuleDefault, Reason: "Synology index and thumbnail sidecar"}, Books: 0},
+	}
+	if len(got) != len(want) {
+		t.Errorf("skipped folders = %v, want %v", slices.Sorted(maps.Keys(got)), slices.Sorted(maps.Keys(want)))
+	}
+	for folder, w := range want {
+		g, ok := got[folder]
+		if !ok {
+			t.Errorf("%s not reported as skipped", folder)
+			continue
+		}
+		if g.Rule != w.Rule || g.Reason != w.Reason || g.Books != w.Books {
+			t.Errorf("%s = rule %q reason %q books %d, want rule %q reason %q books %d",
+				folder, g.Rule, g.Reason, g.Books, w.Rule, w.Reason, w.Books)
+		}
+	}
+
+	books, err := s.ListBooks()
+	if err != nil {
+		t.Fatalf("ListBooks: %v", err)
+	}
+	if len(books) != 1 || books[0].ID() != "keep-0001" {
+		t.Errorf("ListBooks() = %d books, want only keep-0001 still listed", len(books))
+	}
+	if folders := listedFolders(t, s); slices.ContainsFunc(folders, func(f string) bool { return strings.Contains(f, "@eaDir") || strings.Contains(f, "#recycle") }) {
+		t.Errorf("folders = %v, want skipped directories still left out", folders)
+	}
+}
+
+func TestSkippedDirsShelfConfigRule(t *testing.T) {
+	s := openConfiguredShelf(t, `{"scan": {"ignored_dirs": [{"name": "@Snapshot", "reason": "snapshots"}]}}`)
+
+	got := skippedReport(t, s)
+	snapshot, ok := got[snapshotDir]
+	if !ok || snapshot.Rule != SkipRuleShelfConfig || snapshot.Reason != "snapshots" || snapshot.Books != 1 {
+		t.Errorf("%s = %+v (found %v), want the shelf.json rule with one book", snapshotDir, snapshot, ok)
+	}
+	if nested, ok := got["Fiction/Classics/"+snapshotDir]; !ok || nested.Books != 1 {
+		t.Errorf("nested %s = %+v (found %v), want one book", snapshotDir, nested, ok)
+	}
+}
+
+func TestSkippedDirsEmptyOnCleanShelf(t *testing.T) {
+	libRoot := t.TempDir()
+	makeUserFolderTree(t, libRoot)
+	writeFixtureBook(t, libRoot, "Fiction", "keep-0001")
+
+	s := newTestShelf(t, &ShelfConf{LibRoot: libRoot, LockMode: "none"})
+
+	if got := skippedReport(t, s); len(got) != 0 {
+		t.Errorf("skipped = %v, want none on a clean shelf", got)
+	}
+}
+
+func TestSkippedDirsCountsOncePerScan(t *testing.T) {
+	libRoot := t.TempDir()
+	makeUserFolderTree(t, libRoot)
+	writeFixtureBook(t, libRoot, "#recycle", "recycled-0001")
+
+	s := newTestShelf(t, &ShelfConf{LibRoot: libRoot, LockMode: "none"})
+	if got := skippedReport(t, s)["#recycle"].Books; got != 1 {
+		t.Fatalf("books = %d, want 1", got)
+	}
+
+	writeFixtureBook(t, libRoot, "#recycle", "recycled-0002")
+	if got := skippedReport(t, s)["#recycle"].Books; got != 1 {
+		t.Errorf("books = %d, want the count kept until the next scan", got)
+	}
+
+	if _, err := s.RescanUnthrottled(); err != nil {
+		t.Fatalf("Rescan: %v", err)
+	}
+	if got := skippedReport(t, s)["#recycle"].Books; got != 2 {
+		t.Errorf("books after rescan = %d, want 2", got)
+	}
+}
+
+func TestSkippedDirsFollowsDirSymlinks(t *testing.T) {
+	requireSymlinks(t)
+
+	libRoot := t.TempDir()
+	makeUserFolderTree(t, libRoot)
+	writeFixtureBook(t, libRoot, "../stash", "linked-0001")
+	recycle := path.Join(libRoot, booksFolder, "#recycle")
+	if err := os.MkdirAll(recycle, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(path.Join("..", "..", "stash"), path.Join(recycle, "Stash")); err != nil {
+		t.Fatal(err)
+	}
+
+	s := newTestShelf(t, &ShelfConf{LibRoot: libRoot, LockMode: "none"})
+
+	if got := skippedReport(t, s)["#recycle"].Books; got != 1 {
+		t.Errorf("books = %d, want the book behind a directory symlink counted as the scan would find it", got)
 	}
 }

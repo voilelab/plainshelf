@@ -127,6 +127,8 @@
         <p v-if="state.fromShelfConfig" class="setting-description">{{ t('settings.ignoredDirs.resetHelp') }}</p>
       </template>
     </template>
+
+    <SkippedDirsSection :key="diagnosticsKey" />
   </section>
 </template>
 
@@ -147,6 +149,7 @@ import { useFolderStore } from '@/composables/useFolderStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useI18n } from '@/i18n';
+import SkippedDirsSection from '@/features/settings/components/SkippedDirsSection.vue';
 import { missingDefaults, sameIgnoredDirs, trimIgnoredDirs } from '@/features/settings/utils/ignoredDirs';
 
 const { t } = useI18n();
@@ -160,6 +163,7 @@ const saving = ref(false);
 const saved = ref(false);
 const error = ref('');
 const conflict = ref(false);
+const diagnosticsKey = ref(0);
 
 const shelfName = computed(() => selectedShelf.value?.name ?? selectedShelfID.value);
 const readOnly = computed(() => state.value?.readOnly === true || !writesEnabled.value);
@@ -221,6 +225,7 @@ async function write(request: (version: string, shelfID: string) => Promise<Igno
     }
     show(next);
     saved.value = true;
+    diagnosticsKey.value += 1;
     void Promise.all([useBookStore().fetchBooks(), useFolderStore().fetchFolders()]);
   } catch (err) {
     if (shelfID !== selectedShelfID.value) {

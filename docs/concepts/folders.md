@@ -214,6 +214,23 @@ the shelf keeps following the defaults a later version may add. A read-only
 shelf shows its list without a way to change it. See
 [`shelf.json`](data-model.md#shelfjson) for what a save writes.
 
+### Finding books in a skipped directory
+
+A book that never shows up in the library may be sitting inside a skipped
+directory: a NAS snapshot, a recycle bin, or a folder whose name happens to
+match the list. Under the same panel, **Check skipped directories** lists every
+directory the last scan skipped, wherever it sits in the tree, with the rule
+that skipped it and the number of books inside. Only directories that hold
+books are called out; the rest, such as the `@eaDir` a Synology share keeps in
+every folder, stay folded away.
+
+The scan only notes which directories it skipped; it never reads inside them.
+Counting the books does, so it runs only when you press the button, and on a
+network share it can take a while. The count is kept until the next scan. A
+virtual shelf listed from its exported book cache has no scan to report until
+you update its book list. Checking changes nothing: a skipped directory stays
+out of the library, the folder list and the exported book cache.
+
 ## Marking a folder as adult content
 
 A mark that applies to a whole folder lives in

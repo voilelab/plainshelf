@@ -538,6 +538,35 @@ const en = {
       conflict: "The shelf's shelf.json changed since this list was loaded. Reload to see the current list.",
       reload: 'Reload'
     },
+    skippedDirs: {
+      title: 'Directories the last scan skipped',
+      description:
+        'A book missing from the library may sit inside a skipped directory. Checking lists what the last scan skipped and counts the books inside each one. On a network share this reads every skipped directory, so it can take a while.',
+      check: 'Check skipped directories',
+      checking: 'Checking…',
+      unavailable:
+        'This shelf was listed from its exported book cache rather than scanned, so there is nothing to report. Update the book list to scan it.',
+      none: 'The last scan skipped no directory.',
+      holdBooks: {
+        one: '{count} skipped directory holds books. They do not appear in the library.',
+        other: '{count} skipped directories hold books. They do not appear in the library.'
+      },
+      books: {
+        one: '{count} book',
+        other: '{count} books'
+      },
+      noBooks: 'No skipped directory holds a book.',
+      noBooksHere: 'no books',
+      unreadable: 'could not be read',
+      showRest: {
+        one: 'Show {count} skipped directory without books',
+        other: 'Show {count} skipped directories without books'
+      },
+      ruleHidden: 'name starts with a dot',
+      ruleDefault: 'built-in default',
+      ruleShelfConfig: "this shelf's list",
+      failed: 'Failed to check the skipped directories.'
+    },
     bookCache: {
       title: 'Mobile book cache',
       description:
