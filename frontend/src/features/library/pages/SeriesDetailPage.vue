@@ -9,7 +9,7 @@
     <DeleteModal
       :open="!!deleteTarget"
       :item-name="deleteTarget?.title || ''"
-      :description="DELETE_BOOK_DESCRIPTION"
+      trash
       :busy="deleting"
       :error="actionError"
       @cancel="cancelDelete"
@@ -79,7 +79,6 @@ import DeleteModal from '@/components/DeleteModal.vue';
 import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
 import SeriesOrderEditor from '@/features/library/components/SeriesOrderEditor.vue';
 import { booksInSeries } from '@/utils/series';
-import { DELETE_BOOK_DESCRIPTION } from '@/composables/useBookActions';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
 import { useBookCollectionActions } from '@/composables/useBookCollectionActions';
 import { useBookCollectionRoute } from '@/composables/useBookCollectionRoute';

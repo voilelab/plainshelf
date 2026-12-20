@@ -204,7 +204,7 @@ test('drags books and folders onto folders, and undoes a folder move', async ({ 
   await expect(
     page.locator('.book-card-view').getByRole('heading', { name: 'ft-dnd-book', exact: true })
   ).toBeVisible();
-  await expect(page.getByText('1 books')).toBeVisible();
+  await expect(page.getByText('1 book', { exact: true })).toBeVisible();
 
   await selectAllBooks(page);
   await expect(

@@ -3,15 +3,11 @@
     :open="open"
     :title="t('libraryForms.editBook.title')"
     :busy="saving"
-    :described-by="descriptionId"
     @close="requestClose"
   >
     <section class="panel metadata-editor-modal" :aria-busy="loading || saving">
       <header class="metadata-editor-header">
-        <div>
-          <h2>{{ t('libraryForms.editBook.title') }}</h2>
-          <p :id="descriptionId">{{ t('libraryForms.editBook.description') }}</p>
-        </div>
+        <h2>{{ t('libraryForms.editBook.title') }}</h2>
         <button
           class="metadata-editor-close"
           type="button"
@@ -65,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useId, watch } from 'vue';
+import { ref, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import EditBook from '@/features/library/components/EditBook.vue';
@@ -89,7 +85,6 @@ const emit = defineEmits<{
 const BOOK_META_CONFLICT = 'BOOK_META_CONFLICT';
 
 const { t } = useI18n();
-const descriptionId = `metadata-editor-description-${useId()}`;
 const book = ref<Book | null>(null);
 const loading = ref(false);
 const saving = ref(false);
@@ -240,7 +235,6 @@ async function saveBook(payload: BookUpdateRequest): Promise<void> {
 }
 
 .metadata-editor-header h2,
-.metadata-editor-header p,
 .metadata-editor-load-error p {
   margin: 0;
 }

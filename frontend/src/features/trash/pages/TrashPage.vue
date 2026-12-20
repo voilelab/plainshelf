@@ -52,12 +52,13 @@
         >
           {{ t('trash.emptyAll.action') }}
         </button>
-        <button type="button" class="button" :disabled="loading" @click="loadTrash">
+        <button v-if="error" type="button" class="button" :disabled="loading" @click="loadTrash">
           {{ t('common.retry') }}
         </button>
       </div>
     </header>
 
+    <p v-if="restoreNotice && !error" class="restore-notice" role="status">{{ restoreNotice }}</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="actionError && pendingDeleteBook === null" class="error" role="alert">{{ actionError }}</p>
     <p v-else-if="loading" class="loading">{{ t('trash.loading') }}</p>
@@ -77,7 +78,6 @@
             <th>{{ t('trash.columns.originalFolder') }}</th>
             <th>{{ t('trash.columns.originalPath') }}</th>
             <th>{{ t('trash.columns.deletedAt') }}</th>
-            <th>{{ t('trash.columns.bookId') }}</th>
             <th>{{ t('trash.columns.actions') }}</th>
           </tr>
         </thead>
@@ -88,7 +88,6 @@
             <td>{{ formatFolder(book.original_folder) }}</td>
             <td>{{ book.original_path ?? '-' }}</td>
             <td>{{ formatDeletedAt(book.deleted_at) }}</td>
-            <td class="book-id">{{ book.id }}</td>
             <td class="actions">
               <template v-if="!readOnly">
                 <button
@@ -141,13 +140,14 @@ import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useTaskChainProgress } from '@/composables/useTaskChainProgress';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useI18n } from '@/i18n';
-import type { TrashedBook } from '@/types/book';
+import type { Book, TrashedBook } from '@/types/book';
+import { getFolderPath } from '@/utils/folders';
 
 const route = useRoute();
 const { t } = useI18n();
 const { writesEnabled } = useWriteAccess();
 const readOnly = computed(() => !writesEnabled.value);
-const { fetchBooks } = useBookStore();
+const { books, fetchBooks } = useBookStore();
 const { fetchFolders } = useFolderStore();
 const items = ref<TrashedBook[]>([]);
 const listingComplete = ref(true);
@@ -155,6 +155,7 @@ const loading = ref(false);
 const loaded = ref(false);
 const error = ref('');
 const actionError = ref('');
+const restoreNotice = ref('');
 const pendingDeleteBook = ref<TrashedBook | null>(null);
 const busyMap = ref<Record<string, boolean>>({});
 
@@ -266,16 +267,25 @@ async function restore(id: string): Promise<void> {
   }
 
   actionError.value = '';
+  restoreNotice.value = '';
+  const book = items.value.find((item) => item.id === id);
   busyMap.value = { ...busyMap.value, [id]: true };
   try {
     await bookshelfWriter().restoreTrashedBook(id);
     await Promise.all([loadTrash(), fetchBooks(), fetchFolders()]);
+    restoreNotice.value = restoredNotice(book?.title ?? id, books.value.find((item) => item.id === id));
   } catch (err) {
     actionError.value = err instanceof Error ? err.message : t('trash.restoreFailed');
   } finally {
     const { [id]: _ignored, ...rest } = busyMap.value;
     busyMap.value = rest;
   }
+}
+
+function restoredNotice(title: string, restored: Book | undefined): string {
+  if (!restored) return t('trash.restoredElsewhere', { title });
+  const folder = getFolderPath(restored);
+  return folder ? t('trash.restored', { title, folder }) : t('trash.restoredToTop', { title });
 }
 
 function requestPermanentDelete(book: TrashedBook): void {
@@ -377,10 +387,8 @@ onMounted(() => {
   vertical-align: top;
 }
 
-.book-id {
+.restore-notice {
   color: var(--muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  font-size: 13px;
 }
 
 .header-actions {

@@ -78,7 +78,7 @@ const zhHant = {
       en: '英文',
       custom: '自訂...',
       customPlaceholder: '例如 zh-TW, zh-HK, fr, de',
-      help: '建議使用 en、ja、ko、zh-Hant、zh-Hans；也可填 zh-TW 這類 BCP 47 language tag。',
+      help: '建議使用 en、ja、ko、zh-Hant、zh-Hans 這類語言代碼；也可填 zh-TW 這類地區代碼。',
       invalidTag: '語言格式不正確，請使用 en、ja、zh-Hant、zh-TW 這類格式。'
     }
   },
@@ -342,8 +342,7 @@ const zhHant = {
       label: '顯示成人內容',
       description:
         '關閉時，書架標記為成人內容的書完全不會被提供：書庫、資料夾樹、搜尋與首頁都看不到，直接輸入網址開啟也會得到「找不到」。',
-      markingNote:
-        '標記本身屬於書架，不屬於這個開關。單本書在它的中繼資料編輯器裡標；整個資料夾則是在 shelf.json 的 content.nsfw_folders 裡列出。'
+      markingNote: '標記本身屬於書架，不屬於這個開關。要標記一本書，請到它的中繼資料編輯器。'
     },
     deviceNsfw: {
       title: '成人內容',
@@ -760,7 +759,7 @@ const zhHant = {
     importFromFiles: '從檔案匯入',
     newEmptyBook: '建立空白書籍',
     backdrop: {
-      button: '背景',
+      button: '書庫背景',
       title: '書庫背景',
       hint: '只在這台裝置的側欄後方顯示，切換書庫時一眼就能分辨。不會寫入書庫。',
       colors: '背景顏色',
@@ -843,7 +842,9 @@ const zhHant = {
     refreshingShelf: '更新中…',
     lastSynced: '上次更新 {time}',
     neverSynced: '尚未更新',
-    scanFound: '找到 {books} 本書、{folders} 個資料夾',
+    scanFound: '找到 {books}、{folders}',
+    scanBooks: '{count} 本書',
+    scanFolders: '{count} 個資料夾',
     scanInProgress: '這個書架正在掃描中，請等這次掃描結束後再試。',
     scanRateLimited: '更新得太頻繁了，請在 {seconds} 秒後再試。',
     loadFailed: '載入書籍失敗',
@@ -910,14 +911,14 @@ const zhHant = {
       exporting: '匯出中...',
       more: '更多',
       edit: '編輯',
-      editSources: '編輯書籍內容',
+      editSources: '編輯內文',
       updateStats: '更新內容統計',
       updatingStats: '更新統計中...',
       openFolder: '開啟資料夾',
       copyTo: '複製到…',
       moveTo: '移動到…',
       transferTo: '轉移到其他書庫…',
-      moveToTrash: '移至垃圾桶',
+      moveToTrash: '移到垃圾桶',
       movingToTrash: '移動中...',
       dismiss: '關閉'
     },
@@ -975,9 +976,6 @@ const zhHant = {
       partial: '轉移完成，但過程中發生問題。',
       failed: '轉移失敗。'
     },
-    delete: {
-      description: '書籍將移至垃圾桶，之後仍可復原。'
-    },
     cover: {
       options: '封面選項',
       upload: '上傳',
@@ -1034,6 +1032,7 @@ const zhHant = {
   },
   bookCollection: {
     noFolder: '未分類',
+    noDate: '無日期',
     noSummary: '沒有簡介',
     loadingBooks: '載入書籍中...',
     shelfInitializing: '書架載入中，請稍候...',
@@ -1131,7 +1130,14 @@ const zhHant = {
     confirm: '刪除',
     cancel: '取消',
     busy: '刪除中...',
-    question: '確定刪除「{itemName}」？'
+    question: '確定刪除「{itemName}」？',
+    trash: {
+      title: '移到垃圾桶？',
+      description: '之後可以從垃圾桶還原。',
+      confirm: '移到垃圾桶',
+      busy: '移到垃圾桶中...',
+      question: '確定將「{itemName}」移到垃圾桶？'
+    }
   },
   series: {
     title: '系列',
@@ -1169,13 +1175,15 @@ const zhHant = {
     loadFailed: '載入垃圾桶失敗',
     restoreFailed: '還原書籍失敗',
     permanentDeleteFailed: '永久刪除書籍失敗',
+    restored: '已將「{title}」還原到「{folder}」。',
+    restoredToTop: '已將「{title}」還原到最上層。',
+    restoredElsewhere: '已還原「{title}」。',
     columns: {
       title: '標題',
       authors: '作者',
       originalFolder: '原始資料夾',
       originalPath: '原始路徑',
       deletedAt: '刪除時間',
-      bookId: '書籍 ID',
       actions: '操作'
     },
     actions: {
@@ -1499,7 +1507,6 @@ const zhHant = {
     editBook: {
       title: '編輯中繼資料',
       closeLabel: '關閉中繼資料編輯器',
-      description: '可更新目前 API 支援的欄位。',
       basicInfo: '基本資訊',
       titleLabel: '書名',
       titlePlaceholder: '書名',
@@ -1641,7 +1648,7 @@ const zhHant = {
       listLabel: '書籍內容',
       current: '使用中',
       delete: '刪除',
-      deleteLabel: '刪除內容 {id}'
+      deleteLabel: '刪除內容 {name}'
     },
     format: {
       legacy: '舊格式'
@@ -1804,7 +1811,7 @@ const zhHant = {
       deleteSource: {
         title: '要刪除這份內容嗎？',
         confirm: '刪除',
-        question: '確定要刪除內容「{id}」嗎？這個動作無法復原。',
+        question: '確定要刪除內容「{name}」嗎？這個動作無法復原。',
         dirtyWarning: '你有尚未儲存的變更，將會遺失。',
         archiveWarning: '這是匯入時保留的原檔。刪除後，就不能再從原檔重新轉換這本書。'
       },
@@ -1836,13 +1843,13 @@ const zhHant = {
     },
     chapters: {
       title: '章節',
-      headingCount: '{count} 個 H2 標題',
+      chapterCount: '{count} 個章節',
       add: '新增',
       allMarker: '全部',
       wholeSource: '整份內容',
       rename: '重新命名',
       merge: '合併',
-      empty: '尚無 H2 章節。'
+      empty: '尚無章節。'
     }
   },
   notFound: {

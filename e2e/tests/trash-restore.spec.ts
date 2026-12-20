@@ -15,10 +15,10 @@ test('should move a book to trash and restore it back to the library', async ({ 
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
 
   await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
-  const deleteDialog = page.getByRole('alertdialog', { name: 'Confirm delete' });
+  await page.getByRole('menuitem', { name: 'Move to trash' }).click();
+  const deleteDialog = page.getByRole('alertdialog', { name: 'Move to trash?' });
   await expect(deleteDialog).toBeVisible();
-  await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await deleteDialog.getByRole('button', { name: 'Move to trash', exact: true }).click();
 
   await expect(page).toHaveURL(/\/books(\?|$)/);
   await expect(

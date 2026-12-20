@@ -48,7 +48,7 @@ export async function importHelloBook(page: Page): Promise<void> {
 
   await importBookFromPath(page, helloFixturePath);
 
-  await expect(page.getByText('1 books')).toBeVisible();
+  await expect(page.getByText('1 book', { exact: true })).toBeVisible();
   await expect(
     page.locator('.book-card-view').getByRole('heading', { name: 'hello', exact: true })
   ).toBeVisible();

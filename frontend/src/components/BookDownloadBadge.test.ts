@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DownloadState } from '@/types/book';
 import BookDownloadBadge from './BookDownloadBadge.vue';
 import { mount } from '#testing/mount';
+
+const runtime = vi.hoisted(() => ({ mobile: true }));
+vi.mock('@/providers/runtime', () => ({ isMobileRuntime: () => runtime.mobile }));
+
+beforeEach(() => {
+  runtime.mobile = true;
+});
 
 
 function mountBadge(state?: DownloadState): HTMLElement {
@@ -22,6 +29,13 @@ describe('BookDownloadBadge', () => {
 
     expect(labels).toEqual(['Not downloaded', 'Downloaded', 'Update available']);
     expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it('hides the not-downloaded state outside the Android app', () => {
+    runtime.mobile = false;
+
+    expect(mountBadge('not_downloaded').querySelector('.book-download-badge')).toBeNull();
+    expect(mountBadge('downloaded').querySelector('.book-download-text')?.textContent?.trim()).toBe('Downloaded');
   });
 
   it('exposes the raw state for styling and assertions', () => {

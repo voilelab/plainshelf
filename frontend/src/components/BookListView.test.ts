@@ -10,6 +10,11 @@ vi.mock('@/components/BookCoverImg.vue', () => ({
 import BookListView from './BookListView.vue';
 import { mount } from '#testing/mount';
 
+vi.mock('@/providers/runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers/runtime')>()),
+  isMobileRuntime: () => true
+}));
+
 
 function book(overrides: Partial<Book> = {}): Book {
   return { id: 'book-1', title: 'One', authors: [], tags: [], folders: [], ...overrides };
@@ -34,5 +39,23 @@ describe('BookListView download state', () => {
 
   it('leaves rows unmarked when the backend has no download concept', () => {
     expect(mountList([book()]).querySelector('.book-download-badge')).toBeNull();
+  });
+});
+
+describe('BookListView labels', () => {
+  it('names the top level in words rather than a slash', () => {
+    const folder = mountList([book()]).querySelector('.book-list-folder')?.textContent?.trim();
+
+    expect(folder).toBe('No folder');
+  });
+
+  it('names a book without a date in the active catalog', () => {
+    expect(mountList([book()]).querySelector('.book-list-meta')?.textContent).toContain('No date');
+  });
+
+  it('gives the selection check a tooltip', () => {
+    const host = mount(BookListView, { props: { books: [book()], selectable: true } }).host;
+
+    expect(host.querySelector('.book-selection-checkbox')?.getAttribute('title')).toBe('Select One');
   });
 });

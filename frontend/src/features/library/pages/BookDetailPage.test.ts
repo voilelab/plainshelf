@@ -366,7 +366,7 @@ describe('BookDetailPage metadata editor', () => {
     expect(editMetadataButton(host)).toBeDefined();
     const menuLabels = [...host.querySelectorAll('.reka-menu-item')].map((item) => item.textContent?.trim());
     expect(menuLabels).not.toContain('Edit');
-    expect(menuLabels).toEqual(expect.arrayContaining(['Manage sources', 'Move to…', 'Move to Trash']));
+    expect(menuLabels).toEqual(expect.arrayContaining(['Edit content', 'Move to…', 'Move to trash']));
   });
 
   it('opens and cancels the modal without changing the route or adding history', async () => {

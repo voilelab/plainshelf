@@ -77,7 +77,7 @@ test('should import an EPUB and name its sections after the table of contents', 
 
     await runImport(dialog);
 
-    await expect(page.getByText('1 books')).toBeVisible();
+    await expect(page.getByText('1 book', { exact: true })).toBeVisible();
     const readerPage = await openImportedBookInReader(page);
 
     const reader = readerPage.getByRole('article');

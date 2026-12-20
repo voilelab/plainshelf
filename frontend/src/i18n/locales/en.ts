@@ -78,7 +78,7 @@ const en = {
       en: 'English',
       custom: 'Custom...',
       customPlaceholder: 'e.g. zh-TW, zh-HK, fr, de',
-      help: 'Use en, ja, ko, zh-Hant or zh-Hans; any BCP 47 language tag such as zh-TW also works.',
+      help: 'Use a language code such as en, ja, ko, zh-Hant or zh-Hans; regional codes such as zh-TW also work.',
       invalidTag: 'That is not a valid language tag. Use a form like en, ja, zh-Hant or zh-TW.'
     }
   },
@@ -185,8 +185,10 @@ const en = {
     },
     folderReveal: {
       title: 'Make hidden content visible?',
-      bookCount:
-        'This folder is marked as adult content and the change takes it out of that mark, so {count} hidden books become visible.',
+      bookCount: {
+        one: 'This folder is marked as adult content and the change takes it out of that mark, so {count} hidden book becomes visible.',
+        other: 'This folder is marked as adult content and the change takes it out of that mark, so {count} hidden books become visible.'
+      },
       folderOnly:
         'This folder is marked as adult content and the change takes it out of that mark, so the folder becomes visible.',
       note: 'The mark lives in shelf.json, which PlainShelf only reads. To keep it, edit that file instead.',
@@ -294,7 +296,10 @@ const en = {
       avgStar: 'Average Rating',
       totalChars: 'Total Characters',
       ratingDistribution: 'Rating Distribution',
-      starBar: '{star} star: {count} book(s)',
+      starBar: {
+        one: '{star} star: {count} book',
+        other: '{star} star: {count} books'
+      },
       currentStreak: 'Current Streak',
       currentStreakValue: '{days} day(s)'
     },
@@ -361,8 +366,7 @@ const en = {
       label: 'Show adult content',
       description:
         'When this is off, the books your shelf marks as adult content are not served at all: they are absent from the library, the folder tree, search and the dashboard, and opening one by its address gives "not found".',
-      markingNote:
-        'The marks themselves belong to the shelf, not to this setting. Mark one book in its metadata editor; mark a whole folder by listing it under content.nsfw_folders in shelf.json.'
+      markingNote: 'The marks themselves belong to the shelf, not to this setting. Mark a book in its metadata editor.'
     },
     deviceNsfw: {
       title: 'Adult content',
@@ -688,7 +692,10 @@ const en = {
         work: 'About {work} merge steps (roughly {seconds} seconds).',
         confirm: 'Compare anyway'
       },
-      resultCount: '{count} pairs',
+      resultCount: {
+        one: '{count} pair',
+        other: '{count} pairs'
+      },
       tiersLabel: 'Similarity',
       tiers: {
         nearIdentical: 'Nearly identical',
@@ -765,9 +772,15 @@ const en = {
       clear: 'Clear character range',
       unknownNote: '{count} with an unknown character count',
       refreshStats: {
-        action: 'Update statistics for {count} books',
+        action: {
+          one: 'Update statistics for {count} book',
+          other: 'Update statistics for {count} books'
+        },
         busy: 'Updating… {percent}%',
-        done: 'Updated {count} books',
+        done: {
+          one: 'Updated {count} book',
+          other: 'Updated {count} books'
+        },
         partial: 'Updated {succeeded} books, {failed} failed',
         failed: 'Could not update content statistics.'
       }
@@ -776,7 +789,7 @@ const en = {
     importFromFiles: 'Import from files',
     newEmptyBook: 'New empty book',
     backdrop: {
-      button: 'Background',
+      button: 'Shelf background',
       title: 'Shelf background',
       hint: 'Shown behind the sidebar on this device only, so you can tell shelves apart at a glance. Nothing is written to the shelf.',
       colors: 'Background colors',
@@ -859,7 +872,15 @@ const en = {
     refreshingShelf: 'Updating…',
     lastSynced: 'Updated {time}',
     neverSynced: 'Never updated',
-    scanFound: 'Found {books} books in {folders} folders',
+    scanFound: 'Found {books} in {folders}',
+    scanBooks: {
+      one: '{count} book',
+      other: '{count} books'
+    },
+    scanFolders: {
+      one: '{count} folder',
+      other: '{count} folders'
+    },
     scanInProgress: 'This shelf is already being scanned. Try again once it finishes.',
     scanRateLimited: 'Updating too often. Try again in {seconds} seconds.',
     loadFailed: 'Failed to load books',
@@ -926,14 +947,14 @@ const en = {
       exporting: 'Exporting...',
       more: 'More',
       edit: 'Edit',
-      editSources: 'Manage sources',
+      editSources: 'Edit content',
       updateStats: 'Update content stats',
       updatingStats: 'Updating stats...',
       openFolder: 'Open folder',
       copyTo: 'Copy to…',
       moveTo: 'Move to…',
       transferTo: 'Transfer to another shelf…',
-      moveToTrash: 'Move to Trash',
+      moveToTrash: 'Move to trash',
       movingToTrash: 'Moving...',
       dismiss: 'Dismiss'
     },
@@ -992,9 +1013,6 @@ const en = {
       partial: 'The transfer finished with problems.',
       failed: 'The transfer failed.'
     },
-    delete: {
-      description: 'The book will be moved to Trash. You can restore it later.'
-    },
     cover: {
       options: 'Cover options',
       upload: 'Upload',
@@ -1051,11 +1069,15 @@ const en = {
   },
   bookCollection: {
     noFolder: 'No folder',
+    noDate: 'No date',
     noSummary: 'No summary',
     loadingBooks: 'Loading books...',
     shelfInitializing: 'Shelf is loading, please wait...',
     shelfUnreachable: 'The shelf is taking too long to respond. It may be unavailable (e.g. SMB mount disconnected).',
-    booksCount: '{count} books',
+    booksCount: {
+      one: '{count} book',
+      other: '{count} books'
+    },
     viewMode: {
       list: 'List',
       card: 'Card',
@@ -1112,18 +1134,27 @@ const en = {
       confirmSeries: 'Apply to {count} books',
       confirmSeriesOne: 'Apply to 1 book',
       trashTitle: 'Move selected books to trash',
-      trashQuestion: 'Move {count} selected books to the trash?',
+      trashQuestion: {
+        one: 'Move {count} selected book to the trash?',
+        other: 'Move {count} selected books to the trash?'
+      },
       trashDescription: 'You can restore these books later from Trash.',
       confirmTrash: 'Move to trash',
       processing: 'Processing books...',
       progressLabel: 'Batch operation progress',
-      complete: '{count} books completed.',
+      complete: {
+        one: '{count} book completed.',
+        other: '{count} books completed.'
+      },
       partial: '{succeeded} completed; {failed} failed.',
       failed: 'The batch operation failed.',
       close: 'Close',
       startFailed: 'Failed to start the batch operation',
       pollFailed: 'Lost track of the batch operation progress.',
-      downloadComplete: '{count} books downloaded.',
+      downloadComplete: {
+        one: '{count} book downloaded.',
+        other: '{count} books downloaded.'
+      },
       downloadPartial: '{succeeded} downloaded; {failed} failed.',
       failureCodes: {
         not_found: 'Book not found',
@@ -1148,7 +1179,14 @@ const en = {
     confirm: 'Delete',
     cancel: 'Cancel',
     busy: 'Deleting...',
-    question: 'Delete {itemName}?'
+    question: 'Delete {itemName}?',
+    trash: {
+      title: 'Move to trash?',
+      description: 'You can restore it from the trash later.',
+      confirm: 'Move to trash',
+      busy: 'Moving to trash...',
+      question: 'Move “{itemName}” to the trash?'
+    }
   },
   series: {
     title: 'Series',
@@ -1186,13 +1224,15 @@ const en = {
     loadFailed: 'Failed to load trashed books',
     restoreFailed: 'Failed to restore book',
     permanentDeleteFailed: 'Failed to permanently delete book',
+    restored: 'Restored “{title}” to {folder}.',
+    restoredToTop: 'Restored “{title}” to the top level.',
+    restoredElsewhere: 'Restored “{title}”.',
     columns: {
       title: 'Title',
       authors: 'Authors',
       originalFolder: 'Original folder',
       originalPath: 'Original path',
       deletedAt: 'Deleted at',
-      bookId: 'Book ID',
       actions: 'Actions'
     },
     actions: {
@@ -1208,7 +1248,10 @@ const en = {
     emptyAll: {
       action: 'Empty trash',
       title: 'Empty trash',
-      question: 'Permanently delete all {count} books in the trash?',
+      question: {
+        one: 'Permanently delete the {count} book in the trash?',
+        other: 'Permanently delete all {count} books in the trash?'
+      },
       questionUnknownCount: 'Permanently delete everything in the trash? Some books are not listed above, but will also be removed.',
       description: 'This permanently removes all data and cannot be undone.',
       confirm: 'Empty trash',
@@ -1387,7 +1430,10 @@ const en = {
     passwordLabel: 'Password or token (optional)',
     secretHint: 'Kept in this device’s secure storage, never in the shelf list.',
     checking: 'Checking…',
-    shelfFound: 'Found {count} books.',
+    shelfFound: {
+      one: 'Found {count} book.',
+      other: 'Found {count} books.'
+    },
     unauthorized: 'Wrong token: the source refused it.',
     unavailable: 'Cannot connect to the source.',
     notAShelf: 'That address has no books/ folder, so it is not a PlainShelf shelf.',
@@ -1436,7 +1482,10 @@ const en = {
       },
       verify: 'Check shelf',
       verifying: 'Checking…',
-      shelfFound: 'Found {count} books.',
+      shelfFound: {
+        one: 'Found {count} book.',
+        other: 'Found {count} books.'
+      },
       notAShelf: 'That folder has no books/ directory, so it is not a PlainShelf shelf.',
       verifyRequired: 'Check the shelf before saving.'
     },
@@ -1507,16 +1556,27 @@ const en = {
   },
   importNotification: {
     title: 'Import finished',
-    books: 'Imported {count} book(s).',
-    booksWithFailures: 'Imported {count} book(s), {failed} failed.',
-    shelves: 'Added {count} shelf(s).',
-    shelvesWithFailures: 'Added {count} shelf(s), {failed} failed.'
+    books: {
+      one: 'Imported {count} book.',
+      other: 'Imported {count} books.'
+    },
+    booksWithFailures: {
+      one: 'Imported {count} book, {failed} failed.',
+      other: 'Imported {count} books, {failed} failed.'
+    },
+    shelves: {
+      one: 'Added {count} shelf.',
+      other: 'Added {count} shelves.'
+    },
+    shelvesWithFailures: {
+      one: 'Added {count} shelf, {failed} failed.',
+      other: 'Added {count} shelves, {failed} failed.'
+    }
   },
   libraryForms: {
     editBook: {
       title: 'Edit metadata',
       closeLabel: 'Close metadata editor',
-      description: 'Update fields supported by the current API.',
       basicInfo: 'Basic info',
       titleLabel: 'Title',
       titlePlaceholder: 'Book title',
@@ -1598,7 +1658,10 @@ const en = {
       fileLabel: 'Book File (.txt, .md, .epub, .cbz, .pdf)',
       advanced: 'Advanced: EPUB conversion for this import',
       groups: {
-        count: '{count} file(s)',
+        count: {
+          one: '{count} file',
+          other: '{count} files'
+        },
         original: 'Original',
         reading: 'Read as',
         kept: 'Kept unchanged',
@@ -1639,7 +1702,10 @@ const en = {
         noFiles: 'Please choose at least one TXT, Markdown, EPUB, CBZ or PDF file.',
         unsupportedExtension: 'Book file must be .txt, .md, .epub, .cbz or .pdf.',
         allFailed: 'Import failed.',
-        someFailed: '{count} file(s) failed.',
+        someFailed: {
+          one: '{count} file failed.',
+          other: '{count} files failed.'
+        },
         cancelled: 'Import cancelled.'
       },
       results: {
@@ -1660,7 +1726,7 @@ const en = {
       listLabel: 'Book sources',
       current: 'Current',
       delete: 'Delete',
-      deleteLabel: 'Delete source {id}'
+      deleteLabel: 'Delete source {name}'
     },
     format: {
       legacy: 'Legacy'
@@ -1738,7 +1804,10 @@ const en = {
       ttb: 'Top to bottom (strip)',
       addAtEnd: 'Add pages at end',
       addAfter: 'Add pages after page {number}',
-      count: '{count} pages',
+      count: {
+        one: '{count} page',
+        other: '{count} pages'
+      },
       saving: 'Saving...',
       autosave: 'Page changes save immediately',
       hint: 'Drag pages to reorder them. Select a page to add new pages after it.',
@@ -1825,7 +1894,7 @@ const en = {
       deleteSource: {
         title: 'Delete source?',
         confirm: 'Delete',
-        question: 'Are you sure you want to delete source {id}? This action cannot be undone.',
+        question: 'Are you sure you want to delete source {name}? This action cannot be undone.',
         dirtyWarning: 'You have unsaved changes that will be lost.',
         archiveWarning: 'This is the original file. Once it is deleted, the book can no longer be converted from it again.'
       },
@@ -1857,13 +1926,16 @@ const en = {
     },
     chapters: {
       title: 'Chapters',
-      headingCount: '{count} H2 headings',
+      chapterCount: {
+        one: '{count} chapter',
+        other: '{count} chapters'
+      },
       add: 'Add',
       allMarker: 'All',
       wholeSource: 'Whole source',
       rename: 'Rename',
       merge: 'Merge',
-      empty: 'No H2 chapters yet.'
+      empty: 'No chapters yet.'
     }
   },
   notFound: {

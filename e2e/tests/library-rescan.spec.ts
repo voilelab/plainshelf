@@ -54,10 +54,10 @@ test('library toolbar menu rescans the shelf and opens the background picker', a
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${server.baseUrl}/books`);
     await importHelloBook(page);
-    await expect(page.getByText('1 books', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 book', { exact: true })).toBeVisible();
 
     const toolbar = page.locator('.bookshelf-toolbar');
-    await expect(toolbar.getByRole('button', { name: 'Background' })).toHaveCount(0);
+    await expect(toolbar.getByRole('button', { name: 'Shelf background' })).toHaveCount(0);
     await expect(toolbar.getByRole('button', { name: 'Update book list' })).toHaveCount(0);
     await expect(toolbar.getByRole('button', { name: /^Filter/ })).toBeVisible();
     await expect(toolbar.getByRole('searchbox')).toBeVisible();
@@ -73,7 +73,7 @@ test('library toolbar menu rescans the shelf and opens the background picker', a
     await writeBookIntoShelf(server.shelfDir, 'dropped-in', 'drop1nkb', 'Dropped In');
 
     await page.reload();
-    await expect(page.getByText('1 books', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 book', { exact: true })).toBeVisible();
 
     const moreActions = page.getByRole('button', { name: 'More library actions' });
     const menu = page.getByRole('menu');
@@ -98,7 +98,7 @@ test('library toolbar menu rescans the shelf and opens the background picker', a
 
     // Reka UI 2.10.5 duplicates toast text in a visually hidden alert; the visible body is teleported into ToastViewport.
     const toast = page.locator('.reka-toast-viewport .reka-toast');
-    await expect(toast).toHaveText(/Found 2 books in 1 folders/);
+    await expect(toast).toHaveText(/Found 2 books in 1 folder\b/);
     await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     await expect(toast).toHaveCount(0);
 
@@ -106,9 +106,9 @@ test('library toolbar menu rescans the shelf and opens the background picker', a
     await moreActions.click();
     await expect(rescan).toBeEnabled();
     await expect(menu).not.toContainText('Found');
-    await expect(menu.getByRole('menuitem')).toHaveText(['Update book list', 'Background']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['Update book list', 'Shelf background']);
 
-    await menu.getByRole('menuitem', { name: 'Background' }).click();
+    await menu.getByRole('menuitem', { name: 'Shelf background' }).click();
     await expect(page.getByRole('dialog', { name: 'Shelf background' })).toBeVisible();
   } finally {
     await server.dispose();

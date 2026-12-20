@@ -47,6 +47,11 @@ vi.mock('@/composables/useBookItemInteractions', () => ({
 
 import BookCardView from './BookCardView.vue';
 
+vi.mock('@/providers/runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers/runtime')>()),
+  isMobileRuntime: () => true
+}));
+
 const mounted: Array<{ app: App; host: HTMLElement }> = [];
 const sampleBook: Book = {
   id: 'book-1',

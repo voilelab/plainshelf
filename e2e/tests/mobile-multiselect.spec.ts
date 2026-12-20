@@ -49,7 +49,7 @@ test('mobile library marks download state on every row and refreshes it after a 
     .getByRole('button', { name: 'Download to device' })
     .click();
   const downloadDialog = page.getByRole('dialog', { name: 'Download to device' });
-  await expect(downloadDialog.getByText('1 books downloaded.')).toBeVisible();
+  await expect(downloadDialog.getByText('1 book downloaded.')).toBeVisible();
   await downloadDialog.getByRole('button', { name: 'Close' }).click();
 
   await expect(badge).toHaveText('Downloaded');

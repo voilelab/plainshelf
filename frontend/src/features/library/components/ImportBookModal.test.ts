@@ -68,7 +68,7 @@ describe('ImportBookModal format groups', () => {
 
     const formats = [...host.querySelectorAll<HTMLElement>('.format-group')].map((group) => group.dataset.format);
     expect(formats).toEqual(['epub', 'pdf', 'cbz', 'txt']);
-    expect(host.querySelector('[data-format="txt"]')?.textContent).toContain('2 file(s)');
+    expect(host.querySelector('[data-format="txt"]')?.textContent).toContain('2 files');
     expect(readingOf(host, 'pdf')).toBe('Read directly');
     expect(readingOf(host, 'cbz')).toBe('Comic pages');
     expect(readingOf(host, 'epub')).toBe('Comic pages, or Markdown when it has none');

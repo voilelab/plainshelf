@@ -124,7 +124,7 @@ describe('useShelfRefresh', () => {
 
     await shelf.refresh();
 
-    expect(toastMessages()).toEqual([t('library.scanFound', { books: 12, folders: 3 })]);
+    expect(toastMessages()).toEqual(['Found 12 books in 3 folders']);
     expect(shelf.lastSyncedAt.value).toBeNull();
   });
 

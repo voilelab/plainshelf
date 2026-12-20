@@ -5,7 +5,7 @@
         <h2>{{ t('settings.title') }}</h2>
         <p>{{ t('settings.description') }}</p>
       </div>
-      <button class="button" type="button" :disabled="loading || saving" @click="loadSettings">
+      <button v-if="loadFailed" class="button" type="button" :disabled="loading || saving" @click="loadSettings">
         {{ t('common.retry') }}
       </button>
     </header>
@@ -126,6 +126,7 @@ const {
   loading,
   saving,
   error,
+  loadFailed,
   coverToJpg,
   showNsfw,
   logRetentionDays,
