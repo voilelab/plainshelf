@@ -296,30 +296,32 @@ func (h *bookHandlers) updateBook(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	editMeta := func(meta *shelf.BookMeta) {
+		applyBookPatch(meta, &req)
+		if series.set {
+			meta.Series = series.value
+		}
+	}
+
 	if req.Folder != nil {
 		moveTo := append(shelf.FolderPath(nil), (*req.Folder)...)
-		movedBook, err := shelfData.MoveBook(bookID, moveTo)
+		movedBook, err := shelfData.MoveBookAndEditMeta(bookID, moveTo, req.Revision, editMeta)
 		if err != nil {
-			h.writeErr(w, r, err, "failed to move book folder")
+			h.writeErr(w, r, err, "failed to update book metadata")
 			return
 		}
-
-		book = movedBook
-		folder = moveTo
+		h.writeJSON(w, http.StatusOK, newBookResponse(shelfData, movedBook.GetMeta(), moveTo))
+		return
 	}
 
-	meta := *book.GetMeta()
-	applyBookPatch(&meta, &req)
-	if series.set {
-		meta.Series = series.value
-	}
-
-	if err := setPatchedMeta(book, req.Revision, &meta); err != nil {
+	meta := book.GetMeta()
+	editMeta(meta)
+	if err := setPatchedMeta(book, req.Revision, meta); err != nil {
 		h.writeErr(w, r, err, "failed to update book metadata")
 		return
 	}
 
-	h.writeJSON(w, http.StatusOK, newBookResponse(shelfData, &meta, folder))
+	h.writeJSON(w, http.StatusOK, newBookResponse(shelfData, meta, folder))
 }
 
 func setPatchedMeta(book *shelf.Book, revision *string, meta *shelf.BookMeta) error {

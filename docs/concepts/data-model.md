@@ -326,7 +326,9 @@ A book read through the API carries `revision`, a hash of its `book.json`
 metadata as the server last read or wrote it; it is not stored on disk. A `PATCH`
 of the book that sends `revision` back is refused with `409 BOOK_META_CONFLICT`,
 and `book.json` is left untouched, when the metadata has changed since. A `PATCH`
-without `revision` overwrites unconditionally.
+without `revision` overwrites unconditionally. A `PATCH` that also sets `folder`
+moves the book and writes its metadata as one step: when the write is refused,
+for a stale `revision` or an invalid value, the book stays in its folder.
 
 ### Source format and chapters
 

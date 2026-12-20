@@ -88,3 +88,42 @@ func TestAPIUpdateBookEmptyRevision409(t *testing.T) {
 	rec := apitest.PatchBook(t, env, created.Meta.ID, `{"title":"x","revision":""}`, http.StatusConflict)
 	apitest.AssertErrorEnvelope(t, rec, http.StatusConflict, "BOOK_META_CONFLICT", bookMetaConflictMessage)
 }
+
+func TestAPIUpdateBookFolderAndRevision(t *testing.T) {
+	env := apitest.New(t)
+	created := apitest.ImportTextBook(t, env, "Mover", "shelved", "mover.txt", "body")
+	bookID := created.Meta.ID
+
+	opened := getBook(t, env, bookID)
+	saved := patchBookOK(t, env, bookID,
+		`{"title":"Moved","folder":["moved"],"revision":`+strconv.Quote(opened.Revision)+`}`)
+	if saved.Meta.Title != "Moved" || strings.Join(saved.Folder, "/") != "moved" {
+		t.Fatalf("PATCH answered %q in %v, want the edit and the move", saved.Meta.Title, saved.Folder)
+	}
+	if reread := getBook(t, env, bookID); reread.Revision != saved.Revision || strings.Join(reread.Folder, "/") != "moved" {
+		t.Fatalf("GET = %q in %v, PATCH answered %q", reread.Revision, reread.Folder, saved.Revision)
+	}
+}
+
+func TestAPIUpdateBookFolderInvalidUnmoved(t *testing.T) {
+	env := apitest.New(t)
+	created := apitest.ImportTextBook(t, env, "Stay", "shelved", "stay.txt", "body")
+	bookID := created.Meta.ID
+	before, err := os.ReadFile(env.BookMetaPath(t, bookID))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	apitest.PatchBook(t, env, bookID, `{"language":"not a tag!","folder":["moved"]}`, http.StatusBadRequest)
+
+	after, err := os.ReadFile(env.BookMetaPath(t, bookID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Fatalf("book.json was rewritten by a rejected save:\nbefore %s\nafter  %s", before, after)
+	}
+	if current := getBook(t, env, bookID); strings.Join(current.Folder, "/") != "shelved" {
+		t.Fatalf("folder = %v, a rejected save must not move the book", current.Folder)
+	}
+}
