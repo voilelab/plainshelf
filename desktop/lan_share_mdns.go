@@ -46,12 +46,20 @@ func lanShareZone(host string, port int, label string) (*mdns.MDNSService, error
 	if label != "" {
 		instance += " (" + label + ")"
 	}
-	zone, err := mdns.NewMDNSService(instance, lanShareMDNSType, "", label+".local.", port,
+	zone, err := mdns.NewMDNSService(instance, lanShareMDNSType, "", mdnsName(label)+".", port,
 		[]net.IP{ip}, []string{lanShareMDNSTXTApp, lanShareMDNSTXTPath})
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
 	return zone, nil
+}
+
+func mdnsName(label string) string {
+	return label + ".local"
+}
+
+func mdnsHostName() string {
+	return mdnsName(hostLabel())
 }
 
 func hostLabel() string {

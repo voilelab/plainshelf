@@ -123,7 +123,11 @@ What the export serves:
   stays on `server_conf.addr` with its own `security` gate, unchanged. A
   virtual shelf is not re-exported.
 
-A missing or wrong token is 401. To replace the token, run
+A `Host` header that names neither an IP address, `localhost`, the host in
+`addr`, nor a host in `app_conf.security.allowed_origins` is 421, before the
+token is checked; see [DNS rebinding and the `Host`
+check](../deployment-and-threat-model.md#dns-rebinding-and-the-host-check). A
+missing or wrong token is 401. To replace the token, run
 
 ```bash
 plainshelf-srv -conf config.yaml -rotate-dav-token

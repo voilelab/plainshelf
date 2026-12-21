@@ -228,7 +228,9 @@ read-only, to other devices on the same network. It is the server's
   as `_webdav._tcp`, named `PlainShelf (<computer name>)`, with the TXT records
   `app=plainshelf` and `path=/dav/`; the Android app lists it under
   [Another device](android-app.md#read-a-shelf-from-another-device). The
-  announcement carries no token and no shelf. It stops with the share, and
+  announcement carries no token and no shelf. The share answers to that
+  `<computer name>.local` name as well as its address; any other name is
+  answered `421`. It stops with the share, and
   nothing is announced while sharing is off. If the network does not allow
   multicast, sharing still runs and the address is entered by hand. On macOS
   the first share may ask to allow PlainShelf to find devices on the local

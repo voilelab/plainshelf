@@ -156,7 +156,7 @@ func startDAVExport(conf *DAVExportConf, app *App, logger *logutil.Logger, serve
 	if err != nil {
 		return nil, util.Errorf("dav_export: %w", err)
 	}
-	server.Handler, err = app.davExportCORSHandler(conf.TokenFile, conf.AllowedOrigins)
+	server.Handler, err = app.davExportCORSHandler(conf)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
