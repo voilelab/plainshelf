@@ -12,7 +12,7 @@ import (
 	"github.com/voilelab/plainshelf/server/contract/apitest"
 
 	"github.com/voilelab/plainshelf/server"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const mutationBody = `true`
