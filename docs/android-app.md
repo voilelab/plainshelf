@@ -326,7 +326,9 @@ It is a temporary share, not a server:
   read-only WebDAV export as the server's
   [`dav_export`](reference/configuration.md#dav_export) and the desktop's
   [share](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app):
-  a request without the token is `401`, and any write is `405`.
+  a request without the token is `401`, and any write is `405`. Reach it by
+  address: a request naming the phone by a host name, its `.local` name
+  included, is `421`.
 - The panel shows the same [v1 QR payload](configuring-local-shelf.md#the-qr-code)
   as the desktop: the root URL, token, and each selected shelf's ID, name and
   URL. Selection, address and token changes refresh the QR. Stopping sharing

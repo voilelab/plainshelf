@@ -187,6 +187,39 @@ func TestLANShareIdleCountsAdmittedRequests(t *testing.T) {
 	}
 }
 
+func TestLANShareAcceptsOnlyIPHosts(t *testing.T) {
+	shareOnLoopback(t)
+	startT(t, t.TempDir())
+	id := createShelf(t, "Phone")
+	st := startShare(t, id)
+	_, port, _ := net.SplitHostPort(strings.TrimSuffix(strings.TrimPrefix(st.URL, "http://"), "/dav/"))
+
+	time.Sleep(50 * time.Millisecond)
+	for _, host := range []string{"phone.local:" + port, "evil.example:" + port} {
+		req, err := http.NewRequest("PROPFIND", st.URL+id+"/", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = host
+		req.Header.Set("Depth", "1")
+		req.Header.Set("Authorization", "Bearer "+st.Token)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusMisdirectedRequest {
+			t.Errorf("PROPFIND Host %q = %d, want 421", host, res.StatusCode)
+		}
+	}
+	if got := LANShareIdleMillis(); got < 50 {
+		t.Fatalf("misdirected requests reset idle: %d ms", got)
+	}
+	if got := davDo(t, "PROPFIND", st.URL+id+"/", st.Token); got != http.StatusMultiStatus {
+		t.Errorf("IP Host: %d, want 207", got)
+	}
+}
+
 func TestLANShareSelection(t *testing.T) {
 	shareOnLoopback(t)
 	startT(t, t.TempDir())

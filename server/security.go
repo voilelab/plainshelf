@@ -158,23 +158,47 @@ func (sec *Security) AllowListenHost(listenAddr string) {
 	if sec == nil {
 		return
 	}
-	host, _, err := net.SplitHostPort(listenAddr)
+	if name := listenHostName(listenAddr); name != "" {
+		sec.allowedNames[name] = struct{}{}
+	}
+}
+
+func listenHostName(addr string) string {
+	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
-		host = listenAddr
+		host = addr
 	}
 	host = strings.ToLower(strings.Trim(strings.TrimSpace(host), "[]"))
-	if host == "" || net.ParseIP(host) != nil {
-		return
+	if net.ParseIP(host) != nil {
+		return ""
 	}
-	sec.allowedNames[host] = struct{}{}
+	return host
 }
 
 func (sec *Security) isAllowedHost(hostHeader string) bool {
+	return hostAllowed(hostHeader, sec.allowedHosts, sec.allowedNames)
+}
+
+func (sec *Security) originHostNames() []string {
+	if sec == nil {
+		return nil
+	}
+	var names []string
+	for origin := range sec.allowedOrigins {
+		_, host, _ := strings.Cut(origin, "://")
+		if name := listenHostName(host); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func hostAllowed(hostHeader string, exact, names map[string]struct{}) bool {
 	hostHeader = strings.ToLower(strings.TrimSpace(hostHeader))
 	if hostHeader == "" {
 		return false
 	}
-	if _, ok := sec.allowedHosts[hostHeader]; ok {
+	if _, ok := exact[hostHeader]; ok {
 		return true
 	}
 	name, _, err := net.SplitHostPort(hostHeader)
@@ -185,7 +209,7 @@ func (sec *Security) isAllowedHost(hostHeader string) bool {
 	if net.ParseIP(name) != nil {
 		return true
 	}
-	_, ok := sec.allowedNames[name]
+	_, ok := names[name]
 	return ok
 }
 

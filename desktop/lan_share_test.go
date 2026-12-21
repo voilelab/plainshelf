@@ -198,6 +198,43 @@ func TestLANShareStartStop(t *testing.T) {
 	ln.Close()
 }
 
+func lanHostStatus(t *testing.T, st LANShareStatus, host string) int {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), "PROPFIND", st.URL+"a/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = host
+	req.Header.Set("Depth", "0")
+	req.Header.Set("Authorization", "Bearer "+st.Token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("PROPFIND Host %q: %v", host, err)
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+func TestLANShareHostCheck(t *testing.T) {
+	env := newLANShareEnv(t)
+	st, err := env.share.apply(LANShareParams{Enabled: true, ShelfIDs: []string{"a"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, port, _ := net.SplitHostPort(strings.TrimSuffix(strings.TrimPrefix(st.URL, "http://"), "/dav/"))
+
+	for _, host := range []string{"127.0.0.1:" + port, mdnsHostName() + ":" + port, strings.ToUpper(mdnsHostName())} {
+		if code := lanHostStatus(t, st, host); code != http.StatusMultiStatus {
+			t.Errorf("PROPFIND Host %q = %d, want 207", host, code)
+		}
+	}
+	for _, host := range []string{"evil.example:" + port, "other.local:" + port} {
+		if code := lanHostStatus(t, st, host); code != http.StatusMisdirectedRequest {
+			t.Errorf("PROPFIND Host %q = %d, want 421", host, code)
+		}
+	}
+}
+
 func TestLANShareQRPayload(t *testing.T) {
 	env := newLANShareEnv(t)
 	st, err := env.share.apply(LANShareParams{Enabled: true, ShelfIDs: []string{"a"}})

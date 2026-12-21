@@ -55,8 +55,9 @@ plugin, so it sends an IP address as `Host` and no `Origin`.
 - **`Host`:** a DNS rebinding attack needs a domain name of its own, the same
   reasoning as `local_token`'s check (see
   [DNS rebinding and the `Host` check](../../deployment-and-threat-model.md#dns-rebinding-and-the-host-check)).
-  When `/dav/` gains its own `Host` check, `/pair` applies the same rule and
-  must not be looser than it.
+  `/dav/` now checks `Host` too and also accepts the desktop's own mDNS name;
+  `/pair` stays at IP literals only, which is stricter than `/dav/`, never
+  looser.
 - **`Origin`:** a browser page can send a `POST` it cannot read the answer to;
   refusing any request with an `Origin` keeps browsers out entirely, and the
   endpoint sends no CORS headers.

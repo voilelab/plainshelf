@@ -192,6 +192,9 @@ instead:
 - No method that writes is answered, with or without the token, and the
   listener has no `/api/` route, no web UI and no shelf management.
 - Only shelf files are served: lock files, the scan cache and `app/tmp/` are not.
+- A request whose `Host` is not one of the export's own names is answered `421`
+  first; see [DNS rebinding and the `Host`
+  check](#dns-rebinding-and-the-host-check).
 - Over plain HTTP the token and the files cross the network unencrypted, so the
   export belongs on Tier B's trusted network only. See
   [`dav_export`](reference/configuration.md#dav_export).
@@ -273,9 +276,24 @@ writes already needed; with only an IP address, nothing changes. Behind a
 reverse proxy, the proxy either forwards the public name, which is in
 `allowed_origins` for the UI to write anyway, or sends its upstream address,
 which is an IP or `localhost`. `mode: none` skips this check along with the
-others, which leaves the desktop app's in-process server unaffected. The
-read-only WebDAV export is a separate listener behind its own bearer token, and
-does not check `Host`.
+others, which leaves the desktop app's in-process server unaffected.
+
+The read-only WebDAV export is a separate listener and checks `Host` itself,
+before CORS and its bearer token, whatever `security.mode` says
+(`server/dav_export.go`). Its token is never written into a page, so a
+rebinding page would only get `401` there; the check is a second layer in case
+the token ever leaks. Each export allows any IP address and `localhost`, on any
+port, and also:
+
+- `plainshelf-srv`'s `dav_export`: the host name in `dav_export.addr`, and the
+  host name of each entry in `app_conf.security.allowed_origins`, on any port.
+  `dav_export.allowed_origins` lists the pages that read the export, not the
+  export's own names, so it does not count.
+- the desktop app's share: the `<computer name>.local` name it announces over
+  mDNS.
+- the Android app's share: nothing else. Its `.local` name is chosen by the
+  system, so reach it by address, as its QR code, notification and mDNS listing
+  already do.
 
 ### Exactly which requests need the token
 

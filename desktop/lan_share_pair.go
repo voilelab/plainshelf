@@ -183,7 +183,7 @@ func remoteHost(r *http.Request) string {
 }
 
 func (s *lanShare) handler() http.Handler {
-	dav := s.app.DAVExportShelvesHandler(s.tokenFile, s.isShared)
+	dav := s.app.DAVExportShelvesHandler(s.tokenFile, s.isShared, []string{mdnsHostName()})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == lanshare.PairPath {
 			s.servePair(w, r)

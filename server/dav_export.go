@@ -173,28 +173,36 @@ func readDAVExportToken(tokenFile string) (string, error) {
 }
 
 func (app *App) DAVExportHandler(tokenFile string) http.Handler {
-	return app.DAVExportShelvesHandler(tokenFile, nil)
+	return app.DAVExportShelvesHandler(tokenFile, nil, nil)
 }
 
-func (app *App) DAVExportShelvesHandler(tokenFile string, exported func(shelfID string) bool) http.Handler {
-	return app.requests.wrap(app.davExportHandler(tokenFile, exported, nil))
+func (app *App) DAVExportShelvesHandler(tokenFile string, exported func(shelfID string) bool, hostNames []string) http.Handler {
+	return app.requests.wrap(app.davExportHandler(tokenFile, exported, nil, hostNames))
 }
 
-func (app *App) davExportCORSHandler(tokenFile string, allowedOrigins []string) (http.Handler, error) {
-	origins, err := davOriginSet(allowedOrigins)
+func (app *App) davExportCORSHandler(conf *DAVExportConf) (http.Handler, error) {
+	origins, err := davOriginSet(conf.AllowedOrigins)
 	if err != nil {
 		return nil, err
 	}
-	return app.requests.wrap(app.davExportHandler(tokenFile, nil, origins)), nil
+	names := append(app.security.originHostNames(), listenHostName(conf.Addr))
+	return app.requests.wrap(app.davExportHandler(conf.TokenFile, nil, origins, names)), nil
 }
 
-func (app *App) davExportHandler(tokenFile string, exported func(shelfID string) bool, origins map[string]struct{}) *davExport {
+func (app *App) davExportHandler(tokenFile string, exported func(shelfID string) bool, origins map[string]struct{}, hostNames []string) *davExport {
+	names := map[string]struct{}{"localhost": {}}
+	for _, name := range hostNames {
+		if name = listenHostName(name); name != "" {
+			names[name] = struct{}{}
+		}
+	}
 	return &davExport{
 		logger:    &app.Logger,
 		shelves:   app.shelfManager,
 		tokenFile: tokenFile,
 		exported:  exported,
 		origins:   origins,
+		hostNames: names,
 		locks:     webdav.NewMemLS(),
 	}
 }
@@ -205,6 +213,7 @@ type davExport struct {
 	tokenFile string
 	exported  func(shelfID string) bool
 	origins   map[string]struct{}
+	hostNames map[string]struct{}
 
 	tokenErrLogged atomic.Bool
 
@@ -214,6 +223,10 @@ type davExport struct {
 }
 
 func (d *davExport) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if !hostAllowed(r.Host, nil, d.hostNames) {
+		http.Error(w, "misdirected request", http.StatusMisdirectedRequest)
+		return
+	}
 	if d.applyCORS(w, r) {
 		return
 	}
