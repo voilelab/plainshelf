@@ -181,11 +181,14 @@
         <div class="toolbar-bar search-bar">
           <span class="search-field">
             <input
+              ref="searchInput"
               v-model="searchInputValue"
               class="toolbar-control toolbar-input search-input"
               type="search"
               :placeholder="t('library.searchPlaceholder')"
               @keydown.enter="onSearchEnter"
+              @compositionstart="onCompositionStart"
+              @compositionend="onCompositionEnd"
             />
             <button
               v-if="searchInputValue"
@@ -195,11 +198,6 @@
               @click="clearSearch"
             >✕</button>
           </span>
-          <button
-            type="button"
-            class="button toolbar-control toolbar-button toolbar-regular search-commit-btn"
-            @click="commitSearch"
-          >{{ t('library.search') }}</button>
         </div>
         <div class="toolbar-actions-group">
           <DropdownMenuRoot v-if="libraryMenuVisible">
@@ -267,7 +265,7 @@
 import { sortFolderPaths } from '@/utils/folders';
 import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { onBeforeRouteLeave, useRoute } from 'vue-router';
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -311,6 +309,7 @@ import { useShelfRefresh } from '@/composables/useShelfRefresh';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useBooksRouteQuery } from '@/features/library/composables/useBooksRouteQuery';
 import { useBooksSearch } from '@/features/library/composables/useBooksSearch';
+import { useSearchShortcut } from '@/features/library/composables/useSearchShortcut';
 import { useBooksSort } from '@/features/library/composables/useBooksSort';
 import { useContentStatsRefresh } from '@/features/library/composables/useContentStatsRefresh';
 import { useLibraryImport } from '@/features/library/composables/useLibraryImport';
@@ -359,10 +358,15 @@ const {
 const {
   searchInputValue,
   committedSearch,
-  commitSearch,
+  cancelPendingCommit,
+  onCompositionStart,
+  onCompositionEnd,
   onSearchEnter,
   clearSearch
 } = useBooksSearch(searchQuery.value);
+const searchInput = ref<HTMLInputElement | null>(null);
+useSearchShortcut(searchInput);
+onBeforeRouteLeave(cancelPendingCommit);
 const { hasActive: hasActivePanelFilters, clearAll: clearPanelFilters } = useBookFilters();
 const booksLoaded = ref<boolean>(false);
 const isMobileEnv = computed(() => isMobileRuntime());

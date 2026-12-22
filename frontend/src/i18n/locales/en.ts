@@ -812,7 +812,6 @@ const en = {
     allBooks: 'All books',
     searchPlaceholder: 'Search books...',
     clearSearch: 'Clear search',
-    search: 'Search',
     sort: 'Sort',
     sortBy: {
       updated: 'Updated',

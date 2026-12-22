@@ -1,15 +1,38 @@
-import { ref } from 'vue';
+import { onScopeDispose, ref, watch } from 'vue';
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 export function useBooksSearch(initialSearchValue = '') {
   const searchInputValue = ref<string>(initialSearchValue);
   const committedSearch = ref<string>(searchInputValue.value.trim());
+  let composing = false;
+  let commitTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function cancelPendingCommit(): void {
+    clearTimeout(commitTimer);
+    commitTimer = undefined;
+  }
 
   function commitSearch(): void {
-    const nextSearch = searchInputValue.value.trim();
-    if (nextSearch === committedSearch.value.trim()) {
-      return;
+    cancelPendingCommit();
+    committedSearch.value = searchInputValue.value.trim();
+  }
+
+  function scheduleCommit(): void {
+    cancelPendingCommit();
+    if (!composing) {
+      commitTimer = setTimeout(commitSearch, SEARCH_DEBOUNCE_MS);
     }
-    committedSearch.value = nextSearch;
+  }
+
+  function onCompositionStart(): void {
+    composing = true;
+    cancelPendingCommit();
+  }
+
+  function onCompositionEnd(): void {
+    composing = false;
+    scheduleCommit();
   }
 
   function onSearchEnter(event: KeyboardEvent): void {
@@ -23,15 +46,18 @@ export function useBooksSearch(initialSearchValue = '') {
 
   function clearSearch(): void {
     searchInputValue.value = '';
-    if (committedSearch.value.trim() !== '') {
-      committedSearch.value = '';
-    }
+    commitSearch();
   }
+
+  watch(searchInputValue, scheduleCommit);
+  onScopeDispose(cancelPendingCommit);
 
   return {
     searchInputValue,
     committedSearch,
-    commitSearch,
+    cancelPendingCommit,
+    onCompositionStart,
+    onCompositionEnd,
     onSearchEnter,
     clearSearch
   };
