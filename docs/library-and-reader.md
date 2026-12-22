@@ -11,6 +11,10 @@ and matches Traditional Chinese, Simplified Chinese and Japanese shinjitai or
 kyujitai forms of the same character, so `红楼梦` finds `紅樓夢`. Name separators
 such as `·` and `・` match a space. It does not search book contents.
 
+The list narrows shortly after you stop typing; Enter applies the search at
+once. On the library page, `/` moves the cursor to the search box unless you are
+already typing in a field or a dialog is open.
+
 ## The book detail page
 
 Selecting a book in the library opens its detail page. From inside the reader,

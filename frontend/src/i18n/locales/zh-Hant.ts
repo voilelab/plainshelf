@@ -776,7 +776,6 @@ const zhHant = {
     allBooks: '所有書籍',
     searchPlaceholder: '搜尋書籍...',
     clearSearch: '清除搜尋',
-    search: '搜尋',
     sort: '排序',
     sortBy: {
       updated: '更新時間',
