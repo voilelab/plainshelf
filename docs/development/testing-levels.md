@@ -386,9 +386,9 @@ WebKitGTK 6.0 to compile on Linux; the desktop module needs them too since it
 moved. Installing them took 1:55 on one run and
 was cancelled at the 5-minute cap after over four minutes on the next, so the
 measured medians above no longer describe these jobs. The reader's and the
-desktop's darwin vulnerability scans moved to `nightly.yml` and run on
-`macos-15`, where on 2026-11-30 three scans waited about 15 minutes for a
-runner and were cancelled without starting.
+desktop's darwin vulnerability scans run in the same Linux job with
+`-tags purego`; on `macos-15` they were often cancelled after about 15 minutes
+without a runner, which failed the nightly and blocked the release.
 
 One caveat before reading the two kinds of row together: `timeout-minutes`
 counts a job's *execution*, while the whole-run row also counts its wait for a

@@ -116,11 +116,12 @@ reader and Markdown measurements.
 
 Dependency vulnerability scanning is CI-only and not in the table either.
 `.github/workflows/vulncheck.yml` runs `govulncheck ./...` in each of the three
-Go modules under both `GOOS=linux` and `GOOS=darwin`. The nightly runs all of it
-and gates the release; a pull request that changes a `go.mod` or `go.sum`, and
-every push to `main`, run the Linux job and gate the merge. The desktop and
-reader darwin scans run on macOS runners, because Wails v3 cannot load for
-darwin without cgo; npm advisories come from GitHub's
+Go modules under both `GOOS=linux` and `GOOS=darwin`, all on a Linux runner. The
+nightly runs it and gates the release; a pull request that changes a `go.mod` or
+`go.sum`, and every push to `main`, run it and gate the merge. Wails v3 cannot
+load for darwin without cgo, so the desktop and reader darwin scans pass
+`-tags purego`: they read Wails' purego backend, not the cgo one the released
+apps use. npm advisories come from GitHub's
 Dependabot alerts instead of a CI job. To reproduce a `govulncheck` failure
 locally, install it with a Go at least as new as the one `go.mod` targets — built by an older Go it
 fails while loading packages, with `requires newer Go version`, before it scans
