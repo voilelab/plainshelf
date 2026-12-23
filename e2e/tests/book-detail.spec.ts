@@ -12,11 +12,11 @@ async function openBookDetail(
 ): Promise<void> {
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, title);
-  await page.locator('.book-list-row').getByRole('heading', { name: title, exact: true }).click();
+  await page.locator('.book-card-view').getByRole('heading', { name: title, exact: true }).click();
   await expect(page).toHaveURL(/\/books\/[^/?]+$/);
 }
 
-test('resets a completed bookmark before reading again', async ({ page }) => {
+test('opens the reader from the detail page after resetting a completed bookmark, and at a picked chapter', async ({ page }) => {
   const { baseUrl } = getServer();
   const markRequests: string[] = [];
   page.context().on('request', (request) => {
@@ -56,14 +56,10 @@ test('resets a completed bookmark before reading again', async ({ page }) => {
   await expect(reader.getByText('Progress: 0%', { exact: true })).toBeVisible();
   expect(markRequests).toEqual([]);
   await reader.close();
-});
-
-test('opens the reader at a chapter picked from the detail page', async ({ page }) => {
-  const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
   await importBookFromPath(page, chaptersMarkdownFixturePath);
-  await page.locator('.book-list-row').getByRole('heading', { name: 'chapters', exact: true }).click();
+  await page.locator('.book-card-view').getByRole('heading', { name: 'chapters', exact: true }).click();
   await expect(page).toHaveURL(/\/books\/[^/?]+$/);
 
   const chapterCard = page.locator('.detail-card-chapters');
@@ -77,13 +73,13 @@ test('opens the reader at a chapter picked from the detail page', async ({ page 
     'Third Rail'
   ]);
 
-  const reader = await openReaderTab(
+  const chapterReader = await openReaderTab(
     page,
     () => chapterCard.getByRole('button', { name: 'Second Wind' }).click(),
     /\/reader\/[^/?]+\?section=2$/
   );
-  await expect(reader.locator('.reader-text')).toContainText('Text of the second chapter.');
+  await expect(chapterReader.locator('.reader-text')).toContainText('Text of the second chapter.');
 
-  await reader.getByRole('button', { name: 'Show chapters' }).click();
-  await expect(reader.locator('.chapter-modal-item.active')).toContainText('Second Wind');
+  await chapterReader.getByRole('button', { name: 'Show chapters' }).click();
+  await expect(chapterReader.locator('.chapter-modal-item.active')).toContainText('Second Wind');
 });

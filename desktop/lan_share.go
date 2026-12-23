@@ -34,8 +34,6 @@ const (
 	lanShareWriteTimeout      = 300 * time.Second
 )
 
-var lanShareDefaultPort = 20001
-
 var lanAddresses = detectLANAddresses
 
 var (
@@ -80,6 +78,8 @@ type LANShareStatus struct {
 	QRCode    string `json:"qr_code"`
 	ShareText string `json:"share_text"`
 	Error     string `json:"error"`
+
+	Pairing LANSharePairing `json:"pairing"`
 }
 
 const lanShareQRVersion = lanshare.Version
@@ -93,10 +93,12 @@ type lanShare struct {
 	tokenFile         string
 	shelvesConfigPath string
 
-	mu   sync.Mutex
-	conf lanShareConfig
-	srv  *http.Server
-	ln   net.Listener
+	mu     sync.Mutex
+	conf   lanShareConfig
+	srv    *http.Server
+	ln     net.Listener
+	advert lanAdvert
+	pair   lanPairing
 
 	requested, bound string
 
@@ -170,7 +172,7 @@ func (s *lanShare) port() int {
 	if s.conf.Port != 0 {
 		return s.conf.Port
 	}
-	return lanShareDefaultPort
+	return lanshare.DefaultPort
 }
 
 func (s *lanShare) startSaved() {
@@ -233,7 +235,7 @@ func (s *lanShare) listen(host string) error {
 		return util.Errorf("%w", err)
 	}
 	srv := &http.Server{
-		Handler:           s.app.DAVExportShelvesHandler(s.tokenFile, s.isShared),
+		Handler:           s.handler(),
 		ReadHeaderTimeout: lanShareReadHeaderTimeout,
 		ReadTimeout:       lanShareReadTimeout,
 		WriteTimeout:      lanShareWriteTimeout,
@@ -245,11 +247,30 @@ func (s *lanShare) listen(host string) error {
 	}()
 	s.srv, s.ln = srv, ln
 	s.requested, s.bound = addr, ln.Addr().String()
+	s.advertise(host, s.bound)
 	return nil
 }
 
+func (s *lanShare) advertise(host, bound string) {
+	_, portText, _ := net.SplitHostPort(bound)
+	port, _ := strconv.Atoi(portText)
+	advert, err := lanAdvertise(host, port)
+	if err != nil {
+		log.Println("LAN share is not advertised over mDNS:", err)
+		return
+	}
+	s.advert = advert
+}
+
 func (s *lanShare) close() {
+	s.pair.cancel()
 	s.letSleep()
+	if s.advert != nil {
+		if err := s.advert.Shutdown(); err != nil {
+			log.Println("Failed to stop LAN share mDNS:", err)
+		}
+		s.advert = nil
+	}
 	if s.srv == nil {
 		return
 	}
@@ -386,6 +407,7 @@ func (s *lanShare) statusLocked(shelves *desktopShelvesConfig) LANShareStatus {
 		return st
 	}
 
+	st.Pairing = s.pair.snapshot()
 	st.URL = "http://" + s.bound + "/dav/"
 	token, err := os.ReadFile(s.tokenFile)
 	if err != nil {
@@ -414,6 +436,7 @@ func (s *lanShare) rotateToken() (LANShareStatus, error) {
 	if _, err := server.RotateDAVExportToken(s.tokenFile); err != nil {
 		return LANShareStatus{}, err
 	}
+	s.pair.cancel()
 	shelves, err := loadDesktopShelves(s.shelvesConfigPath)
 	if err != nil {
 		return LANShareStatus{}, util.Errorf("loading shelf config: %w", err)

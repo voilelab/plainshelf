@@ -84,7 +84,7 @@ func (e *davTestEnv) do(t *testing.T, method, target, token string, header map[s
 
 func davDo(t *testing.T, h http.Handler, method, target, token string, header map[string]string) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequest(method, "http://lan.example:20001/", nil)
+	req := httptest.NewRequest(method, "http://192.168.1.20:20001/", nil)
 
 	req.URL.Path = target
 	req.URL.RawPath = ""
@@ -369,7 +369,7 @@ func TestDAVExportShelvesHandler(t *testing.T) {
 	waitForInitialShelfScans(t, app)
 
 	shared := map[string]bool{"a": true}
-	h := app.DAVExportShelvesHandler(env.tokenFile, func(id string) bool { return shared[id] })
+	h := app.DAVExportShelvesHandler(env.tokenFile, func(id string) bool { return shared[id] }, nil)
 	depth := map[string]string{"Depth": "0"}
 	if rec := davDo(t, h, "PROPFIND", "/dav/a/", env.token, depth); rec.Code != http.StatusMultiStatus {
 		t.Errorf("PROPFIND exported shelf = %d, want 207", rec.Code)
@@ -773,7 +773,7 @@ app_conf:
 
 func withDAVOrigins(t *testing.T, env *davTestEnv, origins ...string) http.Handler {
 	t.Helper()
-	h, err := env.app.davExportCORSHandler(env.tokenFile, origins)
+	h, err := env.app.davExportCORSHandler(&DAVExportConf{Addr: "0.0.0.0:20001", TokenFile: env.tokenFile, AllowedOrigins: origins})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -878,6 +878,89 @@ func TestDAVExportCORSPreflight(t *testing.T) {
 	for _, method := range []string{http.MethodPut, http.MethodDelete, "MKCOL", "PROPPATCH"} {
 		if rec = davDo(t, h, method, "/dav/default_shelf/books/a.bookpkg/book.json", env.token, origin); rec.Code != http.StatusMethodNotAllowed {
 			t.Errorf("%s from allowed origin = %d, want 405", method, rec.Code)
+		}
+	}
+}
+
+func davHostDo(t *testing.T, h http.Handler, method, host, token string, header map[string]string) int {
+	t.Helper()
+	req := httptest.NewRequest(method, "/dav/default_shelf/", nil)
+	req.Host = host
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	for k, v := range header {
+		req.Header.Set(k, v)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec.Code
+}
+
+func TestDAVExportRejectsForeignHost(t *testing.T) {
+	env := newDAVTestEnv(t)
+	named := env.app.DAVExportShelvesHandler(env.tokenFile, nil, []string{"desk.local"})
+	cors := withDAVOrigins(t, env, "http://evil.example:20001")
+	preflight := map[string]string{"Origin": "http://evil.example:20001", "Access-Control-Request-Method": "PROPFIND"}
+	depth := map[string]string{"Depth": "0"}
+
+	for name, h := range map[string]http.Handler{"plain": env.handler, "named": named, "cors": cors} {
+		for _, host := range []string{"evil.example:20001", "evil.example", "desk.local.evil.example:20001", ""} {
+			if got := davHostDo(t, h, "PROPFIND", host, env.token, depth); got != http.StatusMisdirectedRequest {
+				t.Errorf("%s PROPFIND Host %q = %d, want 421", name, host, got)
+			}
+			if got := davHostDo(t, h, http.MethodGet, host, env.token, nil); got != http.StatusMisdirectedRequest {
+				t.Errorf("%s GET Host %q = %d, want 421", name, host, got)
+			}
+			if got := davHostDo(t, h, http.MethodOptions, host, "", preflight); got != http.StatusMisdirectedRequest {
+				t.Errorf("%s preflight Host %q = %d, want 421", name, host, got)
+			}
+		}
+	}
+}
+
+func TestDAVExportAllowsIPAndOwnNames(t *testing.T) {
+	env := newDAVTestEnv(t)
+	named := env.app.DAVExportShelvesHandler(env.tokenFile, nil, []string{"Desk.local"})
+	depth := map[string]string{"Depth": "0"}
+
+	for _, host := range []string{"192.168.1.20:20001", "192.168.1.20:8080", "[::1]:20001", "localhost:20001", "LOCALHOST"} {
+		if got := davHostDo(t, env.handler, "PROPFIND", host, env.token, depth); got != http.StatusMultiStatus {
+			t.Errorf("PROPFIND Host %q = %d, want 207", host, got)
+		}
+	}
+	for _, host := range []string{"desk.local:20001", "DESK.LOCAL", "192.168.1.20:20001"} {
+		if got := davHostDo(t, named, "PROPFIND", host, env.token, depth); got != http.StatusMultiStatus {
+			t.Errorf("named PROPFIND Host %q = %d, want 207", host, got)
+		}
+	}
+	if got := davHostDo(t, env.handler, "PROPFIND", "desk.local:20001", env.token, depth); got != http.StatusMisdirectedRequest {
+		t.Errorf("unnamed handler PROPFIND Host desk.local = %d, want 421", got)
+	}
+	if got := davHostDo(t, named, "PROPFIND", "desk.local:20001", "", depth); got != http.StatusUnauthorized {
+		t.Errorf("named PROPFIND without token = %d, want 401", got)
+	}
+}
+
+func TestDAVExportServerHostNames(t *testing.T) {
+	env := newDAVTestEnv(t)
+	app := newTestAppWithSecurity(t, &SecurityConf{AllowedOrigins: []string{"http://nas.local:20000", "http://192.168.1.5:20000"}})
+	h, err := app.davExportCORSHandler(&DAVExportConf{Addr: "books.lan:20001", TokenFile: env.tokenFile})
+	if err != nil {
+		t.Fatal(err)
+	}
+	depth := map[string]string{"Depth": "0"}
+
+	cases := map[string]int{
+		"nas.local:20001":    http.StatusMultiStatus,
+		"books.lan:20001":    http.StatusMultiStatus,
+		"192.168.1.5:20001":  http.StatusMultiStatus,
+		"other.local:20001":  http.StatusMisdirectedRequest,
+		"evil.example:20001": http.StatusMisdirectedRequest,
+	}
+	for host, want := range cases {
+		if got := davHostDo(t, h, "PROPFIND", host, env.token, depth); got != want {
+			t.Errorf("PROPFIND Host %q = %d, want %d", host, got, want)
 		}
 	}
 }

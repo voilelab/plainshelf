@@ -433,7 +433,7 @@ func readConformanceSources(t *testing.T, s *Shelf, book *Book) []conformanceSou
 func readConformancePages(t *testing.T, source *Source) ([]Page, []string) {
 	t.Helper()
 
-	if source.HoldsText() {
+	if !source.HoldsPages() {
 		return []Page{}, []string{}
 	}
 	list, err := source.Pages()

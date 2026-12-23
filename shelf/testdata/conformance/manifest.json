@@ -59,7 +59,7 @@
     },
     {
       "name": "cbz-imported",
-      "covers": "An imported CBZ shape: a current images source with random asset names, RTL direction, original image cover, and no retained archive."
+      "covers": "A CBZ imported before the original archive was kept: a current images source with random asset names, RTL direction, original image cover, and no cbz source. It still reads exactly this way."
     },
     {
       "name": "images-source-ttb",
@@ -68,6 +68,18 @@
     {
       "name": "book-series",
       "covers": "book.json carrying series with whole, fractional and zero index beside a book without one, read the same from the walk and from a book cache that carries it. The key is additive: a book without it reads exactly as before."
+    },
+    {
+      "name": "pdf-source",
+      "covers": "A book whose current source is format pdf: source.txt is one line naming the original file, assets/ keeps that file byte for byte, char_count stays 0, there are no pages, and the book.json format mirrors the source."
+    },
+    {
+      "name": "cbz-original",
+      "covers": "A CBZ imported with its original kept: a cbz source whose source.txt is one line naming the archive, assets/ keeping it byte for byte, char_count 0 and no pages, beside the current images source; the book.json format mirrors images. A second book without a current_source pointer resolves to the newest images source, never to the newer cbz source."
+    },
+    {
+      "name": "epub-original",
+      "covers": "An EPUB imported with its original kept: an epub source whose source.txt is one line naming the file, assets/ keeping it byte for byte, char_count 0 and no pages, beside the current md source converted from it; the book.json format mirrors md."
     }
   ]
 }

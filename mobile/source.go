@@ -2,9 +2,11 @@ package mobile
 
 import (
 	"context"
+	"encoding/json/v2"
 	"strings"
 	"sync"
 
+	"github.com/voilelab/plainshelf/internal/jsonopt"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/shelf"
@@ -104,7 +106,11 @@ func CheckSource(sourceType, rawURL, username, secret string) (out string, err e
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}
-	return marshalJSON(check)
+	bs, err := json.Marshal(check, jsonopt.API())
+	if err != nil {
+		return "", util.Errorf("%w", err)
+	}
+	return string(bs), nil
 }
 
 // RemoveSourceShelfOffline derives the same scope used by OpenSourceShelf,

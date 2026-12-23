@@ -107,9 +107,10 @@ What you do **not** get back:
   config file if it sets one, to the built-in default otherwise. Adult content
   goes back to hidden.
 - **Offline copies of virtual shelves.** They are in the application store too.
-- **Shelf backgrounds.** The color or image chosen under **Background** on the
-  library page is kept by the browser or desktop app that set it, never in the
-  shelf, so other devices and a restored shelf show the default look.
+- **Shelf backgrounds.** The color or image chosen under **Shelf background** in the
+  library page's **⋯** menu is kept by the browser or desktop app that set it,
+  never in the shelf, so other devices and a restored shelf show the default
+  look.
 - **Your configuration**, if the config file lived outside the shelf, which it
   normally does.
 - **Credential secrets**, which are in none of these directories.
@@ -130,11 +131,12 @@ formality:
 - **The application store is a database directory,** not a plain file. A copy
   taken while the process is running can catch it mid-compaction, and the copy
   is not a point-in-time snapshot of the whole directory.
-- **The shelf lock does not help you.** `app/library.lock` coordinates
-  PlainShelf's own writers against each other. It does not stop `cp` or `rsync`
-  from reading a file, and it is not a snapshot mechanism. What it *does* give
-  you is that each individual file is written atomically (a temp file renamed
-  over its destination), so a copy never catches a half-written `book.json`. See
+- **The shelf lock does not help you.** `app/library.lock` keeps a second
+  PlainShelf from opening a shelf that one already has open. It does not stop
+  `cp` or `rsync` from reading a file, and it is not a snapshot mechanism. What
+  it *does* give you is that each individual file is written atomically (a temp
+  file renamed over its destination), so a copy never catches a half-written
+  `book.json`. See
   [Write safety](concepts/shelf-cache-and-io.md#write-safety).
 
 So the risk of copying a running shelf is not a torn file; it is a torn
@@ -370,7 +372,7 @@ cp -a ~/Backups/shelf-2026-09-03 /path/to/your/shelf
 `cp -a src dst` copies *into* `dst` when `dst` already exists, which is why each
 snippet moves the current directory aside first.
 
-You can skip `app/library.lock`, `app/tmp/`, `app/scan-cache.json`, and
+You can skip `app/library.lock`, `app/library-lock-holder.json`, `app/tmp/`, `app/scan-cache.json`, and
 `app/book-cache-*.json` when restoring, or drop `app/` entirely; the server
 recreates all of it on the next startup. Restore `books/` and `trash/` in full:
 both hold books, and a restored `.trash/` from an older backup is renamed to

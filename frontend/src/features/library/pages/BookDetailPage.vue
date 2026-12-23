@@ -41,7 +41,7 @@
       <DeleteModal
         :open="!!deleteTarget"
         :item-name="deleteTarget?.title || id"
-        :description="t('bookDetail.delete.description')"
+        trash
         :busy="deleting"
         @cancel="cancelDelete"
         @confirm="confirmDelete"
@@ -139,6 +139,9 @@
                 :value="readingPercent"
                 :label="t('bookDetail.progress.label', { percent: readingPercent })"
               />
+              <p class="progress-device-note" data-testid="progress-device-note">
+                {{ t('bookDetail.progress.deviceOnly') }}
+              </p>
 
               <div class="primary-actions">
                 <button
@@ -150,7 +153,7 @@
                   {{ readingActionLabel }}
                 </button>
                 <button class="button" type="button" :disabled="downloading" @click="downloadBook(book)">
-                  {{ downloading ? t('bookDetail.actions.exporting') : t('bookDetail.actions.export') }}
+                  {{ downloading ? t('bookDetail.actions.exporting') : exportLabel }}
                 </button>
                 <button
                   v-if="showOfflineDownloadButton"
@@ -162,6 +165,15 @@
                   {{ offlineDownloadButtonLabel }}
                 </button>
 
+                <button
+                  v-if="!readOnly"
+                  class="button"
+                  type="button"
+                  @click="openMetadataEditor"
+                >
+                  {{ t('bookDetail.actions.edit') }}
+                </button>
+
                 <DropdownMenuRoot v-if="showManagementMenu">
                   <DropdownMenuTrigger class="button more-trigger" type="button">
                     {{ t('bookDetail.actions.more') }}
@@ -169,13 +181,6 @@
                   </DropdownMenuTrigger>
                   <DropdownMenuPortal>
                     <DropdownMenuContent class="reka-menu detail-actions-menu" align="end" :side-offset="6">
-                      <DropdownMenuItem
-                        v-if="!readOnly"
-                        class="reka-menu-item"
-                        @select="openMetadataEditor"
-                      >
-                        {{ t('bookDetail.actions.editMetadata') }}
-                      </DropdownMenuItem>
                       <DropdownMenuItem
                         v-if="!readOnly"
                         class="reka-menu-item"
@@ -276,6 +281,7 @@ import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import { booksRouteForFolderPath, getFolderPath } from '@/utils/folders';
 import { useI18n } from '@/i18n';
 import { isBookNsfw, type Book } from '@/types/book';
+import { resolveReadingFormat } from '@/utils/bookFormat';
 
 const route = useRoute();
 const router = useRouter();
@@ -398,6 +404,11 @@ const readingActionLabel = computed(() => {
   return t(`bookDetail.actions.${readingAction.value === 'reread' ? 'reread' : 'startReading'}`);
 });
 const readingStatusLabel = computed(() => t(`bookDetail.progress.${readingAction.value}`));
+const exportLabel = computed(() =>
+  resolveReadingFormat(currentSource.value?.format, book.value?.format) === 'pdf'
+    ? t('bookDetail.actions.downloadPdf')
+    : t('bookDetail.actions.export')
+);
 const showManagementMenu = computed(
   () =>
     !readOnly.value ||
@@ -694,6 +705,12 @@ if (!readOnly.value) {
   font-size: 16px;
   font-weight: 720;
   margin-top: 2px;
+}
+
+.progress-device-note {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
 }
 
 .progress-percent {

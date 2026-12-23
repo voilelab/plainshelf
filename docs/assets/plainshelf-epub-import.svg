@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="plainshelf-epub-import-title plainshelf-epub-import-desc">
       <title id="plainshelf-epub-import-title">EPUB Import Pipeline</title>
-      <desc id="plainshelf-epub-import-desc">An uploaded EPUB is parsed and rendered to Markdown or plain text before any lock is taken; only the write step runs under the exclusive shelf lock, producing a book package holding the converted text, cover and metadata. The original archive is never stored.</desc>
+      <desc id="plainshelf-epub-import-desc">An uploaded EPUB is parsed and rendered to Markdown or plain text before any lock is taken; only the write step runs under the exclusive shelf lock, producing a book package holding the converted text, cover and metadata, and the original archive kept unchanged in its own source.</desc>
       <defs>
         <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#66758a"/></marker>
         <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f6feb"/></marker>
@@ -77,9 +77,9 @@
       <text x="692" y="328" fill="#66758a" font-size="9" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" text-anchor="middle">md or txt</text>
 
       <rect x="784" y="288" width="120" height="56" rx="6" fill="#f4f6f8"/>
-      <rect x="784" y="288" width="120" height="56" rx="6" fill="rgba(20,32,51,0.02)" stroke="rgba(20,32,51,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="784" y="288" width="120" height="56" rx="6" fill="rgba(20,32,51,0.05)" stroke="#66758a" stroke-width="1"/>
       <text x="844" y="314" fill="#142033" font-size="12" font-weight="600" font-family="'Avenir Next','Segoe UI',system-ui,sans-serif" text-anchor="middle">original .epub</text>
-      <text x="844" y="328" fill="#66758a" font-size="9" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" text-anchor="middle">never stored</text>
+      <text x="844" y="328" fill="#66758a" font-size="9" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" text-anchor="middle">epub source</text>
 
       <rect x="632" y="392" width="120" height="56" rx="6" fill="#f4f6f8"/>
       <rect x="632" y="392" width="120" height="56" rx="6" fill="rgba(31,111,235,0.08)" stroke="#1f6feb" stroke-width="1"/>
@@ -101,6 +101,4 @@
       <text x="364" y="560" fill="#66758a" font-size="8" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">Under exclusive lock</text>
       <rect x="512" y="548" width="12" height="12" rx="2" fill="rgba(20,32,51,0.05)" stroke="#66758a" stroke-width="1"/>
       <text x="532" y="560" fill="#66758a" font-size="8" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">Written to disk</text>
-      <rect x="664" y="548" width="12" height="12" rx="2" fill="rgba(20,32,51,0.02)" stroke="rgba(20,32,51,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
-      <text x="684" y="560" fill="#66758a" font-size="8" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">Not stored</text>
     </svg>

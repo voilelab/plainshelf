@@ -27,8 +27,9 @@
       @cancel="cancelDelete"
       @confirm="confirmDelete"
     >
-      <p>{{ t('sources.page.deleteSource.question', { id: pendingDeleteSourceId }) }}</p>
+      <p>{{ t('sources.page.deleteSource.question', { name: sourceDisplayName(pendingDeleteSourceId) }) }}</p>
       <p v-if="activeSourceId === pendingDeleteSourceId && isDirty" class="delete-warning" role="alert">{{ t('sources.page.deleteSource.dirtyWarning') }}</p>
+      <p v-if="pendingDeleteIsArchive" class="delete-warning" role="alert" data-testid="delete-archive-warning">{{ t('sources.page.deleteSource.archiveWarning') }}</p>
       <p v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</p>
     </ConfirmModal>
     <SourceConversionModal
@@ -77,11 +78,12 @@
 
       <div class="topbar-title" :title="book?.title || bookId">{{ book?.title || bookId }}</div>
       <div class="topbar-sep">/</div>
-      <div class="topbar-source" :title="activeSourceId || '-'">{{ activeSourceId || '-' }}</div>
+      <div class="topbar-source" :title="activeSourceId || '-'">{{ activeSourceId ? sourceDisplayName(activeSourceId) : '-' }}</div>
 
       <div class="topbar-spacer"></div>
 
-      <template v-if="!isImagesSource">
+      <p v-if="isFileSource" class="topbar-message">{{ t('sources.fileSource.readOnly') }}</p>
+      <template v-else-if="!isImagesSource">
         <p v-if="saveSuccess" class="topbar-message success" role="status">{{ saveSuccess }}</p>
         <p v-else-if="isDirty" class="topbar-message dirty">{{ t('sources.editor.dirty') }}</p>
         <p v-else class="topbar-message">{{ t('sources.editor.clean') }}</p>
@@ -146,28 +148,70 @@
           @changed="reloadSourceMeta"
           @set-current="onSetCurrentSource"
         />
-        <template v-else>
-          <SourceFormatActions
-            v-if="activeSourceId"
-            :format="activeFormat"
-            :disabled="isDirty || creating"
-            @convert="onConvertSource"
+        <div v-else-if="isFileSource && activeSourceId" class="file-source-notice" data-testid="file-source-notice">
+          <p>{{ isArchiveSource ? t('sources.fileSource.archiveNotice') : t('sources.fileSource.notice') }}</p>
+          <button
+            v-if="writesEnabled && !isArchiveSource && activeSourceId !== book?.current_source"
+            class="button"
+            type="button"
+            :disabled="settingCurrent"
+            @click="onSetCurrentSource"
+          >
+            {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
+          </button>
+          <ArchiveDeriveForm
+            v-if="isArchiveSource && writesEnabled"
+            :format="activeSourceMeta?.format === 'cbz' ? 'cbz' : 'epub'"
+            :busy="creating"
+            :error="deriveError"
+            @derive="onDeriveFromOriginal"
           />
+        </div>
+        <template v-else>
+          <div class="source-editor-toolbar">
+            <p v-if="contentLoading" class="meta">{{ t('sources.editor.loading') }}</p>
+            <p v-else-if="!activeSourceId" class="meta">{{ t('sources.editor.noSelection') }}</p>
+            <template v-else>
+              <SourceFormatActions
+                :format="activeFormat"
+                :disabled="isDirty || creating"
+                :chapter-count="textChapterCount"
+                @convert="onConvertSource"
+              />
+              <span v-if="activeSourceId === book?.current_source" class="current-badge">{{ t('sources.list.current') }}</span>
+              <button
+                v-else
+                class="button"
+                type="button"
+                :disabled="settingCurrent"
+                @click="onSetCurrentSource"
+              >
+                {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
+              </button>
+              <button
+                class="button find-toggle"
+                type="button"
+                :aria-expanded="findOpen"
+                :aria-controls="findOpen ? FIND_BAR_ID : undefined"
+                @click="findOpen = !findOpen"
+              >
+                {{ t('sources.editor.find.toggle') }}
+              </button>
+            </template>
+          </div>
           <SourceEditor
             ref="editorRef"
+            v-model:find-open="findOpen"
             :modelValue="content"
             :sourceId="activeSourceId"
             :loading="contentLoading"
             :saving="saving"
-            :dirty="isDirty"
             :error="editorError"
-            :isCurrent="activeSourceId === book?.current_source"
-            :settingCurrent="settingCurrent"
+            :find-bar-id="FIND_BAR_ID"
             :viewRange="editorViewRange"
             :focused="editorFocused"
             :format="activeFormat"
             @document-edit="onDocumentEdit"
-            @set-current="onSetCurrentSource"
           />
         </template>
       </SplitterPanel>
@@ -214,6 +258,7 @@ import {
   findMarkdownEditorSection,
   type MarkdownEditorSection
 } from '@/utils/markdownChapters';
+import ArchiveDeriveForm from '@/features/sources/components/ArchiveDeriveForm.vue';
 import ChapterOutline from '@/features/sources/components/ChapterOutline.vue';
 import PageListEditor from '@/features/sources/components/PageListEditor.vue';
 import SourceConversionModal, {
@@ -235,6 +280,9 @@ import {
   type SourceTextEdit
 } from '@/features/sources/utils/chapterEdits';
 import { useI18n } from '@/i18n';
+import { isArchiveFormat, isFileFormat, type DeriveSourceOptions } from '@/types/source';
+import { countTextChapters } from '@/features/sources/utils/sourceConversions';
+import { sourceLabel } from '@/features/sources/utils/sourceLabel';
 
 const { t } = useI18n();
 
@@ -244,6 +292,7 @@ type PendingSourceTransition =
 
 // Reka UI 2.10.5 SplitterResizeHandle re-registers when watched hitAreaMargins changes, including during a drag.
 const SOURCE_LIST_RESIZE_HIT_AREA_MARGINS = { coarse: 12, fine: 6 };
+const FIND_BAR_ID = 'source-editor-find-bar';
 
 const { writesEnabled } = useWriteAccess();
 const route = useRoute();
@@ -267,6 +316,8 @@ const {
   saveSuccess,
   deleteError,
   conversionError,
+  deriveError,
+  deriveFromOriginal,
   activeSourceMeta,
   activeFormat,
   isDirty,
@@ -289,10 +340,15 @@ const {
   confirmLeave
 } = useUnsavedChangesGuard(isDirty, { goBack, beforeCheck: flushEditorDocument });
 const mobilePane = ref<'sources' | 'editor' | 'chapters'>('editor');
+const findOpen = ref(false);
 const pendingTransition = ref<PendingSourceTransition | null>(null);
 const showDiscardModal = computed(() => pendingTransition.value !== null);
 const showDeleteModal = ref(false);
 const pendingDeleteSourceId = ref('');
+
+function sourceDisplayName(id: string): string {
+  return sourceLabel(sources.value.find((source) => source.id === id), id);
+}
 const showConversionModal = ref(false);
 const conversionKind = ref<SourceConversionKind>('manual-md');
 const pendingRenameChapterIndex = ref<number | null>(null);
@@ -303,6 +359,12 @@ const isChapterFocused = ref(false);
 const caretOffset = ref(0);
 
 const isImagesSource = computed(() => activeSourceMeta.value?.format === 'images');
+const isFileSource = computed(() => isFileFormat(activeSourceMeta.value?.format));
+const isArchiveSource = computed(() => isArchiveFormat(activeSourceMeta.value?.format));
+const pendingDeleteIsArchive = computed(() =>
+  isArchiveFormat(sources.value.find((source) => source.id === pendingDeleteSourceId.value)?.format)
+);
+const textChapterCount = computed(() => (activeFormat.value === 'txt' ? countTextChapters(content.value) : 0));
 const markdownSections = computed(() =>
   activeFormat.value === 'md'
     ? buildMarkdownEditorSections(content.value)
@@ -379,6 +441,11 @@ async function doCreateSource(): Promise<void> {
 async function onSave(): Promise<void> {
   flushEditorDocument();
   await saveSource();
+}
+
+async function onDeriveFromOriginal(options: DeriveSourceOptions): Promise<void> {
+  if (!activeSourceId.value) return;
+  if (await deriveFromOriginal(activeSourceId.value, options)) mobilePane.value = 'editor';
 }
 
 async function onConvertSource(kind: SourceConversionKind): Promise<void> {
@@ -651,6 +718,50 @@ watch(
 
 .editor-loading {
   margin: 12px;
+}
+
+.source-editor-toolbar {
+  flex-shrink: 0;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--paper);
+}
+
+.source-editor-toolbar p {
+  margin: 0;
+}
+
+.source-editor-toolbar :deep(.button) {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px;
+}
+
+.current-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success-text);
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  border-radius: 10px;
+  padding: 2px 8px;
+}
+
+.file-source-notice {
+  margin: 12px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.file-source-notice p {
+  margin: 0;
 }
 
 .delete-error {

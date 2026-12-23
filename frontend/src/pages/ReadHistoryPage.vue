@@ -9,7 +9,7 @@
     <DeleteModal
       :open="!!deleteTarget"
       :item-name="deleteTarget?.title || ''"
-      :description="DELETE_BOOK_DESCRIPTION"
+      trash
       :busy="deleting"
       :error="actionError"
       @cancel="cancelDelete"
@@ -26,6 +26,7 @@
       :total="books.length"
       :count="books.length"
       :empty-message="t('readHistory.empty')"
+      empty-icon="recently-read"
       :page-size-options="PAGE_SIZE_OPTIONS"
       :can-open-book-folder="canOpenBookFolder"
       :read-only="readOnly"
@@ -61,7 +62,6 @@ import BookCollectionPage from '@/components/BookCollectionPage.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
 import { getBookshelfProvider } from '@/providers';
-import { DELETE_BOOK_DESCRIPTION } from '@/composables/useBookActions';
 import { useBookCollectionActions } from '@/composables/useBookCollectionActions';
 import { useBookCollectionRoute } from '@/composables/useBookCollectionRoute';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';

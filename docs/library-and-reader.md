@@ -11,6 +11,10 @@ and matches Traditional Chinese, Simplified Chinese and Japanese shinjitai or
 kyujitai forms of the same character, so `红楼梦` finds `紅樓夢`. Name separators
 such as `·` and `・` match a space. It does not search book contents.
 
+The list narrows shortly after you stop typing; Enter applies the search at
+once. On the library page, `/` moves the cursor to the search box unless you are
+already typing in a field or a dialog is open.
+
 ## The book detail page
 
 Selecting a book in the library opens its detail page. From inside the reader,
@@ -29,6 +33,11 @@ the same H2 headings the reader navigates by. Selecting one opens the reader at
 that chapter instead of your last position. Plain text has no chapters, so the
 list is absent there.
 
+The reading progress on the detail page is this device's own. A note under the
+progress bar says so: progress is not stored in the shelf, so a phone opening a
+book read halfway on a computer starts at 0%. See [Reading state is not part of
+the shelf](concepts/architecture.md#reading-state-is-not-part-of-the-shelf).
+
 When the current source is an images source, **Cover options → Choose from
 pages** shows its pages and makes the one you pick the book cover. The comic
 reader's **Set as cover** button does the same for the page on screen. The page
@@ -40,13 +49,29 @@ Convert uploaded covers to JPG** applies here as it does to an uploaded cover.
 
 When a book belongs to a series, the end of its last chapter shows the book's
 place in the series and the next book by series number. **Continue reading**
-marks the current book as read to 100% and opens the next one; the browser's
-back button returns to the book you finished. In the desktop reader the **Next**
+marks the current book as read to 100% and opens the next one in its place, so
+back leaves the series however many books you read. In the main window it
+returns to the page you opened the first book from; in a reader opened in its
+own tab or window, it opens the details of the book you are reading. In the desktop reader the **Next**
 button becomes **Next book** on the last chapter. Pressing → there, or swiping
 left on a phone, scrolls to the end of the book instead of opening the next one.
 A comic shows the same card one page past its last page. The last book in a
 series offers **View series** instead. The standalone `.bookpkg` reader has no
 shelf, so it shows no series card.
+
+To change the order of a series, open it under **Series** and choose **Edit
+order**. Drag books, use the arrow buttons, or press Alt+↑/Alt+↓ on a row, then
+**Save order**. Saving renumbers every book in the series in the new order, in
+steps of one from the series' lowest current number, so an in-between number
+such as 1.5 does not survive. **Cancel** discards the changes. The button is absent
+on read-only shelves and for a series with a single book, and disabled for a
+series of more than 200 books.
+
+Every book view in the library and under **Series** marks a book that has a
+series with its name and number, such as `Saga #2`. The library's **Filter**
+panel has a **Series** field: **Present** lists books with any series,
+**Unset** lists books without one, and picking a name lists that series. To
+find books that still need a series, choose **Unset**.
 
 ## Reading on a phone or narrow screen
 
@@ -61,6 +86,12 @@ Each chapter change by swipe slides the new chapter in from the side you swiped
 toward. Turn this off with **Animate page turns** under the reader's **Aa**
 button, or under **Settings → Reading → Page turns**. The choice is saved on the
 device, and the animation never plays while the system asks to reduce motion.
+
+In the Android app, the back button or back gesture first closes an open
+chapter or font dialog. Otherwise the first back only shows "Press back again
+to leave the reader", and a second back within two seconds leaves. This keeps a
+page-turn swipe that starts at the screen edge, which Android's gesture
+navigation reads as back, from closing the book. It applies to comics too.
 
 ## Turning pages instead of scrolling
 

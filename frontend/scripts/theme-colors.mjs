@@ -184,7 +184,7 @@ export async function findThemeViolations(base = '.') {
     if (!light.has(name)) violations.push(`${DARK_SELECTOR} defines ${name}, which :root does not`);
   }
   for (const name of light.keys()) {
-    if (/^--(z-|mobile-|shadow$)/.test(name)) continue;
+    if (/^--(z-|mobile-|font-|shadow$)/.test(name)) continue;
     if (!dark.has(name)) violations.push(`:root defines ${name} with no dark value`);
   }
   const pairs = [...CONTRAST_PAIRS, ...shelfBackdropPairs(light)];

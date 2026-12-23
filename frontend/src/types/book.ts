@@ -35,6 +35,8 @@ export interface Book {
   local_version?: string;
   remote_version?: string;
   downloaded_at?: BookTimestamp;
+
+  revision?: string;
 }
 
 export interface BookSeries {
@@ -105,11 +107,10 @@ export interface BookUpdateRequest {
   identifiers?: Record<string, string>;
   nsfw?: boolean;
   series?: BookSeries | null;
+  revision?: string;
 }
 
-export type EpubImportPreset = 'markdown' | 'plain';
-
-export type EpubUploadPreset = EpubImportPreset | 'images';
+export type EpubImportPreset = 'markdown' | 'plain' | 'images';
 
 export interface EpubImportStrategy {
   preset: EpubImportPreset;
@@ -123,15 +124,12 @@ export const DEFAULT_EPUB_IMPORT_STRATEGY: EpubImportStrategy = {
   include_description: true
 };
 
-export interface EpubUploadStrategy extends Omit<EpubImportStrategy, 'preset'> {
-  preset: EpubUploadPreset;
-}
 
 export interface BookCreateRequest {
   title: string;
   folder?: string;
   file: File;
-  strategy?: EpubUploadStrategy;
+  strategy?: EpubImportStrategy;
 }
 
 export interface PaginatedBooks {

@@ -5,13 +5,14 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/voilelab/plainshelf/server/contract/apitest"
 
 	"github.com/voilelab/plainshelf/server"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const mutationBody = `true`
@@ -176,4 +177,60 @@ func TestAPISecurityOriginDefaultPortContract(t *testing.T) {
 			apitest.AssertStatus(t, rec, want)
 		})
 	}
+}
+
+func TestForbiddenOriginNamesOriginAndSetting(t *testing.T) {
+	logFile := filepath.Join(t.TempDir(), "app.log")
+	env := apitest.New(t,
+		apitest.WithSecurity(apitest.LocalTokenSecurity()),
+		apitest.WithAppLogFile(logFile),
+	)
+	const lanOrigin = "http://192.168.1.50:20000"
+
+	for range 3 {
+		req := httptest.NewRequest(http.MethodPost, apitest.SettingPath, strings.NewReader(mutationBody))
+		req.Header.Set(env.App.SecurityTokenHeader(), env.App.SecurityToken())
+		req.Header.Set("Origin", lanOrigin)
+		rec := env.DoRaw(req)
+		apitest.AssertErrorEnvelope(t, rec, http.StatusForbidden, "FORBIDDEN_ORIGIN",
+			"origin "+lanOrigin+" is not in app_conf.security.allowed_origins; add it there and restart the server")
+		if got := apitest.DecodeJSON[apitest.ErrorEnvelope](t, rec).Error.Entries; !slices.Equal(got, []string{lanOrigin}) {
+			t.Fatalf("error entries = %q, want the rejected origin", got)
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodOptions, apitest.SettingPath, nil)
+	req.Header.Set("Origin", lanOrigin)
+	req.Header.Set("Access-Control-Request-Method", "POST")
+	rec := env.DoRaw(req)
+	apitest.AssertStatus(t, rec, http.StatusForbidden)
+	if body := apitest.DecodeJSON[apitest.ErrorEnvelope](t, rec); body.Error.Code != "FORBIDDEN_ORIGIN" {
+		t.Fatalf("preflight error code = %q, want FORBIDDEN_ORIGIN", body.Error.Code)
+	}
+
+	bs, err := os.ReadFile(logFile)
+	if err != nil {
+		t.Fatalf("read log: %v", err)
+	}
+	var warnings []string
+	for line := range strings.SplitSeq(string(bs), "\n") {
+		if strings.Contains(line, lanOrigin) && strings.Contains(line, "app_conf.security.allowed_origins") {
+			warnings = append(warnings, line)
+		}
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "WARN") {
+		t.Fatalf("origin warnings = %q, want one WARN line for four rejections", warnings)
+	}
+}
+
+func TestForbiddenOriginWithoutOrigin(t *testing.T) {
+	security := apitest.LocalTokenSecurity()
+	security.AllowMissingOriginWithToken = new(false)
+	env := apitest.New(t, apitest.WithSecurity(security))
+
+	req := httptest.NewRequest(http.MethodPost, apitest.SettingPath, strings.NewReader(mutationBody))
+	req.Header.Set(env.App.SecurityTokenHeader(), env.App.SecurityToken())
+	rec := env.DoRaw(req)
+	apitest.AssertErrorEnvelope(t, rec, http.StatusForbidden, "FORBIDDEN_ORIGIN",
+		"the request has no usable Origin or Referer header, so app_conf.security.allowed_origins cannot match it")
 }

@@ -37,9 +37,8 @@ export async function importBookFromPath(page: Page, filePath: string): Promise<
 
   const importButton = dialog.getByRole('button', { name: 'Import', exact: true });
   await importButton.click();
-  await expect(importButton).toBeDisabled();
-
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog.getByText('Imported 1 book.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).not.toBeVisible();
 }
 
@@ -49,9 +48,9 @@ export async function importHelloBook(page: Page): Promise<void> {
 
   await importBookFromPath(page, helloFixturePath);
 
-  await expect(page.getByText('1 books')).toBeVisible();
+  await expect(page.getByText('1 book', { exact: true })).toBeVisible();
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'hello', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'hello', exact: true })
   ).toBeVisible();
 }
 
@@ -72,7 +71,7 @@ export async function importBookAs(
   }
 
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: title, exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: title, exact: true })
   ).toBeVisible();
   return title;
 }

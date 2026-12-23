@@ -1,6 +1,6 @@
 import { buildShelfApiPath, fetchBlob, fetchJson, fetchText, isMockApiMode } from './client';
-import { isPageDirection } from '@/types/source';
-import type { CreateSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
+import { isPageDirection, isSourceFormat } from '@/types/source';
+import type { CreateSourceOptions, DeriveSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
 
 interface SourceStoreItem {
   meta: SourceMeta;
@@ -40,7 +40,7 @@ function normalizeSourceMeta(raw: unknown): SourceMeta {
     meta.schema_version = Math.trunc(record.schema_version);
   }
 
-  if (record.format === 'txt' || record.format === 'md' || record.format === 'images') {
+  if (isSourceFormat(record.format)) {
     meta.format = record.format;
   }
 
@@ -204,6 +204,30 @@ export async function createSource(bookId: string, options?: CreateSourceOptions
   }, {
     timeoutMs: SOURCE_UPLOAD_TIMEOUT_MS
   });
+  return normalizeSourceMeta(data);
+}
+
+export async function deriveSource(
+  bookId: string,
+  sourceId: string,
+  options: DeriveSourceOptions = {}
+): Promise<SourceMeta> {
+  if (isMockApiMode()) {
+    throw new Error('Converting an original is not available in mock API mode');
+  }
+
+  const data = await fetchJson<unknown>(
+    buildShelfApiPath(`/books/${encodeURIComponent(bookId)}/sources/${encodeURIComponent(sourceId)}/derive`),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...(options.strategy ? { strategy: options.strategy } : {}),
+        set_current: options.setCurrent ?? false
+      })
+    },
+    { timeoutMs: SOURCE_UPLOAD_TIMEOUT_MS }
+  );
   return normalizeSourceMeta(data);
 }
 

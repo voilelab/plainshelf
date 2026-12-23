@@ -1,0 +1,205 @@
+package bookpkg
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"os"
+	"path"
+	"strings"
+	"testing"
+)
+
+var testPDF = []byte("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
+
+func newFileSourceBook(t *testing.T, format, name string, data []byte) (*Book, *Source, string) {
+	t.Helper()
+	book, _, libRoot := newTestBook(t, "file-book", "File Book")
+	source, err := book.NewFileSource(name, bytes.NewReader(data), NewSourceOptions{Format: format})
+	if err != nil {
+		t.Fatalf("NewFileSource(%s, %q): %v", format, name, err)
+	}
+	return book, source, libRoot
+}
+
+func TestNewFileSourceStoresOriginal(t *testing.T) {
+	for _, tc := range []struct{ format, name string }{
+		{BookFormatPDF, "Paper.pdf"},
+		{BookFormatEPUB, "novel.epub"},
+		{BookFormatCBZ, "comic.cbz"},
+	} {
+		t.Run(tc.format, func(t *testing.T) {
+			book, source, libRoot := newFileSourceBook(t, tc.format, tc.name, testPDF)
+
+			meta := source.GetMeta()
+			if meta.Format != tc.format || meta.CharCount != 0 || meta.LineCount != 1 {
+				t.Fatalf("meta = %+v, want format %s, char_count 0, line_count 1", meta, tc.format)
+			}
+			content, err := source.ReadContent()
+			if err != nil || string(content) != tc.name+"\n" {
+				t.Fatalf("source.txt = %q, %v; want one line naming %s", content, err, tc.name)
+			}
+			stored, err := os.ReadFile(path.Join(libRoot, source.FolderPath(), SourceAssetsFolder, tc.name))
+			if err != nil || !bytes.Equal(stored, testPDF) {
+				t.Fatalf("stored original = %q, %v; want the bytes given", stored, err)
+			}
+			assets, err := source.ListAssets()
+			if err != nil || len(assets) != 1 || assets[0] != tc.name {
+				t.Fatalf("ListAssets = %v, %v; want [%s]", assets, err, tc.name)
+			}
+			if source.HoldsText() || source.HoldsPages() || !source.HoldsFile() {
+				t.Fatal("a file source must hold neither text nor pages")
+			}
+
+			if IsArchiveFormat(tc.format) {
+				before := book.GetMeta().Format
+				if err := book.SetCurrentSource(source.ID()); !errors.Is(err, ErrArchiveNotCurrent) {
+					t.Fatalf("SetCurrentSource(%s) = %v, want ErrArchiveNotCurrent", tc.format, err)
+				}
+				if got := book.GetMeta().Format; got != before {
+					t.Fatalf("book format mirror = %q after a refused switch, want %q", got, before)
+				}
+			} else {
+				if err := book.SetCurrentSource(source.ID()); err != nil {
+					t.Fatalf("SetCurrentSource: %v", err)
+				}
+				if got := book.GetMeta().Format; got != tc.format {
+					t.Fatalf("book format mirror = %q, want %s", got, tc.format)
+				}
+			}
+			reopened, err := book.GetSource(source.ID())
+			if err != nil || reopened.GetMeta().Format != tc.format {
+				t.Fatalf("reopened source = %+v, %v", reopened, err)
+			}
+		})
+	}
+}
+
+func TestDeleteCurrentSkipsArchive(t *testing.T) {
+	book, _, _ := newTestBook(t, "file-book", "File Book")
+	readable, err := book.NewSourceWithOptions(strings.NewReader("text\n"), NewSourceOptions{Format: BookFormatText})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := book.SetCurrentSource(readable.ID()); err != nil {
+		t.Fatal(err)
+	}
+	archive, err := book.NewFileSource("comic.cbz", bytes.NewReader([]byte("PK")), NewSourceOptions{Format: BookFormatCBZ})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if archive.ID() <= readable.ID() {
+		t.Fatalf("archive %s must sort after %s for this test", archive.ID(), readable.ID())
+	}
+
+	if err := book.DeleteSource(readable.ID()); err != nil {
+		t.Fatal(err)
+	}
+	current, err := book.GetSource(book.CurrentSource())
+	if err != nil || current.HoldsArchive() || current.ID() == archive.ID() {
+		t.Fatalf("current after deleting the readable source = %v, %v; must not be the archive", current, err)
+	}
+}
+
+func TestNewFileSourceRejectsMismatch(t *testing.T) {
+	book, _, libRoot := newTestBook(t, "file-book", "File Book")
+	cases := []struct {
+		name, format, file string
+		want               error
+	}{
+		{"text format", BookFormatText, "a.pdf", ErrInvalidBookFormat},
+		{"images format", BookFormatImages, "a.pdf", ErrInvalidBookFormat},
+		{"wrong extension", BookFormatPDF, "a.epub", ErrInvalidAssetName},
+		{"image name", BookFormatPDF, "a.png", ErrInvalidAssetName},
+		{"nested", BookFormatPDF, "x/a.pdf", ErrInvalidAssetName},
+		{"hidden", BookFormatPDF, ".a.pdf", ErrInvalidAssetName},
+		{"padded", BookFormatPDF, " a.pdf", ErrInvalidAssetName},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := book.NewFileSource(tc.file, bytes.NewReader(testPDF), NewSourceOptions{Format: tc.format})
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("NewFileSource = %v, want %v", err, tc.want)
+			}
+		})
+	}
+	if entries, _ := os.ReadDir(path.Join(libRoot, book.folderPath, SourcesFolder)); len(entries) != 0 {
+		t.Fatalf("rejected sources left %d entries behind", len(entries))
+	}
+}
+
+type failingReader struct{}
+
+func (failingReader) Read([]byte) (int, error) { return 0, io.ErrUnexpectedEOF }
+
+func TestNewFileSourceCopyFailureCleansUp(t *testing.T) {
+	book, _, libRoot := newTestBook(t, "file-book", "File Book")
+	_, err := book.NewFileSource("a.pdf", failingReader{}, NewSourceOptions{Format: BookFormatPDF})
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("NewFileSource = %v, want the read error", err)
+	}
+	if entries, _ := os.ReadDir(path.Join(libRoot, book.folderPath, SourcesFolder)); len(entries) != 0 {
+		t.Fatalf("a failed copy left %d entries behind", len(entries))
+	}
+}
+
+func TestNewSourceRejectsFileFormats(t *testing.T) {
+	book, _, _ := newTestBook(t, "file-book", "File Book")
+	for _, format := range []string{BookFormatPDF, BookFormatEPUB, BookFormatCBZ, "mobi"} {
+		_, err := book.NewSourceWithOptions(strings.NewReader("a.pdf\n"), NewSourceOptions{Format: format})
+		if !errors.Is(err, ErrInvalidBookFormat) {
+			t.Errorf("NewSourceWithOptions(%q) = %v, want ErrInvalidBookFormat", format, err)
+		}
+	}
+}
+
+func TestFileSourceIsReadOnly(t *testing.T) {
+	_, source, libRoot := newFileSourceBook(t, BookFormatPDF, "paper.pdf", testPDF)
+
+	if err := source.UpdateContent(strings.NewReader("other.pdf\n")); !errors.Is(err, ErrFileSourceReadOnly) {
+		t.Fatalf("UpdateContent = %v, want ErrFileSourceReadOnly", err)
+	}
+	if err := source.WriteAsset("paper.pdf", []byte("%PDF-x")); !errors.Is(err, ErrFileSourceReadOnly) {
+		t.Fatalf("WriteAsset(original) = %v, want ErrFileSourceReadOnly", err)
+	}
+	if err := source.WriteAsset("other.PDF", []byte("%PDF-x")); !errors.Is(err, ErrFileSourceReadOnly) {
+		t.Fatalf("WriteAsset(another pdf) = %v, want ErrFileSourceReadOnly", err)
+	}
+	if err := source.DeleteAsset("paper.pdf"); !errors.Is(err, ErrFileSourceReadOnly) {
+		t.Fatalf("DeleteAsset(original) = %v, want ErrFileSourceReadOnly", err)
+	}
+	if _, err := source.Pages(); !errors.Is(err, ErrNotImageSource) {
+		t.Fatalf("Pages = %v, want ErrNotImageSource", err)
+	}
+	if err := source.SetPageDirection(PageDirectionRTL); !errors.Is(err, ErrInvalidPageDirection) {
+		t.Fatalf("SetPageDirection = %v, want ErrInvalidPageDirection", err)
+	}
+	if err := source.RefreshContentMetadata(); err != nil || source.GetMeta().CharCount != 0 {
+		t.Fatalf("RefreshContentMetadata = %v, char_count %d; want 0", err, source.GetMeta().CharCount)
+	}
+
+	content, _ := source.ReadContent()
+	stored, _ := os.ReadFile(path.Join(libRoot, source.FolderPath(), SourceAssetsFolder, "paper.pdf"))
+	if string(content) != "paper.pdf\n" || !bytes.Equal(stored, testPDF) {
+		t.Fatalf("source changed: source.txt %q, original %q", content, stored)
+	}
+}
+
+func TestPDFAssetNameOnlyInPDFSource(t *testing.T) {
+	_, textSource, _ := newBookWithSource(t, "Text", "body")
+	if _, err := textSource.AssetPath("paper.pdf"); !errors.Is(err, ErrInvalidAssetName) {
+		t.Fatalf("text source AssetPath(pdf) = %v, want ErrInvalidAssetName", err)
+	}
+	_, pdfSource, _ := newFileSourceBook(t, BookFormatPDF, "paper.pdf", testPDF)
+	if _, err := pdfSource.AssetPath("novel.epub"); !errors.Is(err, ErrInvalidAssetName) {
+		t.Fatalf("pdf source AssetPath(epub) = %v, want ErrInvalidAssetName", err)
+	}
+	asset, err := pdfSource.OpenAsset("paper.pdf")
+	if err != nil {
+		t.Fatalf("OpenAsset(original): %v", err)
+	}
+	defer asset.File.Close()
+	if got, _ := io.ReadAll(asset.File); !bytes.Equal(got, testPDF) {
+		t.Fatalf("OpenAsset content = %q", got)
+	}
+}

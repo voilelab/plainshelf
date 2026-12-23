@@ -16,6 +16,8 @@ import (
 	"strings"
 
 	_ "golang.org/x/image/webp"
+
+	"github.com/voilelab/plainshelf/internal/seriesmeta"
 )
 
 const (
@@ -34,6 +36,7 @@ type Book struct {
 	Title     string
 	Authors   []string
 	Direction string
+	Series    *seriesmeta.Series
 	Pages     []Page
 }
 
@@ -41,6 +44,35 @@ type comicInfo struct {
 	Title  string
 	Writer string
 	Manga  string
+	Series string
+	Number string
+}
+
+type comicMeta struct {
+	Title     string
+	Authors   []string
+	Direction string
+	Series    *seriesmeta.Series
+}
+
+func parseComicInfo(data []byte) (comicMeta, error) {
+	var info comicInfo
+	if err := xml.Unmarshal(data, &info); err != nil {
+		return comicMeta{}, fmt.Errorf("invalid ComicInfo.xml: %w", err)
+	}
+	meta := comicMeta{
+		Title:  strings.TrimSpace(info.Title),
+		Series: seriesmeta.Parse(info.Series, info.Number),
+	}
+	for author := range strings.SplitSeq(info.Writer, ",") {
+		if author = strings.TrimSpace(author); author != "" {
+			meta.Authors = append(meta.Authors, author)
+		}
+	}
+	if strings.TrimSpace(info.Manga) == "YesAndRightToLeft" {
+		meta.Direction = "rtl"
+	}
+	return meta, nil
 }
 
 func Open(r io.ReaderAt, size int64) (*Book, error) {
@@ -79,18 +111,14 @@ func Open(r io.ReaderAt, size int64) (*Book, error) {
 			if err != nil {
 				return nil, err
 			}
-			var info comicInfo
-			if err := xml.Unmarshal(data, &info); err != nil {
-				return nil, fmt.Errorf("invalid ComicInfo.xml: %w", err)
+			meta, err := parseComicInfo(data)
+			if err != nil {
+				return nil, err
 			}
-			book.Title = strings.TrimSpace(info.Title)
-			for author := range strings.SplitSeq(info.Writer, ",") {
-				if author = strings.TrimSpace(author); author != "" {
-					book.Authors = append(book.Authors, author)
-				}
-			}
-			if strings.TrimSpace(info.Manga) == "YesAndRightToLeft" {
-				book.Direction = "rtl"
+			book.Title, book.Series = meta.Title, meta.Series
+			book.Authors = append(book.Authors, meta.Authors...)
+			if meta.Direction != "" {
+				book.Direction = meta.Direction
 			}
 			continue
 		}

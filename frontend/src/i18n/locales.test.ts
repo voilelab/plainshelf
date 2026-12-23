@@ -29,6 +29,8 @@ function flatten(messages: Messages, prefix = ''): Record<string, string> {
     const path = prefix ? `${prefix}.${key}` : key;
     if (typeof value === 'string') {
       flat[path] = value;
+    } else if (typeof value.other === 'string') {
+      flat[path] = value.other;
     } else {
       Object.assign(flat, flatten(value, path));
     }
@@ -44,7 +46,24 @@ function placeholders(template: string): string[] {
 const enFlat = flatten(en as Messages);
 const zhFlat = flatten(zhHant as Messages);
 
+function pluralOnes(messages: Messages, prefix = ''): [string, string, string][] {
+  return Object.entries(messages).flatMap(([key, value]) => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (typeof value === 'string') return [];
+    if (typeof value.other === 'string') {
+      return typeof value.one === 'string' ? [[path, value.one, value.other] as [string, string, string]] : [];
+    }
+    return pluralOnes(value, path);
+  });
+}
+
 describe('locale catalogs', () => {
+  it('keeps the same placeholders in the singular and plural of a message', () => {
+    for (const [key, one, other] of pluralOnes(en as Messages)) {
+      expect({ key, placeholders: placeholders(one) }).toEqual({ key, placeholders: placeholders(other) });
+    }
+  });
+
   it('defines the same keys in every locale', () => {
     expect(Object.keys(zhFlat).sort()).toEqual(Object.keys(enFlat).sort());
   });

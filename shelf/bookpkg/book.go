@@ -1,6 +1,7 @@
 package bookpkg
 
 import (
+	"bytes"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
+	"github.com/voilelab/plainshelf/internal/hashutil"
 	"github.com/voilelab/plainshelf/internal/jsonopt"
 	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/internal/util"
@@ -39,6 +41,8 @@ can safely delete it; it is rewritten the next time the current source changes.
 const BookMetaSchemaVersion = 1
 
 var ErrSourceNotFound = util.NewError("source not found")
+var ErrBookMetaConflict = util.NewError("book.json changed since it was read")
+
 var ErrInvalidIdentifierKey = util.NewError("identifier key cannot be empty")
 
 const (
@@ -56,9 +60,12 @@ const (
 	BookFormatText     = shelfutil.BookFormatText
 	BookFormatMarkdown = shelfutil.BookFormatMarkdown
 	BookFormatImages   = shelfutil.BookFormatImages
+	BookFormatPDF      = shelfutil.BookFormatPDF
+	BookFormatEPUB     = shelfutil.BookFormatEPUB
+	BookFormatCBZ      = shelfutil.BookFormatCBZ
 )
 
-var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md" or "images"`)
+var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md", "images", "pdf", "epub" or "cbz"`)
 
 var ErrUnsupportedBookSchemaVersion = util.NewError("book.json schema version is newer than this build supports")
 
@@ -70,6 +77,8 @@ type Book struct {
 	metaMu   sync.RWMutex
 	meta     *BookMeta
 	metaStat *FileStat
+
+	writeMu sync.Mutex
 }
 
 type BookMeta struct {
@@ -307,6 +316,9 @@ func (b *Book) SetCurrentSource(sourceID string) error {
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
+	if source.HoldsArchive() {
+		return util.Errorf("%w: %s", ErrArchiveNotCurrent, sourceID)
+	}
 
 	meta := b.GetMeta()
 	meta.CurrentSource = sourceID
@@ -373,6 +385,25 @@ func cloneBookMeta(meta *BookMeta) *BookMeta {
 	return &metaCopy
 }
 
+func MetaRevision(meta *BookMeta) (string, error) {
+	bs, err := json.Marshal(meta, jsonopt.DiskCompact())
+	if err != nil {
+		return "", util.Errorf("%w", err)
+	}
+	return hashutil.MD5Hash(bytes.NewReader(bs))
+}
+
+func (b *Book) CheckRevision(baseRevision string) error {
+	current, err := MetaRevision(b.GetMeta())
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
+	if current != baseRevision {
+		return util.Errorf("%w: book.json is %s, the edit was based on %s", ErrBookMetaConflict, current, baseRevision)
+	}
+	return nil
+}
+
 func (b *Book) SetMeta(meta *BookMeta) error {
 	if meta.CurrentSource != b.CurrentSource() {
 		return util.NewError("cannot modify CurrentSource field directly, use SetCurrentSource method instead")
@@ -380,7 +411,26 @@ func (b *Book) SetMeta(meta *BookMeta) error {
 	return b.setMeta(meta)
 }
 
+func (b *Book) SetMetaAt(baseRevision string, meta *BookMeta) error {
+	b.writeMu.Lock()
+	defer b.writeMu.Unlock()
+
+	if err := b.CheckRevision(baseRevision); err != nil {
+		return util.Errorf("%w", err)
+	}
+	if meta.CurrentSource != b.CurrentSource() {
+		return util.NewError("cannot modify CurrentSource field directly, use SetCurrentSource method instead")
+	}
+	return b.writeMeta(meta)
+}
+
 func (b *Book) setMeta(meta *BookMeta) error {
+	b.writeMu.Lock()
+	defer b.writeMu.Unlock()
+	return b.writeMeta(meta)
+}
+
+func (b *Book) writeMeta(meta *BookMeta) error {
 	if meta == nil {
 		return util.NewError("meta cannot be nil")
 	}
@@ -461,13 +511,6 @@ func (b *Book) NewSource(source io.Reader) (*Source, error) {
 }
 
 func (b *Book) NewSourceWithOptions(source io.Reader, options NewSourceOptions) (*Source, error) {
-	if err := b.EnsureWritable(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	root, err := b.writeRoot()
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
 	if source == nil {
 		source = io.NopCloser(strings.NewReader(""))
 	}
@@ -476,6 +519,20 @@ func (b *Book) NewSourceWithOptions(source io.Reader, options NewSourceOptions) 
 	}
 	if !shelfutil.ValidateBookFormat(options.Format) {
 		return nil, util.Errorf("%w: got %q", ErrInvalidBookFormat, options.Format)
+	}
+	if IsFileFormat(options.Format) {
+		return nil, util.Errorf("%w: a %q source is created from its original file", ErrInvalidBookFormat, options.Format)
+	}
+	return b.addSource(source, options, nil)
+}
+
+func (b *Book) addSource(source io.Reader, options NewSourceOptions, stage func(fsutil.FS, string) error) (*Source, error) {
+	if err := b.EnsureWritable(); err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	root, err := b.writeRoot()
+	if err != nil {
+		return nil, util.Errorf("%w", err)
 	}
 
 	sourceID, err := b.freeSourceID(time.Now().Format("20060102-150405"))
@@ -490,6 +547,11 @@ func (b *Book) NewSourceWithOptions(source io.Reader, options NewSourceOptions) 
 	src, err := createSource(root, tempSourcePath, sourceID, source, options)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
+	}
+	if stage != nil {
+		if err := stage(root, tempSourcePath); err != nil {
+			return nil, util.Errorf("%w", err)
+		}
 	}
 
 	if err := root.Rename(tempSourcePath, sourcePath); err != nil {
@@ -570,6 +632,11 @@ func (b *Book) ResolveCurrentSource() (*Source, error) {
 		return nil, util.Errorf("%w", ErrSourceNotFound)
 	}
 
+	for i := len(sources) - 1; i >= 0; i-- {
+		if !sources[i].HoldsArchive() {
+			return sources[i], nil
+		}
+	}
 	return sources[len(sources)-1], nil
 }
 
@@ -584,7 +651,7 @@ func (b *Book) latestSourceExcluding(excludeID string) (*Source, error) {
 
 	var latest *Source
 	for _, source := range sources {
-		if source.ID() == excludeID {
+		if source.ID() == excludeID || source.HoldsArchive() {
 			continue
 		}
 		if latest == nil || source.ID() > latest.ID() {

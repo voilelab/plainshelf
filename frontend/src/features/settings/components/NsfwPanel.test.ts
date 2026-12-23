@@ -29,7 +29,8 @@ describe('NsfwPanel', () => {
     const { host } = mount(NsfwPanel, { props: { value: false, disabled: false } });
 
     const note = host.querySelector('.settings-note');
-    expect(note?.textContent).toContain('shelf.json');
+    expect(note?.textContent).toContain('metadata editor');
+    expect(note?.textContent).not.toContain('shelf.json');
     expect(host.querySelector('label.setting-item')?.contains(note!)).toBe(false);
   });
 });

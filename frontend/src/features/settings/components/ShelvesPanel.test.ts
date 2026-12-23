@@ -17,6 +17,9 @@ vi.mock('@/composables/useWriteAccess', async () => {
 const shelvesApi = vi.hoisted(() => ({ exportShelfBookCache: vi.fn() }));
 vi.mock('@/api/shelves', () => shelvesApi);
 
+const accessApi = vi.hoisted(() => ({ getServerAccess: vi.fn() }));
+vi.mock('@/api/serverAccess', () => accessApi);
+
 vi.mock('@/components/ConfirmModal.vue', () => ({
   default: defineComponent({
     props: {
@@ -138,7 +141,26 @@ beforeEach(() => {
   state.mobile = false;
   state.demo = undefined;
   mgmt.value = buildManagement();
+  accessApi.getServerAccess.mockResolvedValue(loopbackAccess());
 });
+
+function loopbackAccess(overrides: Record<string, unknown> = {}) {
+  return {
+    conf_path: '/etc/plainshelf/config.yaml',
+    listen_addr: '127.0.0.1:20000',
+    loopback_only: true,
+    security_mode: 'local_token',
+    protect_read: false,
+    allowed_origins: ['http://127.0.0.1:20000', 'http://localhost:20000'],
+    lan_addresses: ['192.168.1.50'],
+    ...overrides
+  };
+}
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+  await nextTick();
+}
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -166,6 +188,77 @@ describe('ShelvesPanel', () => {
     expect(host.querySelector('.shelf-action-cell')).toBeNull();
     expect(hasButton(host, 'Add a shelf')).toBe(false);
     expect(host.textContent).toContain('managed by the server');
+
+    app.unmount();
+  });
+
+  it('shows the server access state and the three LAN settings on a loopback server', async () => {
+    const { host, app } = mount();
+    await settle();
+
+    const section = host.querySelector('[data-testid="server-access"]');
+    expect(section?.textContent).toContain('/etc/plainshelf/config.yaml');
+    expect(section?.textContent).toContain('127.0.0.1:20000');
+    expect(host.querySelector('[data-testid="server-access-reach"]')?.textContent).toContain(
+      'Only this computer'
+    );
+    expect(section?.textContent).toContain('local_token');
+    expect(section?.textContent).toContain('protect_read');
+    expect(section?.textContent).toContain('http://localhost:20000');
+    expect(host.querySelector('[data-testid="server-access-snippet"]')?.textContent).toBe(
+      [
+        'server_conf:',
+        '  addr: 0.0.0.0:20000',
+        'app_conf:',
+        '  security:',
+        '    mode: local_token',
+        '    allowed_origins:',
+        '      - http://127.0.0.1:20000',
+        '      - http://localhost:20000',
+        `      - ${window.location.origin}`,
+        '      - http://192.168.1.50:20000'
+      ].join('\n')
+    );
+    expect(section?.textContent).toContain('Restart the server');
+
+    app.unmount();
+  });
+
+  it('drops the LAN instructions once the server listens beyond loopback', async () => {
+    accessApi.getServerAccess.mockResolvedValue(
+      loopbackAccess({ listen_addr: '0.0.0.0:20000', loopback_only: false })
+    );
+    const { host, app } = mount();
+    await settle();
+
+    expect(host.querySelector('[data-testid="server-access-reach"]')?.textContent).toContain(
+      'Other devices on the network'
+    );
+    expect(host.querySelector('[data-testid="server-access-open"]')).toBeNull();
+
+    app.unmount();
+  });
+
+  it('fills a placeholder when the server reports no LAN address', async () => {
+    accessApi.getServerAccess.mockResolvedValue(loopbackAccess({ lan_addresses: [] }));
+    const { host, app } = mount();
+    await settle();
+
+    expect(host.querySelector('[data-testid="server-access-snippet"]')?.textContent).toContain(
+      '- http://<LAN-IP>:20000'
+    );
+    expect(host.textContent).toContain('found no local network address');
+
+    app.unmount();
+  });
+
+  it('leaves the server access section out of the desktop shell', async () => {
+    state.desktop = true;
+    const { host, app } = mount();
+    await settle();
+
+    expect(host.querySelector('[data-testid="server-access"]')).toBeNull();
+    expect(accessApi.getServerAccess).not.toHaveBeenCalled();
 
     app.unmount();
   });

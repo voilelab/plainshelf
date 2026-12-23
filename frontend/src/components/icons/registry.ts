@@ -19,6 +19,8 @@ import IconLayoutGrid from '~icons/tabler/layout-grid';
 import IconListDetails from '~icons/tabler/list-details';
 import IconMenu2 from '~icons/tabler/menu-2';
 import IconSettings from '~icons/tabler/settings';
+import IconSortAscending from '~icons/tabler/sort-ascending';
+import IconSortDescending from '~icons/tabler/sort-descending';
 import IconStack2 from '~icons/tabler/stack-2';
 import IconTrash from '~icons/tabler/trash';
 import IconVersions from '~icons/tabler/versions';
@@ -47,7 +49,9 @@ export const ICONS = {
   folder: IconFolder,
   'folder-plus': IconFolderPlus,
   qrcode: IconQrcode,
-  server: IconServer
+  server: IconServer,
+  'sort-ascending': IconSortAscending,
+  'sort-descending': IconSortDescending
 } as const;
 
 export type IconName = keyof typeof ICONS;

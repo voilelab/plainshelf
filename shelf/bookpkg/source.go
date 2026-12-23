@@ -108,6 +108,9 @@ func (r *Source) ReadContent() ([]byte, error) {
 }
 
 func (r *Source) UpdateContent(newContent io.Reader) error {
+	if r.HoldsFile() {
+		return util.Errorf("%w: %s is not editable", ErrFileSourceReadOnly, SourceFile)
+	}
 	if err := r.EnsureWritable(); err != nil {
 		return util.Errorf("%w", err)
 	}
@@ -321,7 +324,7 @@ func measureContent(r io.Reader, format string) (contentStats, error) {
 		lineCount: text.Lines(),
 		charCount: text.Chars(),
 	}
-	if format == BookFormatImages {
+	if !shelfutil.FormatHoldsText(format) {
 		stats.charCount = 0
 	}
 	return stats, nil

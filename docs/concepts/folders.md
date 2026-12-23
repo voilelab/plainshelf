@@ -22,9 +22,11 @@ In the sidebar, **All books** lists every book on the shelf, including those in
 folders, and selecting a folder lists only the books directly inside it, not
 those in its subfolders. Books in no folder are listed under **No folder**, just
 below **All books**; that entry appears only while at least one such book
-exists. To create a top-level folder, right-click **All books** and choose
-**Add folder**; dropping a book or a folder on **All books** moves it to the top
-level.
+exists. To create a top-level folder, use the **+** beside the **Folders**
+heading, or right-click **All books** and choose **Add folder**; dropping a book
+or a folder on **All books** moves it to the top level. **Move to…** and
+**Copy to…** can also create a folder: **New folder…** creates it inside the
+destination already chosen, or at the top level, and selects it.
 
 Create folders, move books between them, and delete empty ones from the web
 interface — none of it needs the filesystem touched by hand. A folder change you
@@ -200,9 +202,34 @@ the name back out of the file and the directory returns after the next scan —
 nothing on disk was moved or deleted in the meantime.
 
 Because the setting lives in the shelf, every PlainShelf reading that shelf
-applies it, the Android client reading it from pCloud included. The file is read
-when the shelf is opened, so restart the server after editing it. There is no
-settings page for it yet; it is a file you write by hand.
+applies it, the Android client reading it from pCloud included. A hand edit is
+read when the shelf is opened, so restart the server after making one.
+
+You can also edit the list without touching the file: **Settings → Shelves →
+Skipped directories**, in the web app and the desktop app, shows the list in
+effect for the selected shelf. A save there applies at once, with no restart.
+The page warns when your list leaves out a default, and **Use the defaults**
+removes the shelf's own list rather than writing the default names into it, so
+the shelf keeps following the defaults a later version may add. A read-only
+shelf shows its list without a way to change it. See
+[`shelf.json`](data-model.md#shelfjson) for what a save writes.
+
+### Finding books in a skipped directory
+
+A book that never shows up in the library may be sitting inside a skipped
+directory: a NAS snapshot, a recycle bin, or a folder whose name happens to
+match the list. Under the same panel, **Check skipped directories** lists every
+directory the last scan skipped, wherever it sits in the tree, with the rule
+that skipped it and the number of books inside. Only directories that hold
+books are called out; the rest, such as the `@eaDir` a Synology share keeps in
+every folder, stay folded away.
+
+The scan only notes which directories it skipped; it never reads inside them.
+Counting the books does, so it runs only when you press the button, and on a
+network share it can take a while. The count is kept until the next scan. A
+virtual shelf listed from its exported book cache has no scan to report until
+you update its book list. Checking changes nothing: a skipped directory stays
+out of the library, the folder list and the exported book cache.
 
 ## Marking a folder as adult content
 

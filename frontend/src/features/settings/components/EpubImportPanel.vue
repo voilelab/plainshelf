@@ -3,7 +3,14 @@
     <h3>{{ t('settings.epubImport.title') }}</h3>
     <p class="setting-description">{{ t('settings.epubImport.description') }}</p>
 
-    <label class="setting-item">
+    <div v-for="row in fixedFormats" :key="row.format" class="setting-item" :data-format="row.format">
+      <div>
+        <div class="setting-label">{{ row.label }}</div>
+        <p class="setting-description">{{ row.outcome }}</p>
+      </div>
+    </div>
+
+    <label class="setting-item" data-format="epub">
       <div>
         <div class="setting-label">{{ t('settings.epubImport.presetLabel') }}</div>
         <p class="setting-description">{{ t('settings.epubImport.presetHelp') }}</p>
@@ -20,6 +27,9 @@
               </SelectItem>
               <SelectItem class="reka-menu-item" value="plain">
                 <SelectItemText>{{ t('settings.epubImport.presetPlain') }}</SelectItemText>
+              </SelectItem>
+              <SelectItem class="reka-menu-item" value="images">
+                <SelectItemText>{{ t('settings.epubImport.presetImages') }}</SelectItemText>
               </SelectItem>
             </SelectViewport>
           </SelectContent>
@@ -90,14 +100,20 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 // Reka UI 2.10.5 SelectItemText registers textContent on mount without refreshing the registry when locale text changes.
-const currentPresetLabel = computed(() =>
-  props.preset === 'plain'
-    ? t('settings.epubImport.presetPlain')
-    : t('settings.epubImport.presetMarkdown')
-);
+const currentPresetLabel = computed(() => {
+  if (props.preset === 'plain') return t('settings.epubImport.presetPlain');
+  if (props.preset === 'images') return t('settings.epubImport.presetImages');
+  return t('settings.epubImport.presetMarkdown');
+});
+
+const fixedFormats = computed(() => [
+  { format: 'text', label: t('settings.epubImport.formats.text'), outcome: t('settings.epubImport.formats.textOutcome') },
+  { format: 'pdf', label: 'PDF', outcome: t('settings.epubImport.formats.pdfOutcome') },
+  { format: 'cbz', label: 'CBZ', outcome: t('settings.epubImport.formats.cbzOutcome') }
+]);
 
 function onPresetSelect(value: AcceptableValue): void {
-  if (value === 'markdown' || value === 'plain') {
+  if (value === 'markdown' || value === 'plain' || value === 'images') {
     emit('update:preset', value);
   }
 }

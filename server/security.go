@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/internal/util"
@@ -39,7 +40,17 @@ type Security struct {
 	allowedOrigins map[string]struct{}
 	allowedHosts   map[string]struct{}
 	allowedNames   map[string]struct{}
+
+	logger         *logutil.Logger
+	warnedOriginMu sync.Mutex
+	warnedOrigins  map[string]struct{}
 }
+
+const (
+	codeForbiddenOrigin   = "FORBIDDEN_ORIGIN"
+	allowedOriginsSetting = "app_conf.security.allowed_origins"
+	maxWarnedOrigins      = 256
+)
 
 func NewSecurity(conf *SecurityConf) (*Security, error) {
 	confValue := normalizeSecurityConf(conf)
@@ -55,6 +66,7 @@ func NewSecurity(conf *SecurityConf) (*Security, error) {
 		allowedOrigins: make(map[string]struct{}, len(confValue.AllowedOrigins)),
 		allowedHosts:   make(map[string]struct{}, len(confValue.AllowedOrigins)),
 		allowedNames:   map[string]struct{}{"localhost": {}},
+		warnedOrigins:  map[string]struct{}{},
 	}
 
 	for _, origin := range confValue.AllowedOrigins {
@@ -146,23 +158,47 @@ func (sec *Security) AllowListenHost(listenAddr string) {
 	if sec == nil {
 		return
 	}
-	host, _, err := net.SplitHostPort(listenAddr)
+	if name := listenHostName(listenAddr); name != "" {
+		sec.allowedNames[name] = struct{}{}
+	}
+}
+
+func listenHostName(addr string) string {
+	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
-		host = listenAddr
+		host = addr
 	}
 	host = strings.ToLower(strings.Trim(strings.TrimSpace(host), "[]"))
-	if host == "" || net.ParseIP(host) != nil {
-		return
+	if net.ParseIP(host) != nil {
+		return ""
 	}
-	sec.allowedNames[host] = struct{}{}
+	return host
 }
 
 func (sec *Security) isAllowedHost(hostHeader string) bool {
+	return hostAllowed(hostHeader, sec.allowedHosts, sec.allowedNames)
+}
+
+func (sec *Security) originHostNames() []string {
+	if sec == nil {
+		return nil
+	}
+	var names []string
+	for origin := range sec.allowedOrigins {
+		_, host, _ := strings.Cut(origin, "://")
+		if name := listenHostName(host); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func hostAllowed(hostHeader string, exact, names map[string]struct{}) bool {
 	hostHeader = strings.ToLower(strings.TrimSpace(hostHeader))
 	if hostHeader == "" {
 		return false
 	}
-	if _, ok := sec.allowedHosts[hostHeader]; ok {
+	if _, ok := exact[hostHeader]; ok {
 		return true
 	}
 	name, _, err := net.SplitHostPort(hostHeader)
@@ -173,7 +209,7 @@ func (sec *Security) isAllowedHost(hostHeader string) bool {
 	if net.ParseIP(name) != nil {
 		return true
 	}
-	_, ok := sec.allowedNames[name]
+	_, ok := names[name]
 	return ok
 }
 
@@ -214,7 +250,7 @@ func (sec *Security) Middleware(next http.Handler) http.Handler {
 
 		if r.Method == http.MethodOptions && strings.HasPrefix(r.URL.Path, "/api/") {
 			if !sec.isAllowedRequestOrigin(r) {
-				http.Error(w, "forbidden origin", http.StatusForbidden)
+				sec.rejectOrigin(w, r)
 				return
 			}
 			w.WriteHeader(http.StatusNoContent)
@@ -229,18 +265,64 @@ func (sec *Security) Middleware(next http.Handler) http.Handler {
 				return
 			}
 			if !sec.originAllowedForProtectedRequest(r, tokenOK) {
-				http.Error(w, "forbidden origin", http.StatusForbidden)
+				sec.rejectOrigin(w, r)
 				return
 			}
 		case sec.isTokenExemptScan(r):
 			if !sec.originAllowedForTokenExemptRequest(r) {
-				http.Error(w, "forbidden origin", http.StatusForbidden)
+				sec.rejectOrigin(w, r)
 				return
 			}
 		}
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+func (sec *Security) rejectOrigin(w http.ResponseWriter, r *http.Request) {
+	origin, _ := sec.requestOrigin(r)
+	sec.warnRejectedOrigin(origin, r)
+
+	detail := apiErrorDetail{
+		Code:    codeForbiddenOrigin,
+		Message: "the request has no usable Origin or Referer header, so " + allowedOriginsSetting + " cannot match it",
+	}
+	if origin != "" {
+		detail.Message = "origin " + origin + " is not in " + allowedOriginsSetting + "; add it there and restart the server"
+		detail.Entries = []string{origin}
+	}
+	bs, err := marshalAPIResponse(apiErrorBody{Error: detail})
+	if err != nil {
+		http.Error(w, "forbidden origin", http.StatusForbidden)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusForbidden)
+	_, _ = w.Write(bs)
+}
+
+func (sec *Security) warnRejectedOrigin(origin string, r *http.Request) {
+	if sec.logger == nil {
+		return
+	}
+	sec.warnedOriginMu.Lock()
+	_, seen := sec.warnedOrigins[origin]
+	if !seen {
+		if len(sec.warnedOrigins) >= maxWarnedOrigins {
+			clear(sec.warnedOrigins)
+		}
+		sec.warnedOrigins[origin] = struct{}{}
+	}
+	sec.warnedOriginMu.Unlock()
+	if seen {
+		return
+	}
+	sec.logger.Warn("Rejected a request whose origin is not allowed; add the origin to the setting and restart",
+		"origin", origin,
+		"setting", allowedOriginsSetting,
+		"method", r.Method,
+		"path", r.URL.Path,
+	)
 }
 
 func (sec *Security) requiresToken(r *http.Request) bool {
@@ -253,7 +335,7 @@ func (sec *Security) requiresToken(r *http.Request) bool {
 	if !strings.HasPrefix(r.URL.Path, "/api/") {
 		return false
 	}
-	if IsLogAPIPath(r.URL.Path) {
+	if IsLogAPIPath(r.URL.Path) || r.URL.Path == ServerAccessPath {
 		return true
 	}
 	if sec.conf.ProtectRead {
@@ -428,9 +510,15 @@ func (sec *Security) IsEnabled() bool {
 	return sec != nil && sec.conf.Mode != SecurityModeNone
 }
 
-func (sec *Security) LogStartup(logger *logutil.Logger) {
+func (sec *Security) LogStartup(logger *logutil.Logger, listenAddr string) {
 	if sec == nil {
 		return
+	}
+	if !isLoopbackListenAddr(listenAddr) {
+		logger.Warn("PlainShelf has no accounts or passwords; anyone on the same network can read and change your books. Only listen beyond loopback on a network you trust",
+			"addr", listenAddr,
+			"setting", "server_conf.addr",
+		)
 	}
 	switch sec.conf.Mode {
 	case SecurityModeLocalToken:

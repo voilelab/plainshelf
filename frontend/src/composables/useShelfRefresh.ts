@@ -37,7 +37,12 @@ export function useShelfRefresh() {
       await useShelvesStore().fetchShelves();
       await loadLastSyncedAt();
       if (result) {
-        showToast(t('library.scanFound', { books: result.bookCount, folders: result.folderCount }));
+        showToast(
+          t('library.scanFound', {
+            books: t('library.scanBooks', { count: result.bookCount }),
+            folders: t('library.scanFolders', { count: result.folderCount })
+          })
+        );
       }
     } catch (err) {
       if (err instanceof ShelfScanInProgressError) {

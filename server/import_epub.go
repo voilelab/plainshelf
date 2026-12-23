@@ -58,20 +58,17 @@ func epubBookTitle(supplied, filename, parsedTitle string) string {
 	return filename
 }
 
-func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered) func(*shelf.Book) error {
+func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered, original *originalFile) func(*shelf.Book) error {
 	return func(book *shelf.Book) error {
-		source, err := book.NewSourceWithOptions(strings.NewReader(rendered.Text), shelf.NewSourceOptions{Format: rendered.Format})
-		if err != nil {
+		if _, err := book.NewFileSource(original.name, original.data, shelf.NewSourceOptions{Format: original.format}); err != nil {
 			return util.Errorf("%w", err)
 		}
-		h.writeEPUBImagesBestEffort(source, parsed)
+		source, err := h.writeEPUBSource(book, parsed, rendered)
+		if err != nil {
+			return err
+		}
 		if err := book.SetCurrentSource(source.ID()); err != nil {
 			return util.Errorf("%w", err)
-		}
-		if comment := epubImportComment(parsed); comment != "" {
-			if err := source.UpdateComment(comment); err != nil {
-				return util.Errorf("%w", err)
-			}
 		}
 
 		h.setEPUBCoverBestEffort(book, parsed)
@@ -81,6 +78,7 @@ func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered)
 		meta.Authors = parsed.Authors
 		meta.Comments = parsed.Description
 		meta.Identifiers = parsed.Identifiers
+		meta.Series = bookSeries(parsed.Series)
 
 		meta.Language = strings.TrimSpace(parsed.Language)
 		if meta.Language == "" {
@@ -93,6 +91,16 @@ func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered)
 
 		return book.SetMeta(meta)
 	}
+}
+
+func (h *importHandlers) writeEPUBSource(book *shelf.Book, parsed *epub.Book, rendered epub.Rendered) (*shelf.Source, error) {
+	options := shelf.NewSourceOptions{Format: rendered.Format, Comment: epubImportComment(parsed)}
+	source, err := book.NewSourceWithOptions(strings.NewReader(rendered.Text), options)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	h.writeEPUBImagesBestEffort(source, parsed)
+	return source, nil
 }
 
 func epubImportComment(parsed *epub.Book) string {
@@ -177,6 +185,7 @@ func (h *importHandlers) importEPUB(
 	if strategy.Preset == epub.PresetImages {
 		return h.importEPUBComic(shelfData, r, size, filename, suppliedTitle, folderParts)
 	}
+	original := epubOriginal(r, size, filename)
 
 	parsed, err := epub.Parse(r, size, strategy.ParseOptions())
 	if err != nil {
@@ -186,12 +195,34 @@ func (h *importHandlers) importEPUB(
 	rendered := epub.Render(parsed, strategy)
 	title := epubBookTitle(suppliedTitle, filename, parsed.Title)
 
-	book, err := shelfData.NewBookWith(folderParts, title, h.initEPUBBook(parsed, rendered))
+	book, err := shelfData.NewBookWith(folderParts, title, h.initEPUBBook(parsed, rendered, original))
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
 
 	return book, nil
+}
+
+func (h *importHandlers) importEPUBWithDefault(
+	shelfData *shelf.ShelfData,
+	r io.ReaderAt,
+	size int64,
+	filename string,
+	suppliedTitle string,
+	folderParts shelf.FolderPath,
+	strategy epub.Strategy,
+	isDefault bool,
+) (*shelf.Book, error) {
+	book, err := h.importEPUB(shelfData, r, size, filename, suppliedTitle, folderParts, strategy)
+	if !comicDefaultMissed(strategy, isDefault, err) {
+		return book, err
+	}
+	strategy.Preset = epub.PresetMarkdown
+	return h.importEPUB(shelfData, r, size, filename, suppliedTitle, folderParts, strategy)
+}
+
+func comicDefaultMissed(strategy epub.Strategy, isDefault bool, err error) bool {
+	return isDefault && strategy.Preset == epub.PresetImages && errors.Is(err, epub.ErrNotComic)
 }
 
 func (h *importHandlers) importEPUBComic(
@@ -211,10 +242,12 @@ func (h *importHandlers) importEPUBComic(
 		title:     epubBookTitle(suppliedTitle, filename, parsed.Title),
 		direction: parsed.Direction,
 		pages:     parsed.Pages,
+		original:  epubOriginal(r, size, filename),
 		setMeta: func(meta *shelf.BookMeta) {
 			meta.Authors = parsed.Authors
 			meta.Comments = parsed.Description
 			meta.Identifiers = parsed.Identifiers
+			meta.Series = bookSeries(parsed.Series)
 			meta.Language = parsed.Language
 			if published, ok := parseEPUBDate(parsed.PublishedAt); ok {
 				meta.PublishedAt = published
@@ -222,6 +255,14 @@ func (h *importHandlers) importEPUBComic(
 		},
 	}
 	return book.create(shelfData, folderParts, func(err error) error { return &epubInputError{cause: err} })
+}
+
+func epubOriginal(r io.ReaderAt, size int64, filename string) *originalFile {
+	return &originalFile{
+		name:   originalAssetName(filename, ".epub"),
+		format: shelf.BookFormatEPUB,
+		data:   io.NewSectionReader(r, 0, size),
+	}
 }
 
 func inheritOptionalImportFields(strategy, fallback epub.Strategy) epub.Strategy {

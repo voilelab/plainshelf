@@ -2,6 +2,7 @@
 import { createApp, defineComponent, h, nextTick, reactive, type App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Book, BookUpdateRequest } from '@/types/book';
+import { ApiError } from '@/api/client';
 
 const providerMocks = vi.hoisted(() => ({
   getBook: vi.fn(),
@@ -317,5 +318,50 @@ describe('MetaEditorModal saving lifecycle', () => {
     expect(submitted).toEqual([{ title: 'Updated title', nsfw: true }]);
     expect(saved).toEqual([updated]);
     expect(closed).toHaveLength(1);
+  });
+});
+
+describe('MetaEditorModal concurrent edits', () => {
+  it('sends the revision it read so the server can reject a stale save', async () => {
+    providerMocks.getBook.mockResolvedValue({ ...book('book-1'), revision: 'rev-1' });
+    providerMocks.updateBook.mockResolvedValue(book('book-1', 'Updated title'));
+    const { host, submitted } = mountModal();
+    await flushAsync();
+
+    click(host, '.edit-submit');
+    await flushAsync();
+
+    expect(providerMocks.updateBook).toHaveBeenCalledWith('book-1', { title: 'Updated title', nsfw: true, revision: 'rev-1' });
+    expect(submitted).toEqual([{ title: 'Updated title', nsfw: true }]);
+  });
+
+  it('keeps the draft on a 409 and reloads only when asked', async () => {
+    providerMocks.getBook
+      .mockResolvedValueOnce({ ...book('book-1', 'Opened'), revision: 'rev-1' })
+      .mockResolvedValueOnce({ ...book('book-1', 'Changed elsewhere'), revision: 'rev-2' });
+    providerMocks.updateBook.mockRejectedValue(
+      new ApiError('the book changed', { status: 409, code: 'BOOK_META_CONFLICT' })
+    );
+    const { host, closed, saved } = mountModal();
+    await flushAsync();
+    const draft = host.querySelector('.edit-book-stub');
+    click(host, '.make-dirty');
+
+    click(host, '.edit-submit');
+    await flushAsync();
+
+    expect(closed).toHaveLength(0);
+    expect(saved).toHaveLength(0);
+    expect(host.querySelector('.metadata-editor-conflict')?.textContent).toContain('changed somewhere else');
+    expect(host.querySelector('.edit-book-stub')).toBe(draft);
+    expect(draft?.getAttribute('data-error')).toBe('');
+    expect(providerMocks.getBook).toHaveBeenCalledTimes(1);
+
+    click(host, '.metadata-editor-conflict .button');
+    await flushAsync();
+
+    expect(providerMocks.getBook).toHaveBeenCalledTimes(2);
+    expect(host.querySelector('.metadata-editor-conflict')).toBeNull();
+    expect(host.querySelector('.edit-book-stub')?.getAttribute('data-title')).toBe('Changed elsewhere');
   });
 });

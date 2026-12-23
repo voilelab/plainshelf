@@ -5,7 +5,25 @@ const en = {
     open: 'Open imported shelf',
     unavailable: 'QR scanning is unavailable on this device. Paste the share text below, or enter the address and token manually.',
     failed: 'Could not scan. Allow camera access, check the camera, and try again, or enter the address and token manually.',
-    invalid: 'Invalid LAN share QR payload.'
+    invalid: 'Invalid LAN share QR payload.',
+    pairTitle: 'Or pair with a code',
+    pairHelp: 'On the computer, press Pair a new device in Share on local network, then type its address and the code it shows.',
+    pairAddress: 'Share address',
+    pairCode: 'Pairing code',
+    pair: 'Pair',
+    pairWrongCode: 'That code is wrong. Check the code on the computer and try again; too many wrong codes void it.',
+    pairNotWaiting: 'No code is waiting at that address. It may have expired, been used, or been voided. Press Pair a new device on the computer for a new one.',
+    pairUnreachable: 'Could not reach the share at that address. Check that both devices are on the same network.',
+    pairAddressInvalid: "Enter the share's IP address, such as 192.168.1.20:20001.",
+    pairCodeInvalid: 'The pairing code is 6 digits.'
+  },
+  mobileLanFinder: {
+    title: 'Shares on this network',
+    searching: 'Looking for PlainShelf shares on this network…',
+    none: 'No share found. Some networks block devices from finding each other. Type the address below, or go back and scan or paste a LAN share.',
+    failed: 'This device could not search the network. Type the address below, or go back and scan or paste a LAN share.',
+    pick: 'Use {address}',
+    addShelfId: 'Add the shelf ID shown on the sharing device to the end of the URL, then enter its token.'
   },
   app: {
     name: 'PlainShelf',
@@ -32,6 +50,12 @@ const en = {
     dismiss: 'Dismiss notification'
   },
   security: {
+    lanNotice: {
+      title: 'Anyone on this network can use this shelf.',
+      body: 'PlainShelf has no accounts or passwords: people on the same network can see and change your books. Only open it on a network you trust.',
+      docsLink: 'What this means',
+      dismiss: 'Got it'
+    },
     insecureWarning: {
       title: 'API authentication is off',
       body: 'Anyone who can reach this address can read, change, and delete your entire library.',
@@ -54,7 +78,7 @@ const en = {
       en: 'English',
       custom: 'Custom...',
       customPlaceholder: 'e.g. zh-TW, zh-HK, fr, de',
-      help: 'Use en, ja, ko, zh-Hant or zh-Hans; any BCP 47 language tag such as zh-TW also works.',
+      help: 'Use a language code such as en, ja, ko, zh-Hant or zh-Hans; regional codes such as zh-TW also work.',
       invalidTag: 'That is not a valid language tag. Use a form like en, ja, zh-Hant or zh-TW.'
     }
   },
@@ -161,8 +185,10 @@ const en = {
     },
     folderReveal: {
       title: 'Make hidden content visible?',
-      bookCount:
-        'This folder is marked as adult content and the change takes it out of that mark, so {count} hidden books become visible.',
+      bookCount: {
+        one: 'This folder is marked as adult content and the change takes it out of that mark, so {count} hidden book becomes visible.',
+        other: 'This folder is marked as adult content and the change takes it out of that mark, so {count} hidden books become visible.'
+      },
       folderOnly:
         'This folder is marked as adult content and the change takes it out of that mark, so the folder becomes visible.',
       note: 'The mark lives in shelf.json, which PlainShelf only reads. To keep it, edit that file instead.',
@@ -270,7 +296,10 @@ const en = {
       avgStar: 'Average Rating',
       totalChars: 'Total Characters',
       ratingDistribution: 'Rating Distribution',
-      starBar: '{star} star: {count} book(s)',
+      starBar: {
+        one: '{star} star: {count} book',
+        other: '{star} star: {count} books'
+      },
       currentStreak: 'Current Streak',
       currentStreakValue: '{days} day(s)'
     },
@@ -337,8 +366,7 @@ const en = {
       label: 'Show adult content',
       description:
         'When this is off, the books your shelf marks as adult content are not served at all: they are absent from the library, the folder tree, search and the dashboard, and opening one by its address gives "not found".',
-      markingNote:
-        'The marks themselves belong to the shelf, not to this setting. Mark one book in its metadata editor; mark a whole folder by listing it under content.nsfw_folders in shelf.json.'
+      markingNote: 'The marks themselves belong to the shelf, not to this setting. Mark a book in its metadata editor.'
     },
     deviceNsfw: {
       title: 'Adult content',
@@ -379,6 +407,12 @@ const en = {
       rotate: 'Replace token',
       copy: 'Copy share text',
       copied: 'Copied. Send it to the other device and paste it under Add a shelf.',
+      pair: 'Pair a new device',
+      pairActive: 'On the other device, enter this code. It works once and expires in {time}.',
+      pairCodeLabel: 'Pairing code',
+      pairPaired: 'A device at {device} paired. If you did not expect this, press Replace token.',
+      pairVoided: 'The code was voided after too many wrong attempts. Press Pair a new device for a new one.',
+      pairExpired: 'The code expired. Press Pair a new device for a new one.',
       keepAwakeLabel: 'Keep this Mac awake while sharing',
       keepAwakeDescription:
         'Stops the Mac from sleeping when idle, so other devices can keep reading. The display can still turn off. Closing the lid still puts a laptop to sleep unless it is on power with an external display.',
@@ -415,14 +449,21 @@ const en = {
       system: 'System'
     },
     epubImport: {
-      title: 'EPUB conversion',
+      title: 'Import defaults',
       description:
-        'EPUB files are converted into a source when imported. The original file is not kept; supported illustrations can be retained by Markdown. These defaults can be overridden for one batch.',
-      presetLabel: 'Convert to',
+        'Every import keeps the original file and reads a copy suited to its format. Only EPUB has a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
+      formats: {
+        text: 'TXT and Markdown',
+        textOutcome: 'Saved as UTF-8 text and read directly.',
+        pdfOutcome: 'Original kept and read directly.',
+        cbzOutcome: 'Original kept; read as the comic pages unpacked from it.'
+      },
+      presetLabel: 'EPUB: convert to',
       presetHelp:
-        'Markdown stores chapters as H2 headings and keeps supported illustrations. Plain text has no chapter navigation or Markdown images.',
+        'Markdown stores chapters as H2 headings and keeps supported illustrations. Plain text has no chapter navigation or Markdown images. Comic pages suit an EPUB made of page images; an EPUB without them is converted to Markdown instead.',
       presetMarkdown: 'Markdown (chapter headings)',
       presetPlain: 'Plain text',
+      presetImages: 'Comic pages (images)',
       includeDescriptionLabel: 'Description in the text',
       includeDescriptionHelp:
         'Put the book description at the start of the text as well. It is always saved to the book metadata either way.',
@@ -466,6 +507,66 @@ const en = {
       description: 'Manage books saved to this device for offline reading.',
       open: 'Manage downloads'
     },
+    ignoredDirs: {
+      title: 'Skipped directories',
+      description:
+        'Directories with these names on {shelf} are not folders: the scan skips them and the books inside them are not listed. A name matches wherever it appears and without regard to case. Directories whose names start with a dot are always skipped.',
+      replaces:
+        'This list replaces the built-in defaults rather than adding to them. Keep every default you still want skipped.',
+      sourceDefault: 'This shelf uses the built-in defaults.',
+      sourceShelfConfig: "This shelf uses its own list, saved in the shelf's shelf.json.",
+      missingDefaults:
+        'This list leaves out {names}, which PlainShelf skips by default. Directories with those names will be listed as folders, and any books inside them will appear in the library.',
+      empty: 'Nothing is skipped except hidden directories.',
+      name: 'Directory name',
+      reason: 'Reason',
+      reasonPlaceholder: 'Optional',
+      add: 'Add directory',
+      remove: 'Remove',
+      discard: 'Discard changes',
+      reset: 'Use the defaults',
+      resetHelp:
+        "Using the defaults removes this shelf's own list, so the shelf follows the built-in defaults, including any a later version adds.",
+      save: 'Save',
+      saving: 'Saving…',
+      saved: 'Saved. The library now uses this list.',
+      nameRequired: 'Every row needs a directory name.',
+      readOnly: 'This shelf is read-only, so its list cannot be changed here.',
+      loading: 'Loading…',
+      loadFailed: 'Failed to load the skipped directories.',
+      saveFailed: 'Failed to save the skipped directories.',
+      conflict: "The shelf's shelf.json changed since this list was loaded. Reload to see the current list.",
+      reload: 'Reload'
+    },
+    skippedDirs: {
+      title: 'Directories the last scan skipped',
+      description:
+        'A book missing from the library may sit inside a skipped directory. Checking lists what the last scan skipped and counts the books inside each one. On a network share this reads every skipped directory, so it can take a while.',
+      check: 'Check skipped directories',
+      checking: 'Checking…',
+      unavailable:
+        'This shelf was listed from its exported book cache rather than scanned, so there is nothing to report. Update the book list to scan it.',
+      none: 'The last scan skipped no directory.',
+      holdBooks: {
+        one: '{count} skipped directory holds books. They do not appear in the library.',
+        other: '{count} skipped directories hold books. They do not appear in the library.'
+      },
+      books: {
+        one: '{count} book',
+        other: '{count} books'
+      },
+      noBooks: 'No skipped directory holds a book.',
+      noBooksHere: 'no books',
+      unreadable: 'could not be read',
+      showRest: {
+        one: 'Show {count} skipped directory without books',
+        other: 'Show {count} skipped directories without books'
+      },
+      ruleHidden: 'name starts with a dot',
+      ruleDefault: 'built-in default',
+      ruleShelfConfig: "this shelf's list",
+      failed: 'Failed to check the skipped directories.'
+    },
     bookCache: {
       title: 'Mobile book cache',
       description:
@@ -474,6 +575,27 @@ const en = {
       exporting: 'Updating…',
       success: 'Book cache updated.',
       failed: 'Failed to update the book cache.'
+    },
+    serverAccess: {
+      title: 'Network access',
+      loadFailed: 'Could not read the server access settings.',
+      confPath: 'Config file',
+      confPathUnknown: 'not reported',
+      listenAddr: 'Listening on',
+      reach: 'Who can connect',
+      reachLoopback: 'Only this computer',
+      reachLAN: 'Other devices on the network',
+      securityMode: 'Security mode',
+      protectRead: 'Reading needs the token (protect_read)',
+      on: 'On',
+      off: 'Off',
+      allowedOrigins: 'Allowed origins (allowed_origins)',
+      openTitle: 'To open the shelf to other devices on your network',
+      openSteps:
+        'Edit these three settings in the config file: listen on all interfaces with server_conf.addr, keep app_conf.security.mode set, and add the address the other device will open to app_conf.security.allowed_origins.',
+      openNoLAN:
+        'This server found no local network address. Replace <LAN-IP> with this computer\'s address on your network.',
+      openRestart: 'Restart the server after saving the file; the listening address is only read at startup.'
     },
     shelves: {
       title: 'Shelves',
@@ -630,7 +752,10 @@ const en = {
         work: 'About {work} merge steps (roughly {seconds} seconds).',
         confirm: 'Compare anyway'
       },
-      resultCount: '{count} pairs',
+      resultCount: {
+        one: '{count} pair',
+        other: '{count} pairs'
+      },
       tiersLabel: 'Similarity',
       tiers: {
         nearIdentical: 'Nearly identical',
@@ -687,7 +812,6 @@ const en = {
     allBooks: 'All books',
     searchPlaceholder: 'Search books...',
     clearSearch: 'Clear search',
-    search: 'Search',
     sort: 'Sort',
     sortBy: {
       updated: 'Updated',
@@ -707,9 +831,15 @@ const en = {
       clear: 'Clear character range',
       unknownNote: '{count} with an unknown character count',
       refreshStats: {
-        action: 'Update statistics for {count} books',
+        action: {
+          one: 'Update statistics for {count} book',
+          other: 'Update statistics for {count} books'
+        },
         busy: 'Updating… {percent}%',
-        done: 'Updated {count} books',
+        done: {
+          one: 'Updated {count} book',
+          other: 'Updated {count} books'
+        },
         partial: 'Updated {succeeded} books, {failed} failed',
         failed: 'Could not update content statistics.'
       }
@@ -718,7 +848,7 @@ const en = {
     importFromFiles: 'Import from files',
     newEmptyBook: 'New empty book',
     backdrop: {
-      button: 'Background',
+      button: 'Shelf background',
       title: 'Shelf background',
       hint: 'Shown behind the sidebar on this device only, so you can tell shelves apart at a glance. Nothing is written to the shelf.',
       colors: 'Background colors',
@@ -747,6 +877,8 @@ const en = {
       noBooksYet: 'No books yet.',
       noBooksInCharCountRange: 'No books in this character range.',
       noBooksMatchFilters: 'No books match the current filters.',
+      clearFiltersHint: 'Try a different search, or clear the search and filters to see every book here.',
+      clearFilters: 'Clear filters',
       noBooksForCondition: 'No books match {condition}.'
     },
     filters: {
@@ -778,6 +910,10 @@ const en = {
           label: 'Tags',
           emptyNote: 'A book with no tags, or only blank tags, counts as untagged.'
         },
+        series: {
+          label: 'Series',
+          emptyNote: 'A book with no series name counts as unset.'
+        },
         language: {
           label: 'Language',
           emptyNote: 'A book with no language set counts as unset.'
@@ -794,11 +930,20 @@ const en = {
     },
     titleSearch: 'Search',
     titleFolder: 'Folder',
+    moreActions: 'More library actions',
     refreshShelf: 'Update book list',
     refreshingShelf: 'Updating…',
     lastSynced: 'Updated {time}',
     neverSynced: 'Never updated',
-    scanFound: 'Found {books} books in {folders} folders',
+    scanFound: 'Found {books} in {folders}',
+    scanBooks: {
+      one: '{count} book',
+      other: '{count} books'
+    },
+    scanFolders: {
+      one: '{count} folder',
+      other: '{count} folders'
+    },
     scanInProgress: 'This shelf is already being scanned. Try again once it finishes.',
     scanRateLimited: 'Updating too often. Try again in {seconds} seconds.',
     loadFailed: 'Failed to load books',
@@ -851,6 +996,7 @@ const en = {
       sectionLabel: 'Reading progress and actions',
       eyebrow: 'Reading progress',
       label: '{percent}% read',
+      deviceOnly: 'Progress is saved on this device only; other devices and browsers keep their own.',
       start: 'Not started',
       continue: 'Continue where you left off',
       reread: 'Finished'
@@ -860,17 +1006,18 @@ const en = {
       continueReading: 'Continue reading · {percent}%',
       reread: 'Read again',
       export: 'Export file',
+      downloadPdf: 'Download PDF',
       exporting: 'Exporting...',
       more: 'More',
-      editMetadata: 'Edit book details',
-      editSources: 'Manage sources',
+      edit: 'Edit',
+      editSources: 'Edit content',
       updateStats: 'Update content stats',
       updatingStats: 'Updating stats...',
       openFolder: 'Open folder',
       copyTo: 'Copy to…',
       moveTo: 'Move to…',
       transferTo: 'Transfer to another shelf…',
-      moveToTrash: 'Move to Trash',
+      moveToTrash: 'Move to trash',
       movingToTrash: 'Moving...',
       dismiss: 'Dismiss'
     },
@@ -929,9 +1076,6 @@ const en = {
       partial: 'The transfer finished with problems.',
       failed: 'The transfer failed.'
     },
-    delete: {
-      description: 'The book will be moved to Trash. You can restore it later.'
-    },
     cover: {
       options: 'Cover options',
       upload: 'Upload',
@@ -988,11 +1132,15 @@ const en = {
   },
   bookCollection: {
     noFolder: 'No folder',
+    noDate: 'No date',
     noSummary: 'No summary',
     loadingBooks: 'Loading books...',
     shelfInitializing: 'Shelf is loading, please wait...',
     shelfUnreachable: 'The shelf is taking too long to respond. It may be unavailable (e.g. SMB mount disconnected).',
-    booksCount: '{count} books',
+    booksCount: {
+      one: '{count} book',
+      other: '{count} books'
+    },
     viewMode: {
       list: 'List',
       card: 'Card',
@@ -1031,6 +1179,9 @@ const en = {
       moveTarget: 'Destination',
       rootFolder: 'All books (top level)',
       chooseFolder: 'Choose a destination',
+      newFolder: 'New folder…',
+      newFolderName: 'New folder in {parent}',
+      newFolderCancel: 'Cancel new folder',
       confirmMove: 'Move {count} books',
       confirmMoveOne: 'Move 1 book',
       moving: 'Moving...',
@@ -1046,18 +1197,27 @@ const en = {
       confirmSeries: 'Apply to {count} books',
       confirmSeriesOne: 'Apply to 1 book',
       trashTitle: 'Move selected books to trash',
-      trashQuestion: 'Move {count} selected books to the trash?',
+      trashQuestion: {
+        one: 'Move {count} selected book to the trash?',
+        other: 'Move {count} selected books to the trash?'
+      },
       trashDescription: 'You can restore these books later from Trash.',
       confirmTrash: 'Move to trash',
       processing: 'Processing books...',
       progressLabel: 'Batch operation progress',
-      complete: '{count} books completed.',
+      complete: {
+        one: '{count} book completed.',
+        other: '{count} books completed.'
+      },
       partial: '{succeeded} completed; {failed} failed.',
       failed: 'The batch operation failed.',
       close: 'Close',
       startFailed: 'Failed to start the batch operation',
       pollFailed: 'Lost track of the batch operation progress.',
-      downloadComplete: '{count} books downloaded.',
+      downloadComplete: {
+        one: '{count} book downloaded.',
+        other: '{count} books downloaded.'
+      },
       downloadPartial: '{succeeded} downloaded; {failed} failed.',
       failureCodes: {
         not_found: 'Book not found',
@@ -1082,16 +1242,34 @@ const en = {
     confirm: 'Delete',
     cancel: 'Cancel',
     busy: 'Deleting...',
-    question: 'Delete {itemName}?'
+    question: 'Delete {itemName}?',
+    trash: {
+      title: 'Move to trash?',
+      description: 'You can restore it from the trash later.',
+      confirm: 'Move to trash',
+      busy: 'Moving to trash...',
+      question: 'Move “{itemName}” to the trash?'
+    }
   },
   series: {
     title: 'Series',
     count: '{count} series',
     bookCountOne: '1 book',
     bookCountMany: '{count} books',
-    empty: 'No series yet. Set a series name and number in a book\'s details to group it here.',
+    emptyTitle: 'No series yet',
+    emptyDescription: 'Open a book from the library, set a series name and number in its details, and it will be grouped here.',
+    goToLibrary: 'Go to library',
     detailEmpty: 'No book on this shelf belongs to this series.',
-    backToAll: 'All series'
+    backToAll: 'All series',
+    reorder: {
+      edit: 'Edit order',
+      title: 'Edit series order',
+      hint: 'Drag books or use Alt+Up/Down. Saving renumbers the whole series in this order.',
+      save: 'Save order',
+      moveUp: 'Move {title} up',
+      moveDown: 'Move {title} down',
+      tooLarge: 'Series with more than {max} books cannot be reordered here.'
+    }
   },
   readHistory: {
     title: 'Recently Read',
@@ -1104,17 +1282,20 @@ const en = {
   trash: {
     title: 'Trash',
     loading: 'Loading trashed books...',
-    empty: 'Trash is empty.',
+    empty: 'Trash is empty',
+    emptyDescription: 'Books you move to the trash stay here until you restore them or delete them for good.',
     loadFailed: 'Failed to load trashed books',
     restoreFailed: 'Failed to restore book',
     permanentDeleteFailed: 'Failed to permanently delete book',
+    restored: 'Restored “{title}” to {folder}.',
+    restoredToTop: 'Restored “{title}” to the top level.',
+    restoredElsewhere: 'Restored “{title}”.',
     columns: {
       title: 'Title',
       authors: 'Authors',
       originalFolder: 'Original folder',
       originalPath: 'Original path',
       deletedAt: 'Deleted at',
-      bookId: 'Book ID',
       actions: 'Actions'
     },
     actions: {
@@ -1130,7 +1311,10 @@ const en = {
     emptyAll: {
       action: 'Empty trash',
       title: 'Empty trash',
-      question: 'Permanently delete all {count} books in the trash?',
+      question: {
+        one: 'Permanently delete the {count} book in the trash?',
+        other: 'Permanently delete all {count} books in the trash?'
+      },
       questionUnknownCount: 'Permanently delete everything in the trash? Some books are not listed above, but will also be removed.',
       description: 'This permanently removes all data and cannot be undone.',
       confirm: 'Empty trash',
@@ -1188,6 +1372,15 @@ const en = {
     openFailed: 'That folder could not be opened as a book.'
   },
   reader: {
+    pdf: {
+      unreadable: 'This PDF could not be opened. The file may be damaged.',
+      passwordProtected: 'This PDF is password-protected and cannot be opened here.',
+      downloadOriginal: 'Download original'
+    },
+    fileOnly: {
+      message: 'This format can only be downloaded for now.',
+      openDetail: 'Go to the book page to download it'
+    },
     comic: {
       page: 'Page {page}',
       unavailable: 'Page {page} is unavailable. You can continue to the next page.',
@@ -1274,7 +1467,8 @@ const en = {
       pagedGestureHint: 'Tap the center for controls · Tap the sides or swipe to turn pages',
       showGestureHint: 'Show reading gestures',
       firstSection: 'You are at the first chapter',
-      lastSection: 'You are at the last chapter'
+      lastSection: 'You are at the last chapter',
+      backAgainToLeave: 'Press back again to leave the reader'
     }
   },
   shelfSource: {
@@ -1299,7 +1493,10 @@ const en = {
     passwordLabel: 'Password or token (optional)',
     secretHint: 'Kept in this device’s secure storage, never in the shelf list.',
     checking: 'Checking…',
-    shelfFound: 'Found {count} books.',
+    shelfFound: {
+      one: 'Found {count} book.',
+      other: 'Found {count} books.'
+    },
     unauthorized: 'Wrong token: the source refused it.',
     unavailable: 'Cannot connect to the source.',
     notAShelf: 'That address has no books/ folder, so it is not a PlainShelf shelf.',
@@ -1348,7 +1545,10 @@ const en = {
       },
       verify: 'Check shelf',
       verifying: 'Checking…',
-      shelfFound: 'Found {count} books.',
+      shelfFound: {
+        one: 'Found {count} book.',
+        other: 'Found {count} books.'
+      },
       notAShelf: 'That folder has no books/ directory, so it is not a PlainShelf shelf.',
       verifyRequired: 'Check the shelf before saving.'
     },
@@ -1419,16 +1619,27 @@ const en = {
   },
   importNotification: {
     title: 'Import finished',
-    books: 'Imported {count} book(s).',
-    booksWithFailures: 'Imported {count} book(s), {failed} failed.',
-    shelves: 'Added {count} shelf(s).',
-    shelvesWithFailures: 'Added {count} shelf(s), {failed} failed.'
+    books: {
+      one: 'Imported {count} book.',
+      other: 'Imported {count} books.'
+    },
+    booksWithFailures: {
+      one: 'Imported {count} book, {failed} failed.',
+      other: 'Imported {count} books, {failed} failed.'
+    },
+    shelves: {
+      one: 'Added {count} shelf.',
+      other: 'Added {count} shelves.'
+    },
+    shelvesWithFailures: {
+      one: 'Added {count} shelf, {failed} failed.',
+      other: 'Added {count} shelves, {failed} failed.'
+    }
   },
   libraryForms: {
     editBook: {
       title: 'Edit metadata',
       closeLabel: 'Close metadata editor',
-      description: 'Update fields supported by the current API.',
       basicInfo: 'Basic info',
       titleLabel: 'Title',
       titlePlaceholder: 'Book title',
@@ -1487,7 +1698,9 @@ const en = {
       },
       loading: 'Loading book metadata...',
       loadFailed: 'Failed to load metadata',
-      saveFailed: 'Failed to save metadata'
+      saveFailed: 'Failed to save metadata',
+      conflict: 'This book was changed somewhere else after you opened it, so nothing was saved. Your edits are still in the form; reloading shows the latest details and replaces them.',
+      conflictReload: 'Reload latest details'
     },
     newBook: {
       title: 'New empty book',
@@ -1501,13 +1714,29 @@ const en = {
     },
     importBook: {
       title: 'Import Book',
+      done: 'Done',
       closeLabel: 'Close import dialog',
       description:
-        'Upload a TXT, Markdown, EPUB or CBZ file to create a new book entry, or drag-and-drop files here.',
-      fileLabel: 'Book File (.txt, .md, .epub, .cbz)',
-      epubTitle: 'EPUB Conversion',
-      epubDescription:
-        'EPUB files are converted into a source. The original file is not kept; supported illustrations are retained by the Markdown preset.',
+        'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here.',
+      fileLabel: 'Book File (.txt, .md, .epub, .cbz, .pdf)',
+      advanced: 'Advanced: EPUB conversion for this import',
+      groups: {
+        count: {
+          one: '{count} file',
+          other: '{count} files'
+        },
+        original: 'Original',
+        reading: 'Read as',
+        kept: 'Kept unchanged',
+        asText: 'Saved as UTF-8 text',
+        unsupported: 'Not supported',
+        other: 'Other',
+        readDirectly: 'Read directly',
+        toPages: 'Comic pages',
+        toPagesOrMarkdown: 'Comic pages, or Markdown when it has none',
+        toMarkdown: 'Markdown (chapter headings)',
+        toPlain: 'Plain text'
+      },
       convertTo: 'Convert to',
       presetMarkdown: 'Markdown (chapter headings)',
       presetPlain: 'Plain text',
@@ -1533,24 +1762,19 @@ const en = {
         cancelled: 'Cancelled'
       },
       errors: {
-        noFiles: 'Please choose at least one TXT, Markdown, EPUB or CBZ file.',
-        unsupportedExtension: 'Book file must be .txt, .md, .epub or .cbz.',
+        noFiles: 'Please choose at least one TXT, Markdown, EPUB, CBZ or PDF file.',
+        unsupportedExtension: 'Book file must be .txt, .md, .epub, .cbz or .pdf.',
         allFailed: 'Import failed.',
-        someFailed: '{count} file(s) failed.',
+        someFailed: {
+          one: '{count} file failed.',
+          other: '{count} files failed.'
+        },
         cancelled: 'Import cancelled.'
       },
       results: {
-        one: 'Import successful.',
-        many: 'Imported {count} files.',
-        partial: 'Imported {count} of {total} files.'
-      },
-      chapterSuggestion: {
-        prompt: 'Detected {count} chapters in this text. Convert it into a chaptered version now?',
-        convert: 'Convert to chapters',
-        converting: 'Converting...',
-        dismiss: 'Not now',
-        done: 'Created a chaptered version with {count} chapters and set it as current.',
-        failed: 'Could not convert this book into chapters.'
+        one: 'Imported 1 book.',
+        many: 'Imported {count} books.',
+        partial: 'Imported {count} of {total} books.'
       }
     }
   },
@@ -1565,7 +1789,7 @@ const en = {
       listLabel: 'Book sources',
       current: 'Current',
       delete: 'Delete',
-      deleteLabel: 'Delete source {id}'
+      deleteLabel: 'Delete source {name}'
     },
     format: {
       legacy: 'Legacy'
@@ -1573,9 +1797,26 @@ const en = {
     formatActions: {
       manualMarkdown: 'Manual TXT → MD',
       regexMarkdown: 'Regex → MD',
+      noChapters: 'The default pattern finds no chapter headings; give Regex → MD a pattern that matches yours.',
       lineCountMarkdown: 'Fixed lines → MD',
       plainText: 'Create plain-text source',
       plainTextHelp: 'Heading hierarchy and chapter navigation will be lost.'
+    },
+    derive: {
+      presetLabel: 'Convert to',
+      presetMarkdown: 'Markdown (chapter headings)',
+      presetPlain: 'Plain text',
+      presetImages: 'Comic pages (images)',
+      includeDescription: 'Put the book description at the start',
+      setCurrent: 'Read the new source from now on',
+      convert: 'Convert the original',
+      splitPages: 'Split the pages again',
+      busy: 'Converting...'
+    },
+    fileSource: {
+      readOnly: 'Original file kept as imported',
+      notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here; download it from the book page.',
+      archiveNotice: 'This source keeps the original EPUB or CBZ file as it was imported. The book is read from a source made from it, so this one cannot be edited or made current.'
     },
     editor: {
       loading: 'Loading source...',
@@ -1587,6 +1828,7 @@ const en = {
       contentLabel: 'Source content',
       find: {
         groupLabel: 'Find and replace',
+        toggle: 'Find',
         findLabel: 'Find',
         findPlaceholder: 'Search text',
         replaceLabel: 'Replace',
@@ -1626,7 +1868,10 @@ const en = {
       ttb: 'Top to bottom (strip)',
       addAtEnd: 'Add pages at end',
       addAfter: 'Add pages after page {number}',
-      count: '{count} pages',
+      count: {
+        one: '{count} page',
+        other: '{count} pages'
+      },
       saving: 'Saving...',
       autosave: 'Page changes save immediately',
       hint: 'Drag pages to reorder them. Select a page to add new pages after it.',
@@ -1713,8 +1958,9 @@ const en = {
       deleteSource: {
         title: 'Delete source?',
         confirm: 'Delete',
-        question: 'Are you sure you want to delete source {id}? This action cannot be undone.',
-        dirtyWarning: 'You have unsaved changes that will be lost.'
+        question: 'Are you sure you want to delete source {name}? This action cannot be undone.',
+        dirtyWarning: 'You have unsaved changes that will be lost.',
+        archiveWarning: 'This is the original file. Once it is deleted, the book can no longer be converted from it again.'
       },
       renameChapter: {
         title: 'Rename chapter',
@@ -1738,18 +1984,22 @@ const en = {
         setCurrent: 'Failed to set current source',
         create: 'Failed to create source',
         createDerived: 'Failed to create derived source',
+        derive: 'Failed to convert the original',
         delete: 'Failed to delete source'
       }
     },
     chapters: {
       title: 'Chapters',
-      headingCount: '{count} H2 headings',
+      chapterCount: {
+        one: '{count} chapter',
+        other: '{count} chapters'
+      },
       add: 'Add',
       allMarker: 'All',
       wholeSource: 'Whole source',
       rename: 'Rename',
       merge: 'Merge',
-      empty: 'No H2 chapters yet.'
+      empty: 'No chapters yet.'
     }
   },
   notFound: {

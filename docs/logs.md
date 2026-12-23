@@ -26,9 +26,11 @@ characters long and avoids the characters people mix up when reading a number
 aloud: no `0`, `O`, `1`, `I` or `L` appears in one.
 
 A request the security check refuses has no number at all. That covers `401
-unauthorized` for a missing or wrong token and `403 forbidden origin` for a
-request from a page the server does not trust. Neither reaches the log. For
-those, report the time, the route (the method and path, such as `GET
+unauthorized` for a missing or wrong token and `403 FORBIDDEN_ORIGIN` for a
+request from a page the server does not trust. A refused origin is logged as a
+warning once per origin, naming the origin and
+`app_conf.security.allowed_origins`; a missing token is not logged. For those,
+report the time, the route (the method and path, such as `GET
 /api/shelves`), and the HTTP status instead; the browser's developer tools show
 all three.
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const reader = vi.hoisted(() => {
   return {
+    book: undefined as unknown as Ref<unknown>,
     bookFormat: undefined as unknown as Ref<string>,
     pageDirection: undefined as unknown as Ref<string>,
     currentSectionIndex: undefined as unknown as Ref<number>,
@@ -30,13 +31,14 @@ const router = vi.hoisted(() => ({
 
 vi.mock('@/features/reader/composables/useReader', async () => {
   const { ref: makeRef } = await vi.importActual<typeof import('vue')>('vue');
+  reader.book = makeRef(null);
   reader.bookFormat = makeRef('txt');
   reader.pageDirection = makeRef('ltr');
   reader.currentSectionIndex = makeRef(1);
   reader.sections = makeRef([{}, {}, {}]);
   return {
     useReader: () => ({
-      book: makeRef(null),
+      book: reader.book,
       title: makeRef(''),
       bookFormat: reader.bookFormat,
       pages: makeRef([]),
@@ -83,7 +85,8 @@ vi.mock('@/features/reader/composables/useReaderPresentation', () => ({
 }));
 
 vi.mock('@/providers/runtime', () => ({
-  isReaderRuntime: () => runtime.reader
+  isReaderRuntime: () => runtime.reader,
+  isMobileRuntime: () => false
 }));
 
 vi.mock('@/features/reader/composables/useReaderSettings', async () => {
@@ -115,6 +118,19 @@ vi.mock('@/composables/useWriteAccess', () => ({
 vi.mock('@/composables/setCoverFromPage', () => ({
   setCoverFromPage: vi.fn()
 }));
+
+const bookActions = vi.hoisted(() => ({ downloadBook: vi.fn() }));
+
+vi.mock('@/composables/useBookActions', async () => {
+  const { ref: makeRef } = await vi.importActual<typeof import('vue')>('vue');
+  return {
+    useBookActions: () => ({
+      downloading: makeRef(false),
+      actionError: makeRef(''),
+      downloadBook: bookActions.downloadBook
+    })
+  };
+});
 
 vi.mock('@/composables/useDocumentTitle', () => ({
   useDocumentTitle: vi.fn()
@@ -149,7 +165,7 @@ vi.mock('@/features/reader/components/ComicReaderView.vue', () => ({
   default: defineComponent({
     setup(_, { expose, slots }) {
       expose({ turn: reader.comicTurn });
-      return () => h('div', { class: 'comic-reader' }, slots.end?.());
+      return () => h('div', { class: 'comic-reader' }, [slots.end?.(), slots['error-actions']?.()]);
     }
   })
 }));
@@ -250,6 +266,8 @@ beforeEach(() => {
   setReadingMode('scroll');
   series.position.value = null;
   series.nextBook.value = null;
+  reader.book.value = null;
+  bookActions.downloadBook.mockReset();
   reader.bookFormat.value = 'txt';
   reader.pageDirection.value = 'ltr';
   reader.currentSectionIndex.value = 1;
@@ -312,6 +330,37 @@ describe('ReaderView navigation chrome', () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
     expect(router.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('ReaderView file-only formats', () => {
+  it.each([
+    ['desktop', false],
+    ['mobile', true]
+  ])('shows only the download notice for an epub book in the %s reader', async (_, mobile) => {
+    runtime.mobilePresentation = mobile;
+    reader.bookFormat.value = 'epub';
+    const host = mount();
+    await flush();
+
+    const notice = host.querySelector('[data-testid="reader-file-only"]');
+    expect(notice?.textContent).toContain('This format can only be downloaded for now.');
+    expect(host.querySelector('.nav-next')).toBeNull();
+    expect(host.querySelector('.comic-reader')).toBeNull();
+
+    notice!.querySelector<HTMLButtonElement>('button')!.click();
+    expect(router.push).toHaveBeenCalledWith('/books/book-1');
+  });
+
+  it('offers no book page link in the standalone reader, whose router refuses it', async () => {
+    runtime.reader = true;
+    reader.bookFormat.value = 'epub';
+    const host = mount();
+    await flush();
+
+    const notice = host.querySelector('[data-testid="reader-file-only"]');
+    expect(notice?.textContent).toContain('This format can only be downloaded for now.');
+    expect(notice?.querySelector('button')).toBeNull();
   });
 });
 
@@ -428,6 +477,55 @@ it.each([
   expect(reader.goPrevSection).not.toHaveBeenCalled();
 });
 
+describe('ReaderView pdf', () => {
+  it.each([
+    ['ltr', 'ArrowRight', 'ArrowLeft'],
+    ['rtl', 'ArrowLeft', 'ArrowRight']
+  ] as const)('turns %s pages with the comic arrow keys', async (direction, nextKey, previousKey) => {
+    reader.bookFormat.value = 'pdf';
+    reader.pageDirection.value = direction;
+    const host = mount();
+    await flush();
+    expect(host.querySelector('.comic-reader')).not.toBeNull();
+    expect(host.querySelector('[data-testid="reader-file-only"]')).toBeNull();
+
+    press(nextKey);
+    expect(reader.comicTurn).toHaveBeenLastCalledWith(true);
+    press(previousKey);
+    expect(reader.comicTurn).toHaveBeenLastCalledWith(false);
+    expect(reader.goNextSection).not.toHaveBeenCalled();
+  });
+
+  it('keeps the arrow keys as page turns in the text page mode', async () => {
+    setReadingMode('pages');
+    reader.bookFormat.value = 'pdf';
+    mount();
+    await flush();
+    press('ArrowRight');
+    expect(reader.comicTurn).toHaveBeenCalledWith(true);
+    expect(reader.textTurn).not.toHaveBeenCalled();
+  });
+
+  it('offers the original file for download', async () => {
+    const book = { id: 'book-1', title: 'Paper' };
+    reader.book.value = book;
+    reader.bookFormat.value = 'pdf';
+    const host = mount();
+    await flush();
+
+    const download = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Download original'));
+    download!.click();
+    expect(bookActions.downloadBook).toHaveBeenCalledWith(book);
+  });
+
+  it('offers no download for a comic', async () => {
+    reader.bookFormat.value = 'images';
+    const host = mount();
+    await flush();
+    expect(host.textContent).not.toContain('Download original');
+  });
+});
+
 describe('ReaderView keyboard page turns', () => {
   function key(init: KeyboardEventInit): KeyboardEvent {
     const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
@@ -513,7 +611,7 @@ describe('ReaderView series continuation', () => {
   it.each([
     ['the card', '[data-testid="series-continue"]'],
     ['the next-book button', '.nav-next-book']
-  ])('marks the book finished, then opens the next one from %s', async (_, selector) => {
+  ])('marks the book finished, then replaces it with the next one from %s', async (_, selector) => {
     atSagaOne();
     reader.currentSectionIndex.value = 2;
     const host = mount();
@@ -523,8 +621,9 @@ describe('ReaderView series continuation', () => {
     await flush();
 
     expect(reader.markFinished).toHaveBeenCalledOnce();
-    expect(router.push).toHaveBeenCalledWith({ name: 'reader', params: { id: 'book-2' } });
-    expect(reader.markFinished.mock.invocationCallOrder[0]).toBeLessThan(router.push.mock.invocationCallOrder[0]);
+    expect(router.replace).toHaveBeenCalledWith({ name: 'reader', params: { id: 'book-2' } });
+    expect(router.push).not.toHaveBeenCalled();
+    expect(reader.markFinished.mock.invocationCallOrder[0]).toBeLessThan(router.replace.mock.invocationCallOrder[0]);
   });
 
   it('opens the series page from the card', async () => {

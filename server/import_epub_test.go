@@ -2,7 +2,9 @@ package server
 
 import (
 	"bytes"
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -282,7 +284,7 @@ func TestEPUBImageFailuresKeepImport(t *testing.T) {
 			{Name: "valid.png", Data: testutil.OnePixelPNG()},
 		},
 	}
-	book, err := shelfData.NewBookWith(nil, "Book", app.handlers.imports.initEPUBBook(parsed, epub.Rendered{Text: "Body", Format: "md"}))
+	book, err := shelfData.NewBookWith(nil, "Book", app.handlers.imports.initEPUBBook(parsed, epub.Rendered{Text: "Body", Format: "md"}, epubOriginal(bytes.NewReader([]byte("PK")), 2, "book.epub")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -297,5 +299,62 @@ func TestEPUBImageFailuresKeepImport(t *testing.T) {
 	meta := book.GetMeta()
 	if meta.Cover != "" || len(meta.Authors) != 1 || meta.Authors[0] != "Author" {
 		t.Fatalf("metadata after failed cover conversion = %+v", meta)
+	}
+}
+
+func TestEPUBImportKeepsOriginal(t *testing.T) {
+	for _, tc := range []struct {
+		preset epub.Preset
+		data   func(*testing.T) []byte
+		format string
+	}{
+		{epub.PresetMarkdown, testutil.BuildTestEPUB, "md"},
+		{epub.PresetPlain, testutil.BuildTestEPUB, "txt"},
+		{epub.PresetImages, func(t *testing.T) []byte { return testutil.BuildComicTestEPUB(t, 2) }, "images"},
+	} {
+		t.Run(string(tc.preset), func(t *testing.T) {
+			app := newTestApp(t)
+			shelfData, _ := app.ShelfManager().GetShelf("default_shelf")
+			data := tc.data(t)
+			strategy := epub.DefaultStrategy()
+			strategy.Preset = tc.preset
+			book, err := app.handlers.imports.importEPUB(shelfData, bytes.NewReader(data), int64(len(data)), "Novel.EPUB", "", nil, strategy)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sources, err := book.ListSource()
+			if err != nil || len(sources) != 2 {
+				t.Fatalf("sources = %v, %v; want the original and the readable source", sources, err)
+			}
+			original, readable := sources[0], sources[1]
+			if original.GetMeta().Format != "epub" || readable.GetMeta().Format != tc.format {
+				t.Fatalf("formats = %q, %q; want epub, %s", original.GetMeta().Format, readable.GetMeta().Format, tc.format)
+			}
+			if book.CurrentSource() != readable.ID() || book.GetMeta().Format != tc.format {
+				t.Fatalf("current = %q (%s), want the %s source %q", book.CurrentSource(), book.GetMeta().Format, tc.format, readable.ID())
+			}
+			kept, err := original.OpenAsset("Novel.epub")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer kept.File.Close()
+			var got bytes.Buffer
+			if _, err := got.ReadFrom(kept.File); err != nil || !bytes.Equal(got.Bytes(), data) {
+				t.Fatalf("kept original differs from the upload: %v", err)
+			}
+		})
+	}
+}
+
+func TestEPUBParseFailureLeavesNoBook(t *testing.T) {
+	app := newTestApp(t)
+	shelfData, _ := app.ShelfManager().GetShelf("default_shelf")
+	data := []byte("not an epub")
+	if _, err := app.handlers.imports.importEPUB(shelfData, bytes.NewReader(data), int64(len(data)), "broken.epub", "", nil, epub.DefaultStrategy()); err == nil {
+		t.Fatal("importEPUB accepted a file that is not an EPUB")
+	}
+	books, err := os.ReadDir(filepath.Join(app.conf.Shelves[0].LibRoot, "books"))
+	if err != nil || len(books) != 0 {
+		t.Fatalf("books/ after a failed import = %v, %v; want it empty", books, err)
 	}
 }

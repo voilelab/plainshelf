@@ -29,18 +29,16 @@
           class="source-item-content"
           @click="$emit('select', source.id)"
         >
-          <div class="source-item-top">
-            <strong class="source-id">{{ source.id }}</strong>
+          <div class="source-item-top" :title="source.id">
+            <strong class="source-id">{{ sourceCreatedLabel(source.created_at) || source.id }}</strong>
             <span class="source-format" :class="{ legacy: !source.format }">{{ source.format?.toUpperCase() || t('sources.format.legacy') }}</span>
             <span v-if="source.id === currentSourceId" class="current-badge">{{ t('sources.list.current') }}</span>
           </div>
-          <p class="meta source-created">{{ formatTimestamp(source.created_at) }}</p>
-          <p class="meta source-hash">md5: {{ shortHash(source.md5_hash) }}</p>
         </button>
         <button
           type="button"
           class="source-delete-btn"
-          :aria-label="t('sources.list.deleteLabel', { id: source.id })"
+          :aria-label="t('sources.list.deleteLabel', { name: sourceLabel(source, source.id) })"
           @click="$emit('delete', source.id)"
         >
           {{ t('sources.list.delete') }}
@@ -53,6 +51,7 @@
 <script setup lang="ts">
 import type { SourceMeta } from '@/types/source';
 import { useI18n } from '@/i18n';
+import { sourceCreatedLabel, sourceLabel } from '@/features/sources/utils/sourceLabel';
 
 const { t } = useI18n();
 
@@ -69,23 +68,6 @@ defineEmits<{
   create: [];
   delete: [sourceId: string];
 }>();
-
-function shortHash(hash: string): string {
-  return (hash || '').slice(0, 8) || '-';
-}
-
-function formatTimestamp(value: string): string {
-  if (!value) {
-    return '-';
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return date.toLocaleString();
-}
 </script>
 
 <style scoped>
@@ -212,11 +194,6 @@ function formatTimestamp(value: string): string {
   border: 1px solid var(--accent-border);
   border-radius: 999px;
   padding: 2px 8px;
-}
-
-.source-created,
-.source-hash {
-  margin: 0;
 }
 
 .list-status {

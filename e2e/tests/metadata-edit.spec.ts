@@ -10,13 +10,12 @@ test('should edit book metadata and see the updated values on the detail page', 
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, 'metadata-edit-book');
 
-  await page.locator('.book-list-row').getByRole('heading', { name: 'metadata-edit-book', exact: true }).click();
+  await page.locator('.book-card-view').getByRole('heading', { name: 'metadata-edit-book', exact: true }).click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
   const detailURL = page.url();
   const historyLength = await page.evaluate(() => window.history.length);
 
-  await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: 'Edit book details' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page).toHaveURL(detailURL);
   await expect(page.getByRole('dialog', { name: 'Edit metadata' })).toBeVisible();
 

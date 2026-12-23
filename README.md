@@ -5,11 +5,15 @@
 [![CI](https://github.com/voilelab/plainshelf/actions/workflows/ci.yml/badge.svg)](https://github.com/voilelab/plainshelf/actions/workflows/ci.yml)
 [![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/mudream4869/badge.svg)](https://hub.xerj.org/contributors/mudream4869)
 
-PlainShelf is a local-first, single-user reading library for lightweight text
-content. It stores the library in human-readable files and provides web,
-desktop, and experimental Android clients. Local-first is also a security
-stance: PlainShelf operates no service that holds your library, reading records
-or credentials. Your own server or device reads the credentials needed for the
+Your books. Your files. Your library.
+
+PlainShelf is a local-first, single-user library for organizing, preserving,
+and reading your personal collection. The library is a folder of plain,
+human-readable files that you can browse, back up, and move without PlainShelf,
+and imported EPUB, CBZ, and PDF files are kept as they are. PlainShelf provides
+web, desktop, and experimental Android clients. Local-first is also a security stance:
+PlainShelf operates no service that holds your library, reading records or
+credentials. Your own server or device reads the credentials needed for the
 remote sources you configure. See
 [Deployment and threat model](docs/deployment-and-threat-model.md) for what each
 deployment does and does not protect.
@@ -24,16 +28,19 @@ deployment does and does not protect.
 ## What it does
 
 - Imports and reads plain text and Markdown books
-- Imports EPUB files by converting them to plain text, Markdown, or comic pages
-- Imports CBZ comics as ordered image pages and reads them one page at a time
+- Imports EPUB files, keeping the original and converting it to plain text,
+  Markdown, or comic pages for reading
+- Imports CBZ comics, keeping the archive and reading its pages one at a time
+- Keeps PDF files as they are and reads them one page at a time
 - Organizes books in nested, filesystem-backed folders
 - Keeps stable book IDs when titles or folders change
 - Supports covers, metadata, bookmarks, reading history, and reading stats
 - Runs as a local server, a macOS desktop app, or an experimental Android client
   that reads from a server or straight from a shelf folder on pCloud
 
-PlainShelf is not a Calibre replacement. EPUB and CBZ are import formats, not
-storage formats, and the pCloud support is read-only storage, not sync. See
+PlainShelf is not a Calibre replacement. Original EPUB and CBZ files are kept
+unchanged, but the reader reads the converted copy, and a PDF is never converted
+or OCR'd. The pCloud support is read-only storage, not sync. See
 [Project boundaries](docs/index.md#project-boundaries) for what is out of scope.
 
 ## Try it
@@ -75,7 +82,8 @@ in the [development guide](docs/development/setup.md).
 - [Getting started](docs/getting-started.md)
 - [Local shelf configuration](docs/configuring-local-shelf.md)
 - [SMB shelf configuration](docs/configuring-smb-shelf.md)
-- [EPUB import](docs/epub-import.md) and [CBZ import](docs/cbz-import.md)
+- [EPUB import](docs/epub-import.md), [CBZ import](docs/cbz-import.md), and
+  [PDF import](docs/pdf-import.md)
 - [Android app](docs/android-app.md)
 - [Deployment and threat model](docs/deployment-and-threat-model.md)
 - [Backup and restore](docs/backup-and-restore.md)

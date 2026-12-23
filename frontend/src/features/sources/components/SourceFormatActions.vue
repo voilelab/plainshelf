@@ -5,10 +5,11 @@
       <button class="button" type="button" :disabled="disabled" @click="emit('convert', 'manual-md')">{{ t('sources.formatActions.manualMarkdown') }}</button>
       <button class="button" type="button" :disabled="disabled" @click="emit('convert', 'regex-md')">{{ t('sources.formatActions.regexMarkdown') }}</button>
       <button class="button" type="button" :disabled="disabled" @click="emit('convert', 'line-count-md')">{{ t('sources.formatActions.lineCountMarkdown') }}</button>
+      <span v-if="chapterCount === 0" class="meta format-hint" data-testid="no-chapters-hint" :title="t('sources.formatActions.noChapters')">{{ t('sources.formatActions.noChapters') }}</span>
     </template>
     <template v-else>
       <button class="button" type="button" :disabled="disabled" @click="emit('convert', 'plain-text')">{{ t('sources.formatActions.plainText') }}</button>
-      <span class="meta">{{ t('sources.formatActions.plainTextHelp') }}</span>
+      <span class="meta format-hint" :title="t('sources.formatActions.plainTextHelp')">{{ t('sources.formatActions.plainTextHelp') }}</span>
     </template>
   </div>
 </template>
@@ -22,6 +23,7 @@ const { t } = useI18n();
 defineProps<{
   format: 'txt' | 'md';
   disabled: boolean;
+  chapterCount?: number;
 }>();
 
 const emit = defineEmits<{
@@ -31,14 +33,20 @@ const emit = defineEmits<{
 
 <style scoped>
 .source-format-actions {
-  min-height: 42px;
-  padding: 7px 12px;
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--border);
-  background: var(--paper);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.format-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .format-badge {
@@ -49,5 +57,4 @@ const emit = defineEmits<{
   background: var(--info-soft);
   color: var(--info-text);
 }
-
 </style>

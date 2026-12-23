@@ -239,6 +239,14 @@ phone's), or a WebDAV server holding a shelf directory.
 1. Pick **Another PlainShelf** or **WebDAV**, and enter the URL of the shelf
    folder, the one that holds `books/`. A LAN share shows it as
    `http://<address>:20001/dav/<shelf id>/`.
+   With **Another PlainShelf** on a new shelf, the form also lists PlainShelf
+   shares it finds on the same Wi-Fi over mDNS (`_webdav._tcp` with
+   `app=plainshelf`), from the desktop app or another phone. Choosing one fills
+   `http://<address>:<port>/dav/`; add the shelf ID the sharing device shows.
+   The search runs only while the form is open. Some networks stop devices
+   finding each other, for example with client isolation or blocked
+   multicast; the form then says nothing was found, and the address can be
+   typed or the share scanned or pasted as before.
 2. Enter the token (another PlainShelf) or, for WebDAV, the account and its
    password or token if the server asks for one.
 3. The form checks the shelf once the address and token are filled in and
@@ -318,7 +326,9 @@ It is a temporary share, not a server:
   read-only WebDAV export as the server's
   [`dav_export`](reference/configuration.md#dav_export) and the desktop's
   [share](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app):
-  a request without the token is `401`, and any write is `405`.
+  a request without the token is `401`, and any write is `405`. Reach it by
+  address: a request naming the phone by a host name, its `.local` name
+  included, is `421`.
 - The panel shows the same [v1 QR payload](configuring-local-shelf.md#the-qr-code)
   as the desktop: the root URL, token, and each selected shelf's ID, name and
   URL. Selection, address and token changes refresh the QR. Stopping sharing
@@ -326,7 +336,8 @@ It is a temporary share, not a server:
   capacity, the panel explains why and keeps the address and token available;
   share fewer shelves or enter their connection details manually.
 - While it runs a notification shows the address and a **Stop** button, and the
-  share is announced over mDNS as `_webdav._tcp` with `path=/dav/`.
+  share is announced over mDNS as `_webdav._tcp` with `app=plainshelf` and
+  `path=/dav/`.
 - It stops by itself, with a notification saying why, after 30 minutes without
   a read the token admitted, or when the Wi-Fi network changes or drops. A
   request without the token does not keep it open.
@@ -351,11 +362,20 @@ the source list, then either:
 - on a phone without a camera, click **Copy share text** on the desktop's
   [share panel](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app),
   send the text to the phone (a message to yourself, email, Nearby Share),
-  paste it into the box, and tap **Preview shelves**.
+  paste it into the box, and tap **Preview shelves**; or
+- on a phone without a camera, press **Pair a new device** on the desktop's
+  share panel, then under **Or pair with a code** choose the share from the
+  list found on the network, or type its address (`192.168.1.20:20001`; the
+  port defaults to `20001`), type the six-digit code the desktop shows, and
+  tap **Pair**. The app's Go code sends the code to the desktop over plain
+  HTTP, not the WebView, and receives the same payload as the QR code. A
+  wrong code says so; five wrong codes void it on the desktop. A code that
+  expired, was used or was voided answers that nothing is waiting: press
+  **Pair a new device** again. The code box empties after every attempt.
 
 Check the listed names and URLs, then confirm **Import shelves**. The pasted
-text holds the token, so delete the message you sent it in afterwards. Previewing makes no network request and saves no
-credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
+text holds the token, so delete the message you sent it in afterwards. Previewing a scan or pasted text makes no network request,
+and no preview saves credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
 before becoming a read-only `plainshelf` entry. Results stay visible until you
 choose **Open imported shelf** or scan again. Failed sources are not saved;
 scan or paste and confirm again to retry them. Existing PlainShelf URLs (ignoring trailing

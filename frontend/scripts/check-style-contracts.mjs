@@ -115,6 +115,33 @@ export const CONTRACTS = [
     why: 'Five controls share a 320px-wide toolbar; the floor is what stops them being squeezed under a thumb.'
   },
   {
+    name: 'library search has one clear button',
+    file: 'src/features/library/pages/LibraryPage.vue',
+    selector: '.search-input::-webkit-search-cancel-button',
+    property: 'appearance',
+    must: /\bnone\b/,
+    why:
+      'Chromium and WebKit draw their own clear button in a type="search" input. It empties the ' +
+      'field but not the committed search, so beside .search-clear-btn it looks the same and ' +
+      'leaves the list filtered.'
+  },
+  {
+    name: 'book detail title uses the display font',
+    file: 'src/features/library/components/BookDetail.vue',
+    selector: '.detail-title',
+    property: 'font-family',
+    must: /^var\(--font-display\)$/,
+    why: 'Page and book titles share one serif stack through --font-display; a literal stack here drifts from the rest.'
+  },
+  {
+    name: 'book card title uses the display font',
+    file: 'src/components/BookCardView.vue',
+    selector: '.book-card-title',
+    property: 'font-family',
+    must: /^var\(--font-display\)$/,
+    why: 'Book cards are meant to match the detail page title; a literal stack here drifts from it.'
+  },
+  {
     name: 'code keeps a monospace stack',
     file: 'src/features/reader/styles/reader-content.css',
     selector: '.reader-md-inline-code',

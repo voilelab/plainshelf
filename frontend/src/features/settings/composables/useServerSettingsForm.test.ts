@@ -86,3 +86,26 @@ describe('useServerSettingsForm show_nsfw', () => {
     expect(saving.value).toBe(false);
   });
 });
+
+describe('useServerSettingsForm loadFailed', () => {
+  it('flags a failed load and clears it on the next successful one', async () => {
+    settingsApi.getShowNsfwSetting.mockRejectedValueOnce(new Error('offline'));
+    const { loadFailed, loadSettings } = form();
+
+    await loadSettings();
+    expect(loadFailed.value).toBe(true);
+
+    await loadSettings();
+    expect(loadFailed.value).toBe(false);
+  });
+
+  it('leaves a failed save out of loadFailed', async () => {
+    settingsApi.setShowNsfwSetting.mockRejectedValue(new Error('nope'));
+    const { loadFailed, onShowNsfwChange, error } = form();
+
+    await onShowNsfwChange(true);
+
+    expect(error.value).toBe('nope');
+    expect(loadFailed.value).toBe(false);
+  });
+});

@@ -4,6 +4,7 @@ import { importBookAs, helloFixturePath } from './support/books';
 import { openReaderTab } from './support/reader';
 import {
   hasMarkdownStyling,
+  openFindReplace,
   editorScrollTop,
   editorSelectionText,
   editorText,
@@ -43,10 +44,10 @@ async function expectSourceEditorFitsViewport(page: Page): Promise<void> {
 async function openSourceEditor(page: Page, baseUrl: string, title: string): Promise<void> {
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, title);
-  await page.locator('.book-list-row').getByRole('heading', { name: title, exact: true }).click();
+  await page.locator('.book-card-view').getByRole('heading', { name: title, exact: true }).click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
   await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('menuitem', { name: 'Manage sources' }).click();
+  await page.getByRole('menuitem', { name: 'Edit content' }).click();
   await expect(page).toHaveURL(/\/books\/[^/]+\/sources$/);
   await expect(page.getByText('No pending changes').first()).toBeVisible();
   await expect(sourceEditor(page)).toBeVisible();
@@ -77,7 +78,7 @@ test('should edit source content and see the change reflected in the reader', { 
     `${original}\nrepeat repeat\n${wrappedOffscreenFiller}\nDeep search marker.\nEdited by E2E source editor.`
   );
 
-  const findReplace = page.getByRole('group', { name: 'Find and replace' });
+  const findReplace = await openFindReplace(page);
   await findReplace.getByLabel('Find').fill('PlainShelf');
   await findReplace.getByRole('button', { name: 'Next' }).click();
   await expect(findReplace.getByRole('status')).toHaveText('Match 1 of 1.');
@@ -169,14 +170,17 @@ test('should keep the book readable after deleting its current source', async ({
 
   await openSourceEditor(page, baseUrl, 'srceditor-delete');
 
-  const importedId = await page.locator('.source-item .source-id').first().innerText();
+  const sourceIds = () =>
+    page.locator('.source-item .source-item-top').evaluateAll((tops) => tops.map((top) => top.getAttribute('title') ?? ''));
+  const sourceItem = (id: string) => page.locator('.source-item', { has: page.locator(`.source-item-top[title="${id}"]`) });
+
+  const [importedId] = await sourceIds();
   const newBtn = page.getByRole('button', { name: 'New' });
   await newBtn.click();
   await expect(newBtn).toBeEnabled();
   await expect(page.locator('.source-item')).toHaveCount(2);
 
-  const doomedId = (await page.locator('.source-item .source-id').allInnerTexts())
-    .find((id) => id !== importedId);
+  const doomedId = (await sourceIds()).find((id) => id !== importedId);
   if (!doomedId) {
     throw new Error(`Expected a second source alongside ${importedId}`);
   }
@@ -186,12 +190,12 @@ test('should keep the book readable after deleting its current source', async ({
     await setCurrent.click();
     await expect(page.getByText('Current source updated.')).toBeVisible();
   }
-  await expect(page.locator('.source-item', { hasText: doomedId }).getByText('Current')).toBeVisible();
+  await expect(sourceItem(doomedId).getByText('Current')).toBeVisible();
 
-  await page.getByRole('button', { name: `Delete source ${doomedId}` }).click();
+  await sourceItem(doomedId).getByRole('button', { name: /^Delete source / }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.locator('.source-item')).toHaveCount(1);
-  await expect(page.locator('.source-item', { hasText: importedId }).getByText('Current')).toBeVisible();
+  await expect(sourceItem(importedId).getByText('Current')).toBeVisible();
 
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);

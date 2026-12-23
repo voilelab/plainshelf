@@ -1,11 +1,14 @@
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { stageDesktopReadingProgress } from '@/api/desktop';
 import { getBookshelfProvider } from '@/providers';
 import { useReadingProgressAutosave } from '@/features/reader/composables/useReadingProgressAutosave';
 import { resolveReadingFormat } from '@/utils/bookFormat';
+import { isFileFormat, isPagedFormat, originalFileName } from '@/types/source';
 import { buildMarkdownH2Sections } from '@/utils/markdownChapters';
 import type { SourcePage } from '@/types/source';
 import { comicReadingPercent } from '@/utils/comicProgress';
+import { rememberPdfPageCount } from '@/utils/pdfPageCounts';
+import { openPdfDocument, type PDFDocumentProxy } from '@/features/reader/utils/pdfDocument';
 import {
   measureReadingBlocks,
   offsetAtScroll,
@@ -78,6 +81,16 @@ function readBlockLayout(el: HTMLElement, length: number): MeasuredReadingBlocks
   return measured && withReadingAnchors(measured, readAnchors(el, origin));
 }
 
+function pdfAssetName(sourceText: string): string {
+  const name = originalFileName(sourceText);
+  if (!name) throw new Error(t('reader.pdf.unreadable'));
+  return name;
+}
+
+function pdfPages(count: number): SourcePage[] {
+  return Array.from({ length: count }, (_, index) => ({ name: String(index + 1), missing: false }));
+}
+
 function findSectionIndexByOffset(sections: ReaderSection[], offset: number): number {
   if (sections.length === 0) {
     return 0;
@@ -102,8 +115,10 @@ export function useReader(bookID: () => string) {
   const content = ref('');
   const pages = ref<SourcePage[]>([]);
   const pageDirection = ref<'ltr' | 'rtl'>('ltr');
-  const totalOffset = computed(() => bookFormat.value === 'images' ? Math.max(0, pages.value.length - 1) : content.value.length);
-  const percentAt = (offset: number) => bookFormat.value === 'images'
+  const pdfDocument = shallowRef<PDFDocumentProxy | null>(null);
+  const isPaged = computed(() => isPagedFormat(bookFormat.value));
+  const totalOffset = computed(() => isPaged.value ? Math.max(0, pages.value.length - 1) : content.value.length);
+  const percentAt = (offset: number) => isPaged.value
     ? comicReadingPercent(offset, pages.value.length)
     : (totalOffset.value > 0 ? Math.max(0, Math.min(100, Math.round(offset / totalOffset.value * 100))) : 0);
   const sections = ref<ReaderSection[]>([]);
@@ -170,7 +185,7 @@ export function useReader(bookID: () => string) {
   }
 
   async function syncScrollToOffset(offset: number): Promise<void> {
-    if (bookFormat.value === 'images') return;
+    if (isPaged.value) return;
     const generation = ++scrollSyncGeneration;
     syncingScroll = false;
     scrolledSinceSync = false;
@@ -237,6 +252,7 @@ export function useReader(bookID: () => string) {
     error.value = '';
     book.value = null;
     title.value = '';
+    releasePdfDocument();
     let restoredOffset: number | null = null;
 
     try {
@@ -269,9 +285,8 @@ export function useReader(bookID: () => string) {
 
       book.value = loaded;
       currentSourceId.value = sourceID;
-      content.value = sourceContent;
-
       bookFormat.value = resolveReadingFormat(sourceMeta?.format, loaded.format);
+      content.value = isFileFormat(bookFormat.value) ? '' : sourceContent;
 
       pageDirection.value = sourceMeta?.page_direction === 'rtl' ? 'rtl' : 'ltr';
       const pageList = bookFormat.value === 'images'
@@ -279,12 +294,26 @@ export function useReader(bookID: () => string) {
         : null;
       if (generation !== fetchGeneration) return;
       pages.value = pageList?.pages ?? [];
+      if (bookFormat.value === 'pdf') {
+        const doc = await openPdfDocument(
+          await (await provider.getSourceAsset(requestedBookID, sourceID, pdfAssetName(sourceContent))).arrayBuffer()
+        );
+        if (generation !== fetchGeneration) {
+          void doc.loadingTask.destroy();
+          return;
+        }
+        pdfDocument.value = doc;
+        pages.value = pdfPages(doc.numPages);
+        rememberPdfPageCount(requestedBookID, sourceID, doc.numPages);
+      }
 
-      sections.value = bookFormat.value === 'images'
+      sections.value = isPaged.value
         ? pages.value.map((_, index) => ({
             index, startOffset: index, endOffset: index + 1,
             title: t('reader.comic.page', { page: index + 1 }), text: ''
           }))
+        : isFileFormat(bookFormat.value)
+        ? []
         : bookFormat.value === 'md'
         ? buildMarkdownH2Sections(content.value)
         : buildSingleSection(content.value);
@@ -316,7 +345,7 @@ export function useReader(bookID: () => string) {
   }
 
   function onScroll(): void {
-    if (bookFormat.value === 'images') return;
+    if (isPaged.value) return;
     const el = readerRef.value;
     const section = currentSection.value;
     if (!el || !section) {
@@ -383,6 +412,16 @@ export function useReader(bookID: () => string) {
     if (event.target instanceof HTMLImageElement && !scrolledSinceSync) void syncCurrentScroll();
   }
 
+  function releasePdfDocument(): void {
+    void pdfDocument.value?.loadingTask.destroy();
+    pdfDocument.value = null;
+  }
+
+  onScopeDispose(() => {
+    fetchGeneration += 1;
+    releasePdfDocument();
+  });
+
   watch(readerRef, (el, previous) => {
     previous?.removeEventListener('load', onImageLoad, true);
     el?.addEventListener('load', onImageLoad, true);
@@ -395,6 +434,7 @@ export function useReader(bookID: () => string) {
     currentSourceId,
     content,
     pages,
+    pdfDocument,
     pageDirection,
     sections,
     currentSectionIndex,

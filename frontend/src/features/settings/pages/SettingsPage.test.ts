@@ -36,7 +36,7 @@ vi.mock('@/composables/useWriteAccess', async () => {
   return { useWriteAccess: () => ({ serverSettingsEditable: r(true) }) };
 });
 
-const form = vi.hoisted(() => ({ loads: 0 }));
+const form = vi.hoisted(() => ({ loads: 0, loadFailed: false }));
 vi.mock('@/features/settings/composables/useServerSettingsForm', async () => {
   const { ref: r } = await import('vue');
   return {
@@ -44,6 +44,7 @@ vi.mock('@/features/settings/composables/useServerSettingsForm', async () => {
       loading: r(false),
       saving: r(false),
       error: r(''),
+      loadFailed: r(form.loadFailed),
       coverToJpg: r(false),
       showNsfw: r(false),
       logRetentionDays: r(30),
@@ -122,7 +123,31 @@ afterEach(() => {
   active?.host.remove();
   active = null;
   delete window.plainshelfDemo;
+  form.loadFailed = false;
   vi.clearAllMocks();
+});
+
+function retryButton(host: HTMLElement): HTMLButtonElement | undefined {
+  return [...host.querySelectorAll<HTMLButtonElement>('.settings-header button')].find(
+    (button) => button.textContent?.trim() === 'Retry'
+  );
+}
+
+describe('SettingsPage retry', () => {
+  it('hides Retry while the settings loaded', async () => {
+    const { host } = await mountSettings();
+
+    expect(retryButton(host)).toBeUndefined();
+  });
+
+  it('offers Retry after the settings failed to load', async () => {
+    form.loadFailed = true;
+    const { host } = await mountSettings();
+
+    retryButton(host)?.click();
+
+    expect(form.loads).toBe(2);
+  });
 });
 
 describe('SettingsPage tabs', () => {

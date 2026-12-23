@@ -201,6 +201,18 @@ public class LocalShelfPlugin extends Plugin {
         }
     }
 
+    /** Fetches a desktop share's payload with a pairing code, over Go's HTTP client. */
+    @PluginMethod
+    public void pairLANShare(PluginCall call) {
+        try {
+            call.resolve(JSObject.fromJSONObject(new JSONObject(
+                Mobile.pairLANShare(call.getString("address", ""), call.getString("code", ""))
+            )));
+        } catch (Exception error) {
+            call.reject(String.valueOf(error.getMessage()));
+        }
+    }
+
     /**
      * Probes a source during setup, before an entry stores its secret, so the
      * form passes the one it holds. code is SOURCE_UNAUTHORIZED,

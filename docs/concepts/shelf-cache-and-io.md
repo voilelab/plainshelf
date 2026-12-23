@@ -446,6 +446,8 @@ book is still created; raise `write_timeout` for such a shelf.
 The Android app downloads an `images` source for offline reading in bundles of
 16 pages. The server streams each bundle without holding it in memory; the app
 holds one bundle in memory while it unpacks it.
+A `pdf` source has no bundle: its original file is fetched in one request and
+held in memory whole while it is stored.
 
 ---
 
@@ -479,7 +481,7 @@ What changes:
 | Missing `lib_root` | Created | Startup fails |
 | `books/`, `trash/books/`, `app/tmp/` | Created if missing | Not created; a shelf without them still lists |
 | Legacy `.trash/` migration | Runs at startup | Skipped |
-| `app/library.lock` | Written (`lock_mode: flock`) | Never written; `lock_mode` is forced to `none` |
+| `app/library.lock`, `app/library-lock-holder.json` | Written when the shelf opens (`lock_mode: flock`); the holder record is removed when it closes | Never written; `lock_mode` is forced to `none` |
 | `app/scan-cache.json` | Written at startup and shutdown | Never written; an existing one is still read |
 | `app/book-cache-*.json` | Written when `book_cache_writer_id` is set | Never written; the ID is ignored |
 | `app/fingerprint-cache.json` | Written by the source fingerprint task | Never written; the task is refused with 409, an existing one is still read |

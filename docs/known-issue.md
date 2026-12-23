@@ -87,31 +87,43 @@ shelves](concepts/exported-book-cache.md#folder-metadata-freshness-on-remote-she
 
 ## Concurrent change handling
 
-PlainShelf is designed for single-user operation. Shelf-level structural
-operations (creating, moving, trashing, and restoring books) are serialized by a
-file lock, and every file write goes through an atomic temp-file-then-rename
-pattern, so a crash cannot leave a half-written file in the shelf. However,
-per-book mutations (editing metadata, changing covers, updating source content)
-are not individually serialized, which produces the following known behavior.
+PlainShelf is designed for single-user operation. A PlainShelf that opens a
+shelf for writing holds `app/library.lock` until it closes the shelf, so a second
+PlainShelf cannot open the same shelf at the same time. Within one PlainShelf,
+shelf-level structural operations (creating, moving, trashing, and restoring
+books) run one at a time, and every file write goes through an atomic
+temp-file-then-rename pattern, so a crash cannot leave a half-written file in
+the shelf. However, per-book mutations (editing metadata, changing covers,
+updating source content) are not individually serialized, which produces the
+following known behavior.
 
 ### Last-writer-wins on the same book
 
-When two requests modify the same book concurrently, for example by editing
-metadata in two browser tabs, both read the current `book.json`, apply their
-changes independently, and write the result back. The second write silently
-replaces the first, and the first edit's changes are lost without warning.
+When two requests modify the same book concurrently, both read the current
+state, apply their changes independently, and write the result back. For most
+per-book writes the second write silently replaces the first, and the first
+edit's changes are lost without warning.
 
 Each write stages through its own uniquely named temp file, so concurrent
 writers do not collide with each other and no request fails for that reason;
 the file left on disk is always one complete write. What is not guaranteed is
 that it contains both edits.
 
-Affected operations: metadata updates, cover uploads/deletes, source content
-updates, and current-source selection.
+Affected operations: cover uploads/deletes, source content updates, and
+current-source selection.
 
-For normal single-user, single-tab usage this does not surface. It matters when
+**Editing book details is the exception.** The form, opened with **Edit** on the
+book page, remembers which version of the book's details it opened. If the book was changed after that, in another tab,
+another client, or by another write, saving is refused with "This book was
+changed somewhere else after you opened it" and `book.json` is left as the other
+edit wrote it. The form keeps what you typed; **Reload latest details** replaces
+it with the current details, after which you can make your change again. API
+clients get this check by sending the `revision` from `GET` back with their
+`PATCH`; a `PATCH` without it still overwrites as before.
+
+For normal single-user, single-tab usage none of this surfaces. It matters when
 several browser tabs or clients edit the same book at the same time, and what it
-costs there is a lost edit, never a damaged shelf.
+costs there is a lost edit or a refused save, never a damaged shelf.
 
 ## Text encoding detection
 

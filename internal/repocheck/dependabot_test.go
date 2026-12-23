@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 var ciJobNames = map[string]string{
@@ -37,9 +37,10 @@ var blockingCIJobs = map[string]bool{
 	"docker":      true,
 }
 
-var vulnScanJobs = []string{"linux", "reader-darwin", "desktop-darwin"}
-
-const vulnScanWorkflow = "vulncheck.yml"
+const (
+	vulnScanWorkflow = "vulncheck.yml"
+	vulnScanJob      = "scan"
+)
 
 // versionUpdatedEcosystem keeps Dependabot version updates: security updates
 // never cover it, as GitHub's advisory database has no Docker ecosystem.
@@ -57,11 +58,10 @@ type dependabotConfig struct {
 
 type ciWorkflow struct {
 	Jobs map[string]struct {
-		Name            string         `yaml:"name"`
-		RunsOn          string         `yaml:"runs-on"`
-		ContinueOnError bool           `yaml:"continue-on-error"`
-		Uses            string         `yaml:"uses"`
-		With            map[string]any `yaml:"with"`
+		Name            string `yaml:"name"`
+		RunsOn          string `yaml:"runs-on"`
+		ContinueOnError bool   `yaml:"continue-on-error"`
+		Uses            string `yaml:"uses"`
 		Steps           []struct {
 			Name string            `yaml:"name"`
 			Run  string            `yaml:"run"`
@@ -137,19 +137,15 @@ func TestVulnerabilityScanCoversEveryGoModule(t *testing.T) {
 
 	wf := readWorkflow(t, root, vulnScanWorkflow)
 	scanned := map[string]bool{}
-	for _, jobID := range vulnScanJobs {
-		for _, step := range wf.Jobs[jobID].Steps {
-			run := strings.TrimSpace(step.Run)
-			if !strings.Contains(run, "govulncheck ./...") {
-				continue
-			}
-			dir := scanDir(run)
-			goos := step.Env["GOOS"]
-			if goos == "" {
-				t.Errorf("vulncheck.yml step %q does not set GOOS, so it silently scans only the runner's platform", step.Name)
-			}
-			scanned[dir+" "+goos] = true
+	for _, step := range wf.Jobs[vulnScanJob].Steps {
+		if !isScanStep(step.Run) {
+			continue
 		}
+		goos := step.Env["GOOS"]
+		if goos == "" {
+			t.Errorf("vulncheck.yml step %q does not set GOOS, so it silently scans only the runner's platform", step.Name)
+		}
+		scanned[scanDir(step.Run)+" "+goos] = true
 	}
 
 	for _, want := range discoverManifests(t, root) {
@@ -169,22 +165,16 @@ func TestScanWorkflowCallers(t *testing.T) {
 	root := repoRoot(t)
 	want := "./.github/workflows/" + vulnScanWorkflow
 
-	for _, c := range []struct {
-		workflow string
-		darwin   bool
-	}{
-		{workflow: "ci.yml", darwin: false},
-		{workflow: "nightly.yml", darwin: true},
-	} {
-		job, ok := readWorkflow(t, root, c.workflow).Jobs["vulncheck"]
+	for _, workflow := range []string{"ci.yml", "nightly.yml"} {
+		job, ok := readWorkflow(t, root, workflow).Jobs["vulncheck"]
 		if !ok || job.Uses != want {
-			t.Errorf("%s job vulncheck must call %s", c.workflow, want)
-			continue
-		}
-		if got := job.With["darwin"] == true; got != c.darwin {
-			t.Errorf("%s calls %s with darwin=%v, want %v", c.workflow, vulnScanWorkflow, got, c.darwin)
+			t.Errorf("%s job vulncheck must call %s", workflow, want)
 		}
 	}
+}
+
+func isScanStep(run string) bool {
+	return strings.Contains(run, "govulncheck ") && strings.Contains(run, " ./...")
 }
 
 func scanDir(run string) string {
@@ -194,25 +184,31 @@ func scanDir(run string) string {
 	return "/"
 }
 
-func TestWailsDarwinScansRunOnMacOS(t *testing.T) {
-	root := repoRoot(t)
-	wf := readWorkflow(t, root, vulnScanWorkflow)
+func TestScanJobsAvoidMacOSRunners(t *testing.T) {
+	for id, job := range readWorkflow(t, repoRoot(t), vulnScanWorkflow).Jobs {
+		if !strings.HasPrefix(job.RunsOn, "ubuntu") {
+			t.Errorf("vulncheck.yml job %q runs on %q; a macOS runner that never arrives cancels the job and blocks Prepare release",
+				id, job.RunsOn)
+		}
+	}
+}
 
-	for _, jobID := range vulnScanJobs {
-		job := wf.Jobs[jobID]
-		for _, step := range job.Steps {
-			if !strings.Contains(step.Run, "govulncheck ./...") || step.Env["GOOS"] != "darwin" {
-				continue
-			}
-			dir := scanDir(step.Run)
-			goMod, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(dir), "go.mod"))
-			if err != nil {
-				t.Fatalf("vulncheck.yml step %q scans %q: %v", step.Name, dir, err)
-			}
-			if strings.Contains(string(goMod), "github.com/wailsapp/wails/v3 ") && !strings.HasPrefix(job.RunsOn, "macos") {
-				t.Errorf("vulncheck.yml step %q (job %q) scans Wails v3 module %q as darwin on %q; it only loads with cgo on a macOS runner",
-					step.Name, jobID, dir, job.RunsOn)
-			}
+func TestWailsDarwinScansUsePurego(t *testing.T) {
+	root := repoRoot(t)
+
+	for _, step := range readWorkflow(t, root, vulnScanWorkflow).Jobs[vulnScanJob].Steps {
+		if !isScanStep(step.Run) || step.Env["GOOS"] != "darwin" {
+			continue
+		}
+		dir := scanDir(step.Run)
+		goMod, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(dir), "go.mod"))
+		if err != nil {
+			t.Fatalf("vulncheck.yml step %q scans %q: %v", step.Name, dir, err)
+		}
+		usesWails := strings.Contains(string(goMod), "github.com/wailsapp/wails/v3 ")
+		if usesWails && !strings.Contains(step.Run, "-tags purego") {
+			t.Errorf("vulncheck.yml step %q scans Wails v3 module %q as darwin without -tags purego; it cannot load on Linux",
+				step.Name, dir)
 		}
 	}
 }
@@ -225,22 +221,19 @@ func TestWailsDarwinScansRunOnMacOS(t *testing.T) {
 func TestScanStepsSurviveAnEarlierFailure(t *testing.T) {
 	wf := readWorkflow(t, repoRoot(t), vulnScanWorkflow)
 
-	for _, jobID := range vulnScanJobs {
-		seenFallible := false
-		for _, step := range wf.Jobs[jobID].Steps {
-			run := step.Run
-			if !strings.Contains(run, "govulncheck") {
-				continue
-			}
-			if seenFallible && !strings.Contains(step.If, "cancelled") {
-				t.Errorf("vulncheck.yml step %q (job %q) has no `if` surviving an earlier failure, so a finding before it hides it",
-					step.Name, jobID)
-			}
-			seenFallible = true
+	seenFallible := false
+	for _, step := range wf.Jobs[vulnScanJob].Steps {
+		if !isScanStep(step.Run) {
+			continue
 		}
-		if !seenFallible {
-			t.Errorf("vulncheck.yml job %q runs no scan step at all", jobID)
+		if seenFallible && !strings.Contains(step.If, "cancelled") {
+			t.Errorf("vulncheck.yml step %q has no `if` surviving an earlier failure, so a finding before it hides it",
+				step.Name)
 		}
+		seenFallible = true
+	}
+	if !seenFallible {
+		t.Errorf("vulncheck.yml job %q runs no scan step at all", vulnScanJob)
 	}
 }
 

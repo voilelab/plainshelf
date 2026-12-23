@@ -37,6 +37,7 @@ nav:
   - Using PlainShelf:
       - EPUB import: epub-import.md
       - CBZ import: cbz-import.md
+      - PDF import: pdf-import.md
       - Library and reader: library-and-reader.md
       - Finding similar books: finding-similar-books.md
       - Android app: android-app.md
@@ -69,6 +70,7 @@ nav:
       - Design records:
           - Shelf and platform capabilities: development/design/platform-capabilities.md
           - Desktop LAN sharing: development/design/desktop-lan-sharing.md
+          - LAN share pairing code: development/design/lan-share-pairing.md
 
 # A missing in-page anchor is only INFO by default, which --strict lets through.
 validation:

@@ -28,6 +28,7 @@
       >
         <span class="book-title-text">{{ book.title }}</span>
         <span class="book-title-aside">
+          <BookSeriesBadge :book="book" />
           <BookDownloadBadge :state="book.download_state" />
           <span class="book-title-meta">{{ compactMeta(book) }}</span>
         </span>
@@ -41,6 +42,7 @@ import type { Book } from '@/types/book';
 import type { BookActivation } from '@/types/bookSelection';
 import { useI18n } from '@/i18n';
 import BookDownloadBadge from './BookDownloadBadge.vue';
+import BookSeriesBadge from './BookSeriesBadge.vue';
 import BookSelectionCheckbox from './BookSelectionCheckbox.vue';
 import { useBookItemInteractions } from '@/composables/useBookItemInteractions';
 import { getFolderPath, folderPathLabel } from '@/utils/folders';
@@ -81,7 +83,7 @@ function compactMeta(book: Book): string {
   }
 
   const path = getFolderPath(book);
-  const folder = path === '' ? '/' : folderPathLabel(path);
+  const folder = folderPathLabel(path);
   if (folder) {
     metaParts.push(folder);
   }

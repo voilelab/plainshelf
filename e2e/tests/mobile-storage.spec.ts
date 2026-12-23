@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { useServer } from './support/server';
-import { importBookAs, helloFixturePath, anotherFixturePath } from './support/books';
+import { importBookAs, importBookFromPath, helloFixturePath, anotherFixturePath } from './support/books';
+import { writePdfFixture } from './support/pdf';
 import {
   connectMobile,
   reopenMobileAt,
@@ -54,7 +58,7 @@ test('downloads books for offline reading and isolates removal between books', a
   await goOffline(page);
   await reopenMobileAt(page, baseUrl, '/books');
   const helloRow = page
-    .locator('.book-list-row')
+    .locator('.book-card-view')
     .getByRole('heading', { name: 'storage-offline-hello', exact: true });
   await expect(helloRow).toBeVisible();
   await helloRow.click();
@@ -109,4 +113,35 @@ test('automatically persists reading progress across app restarts', async ({ pag
 
   const reloadedProgress = await getReadProgressViaHook(page, helloId);
   expect(reloadedProgress.char_offset).toBe(savedProgress.char_offset);
+});
+
+test('reads a downloaded PDF offline, turning pages and keeping the page it left', async ({ page }) => {
+  const { baseUrl } = getServer();
+  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plainshelf-mobile-pdf-'));
+  try {
+    await page.goto(`${baseUrl}/books`);
+    await importBookFromPath(page, writePdfFixture(fixtureDir, 'offline-manual.pdf'));
+  } finally {
+    fs.rmSync(fixtureDir, { recursive: true, force: true });
+  }
+
+  await connectMobile(page, baseUrl);
+  const pdfId = await getBookIdByTitle(page, 'offline-manual');
+  await downloadBookViaHook(page, pdfId);
+  expect(await getDownloadStateViaHook(page, pdfId)).toBe('downloaded');
+
+  await goOffline(page);
+  await reopenMobileAt(page, baseUrl, `/reader/${pdfId}`);
+  const counter = page.locator('.comic-count');
+  await expect(counter).toHaveText('1 / 3');
+  await expect(page.locator('canvas[aria-label="Page 1"]')).toBeVisible();
+
+  await page.keyboard.press('ArrowRight');
+  await expect(counter).toHaveText('2 / 3');
+  await expect(page.locator('canvas[aria-label="Page 2"]')).toBeVisible();
+  await expect.poll(async () => (await getReadProgressViaHook(page, pdfId)).char_offset).toBe(1);
+
+  await reopenMobileAt(page, baseUrl, `/reader/${pdfId}`);
+  await expect(counter).toHaveText('2 / 3');
+  await expect(page.locator('canvas[aria-label="Page 2"]')).toBeVisible();
 });

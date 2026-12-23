@@ -1,7 +1,8 @@
 # PlainShelf documentation
 
-PlainShelf is a local-first, single-user reading library for plain text and
-Markdown content. The shelf on disk is the source of truth; the application
+PlainShelf is a local-first, single-user library for organizing, preserving,
+and reading your personal collection. The shelf on disk is a folder of plain,
+human-readable files and the source of truth; the application
 adds a web interface, desktop integration, and an experimental Android client.
 
 ![PlainShelf library in card view, with nested folders in the sidebar](assets/plainshelf-library.png)
@@ -21,10 +22,11 @@ To look around first, [try the demo](try-the-demo.md) in your browser: the full
 app, with nothing to install and nothing uploaded.
 
 1. [Install a release](installation.md) with Homebrew, a server archive, or Docker.
-2. [Start a library](getting-started.md) and import a TXT or Markdown book.
-   [EPUB import](epub-import.md) and [CBZ import](cbz-import.md) cover how those
-   files are converted, and [Library and reader](library-and-reader.md) covers
-   search, the book detail page and the reader.
+2. [Start a library](getting-started.md) and import your first book.
+   [EPUB import](epub-import.md), [CBZ import](cbz-import.md), and
+   [PDF import](pdf-import.md) cover how each format is stored, and
+   [Library and reader](library-and-reader.md) covers search, the book detail
+   page and the reader.
 3. Configure a [local shelf](configuring-local-shelf.md), or review the
    best-effort [SMB setup](configuring-smb-shelf.md). Every key the config file
    accepts is listed in the
@@ -71,18 +73,19 @@ pCloud, another device's LAN share, or its own local storage.
 ## Project boundaries
 
 PlainShelf prioritizes readable local files, stable internal IDs, backup-friendly
-storage, and a focused reading experience. PDF, CBR/CB7 archives, DRM, OCR,
-multi-user accounts, cloud sync, public sharing, and plugins are not part of the
-current scope. The Android client can read a shelf held on pCloud
+storage, and a focused reading experience. A PDF is kept and read as its
+original file, without OCR or editing ([PDF import](pdf-import.md)). CBR/CB7
+archives, DRM, OCR, multi-user accounts, cloud sync, public sharing, and plugins
+are not part of the current scope. The Android client can read a shelf held on pCloud
 ([Android app](android-app.md#read-a-shelf-from-pcloud)), but
 that is a read-only storage backend, not sync: nothing is written back and no
 other client is aware of it.
 
-EPUB is an import format, not a storage format. An imported EPUB is converted to
-plain text or Markdown, or, for an image-only comic, to an images source, and
-stored like any other book; the original `.epub` is not retained. What survives
-the conversion, illustrations included, is in [EPUB import](epub-import.md).
+An imported EPUB is converted to plain text or Markdown, or, for an image-only
+comic, to an images source, and stored like any other book; the original
+`.epub` is kept unchanged beside it. What survives the conversion, illustrations
+included, is in [EPUB import](epub-import.md).
 
-[CBZ import](cbz-import.md) extracts images without retaining the archive.
+[CBZ import](cbz-import.md) extracts images and keeps the archive unchanged beside them.
 An images source stores its ordered page list as text and its original images
 as separate assets, and the book opens in the comic reader.

@@ -27,6 +27,7 @@
         <div class="book-list-head">
           <h3 class="book-list-title">{{ book.title }}</h3>
           <div class="book-list-head-actions">
+            <BookSeriesBadge :book="book" />
             <BookNsfwBadge :book="book" />
             <BookDownloadBadge :state="book.download_state" />
             <p class="book-list-folder">{{ folderLabel(book) }}</p>
@@ -49,6 +50,7 @@
 import BookCoverImg from './BookCoverImg.vue';
 import BookDownloadBadge from './BookDownloadBadge.vue';
 import BookNsfwBadge from './BookNsfwBadge.vue';
+import BookSeriesBadge from './BookSeriesBadge.vue';
 import BookSelectionCheckbox from './BookSelectionCheckbox.vue';
 import { useBookItemInteractions } from '@/composables/useBookItemInteractions';
 import { useBookSummaries } from '@/composables/useBookSummaries';
@@ -88,12 +90,12 @@ const summaries = useBookSummaries(() => props.books);
 
 function folderLabel(book: Book): string {
   const path = getFolderPath(book);
-  return path === '' ? '/' : folderPathLabel(path);
+  return folderPathLabel(path);
 }
 
 function primaryDateLabel(book: Book): string {
   const rawValue = book.updated_at || book.published_at || book.created_at;
-  return rawValue ? formatDateLabel(rawValue) : 'No date';
+  return rawValue ? formatDateLabel(rawValue) : t('bookCollection.noDate');
 }
 </script>
 
@@ -158,6 +160,7 @@ function primaryDateLabel(book: Book): string {
 }
 
 .book-list-title {
+  font-family: var(--font-display);
   margin: 0;
   font-size: 15px;
   font-weight: 700;

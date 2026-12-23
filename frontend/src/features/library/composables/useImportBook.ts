@@ -1,20 +1,14 @@
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { t } from '@/i18n';
 import { computed, ref } from 'vue';
-import { bookshelfWriter, getBookshelfProvider } from '@/providers';
+import { bookshelfWriter } from '@/providers';
 import { basenameFromPath, deriveTitleFromFilename, hasSupportedExtension } from '@/utils/file';
 import { normalizeFolderPath } from '@/utils/folders';
-import {
-  DEFAULT_CHAPTER_PATTERN,
-  countTextChapters,
-  textToMarkdownByRegex
-} from '@/features/sources/utils/sourceConversions';
 import { notifyImportFinished } from '@/utils/importNotification';
-import { DEFAULT_EPUB_IMPORT_STRATEGY, type EpubUploadStrategy } from '@/types/book';
+import { DEFAULT_EPUB_IMPORT_STRATEGY, type EpubImportStrategy } from '@/types/book';
 
-const bookExtPattern = /\.(txt|md|epub|cbz)$/i;
+const bookExtPattern = /\.(txt|md|epub|cbz|pdf)$/i;
 const epubExtPattern = /\.epub$/i;
-const txtExtPattern = /\.txt$/i;
 
 type ImportStatus = 'pending' | 'importing' | 'success' | 'failed' | 'cancelled';
 
@@ -61,12 +55,6 @@ interface ImportProgress {
   percentage: number;
 }
 
-interface ChapterConversionSuggestion {
-  bookId: string;
-  chapters: number;
-  content: string;
-}
-
 export function useImportBook() {
   const bookFiles = ref<File[]>([]);
   const files = ref<ImportFileState[]>([]);
@@ -74,14 +62,11 @@ export function useImportBook() {
   const cancelRequested = ref(false);
   const success = ref('');
   const error = ref('');
-  const epubStrategy = ref<EpubUploadStrategy>({ ...DEFAULT_EPUB_IMPORT_STRATEGY });
-  const pendingLocalPaths = ref<string[]>([]);
-  const chapterSuggestion = ref<ChapterConversionSuggestion | null>(null);
-  const convertingChapters = ref(false);
-  const chapterConversionError = ref('');
+  const epubStrategy = ref<EpubImportStrategy>({ ...DEFAULT_EPUB_IMPORT_STRATEGY });
+  const epubOverridden = ref(false);
+  let defaultEpubStrategy: EpubImportStrategy = { ...DEFAULT_EPUB_IMPORT_STRATEGY };
 
   let controller: AbortController | null = null;
-  let chapterDetectionGeneration = 0;
 
   const progress = computed<ImportProgress>(() => {
     const total = files.value.length;
@@ -104,13 +89,19 @@ export function useImportBook() {
     };
   });
 
-  function setEpubStrategy(next: EpubUploadStrategy): void {
+  function showDefaultEpubStrategy(next: EpubImportStrategy): void {
+    defaultEpubStrategy = { ...next };
     epubStrategy.value = { ...next };
+    epubOverridden.value = false;
   }
 
-  function hasEpubFile(): boolean {
-    return bookFiles.value.some((file) => epubExtPattern.test(file.name)) ||
-      pendingLocalPaths.value.some((localPath) => epubExtPattern.test(localPath));
+  function setEpubStrategy(next: EpubImportStrategy): void {
+    epubStrategy.value = { ...next };
+    epubOverridden.value = true;
+  }
+
+  function chosenEpubStrategy(): EpubImportStrategy | undefined {
+    return epubOverridden.value ? epubStrategy.value : undefined;
   }
 
   function toImportFileStates(units: ImportUnit[]): ImportFileState[] {
@@ -126,14 +117,13 @@ export function useImportBook() {
     controller?.abort();
     controller = null;
     clearImportSelection();
+    showDefaultEpubStrategy(defaultEpubStrategy);
     success.value = '';
     error.value = '';
-    clearChapterSuggestion();
   }
 
   function clearImportSelection(): void {
     bookFiles.value = [];
-    pendingLocalPaths.value = [];
     files.value = [];
     submitting.value = false;
     cancelRequested.value = false;
@@ -141,89 +131,11 @@ export function useImportBook() {
 
   function setBookFiles(nextFiles: File[]): void {
     bookFiles.value = nextFiles;
-    pendingLocalPaths.value = [];
     files.value = toImportFileStates(buildFileUnits(nextFiles));
     success.value = '';
     error.value = '';
-    clearChapterSuggestion();
   }
 
-  function setLocalPaths(localPaths: string[]): void {
-    bookFiles.value = [];
-    pendingLocalPaths.value = [...localPaths];
-    files.value = toImportFileStates(buildLocalPathUnits(localPaths));
-    success.value = '';
-    error.value = '';
-    clearChapterSuggestion();
-  }
-
-  function clearChapterSuggestion(): void {
-    chapterDetectionGeneration += 1;
-    chapterSuggestion.value = null;
-    convertingChapters.value = false;
-    chapterConversionError.value = '';
-  }
-
-  async function detectChapterConversion(result: ImportSubmitResult | null): Promise<void> {
-    clearChapterSuggestion();
-    const generation = chapterDetectionGeneration;
-    if (!result || result.total !== 1 || result.successCount !== 1 || !result.firstImportedId) {
-      return;
-    }
-    const imported = files.value.find((item) => item.createdId === result.firstImportedId);
-    if (!imported || !txtExtPattern.test(imported.filename)) {
-      return;
-    }
-
-    try {
-      const { content } = await getBookshelfProvider().getBookContent(result.firstImportedId);
-      if (generation !== chapterDetectionGeneration) {
-        return;
-      }
-      const chapters = countTextChapters(content);
-      if (chapters > 0) {
-        chapterSuggestion.value = { bookId: result.firstImportedId, chapters, content };
-      }
-    } catch {
-    }
-  }
-
-  async function applyChapterConversion(): Promise<boolean> {
-    const suggestion = chapterSuggestion.value;
-    if (!suggestion || convertingChapters.value) {
-      return false;
-    }
-    convertingChapters.value = true;
-    chapterConversionError.value = '';
-
-    try {
-      const converted = textToMarkdownByRegex(suggestion.content, DEFAULT_CHAPTER_PATTERN);
-      if (converted.chapters === 0) {
-        chapterSuggestion.value = null;
-        return false;
-      }
-      await bookshelfWriter().createSource(suggestion.bookId, {
-        content: converted.content,
-        format: 'md',
-        comment: `Chapter conversion detected on import (${converted.chapters} chapters)`,
-        setCurrent: true
-      });
-      chapterSuggestion.value = null;
-      success.value = t('libraryForms.importBook.chapterSuggestion.done', { count: converted.chapters });
-      return true;
-    } catch (err) {
-      chapterConversionError.value = err instanceof Error && err.message.trim().length > 0
-        ? err.message
-        : t('libraryForms.importBook.chapterSuggestion.failed');
-      return false;
-    } finally {
-      convertingChapters.value = false;
-    }
-  }
-
-  function dismissChapterSuggestion(): void {
-    clearChapterSuggestion();
-  }
 
   function getSafeErrorMessage(err: unknown): string {
     if (err instanceof Error && err.message.trim().length > 0) {
@@ -257,7 +169,7 @@ export function useImportBook() {
         title: isEpub ? '' : unit.title,
         folder,
         file: unit.file,
-        strategy: isEpub ? epubStrategy.value : undefined
+        strategy: isEpub ? chosenEpubStrategy() : undefined
       });
       return created.id;
     };
@@ -278,8 +190,9 @@ export function useImportBook() {
     return async (unit) => {
       bookshelfWriter();
       const importFromPath = getPlatformCapabilities().importBookFromLocalPath;
-      const result = epubExtPattern.test(unit.filename)
-        ? await importFromPath?.(unit.localPath, folder, JSON.stringify(epubStrategy.value))
+      const strategy = epubExtPattern.test(unit.filename) ? chosenEpubStrategy() : undefined;
+      const result = strategy
+        ? await importFromPath?.(unit.localPath, folder, JSON.stringify(strategy))
         : await importFromPath?.(unit.localPath, folder);
       if (result?.error) {
         throw new Error(result.error);
@@ -419,9 +332,6 @@ export function useImportBook() {
     return submit(buildLocalPathUnits(localPaths), createLocalPathExecutor(currentFolderPath));
   }
 
-  async function submitPendingLocalPaths(currentFolderPath?: string): Promise<ImportSubmitResult | null> {
-    return submitLocalPaths(pendingLocalPaths.value, currentFolderPath);
-  }
 
   function abort(): void {
     if (!submitting.value) {
@@ -439,22 +349,14 @@ export function useImportBook() {
     success,
     error,
     epubStrategy,
-    pendingLocalPaths,
+    epubOverridden,
     progress,
-    chapterSuggestion,
-    convertingChapters,
-    chapterConversionError,
     setEpubStrategy,
-    hasEpubFile,
+    showDefaultEpubStrategy,
     setBookFiles,
-    setLocalPaths,
     submit,
     submitFiles,
     submitLocalPaths,
-    submitPendingLocalPaths,
-    detectChapterConversion,
-    applyChapterConversion,
-    dismissChapterSuggestion,
     clearImportSelection,
     abort,
     reset

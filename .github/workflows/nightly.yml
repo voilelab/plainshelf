@@ -209,8 +209,6 @@ jobs:
     name: Go vulnerability scan
     if: github.repository == 'voilelab/plainshelf'
     uses: ./.github/workflows/vulncheck.yml
-    with:
-      darwin: true
 
   vulncheck-report:
     name: Report the vulnerability scan

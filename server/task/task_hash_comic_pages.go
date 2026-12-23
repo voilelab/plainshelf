@@ -121,7 +121,7 @@ func (t *hashComicPagesTask) hashBook(cache *shelf.PageHashCache, bookID string)
 		t.recordFailure(bookID, util.Errorf("%w", err))
 		return
 	}
-	if source.HoldsText() {
+	if !source.HoldsPages() {
 		return
 	}
 

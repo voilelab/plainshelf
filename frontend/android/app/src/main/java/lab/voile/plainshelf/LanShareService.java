@@ -275,6 +275,7 @@ public class LanShareService extends Service {
         info.setServiceName(getString(R.string.app_name));
         info.setServiceType(NSD_TYPE);
         info.setPort(port);
+        info.setAttribute("app", "plainshelf");
         info.setAttribute("path", "/dav/");
         nsdListener = new NsdManager.RegistrationListener() {
             @Override

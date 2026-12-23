@@ -3,15 +3,11 @@
     :open="open"
     :title="t('libraryForms.editBook.title')"
     :busy="saving"
-    :described-by="descriptionId"
     @close="requestClose"
   >
     <section class="panel metadata-editor-modal" :aria-busy="loading || saving">
       <header class="metadata-editor-header">
-        <div>
-          <h2>{{ t('libraryForms.editBook.title') }}</h2>
-          <p :id="descriptionId">{{ t('libraryForms.editBook.description') }}</p>
-        </div>
+        <h2>{{ t('libraryForms.editBook.title') }}</h2>
         <button
           class="metadata-editor-close"
           type="button"
@@ -24,6 +20,12 @@
       </header>
 
       <div class="metadata-editor-body">
+        <div v-if="conflict" class="metadata-editor-conflict" role="alert">
+          <p>{{ t('libraryForms.editBook.conflict') }}</p>
+          <button class="button" type="button" @click="loadCurrentBook">
+            {{ t('libraryForms.editBook.conflictReload') }}
+          </button>
+        </div>
         <div v-if="loading" class="metadata-editor-status" role="status">
           {{ t('libraryForms.editBook.loading') }}
         </div>
@@ -59,10 +61,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useId, watch } from 'vue';
+import { ref, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import EditBook from '@/features/library/components/EditBook.vue';
+import { ApiError } from '@/api/client';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import type { Book, BookUpdateRequest } from '@/types/book';
 import { useI18n } from '@/i18n';
@@ -79,13 +82,15 @@ const emit = defineEmits<{
   'dirty-change': [dirty: boolean];
 }>();
 
+const BOOK_META_CONFLICT = 'BOOK_META_CONFLICT';
+
 const { t } = useI18n();
-const descriptionId = `metadata-editor-description-${useId()}`;
 const book = ref<Book | null>(null);
 const loading = ref(false);
 const saving = ref(false);
 const loadError = ref('');
 const saveError = ref('');
+const conflict = ref(false);
 const dirty = ref(false);
 const showDiscardConfirmation = ref(false);
 let session = 0;
@@ -103,6 +108,7 @@ watch(
     setDirty(false);
     saving.value = false;
     saveError.value = '';
+    conflict.value = false;
 
     if (!open) {
       loading.value = false;
@@ -124,6 +130,7 @@ async function loadCurrentBook(): Promise<void> {
   loading.value = true;
   loadError.value = '';
   saveError.value = '';
+  conflict.value = false;
 
   if (!bookId) {
     loading.value = false;
@@ -177,10 +184,12 @@ async function saveBook(payload: BookUpdateRequest): Promise<void> {
   const request = session;
   saving.value = true;
   saveError.value = '';
+  conflict.value = false;
   emit('submit', payload);
 
+  const guardedPayload = currentBook.revision ? { ...payload, revision: currentBook.revision } : payload;
   try {
-    const updatedBook = await bookshelfWriter().updateBook(currentBook.id, payload);
+    const updatedBook = await bookshelfWriter().updateBook(currentBook.id, guardedPayload);
     if (request !== session || !props.open || props.bookId !== currentBook.id) {
       return;
     }
@@ -190,6 +199,10 @@ async function saveBook(payload: BookUpdateRequest): Promise<void> {
     emit('close');
   } catch (error) {
     if (request !== session || !props.open || props.bookId !== currentBook.id) {
+      return;
+    }
+    if (error instanceof ApiError && error.code === BOOK_META_CONFLICT) {
+      conflict.value = true;
       return;
     }
     saveError.value = error instanceof Error
@@ -222,7 +235,6 @@ async function saveBook(payload: BookUpdateRequest): Promise<void> {
 }
 
 .metadata-editor-header h2,
-.metadata-editor-header p,
 .metadata-editor-load-error p {
   margin: 0;
 }
@@ -277,6 +289,22 @@ async function saveBook(payload: BookUpdateRequest): Promise<void> {
 
 .metadata-editor-load-error {
   gap: 12px;
+}
+
+.metadata-editor-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.metadata-editor-conflict p {
+  margin: 0;
 }
 
 .metadata-editor-load-error .button {

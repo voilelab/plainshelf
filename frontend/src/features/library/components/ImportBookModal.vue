@@ -25,32 +25,6 @@
       <div v-if="success" class="success">{{ success }}</div>
       <div v-if="error" class="error">{{ error }}</div>
 
-      <section v-if="chapterSuggestion" class="chapter-suggestion" aria-live="polite">
-        <p class="chapter-suggestion-prompt">
-          {{ t('libraryForms.importBook.chapterSuggestion.prompt', { count: chapterSuggestion.chapters }) }}
-        </p>
-        <div class="chapter-suggestion-actions">
-          <button
-            class="button primary"
-            type="button"
-            :disabled="convertingChapters"
-            @click="onConvertChapters"
-          >
-            {{ convertingChapters
-              ? t('libraryForms.importBook.chapterSuggestion.converting')
-              : t('libraryForms.importBook.chapterSuggestion.convert') }}
-          </button>
-          <button
-            class="button"
-            type="button"
-            :disabled="convertingChapters"
-            @click="onDismissChapters"
-          >
-            {{ t('libraryForms.importBook.chapterSuggestion.dismiss') }}
-          </button>
-        </div>
-        <p v-if="chapterConversionError" class="file-error" role="alert">{{ chapterConversionError }}</p>
-      </section>
 
       <form class="import-form" @submit.prevent="onSubmit">
         <label class="field">
@@ -59,51 +33,62 @@
             ref="bookInput"
             class="input file-input"
             type="file"
-            accept=".txt,.md,.epub,.cbz,text/plain,text/markdown,application/epub+zip,application/vnd.comicbook+zip,application/x-cbz"
+            accept=".txt,.md,.epub,.cbz,.pdf,text/plain,text/markdown,application/epub+zip,application/vnd.comicbook+zip,application/x-cbz,application/pdf"
             :disabled="submitting"
             multiple
             @change="onBookFileChange"
           />
         </label>
 
-        <section v-if="showEpubOptions" class="epub-options">
-          <h3 class="epub-options-title">{{ t('libraryForms.importBook.epubTitle') }}</h3>
-          <p class="meta">{{ t('libraryForms.importBook.epubDescription') }}</p>
+        <section v-if="showProgress" class="import-progress" aria-live="polite">
+          <ProgressBar :value="progress.percentage" :label="progressText" />
+          <p class="import-progress-text">{{ progressText }}</p>
+        </section>
 
+        <section v-if="groups.length > 0" class="selected-files" aria-live="polite">
+          <h3 class="selected-files-title">{{ t('libraryForms.importBook.selectedFiles') }}</h3>
+          <div v-for="group in groups" :key="group.format" class="format-group" :data-format="group.format">
+            <div class="format-group-header">
+              <span class="format-badge">{{ group.label }}</span>
+              <span class="file-meta">{{ t('libraryForms.importBook.groups.count', { count: group.items.length }) }}</span>
+            </div>
+            <dl class="format-outcome">
+              <div>
+                <dt>{{ t('libraryForms.importBook.groups.original') }}</dt>
+                <dd>{{ group.original }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('libraryForms.importBook.groups.reading') }}</dt>
+                <dd data-testid="reading-outcome">{{ group.reading }}</dd>
+              </div>
+            </dl>
+            <ul class="file-list">
+              <li v-for="item in group.items" :key="`${item.filename}-${item.index}`" class="file-item">
+                <p class="file-name">{{ item.filename }}</p>
+                <p class="file-meta">
+                  {{ t('libraryForms.importBook.fileStatus') }}
+                  <span class="file-status" :class="`status-${item.status}`">{{ statusLabel(item.status) }}</span>
+                </p>
+                <p v-if="item.status === 'failed' && item.error" class="file-error">{{ item.error }}</p>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <details v-if="hasEpub" class="epub-advanced" data-testid="epub-advanced">
+          <summary>{{ t('libraryForms.importBook.advanced') }}</summary>
           <label class="field">
             <span class="label">{{ t('libraryForms.importBook.convertTo') }}</span>
-            <SelectRoot
-              :model-value="epubStrategy.preset"
-              :disabled="submitting"
-              @update:model-value="onPresetSelect"
-            >
-              <SelectTrigger class="input select-trigger">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPortal>
-                <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
-                  <SelectViewport>
-                    <SelectItem
-                      v-for="opt in epubPresetOptions"
-                      :key="opt.value"
-                      class="reka-menu-item"
-                      :value="opt.value"
-                    >
-                      <SelectItemText>{{ opt.label }}</SelectItemText>
-                    </SelectItem>
-                  </SelectViewport>
-                </SelectContent>
-              </SelectPortal>
-            </SelectRoot>
+            <select class="input" :value="epubStrategy.preset" :disabled="submitting" @change="onPresetSelect">
+              <option v-for="opt in epubPresetOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            </select>
           </label>
-
           <p v-if="epubStrategy.preset === 'plain'" class="meta epub-hint">
             {{ t('libraryForms.importBook.plainHint') }}
           </p>
           <p v-if="epubStrategy.preset === 'images'" class="meta epub-hint">
             {{ t('libraryForms.importBook.imagesHint') }}
           </p>
-
           <label v-if="epubStrategy.preset !== 'images'" class="epub-checkbox">
             <input
               type="checkbox"
@@ -113,27 +98,7 @@
             />
             <span>{{ t('libraryForms.importBook.includeDescription') }}</span>
           </label>
-        </section>
-
-        <section v-if="showProgress" class="import-progress" aria-live="polite">
-          <ProgressBar :value="progress.percentage" :label="progressText" />
-          <p class="import-progress-text">{{ progressText }}</p>
-        </section>
-
-        <section v-if="files.length > 0" class="selected-files" aria-live="polite">
-          <h3 class="selected-files-title">{{ t('libraryForms.importBook.selectedFiles') }}</h3>
-          <ul class="file-list">
-            <li v-for="(item, index) in files" :key="`${item.filename}-${index}`" class="file-item">
-              <p class="file-name">{{ item.filename }}</p>
-              <p class="file-meta">{{ t('libraryForms.importBook.fileTitle', { title: item.title }) }}</p>
-              <p class="file-meta">
-                {{ t('libraryForms.importBook.fileStatus') }}
-                <span class="file-status" :class="`status-${item.status}`">{{ statusLabel(item.status) }}</span>
-              </p>
-              <p v-if="item.status === 'failed' && item.error" class="file-error">{{ item.error }}</p>
-            </li>
-          </ul>
-        </section>
+        </details>
 
         <div class="actions">
           <button
@@ -145,10 +110,15 @@
           >
             {{ cancelRequested ? t('libraryForms.importBook.aborting') : t('libraryForms.importBook.abort') }}
           </button>
-          <button class="button" type="button" :disabled="submitting" @click="onClose">{{ t('common.cancel') }}</button>
-          <button class="button primary" type="submit" :disabled="submitting || files.length === 0">
-            {{ submitting ? t('libraryForms.importBook.submitting') : t('libraryForms.importBook.submit') }}
+          <button v-if="completed" class="button primary" type="button" @click="onClose">
+            {{ t('libraryForms.importBook.done') }}
           </button>
+          <template v-else>
+            <button class="button" type="button" :disabled="submitting" @click="onClose">{{ t('common.cancel') }}</button>
+            <button class="button primary" type="submit" :disabled="submitting || files.length === 0">
+              {{ submitting ? t('libraryForms.importBook.submitting') : t('libraryForms.importBook.submit') }}
+            </button>
+          </template>
         </div>
       </form>
     </section>
@@ -157,17 +127,6 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import {
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectPortal,
-  SelectRoot,
-  SelectTrigger,
-  SelectValue,
-  SelectViewport,
-  type AcceptableValue
-} from 'reka-ui';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useImportBook, type ImportSubmitResult } from '@/features/library/composables/useImportBook';
@@ -175,13 +134,13 @@ import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { hasFileTransfer, readDroppedFiles, readSelectedFiles } from '@/utils/file';
 import { getEpubImportStrategySetting } from '@/api/settings';
-import type { EpubUploadPreset } from '@/types/book';
+import type { EpubImportPreset } from '@/types/book';
 
 import { useI18n } from '@/i18n';
 
 const { t } = useI18n();
 
-const epubPresetOptions = computed<{ value: EpubUploadPreset; label: string }[]>(() => [
+const epubPresetOptions = computed<{ value: EpubImportPreset; label: string }[]>(() => [
   { value: 'markdown', label: t('libraryForms.importBook.presetMarkdown') },
   { value: 'plain', label: t('libraryForms.importBook.presetPlain') },
   { value: 'images', label: t('libraryForms.importBook.presetImages') }
@@ -217,20 +176,13 @@ const {
   success,
   error,
   epubStrategy,
-  pendingLocalPaths,
+  epubOverridden,
   progress,
-  chapterSuggestion,
-  convertingChapters,
-  chapterConversionError,
   setEpubStrategy,
-  hasEpubFile,
+  showDefaultEpubStrategy,
   setBookFiles,
-  setLocalPaths,
   submitFiles,
   submitLocalPaths,
-  submitPendingLocalPaths,
-  detectChapterConversion,
-  applyChapterConversion,
   clearImportSelection,
   abort,
   reset
@@ -242,11 +194,58 @@ const bookInput = ref<HTMLInputElement | null>(null);
 const isDropTarget = ref(false);
 const selectedFiles = ref<File[]>([]);
 
-const showEpubOptions = computed(() =>
-  (selectedFiles.value.length > 0 || pendingLocalPaths.value.length > 0) && hasEpubFile()
+type ImportFormat = 'epub' | 'pdf' | 'cbz' | 'txt' | 'md' | 'other';
+
+const FORMAT_ORDER: ImportFormat[] = ['epub', 'pdf', 'cbz', 'txt', 'md', 'other'];
+
+function formatOf(filename: string): ImportFormat {
+  const ext = filename.toLowerCase().split('.').pop() ?? '';
+  return (FORMAT_ORDER as string[]).includes(ext) ? (ext as ImportFormat) : 'other';
+}
+
+function epubReading(): string {
+  const preset = epubStrategy.value.preset;
+  if (preset === 'images') {
+    return epubOverridden.value
+      ? t('libraryForms.importBook.groups.toPages')
+      : t('libraryForms.importBook.groups.toPagesOrMarkdown');
+  }
+  return preset === 'plain'
+    ? t('libraryForms.importBook.groups.toPlain')
+    : t('libraryForms.importBook.groups.toMarkdown');
+}
+
+function outcome(format: ImportFormat): { original: string; reading: string } {
+  switch (format) {
+    case 'txt':
+    case 'md':
+      return { original: t('libraryForms.importBook.groups.asText'), reading: t('libraryForms.importBook.groups.readDirectly') };
+    case 'pdf':
+      return { original: t('libraryForms.importBook.groups.kept'), reading: t('libraryForms.importBook.groups.readDirectly') };
+    case 'cbz':
+      return { original: t('libraryForms.importBook.groups.kept'), reading: t('libraryForms.importBook.groups.toPages') };
+    case 'epub':
+      return { original: t('libraryForms.importBook.groups.kept'), reading: epubReading() };
+    default:
+      return { original: t('libraryForms.importBook.groups.unsupported'), reading: '—' };
+  }
+}
+
+const groups = computed(() =>
+  FORMAT_ORDER.flatMap((format) => {
+    const items = files.value
+      .map((item, index) => ({ ...item, index }))
+      .filter((item) => formatOf(item.filename) === format);
+    if (items.length === 0) return [];
+    const label = format === 'other' ? t('libraryForms.importBook.groups.other') : format.toUpperCase();
+    return [{ format, label, items, ...outcome(format) }];
+  })
 );
 
+const hasEpub = computed(() => groups.value.some((group) => group.format === 'epub'));
+
 const showProgress = computed(() => submitting.value && progress.value.total > 1);
+const completed = computed(() => Boolean(success.value) && files.value.length === 0 && !submitting.value);
 
 const progressText = computed(() =>
   t('libraryForms.importBook.progress', {
@@ -262,8 +261,9 @@ function onBookFileChange(event: Event): void {
   setBookFiles(nextFiles);
 }
 
-function onPresetSelect(value: AcceptableValue): void {
-  setEpubStrategy({ ...epubStrategy.value, preset: value as EpubUploadPreset });
+function onPresetSelect(event: Event): void {
+  const value = (event.target as HTMLSelectElement).value as EpubImportPreset;
+  setEpubStrategy({ ...epubStrategy.value, preset: value });
 }
 
 function onIncludeDescriptionChange(event: Event): void {
@@ -273,7 +273,7 @@ function onIncludeDescriptionChange(event: Event): void {
 
 async function hydrateEpubStrategy(): Promise<void> {
   try {
-    setEpubStrategy(await getEpubImportStrategySetting());
+    showDefaultEpubStrategy(await getEpubImportStrategySetting());
   } catch {
   }
 }
@@ -349,56 +349,26 @@ async function finishImport(result: ImportSubmitResult | null): Promise<void> {
 
   emit('imported', result);
 
-  await detectChapterConversion(result);
-
   if (result.cancelled || result.failedCount > 0) {
     return;
   }
 
-  if (chapterSuggestion.value) {
-    return;
-  }
-
-  resetImportForm();
+  clearImportedFiles();
 }
 
-function resetImportForm(): void {
-  clearFileInputs();
-  selectedFiles.value = [];
-  reset();
-}
-
-async function onConvertChapters(): Promise<void> {
-  if (!(await applyChapterConversion())) {
-    return;
-  }
+function clearImportedFiles(): void {
   clearFileInputs();
   selectedFiles.value = [];
   clearImportSelection();
-  await fetchBooks();
-}
-
-function onDismissChapters(): void {
-  resetImportForm();
 }
 
 async function onSubmit(): Promise<void> {
-  if (pendingLocalPaths.value.length > 0) {
-    await finishImport(await submitPendingLocalPaths(props.currentFolderPath));
-    return;
-  }
   await finishImport(await submitFiles(props.currentFolderPath));
 }
 
 async function runLocalPathsImport(): Promise<void> {
   const paths = props.localPaths ?? [];
   if (paths.length === 0 || submitting.value) {
-    return;
-  }
-  if (paths.some((localPath) => /\.epub$/i.test(localPath))) {
-    selectedFiles.value = [];
-    clearFileInputs();
-    setLocalPaths(paths);
     return;
   }
   await finishImport(await submitLocalPaths(paths, props.currentFolderPath));
@@ -577,6 +547,46 @@ watch(
   margin: 0;
 }
 
+.format-group {
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.format-group-header {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.format-badge {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.format-outcome {
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.format-outcome dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.format-outcome dd {
+  font-size: 13px;
+  margin: 0;
+}
+
+.epub-advanced {
+  display: grid;
+  gap: 8px;
+}
+
 .selected-files {
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -654,26 +664,6 @@ watch(
   border-radius: 10px;
   color: var(--success-text);
   padding: 14px;
-}
-
-.chapter-suggestion {
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  border-radius: 10px;
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-}
-
-.chapter-suggestion-prompt {
-  color: var(--accent-text);
-  font-weight: 600;
-  margin: 0;
-}
-
-.chapter-suggestion-actions {
-  display: flex;
-  gap: 8px;
 }
 
 @media (max-width: 720px) {

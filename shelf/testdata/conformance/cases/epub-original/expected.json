@@ -1,0 +1,71 @@
+{
+  "folders": [
+    "/",
+    "Novels"
+  ],
+  "folder_meta": {},
+  "books": [
+    {
+      "path": "books/Novels/solaris.bookpkg",
+      "folders": [
+        "Novels"
+      ],
+      "id": "s5q2rd8vk3mw7tnx",
+      "title": "Solaris",
+      "format": "md",
+      "authors": [
+        "Stanisław Lem"
+      ],
+      "tags": [],
+      "identifiers": {},
+      "language": "en",
+      "comments": "",
+      "star": 0,
+      "created_at": "2026-04-10T08:00:00Z",
+      "updated_at": "",
+      "published_at": "",
+      "cover": "",
+      "cover_present": false,
+      "schema_version_on_disk": 1,
+      "read_only": false,
+      "nsfw": false,
+      "current_source_field": "20260410-080000-1",
+      "current_source": "20260410-080000-1",
+      "sources": [
+        {
+          "id": "20260410-080000",
+          "schema_version": 1,
+          "created_at": "2026-04-10T08:00:00Z",
+          "comment": "",
+          "format": "epub",
+          "md5_hash": "2c1b11ef7207339ce24dacd7a38bcd88",
+          "has_content": true,
+          "line_count": 1,
+          "char_count": 0,
+          "assets": [
+            "Solaris.epub"
+          ],
+          "pages": [],
+          "unlisted": [],
+          "size_bytes": 147
+        },
+        {
+          "id": "20260410-080000-1",
+          "schema_version": 1,
+          "created_at": "2026-04-10T08:00:00Z",
+          "comment": "",
+          "format": "md",
+          "md5_hash": "b800928ad4fcc1c861dfad916ffbf8a9",
+          "has_content": true,
+          "line_count": 3,
+          "char_count": 38,
+          "assets": [],
+          "pages": [],
+          "unlisted": [],
+          "size_bytes": 38
+        }
+      ]
+    }
+  ],
+  "book_caches": []
+}

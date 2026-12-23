@@ -86,7 +86,7 @@ look and the compiler says what is shared:
 | `server/contract/sources` | sources, assets, content streaming, fingerprints, similarity |
 | `server/contract/folders` | folders, folder transfers, trash |
 | `server/contract/shelves` | shelves, scans, the book cache, `/api/mode` and `/api/version` |
-| `server/contract/platform` | task chains, logs, settings |
+| `server/contract/platform` | task chains, logs, settings, `/api/server-access` |
 | `server/contract/crosscut` | what every route owes whatever it does: security, headers, method gates, read-only, request IDs, error envelopes, shelf resolution, schema versions |
 
 A helper is either exported from `apitest` or private to the one package that
@@ -234,7 +234,7 @@ checked by eye when the surface around them changes:
 |---|---|---|
 | Book detail, 1280×720 and 390×844 | Title, reading progress and the primary action clear the fold, in both locales | `book-detail.spec.ts` |
 | Dashboard with one recent book | The "recent reading" cover stays capped rather than stretching the row | `read-history.spec.ts` |
-| Library toolbar at 1600/1280/1024/800 | The last control ("Update book list") stays inside the header | `library-rescan.spec.ts` |
+| Library toolbar at 1600/1280/800 | The last control ("Import") stays inside the header; 1024 is back in `library-rescan.spec.ts` | `library-rescan.spec.ts` |
 | Mobile shelf editor at 360×480 | The page itself scrolls, so "Save and continue" is reachable | `mobile-shelves.spec.ts` |
 | Mobile reader at 320×844, toolbar open | The six controls stay thumb-sized rather than squeezing, and a recalled gesture hint clears the toolbar instead of sitting behind it | `mobile-reader.spec.ts` |
 | Mobile reader, a chapter with a wide code block | The block scrolls sideways on its own without turning the chapter, and does not stretch the column | `mobile-reader.spec.ts` |
@@ -386,9 +386,9 @@ WebKitGTK 6.0 to compile on Linux; the desktop module needs them too since it
 moved. Installing them took 1:55 on one run and
 was cancelled at the 5-minute cap after over four minutes on the next, so the
 measured medians above no longer describe these jobs. The reader's and the
-desktop's darwin vulnerability scans moved to `nightly.yml` and run on
-`macos-15`, where on 2026-11-30 three scans waited about 15 minutes for a
-runner and were cancelled without starting.
+desktop's darwin vulnerability scans run in the same Linux job with
+`-tags purego`; on `macos-15` they were often cancelled after about 15 minutes
+without a runner, which failed the nightly and blocked the release.
 
 One caveat before reading the two kinds of row together: `timeout-minutes`
 counts a job's *execution*, while the whole-run row also counts its wait for a

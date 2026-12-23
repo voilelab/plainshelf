@@ -42,7 +42,10 @@ docker run --rm \
 
 The image uses `docker/config.yaml`, which:
 
-- Listens on `0.0.0.0:20000` inside the container
+- Listens on `0.0.0.0:20000` inside the container. The server cannot see that
+  the host publishes the port on `127.0.0.1` only, so the Web UI shows its
+  network notice and the log prints its network warning anyway; dismiss the
+  notice once you have checked the published address
 - Stores data in `/data/shelf` and `/data/store`
 - Sets `app_conf.security.mode: "local_token"`, so `/api` requests that write
   (`POST`/`PUT`/`PATCH`/`DELETE`, except the shelf rescan, which writes nothing)

@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Book } from '@/types/book';
 import BookTitleView from './BookTitleView.vue';
 import { mount } from '#testing/mount';
+
+vi.mock('@/providers/runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers/runtime')>()),
+  isMobileRuntime: () => true
+}));
 
 
 function book(overrides: Partial<Book> = {}): Book {
@@ -45,5 +50,17 @@ describe('BookTitleView row activation', () => {
     const row = host.querySelector('.book-title-row');
 
     expect(row?.getAttribute('aria-pressed')).toBeNull();
+  });
+});
+
+describe('BookTitleView series badge', () => {
+  it('shows the series and number only on books that have one', () => {
+    const host = mountTitles([
+      book({ id: 'a', series: { name: 'Saga', index: 2 } }),
+      book({ id: 'b' })
+    ]);
+
+    const badges = [...host.querySelectorAll('.book-series-badge')].map((badge) => badge.textContent?.trim());
+    expect(badges).toEqual(['Saga #2']);
   });
 });

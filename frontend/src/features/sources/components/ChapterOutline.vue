@@ -3,7 +3,7 @@
     <header>
       <div>
         <h3>{{ t('sources.chapters.title') }}</h3>
-        <p class="meta">{{ t('sources.chapters.headingCount', { count: chapterSections.length }) }}</p>
+        <p class="meta">{{ t('sources.chapters.chapterCount', { count: chapterSections.length }) }}</p>
       </div>
       <button class="button" type="button" :disabled="disabled" @click="emit('insert')">{{ t('sources.chapters.add') }}</button>
     </header>

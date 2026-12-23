@@ -155,6 +155,7 @@ const currentBook = computed<Book | null>(
 }
 
 .random-book-book-title {
+  font-family: var(--font-display);
   color: var(--text);
   font-size: 16px;
   font-weight: 700;

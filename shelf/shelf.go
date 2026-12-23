@@ -30,7 +30,6 @@ const libraryLockFile = "library.lock"
 
 var ErrBookNotFound = util.NewError("book not found")
 var ErrShelfInitializing = util.NewError("shelf is initializing, please retry shortly")
-var ErrShelfLockTimeout = util.NewError("shelf is busy, please retry shortly")
 
 const defaultLockTimeout = 30 * time.Second
 const lockRetryDelay = 50 * time.Millisecond
@@ -42,6 +41,7 @@ type Shelf struct {
 	readOnly  bool
 	close     func() error
 	shelfLock ShelfLock
+	structMu  sync.RWMutex
 	bookCache *bookCache
 	ready     atomic.Bool
 	readyCh   chan struct{}
@@ -53,7 +53,7 @@ type Shelf struct {
 
 	scanCache *scancache.Cache
 
-	ignore shelfutil.IgnoreRules
+	ignore atomic.Pointer[ignoreState]
 
 	nsfw shelfutil.NSFWRules
 
@@ -302,19 +302,27 @@ func startShelf(conf *ShelfConf, settings *shelfSettings, dbRoot fsutil.ReadFS, 
 		shelfLock: shelfLock,
 		readyCh:   make(chan struct{}),
 
-		ignore: rules.ignore,
-		nsfw:   rules.nsfw,
+		nsfw: rules.nsfw,
 
 		bookCache:         newBookCache(settings.scanInterval, settings.bookCheckInterval),
 		scanCache:         newScanCache(dbRoot, settings.scanCacheEnabled, *logger),
 		bookCacheWriterID: settings.bookCacheWriterID,
 		bookCacheInterval: settings.bookCacheInterval,
 	}
+	s.ignore.Store(&rules.ignore)
 	if configure != nil {
 		configure(s)
 	}
 
+	if err := shelfLock.Acquire(); err != nil {
+		if closeRoot != nil {
+			_ = closeRoot()
+		}
+		return nil, util.Errorf("%w", err)
+	}
+
 	if err := s.makeStructure(); err != nil {
+		_ = shelfLock.Close()
 		if closeRoot != nil {
 			_ = closeRoot()
 		}
@@ -574,13 +582,6 @@ func (s *Shelf) whileOpen(fn func(context.Context) error) error {
 	defer s.background.Done()
 
 	return fn(s.backgroundCtx)
-}
-
-func (s *Shelf) rlockContext(ctx context.Context) error {
-	if flock, ok := s.shelfLock.(*flockLock); ok {
-		return flock.rlockContext(ctx)
-	}
-	return s.shelfLock.RLock()
 }
 
 func (s *Shelf) stopBackground() {

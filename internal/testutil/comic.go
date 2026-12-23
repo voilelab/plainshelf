@@ -21,6 +21,11 @@ func PNGOfWidth(t *testing.T, width int) []byte {
 
 func BuildComicTestEPUB(t *testing.T, pages int) []byte {
 	t.Helper()
+	return BuildComicTestEPUBWithMeta(t, pages, "")
+}
+
+func BuildComicTestEPUBWithMeta(t *testing.T, pages int, metadata string) []byte {
+	t.Helper()
 	manifest, spine := "", ""
 	entries := []struct{ name, body string }{
 		{"mimetype", "application/epub+zip"},
@@ -51,6 +56,7 @@ func BuildComicTestEPUB(t *testing.T, pages int) []byte {
     <dc:language>zh-Hant</dc:language>
     <dc:description>Comic summary</dc:description>
     <meta name="cover" content="coverimage"/>
+    ` + metadata + `
   </metadata>
   <manifest>
     <item id="coverimage" href="cover.jpg" media-type="image/jpeg"/>

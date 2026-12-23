@@ -5,8 +5,15 @@ import dialog. The desktop file picker also accepts CBZ files.
 
 PlainShelf extracts the archive into an `images` source. It keeps each supported
 image's original bytes and extension in `sources/{source-id}/assets/`, under a
-random name. It does not convert images or create thumbnails. The original CBZ
-is not stored; keep your own copy if you need it.
+random name. It does not convert images or create thumbnails.
+
+The book also keeps the original CBZ, unchanged, in a second source whose format
+is `cbz` (see [Original archives](concepts/data-model.md#original-archives)). The
+reader always reads the `images` source; the `cbz` source cannot be edited or
+made current. Selecting it in the book's sources editor offers **Split the pages
+again**, which unpacks the archive into a new `images` source, for example after
+the pages of the first one were edited or deleted. A comic imported before this
+keeps only its `images` source and reads the same as before.
 
 ## Pages and metadata
 
@@ -24,6 +31,8 @@ and `Writer` as the authors, separated by commas. A title entered in the import
 dialog takes precedence over the metadata. Without a metadata title, the
 filename without `.cbz` is the title. `Manga=YesAndRightToLeft` sets
 `page_direction` to `rtl`; otherwise the source defaults to left to right.
+`Series` and `Number` set the book's series; a blank series, or a number that
+is missing, negative, or not a number, leaves the series unset.
 Malformed ComicInfo XML fails the import.
 
 ## Reading comics
@@ -116,4 +125,5 @@ twice the archive's size; [Importing a large
 book](concepts/shelf-cache-and-io.md#importing-a-large-book) has the measured
 memory, disk and timeout behavior.
 
-CBR, CB7, PDF, and encrypted archives are not supported.
+CBR, CB7, and encrypted archives are not supported. A PDF is imported as its
+own file; see [PDF import](pdf-import.md).

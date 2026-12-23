@@ -1,12 +1,23 @@
 // @vitest-environment jsdom
 import { createApp, defineComponent, h, nextTick, type App, type Component } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 import SeriesDetailPage from './SeriesDetailPage.vue';
 import SeriesListPage from './SeriesListPage.vue';
 import { useBookStore } from '@/composables/useBookStore';
 import { setLocale } from '@/i18n';
 import type { Book } from '@/types/book';
+
+const writesEnabled = vi.hoisted(() => ({ value: true }));
+const startSetSeries = vi.hoisted(() => vi.fn());
+
+vi.mock('@/composables/useWriteAccess', () => ({
+  useWriteAccess: () => ({ writesEnabled: ref(writesEnabled.value) })
+}));
+vi.mock('@/composables/useBookBatchOperations', () => ({
+  useBookBatchOperations: () => ({ running: ref(false), startSetSeries })
+}));
 
 function book(title: string, series?: Book['series']): Book {
   return { id: title, title, authors: [], tags: [], folders: [], series };
@@ -25,6 +36,7 @@ async function mountAt(path: string, books: Book[], loaded = true): Promise<HTML
     routes: [
       { path: '/series', name: 'series-list', component: SeriesListPage as Component },
       { path: '/series/:name', name: 'series-detail', component: SeriesDetailPage as Component, props: true },
+      { path: '/books', name: 'library', component: stub },
       { path: '/:rest(.*)*', component: stub }
     ]
   });
@@ -48,6 +60,8 @@ afterEach(() => {
   mounted = null;
   useBookStore().books.value = [];
   useBookStore().loaded.value = false;
+  writesEnabled.value = true;
+  startSetSeries.mockReset();
 });
 
 const SHELF = [
@@ -81,7 +95,15 @@ describe('SeriesListPage', () => {
     const host = await mountAt('/series', [book('Loose')]);
 
     expect(host.querySelector('.series-row')).toBeNull();
-    expect(host.querySelector('.empty-state')?.textContent).toContain('No series yet.');
+    expect(host.querySelector('.empty-state-title')?.textContent).toBe('No series yet');
+    expect(host.querySelector('.empty-state-description')?.textContent).toContain('set a series name and number');
+    expect(host.querySelector('.empty-state-actions a')?.getAttribute('href')).toBe('/books');
+  });
+
+  it('shows no empty state when the shelf has a series', async () => {
+    const host = await mountAt('/series', SHELF);
+
+    expect(host.querySelector('.empty-state')).toBeNull();
   });
 });
 
@@ -118,5 +140,77 @@ describe('SeriesDetailPage', () => {
 
     expect(activeRouter?.currentRoute.value.query.page).toBe('3');
     expect(host.querySelector('.loading')).toBeNull();
+  });
+});
+
+describe('SeriesDetailPage order editing', () => {
+  function rowTitles(host: HTMLElement): string[] {
+    return Array.from(host.querySelectorAll('.series-order-title')).map((node) => node.textContent ?? '');
+  }
+
+  function click(host: HTMLElement, selector: string): void {
+    host.querySelector<HTMLElement>(selector)?.click();
+  }
+
+  async function openEditor(): Promise<HTMLElement> {
+    const host = await mountAt('/series/Saga', SHELF);
+    click(host, '[data-testid="series-order-edit"]');
+    await nextTick();
+    return host;
+  }
+
+  it('hides the edit button on a read-only shelf', async () => {
+    writesEnabled.value = false;
+    const host = await mountAt('/series/Saga', SHELF);
+
+    expect(host.querySelector('[data-testid="series-order-edit"]')).toBeNull();
+  });
+
+  it('disables the edit button for a series larger than one batch', async () => {
+    const big = Array.from({ length: 201 }, (_, i) => book(`Vol ${i}`, { name: 'Saga', index: i }));
+    const host = await mountAt('/series/Saga', big);
+
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="series-order-edit"]')?.disabled).toBe(true);
+  });
+
+  it('lists every book with its renumbered index and keeps Save disabled until the order changes', async () => {
+    const host = await openEditor();
+
+    expect(rowTitles(host)).toEqual(['Vol 1', 'Side Story', 'Vol 2']);
+    expect(Array.from(host.querySelectorAll('.series-order-index')).map((node) => node.textContent)).toEqual(['1', '2', '3']);
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="series-order-save"]')?.disabled).toBe(true);
+  });
+
+  it('saves the draft order as one set_series batch from the lowest index', async () => {
+    const host = await openEditor();
+    click(host, '.series-order-row[data-book-id="Vol 2"] [data-move="up"]');
+    await nextTick();
+    host.querySelector('.series-order-row[data-book-id="Vol 1"]')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
+    await nextTick();
+
+    expect(rowTitles(host)).toEqual(['Vol 2', 'Vol 1', 'Side Story']);
+    click(host, '[data-testid="series-order-save"]');
+    await nextTick();
+
+    expect(startSetSeries).toHaveBeenCalledWith(
+      ['Vol 2', 'Vol 1', 'Side Story'],
+      { name: 'Saga', startIndex: 1 },
+      { 'Vol 1': 'Vol 1', 'Side Story': 'Side Story', 'Vol 2': 'Vol 2' }
+    );
+    expect(host.querySelector('[data-testid="series-order-list"]')).toBeNull();
+  });
+
+  it('discards the draft on cancel', async () => {
+    const host = await openEditor();
+    click(host, '.series-order-row[data-book-id="Vol 2"] [data-move="up"]');
+    await nextTick();
+    click(host, '[data-testid="series-order-cancel"]');
+    await nextTick();
+
+    expect(startSetSeries).not.toHaveBeenCalled();
+    click(host, '[data-testid="series-order-edit"]');
+    await nextTick();
+    expect(rowTitles(host)).toEqual(['Vol 1', 'Side Story', 'Vol 2']);
   });
 });

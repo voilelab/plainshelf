@@ -27,6 +27,7 @@ A typical shelf looks like this:
 │        └─ trash.json
 └─ app/
    ├─ library.lock
+   ├─ library-lock-holder.json
    ├─ book-cache-{writer-id}.json
    ├─ scan-cache.json
    ├─ fingerprint-cache.json
@@ -136,6 +137,12 @@ Runtime state used by the server: file lock, temporary files, and an exported
 book listing. All of it is rebuildable and none of it is user data — the server
 recreates it on the next startup.
 
+`library.lock` is the lock a PlainShelf holds while it has the shelf open for
+writing, and `library-lock-holder.json` records which host and process hold it,
+so a second PlainShelf that is refused can say who has the shelf. Neither is
+safe to delete while a PlainShelf has the shelf open. See [Lock errors or
+hangs](../configuring-smb-shelf.md#lock-errors-or-hangs).
+
 `book-cache-{writer-id}.json` is a copy of the shelf's book listing, kept so
 that a client reading the shelf over a slow or request-metered connection, such
 as the Android app opening a shelf from pCloud, does not have to walk it book by
@@ -217,10 +224,20 @@ field the shelf skips the defaults, and with `"ignored_dirs": []` it skips
 nothing but hidden directories, which are a rule rather than a name and are
 never listed here.
 
-PlainShelf only ever reads this file. Nothing rewrites it, so your formatting
-and key order survive, and the settings are read when the shelf is opened: edit
-the file and restart the server (or reopen the shelf in the desktop app) for the
-change to take effect.
+The settings are read when the shelf is opened: edit the file by hand and
+restart the server (or reopen the shelf in the desktop app) for the change to
+take effect.
+
+The one exception is `scan.ignored_dirs`, which the server can also write, from
+[the settings page](folders.md#choosing-the-list-for-one-shelf) or through
+`GET`/`PUT /api/shelves/{id}/ignored-dirs`. A write takes effect on the next
+book or folder listing, with no restart. It refuses a shelf opened read-only,
+a file that changed since it was read or that it cannot parse, and a list that
+would take the file past the 1 MiB it reads, rather than write any of them. It
+keeps every other key, including ones this build does not know and
+`schema_version`, but it rewrites the file with keys in sorted order and its
+own indentation. Until something writes the file, your formatting and key order
+survive.
 
 An entry that cannot name a directory or a folder is skipped rather than fatal:
 one containing a `/` where a name is expected, one whose path names no folder at
@@ -252,7 +269,8 @@ See [Which backend a document actually
 gets](architecture.md#which-backend-a-document-actually-gets).
 
 For text sources, each position is a JavaScript UTF-16 character offset. For
-`images` sources, the same per-device integer stores the zero-based page index.
+`images` and `pdf` sources, the same per-device integer stores the zero-based
+page index.
 Moving or renaming a book does not lose its position because records use the
 persistent book ID rather than a filesystem path.
 
@@ -262,6 +280,9 @@ rune, so this estimate can reach 100% before the end of the source.
 For images, the reader and dashboard divide the displayed page number by the
 parsed page count, including missing pages. The last page is 100%. Empty page
 lists have 0% completion.
+For PDF, the same division uses the page count the reader remembered on this
+device. Without one, the dashboard shows no percentage and still counts the book
+as in progress; it never downloads the file to count pages.
 
 The standalone reader writes into the desktop app's `reading_progress.json` so a
 book read there shows the same position in the desktop library. Launched from the
@@ -301,10 +322,20 @@ Each book is stored as a directory whose name ends with `.bookpkg`:
 | `sources/{source-id}/meta.json` | Source-level metadata, including `schema_version` and authoritative `format` for new sources |
 | `sources/{source-id}/assets/` | Optional illustrations this source's text references; for an `images` source, its pages |
 
+A book read through the API carries `revision`, a hash of its `book.json`
+metadata as the server last read or wrote it; it is not stored on disk. A `PATCH`
+of the book that sends `revision` back is refused with `409 BOOK_META_CONFLICT`,
+and `book.json` is left untouched, when the metadata has changed since. A `PATCH`
+without `revision` overwrites unconditionally. A `PATCH` that also sets `folder`
+moves the book and writes its metadata as one step: when the write is refused,
+for a stale `revision` or an invalid value, the book stays in its folder.
+
 ### Source format and chapters
 
 For schema-versioned sources, `sources/{source-id}/meta.json` records `format`
-as `txt`, `md` or `images` (see [Image sources](#image-sources)).
+as `txt`, `md`, `images` (see [Image sources](#image-sources)), `pdf` (see
+[PDF sources](#pdf-sources)), `epub` or `cbz` (see [Original
+archives](#original-archives)).
 `book.json.format` is only a compatibility mirror of the current source for
 older clients. Switching the current source updates it; a metadata edit cannot,
 and the API refuses one with `BOOK_FORMAT_READ_ONLY` unless the current source is
@@ -363,7 +394,7 @@ missing source, not a server error.
 |---|---|
 | `md5_hash` | MD5 of `source.txt` |
 | `line_count` | Number of lines in `source.txt` |
-| `char_count` | Number of characters (runes) of text; `0` for an `images` source |
+| `char_count` | Number of characters (runes) of text; `0` for an `images`, `pdf`, `epub` or `cbz` source |
 
 They are a record of the last measurement, not a description that is kept
 true. PlainShelf measures and writes them whenever it writes the source itself:
@@ -538,6 +569,68 @@ its `md5_hash` either, because two comics can share a page list without sharing
 a single image; it compares the MD5 of each page image instead, from
 `app/page-hash-cache.json`. `md5_hash` and `line_count` still
 describe `source.txt`, the same as for any other source.
+
+### PDF sources
+
+A source whose `format` is `pdf` keeps an imported PDF as the original file.
+`source.txt` holds one line, the file's name inside `assets/`:
+
+```text
+sources/{source-id}/
+├─ meta.json      format: "pdf"
+├─ source.txt     field-notes.pdf
+└─ assets/
+   └─ field-notes.pdf
+```
+
+The file is the bytes that were imported, unchanged. Its name is the imported
+file name when that is portable across file systems, otherwise `book.pdf`. A
+`.pdf` asset is valid only in a `pdf` source; `epub` and `cbz` sources hold their
+`.epub` and `.cbz` file the same way.
+
+PlainShelf never rewrites the file or `source.txt` after import: editing the
+content, uploading or deleting a `.pdf` asset, and creating a `pdf` source
+through `POST …/sources` are refused, the first three with `409
+FILE_SOURCE_READ_ONLY`. `GET …/books/{book-id}/content` returns the original
+file as `application/pdf` rather than `source.txt`, and so does `GET
+…/sources/{source-id}/assets/{name}`. The source has no text, so `char_count`
+stays `0`, and fingerprints, Similar Books, duplicate detection and comic page
+hashing all leave it out.
+
+### Original archives
+
+A source whose `format` is `epub` or `cbz` keeps an imported archive exactly as
+it arrived, laid out like a [PDF source](#pdf-sources): `source.txt` names the
+file and `assets/` holds it. Unlike a PDF, the archive is not read directly. The
+book is read from a source made from it in the same import: the converted text
+or pages for an EPUB, the `images` source for a CBZ:
+
+```text
+sources/
+├─ 20260402-090000/      format: "cbz"
+│  ├─ source.txt         Volume 1.cbz
+│  └─ assets/
+│     └─ Volume 1.cbz
+└─ 20260402-090000-1/    format: "images", current
+   ├─ source.txt         page list
+   └─ assets/            pages
+```
+
+An archive source never becomes the current source. Making it current through
+`PUT …/sources/{source-id}/current` is refused with `409 ARCHIVE_NOT_CURRENT`.
+When `book.json` names no usable current source, the reader falls back to the
+newest source that is not an archive, and deleting the current source hands over
+to the newest such source the same way. Editing the content and changing its
+assets are refused as for a PDF source, and so is creating one through `POST
+…/sources`.
+
+`POST …/sources/{source-id}/derive` converts an archive source again and adds
+the result as a new source, answering `201` with its metadata. An optional JSON
+body carries `strategy`, in the same shape as the EPUB import strategy (it
+applies to an `epub` source and falls back to the configured one), and
+`set_current`, which makes the new source current. Any other source is refused
+with `400 NOT_ARCHIVE_SOURCE`, and the request needs write access like every
+other change.
 
 ### Book IDs
 

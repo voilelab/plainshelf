@@ -1,5 +1,16 @@
 # Deployment and threat model
 
+!!! summary "In short"
+    PlainShelf has no accounts or passwords. On its own computer, with the
+    default `127.0.0.1` address, nothing else can reach it. Open it to your
+    network and everyone on that network can read, change and delete your books,
+    so only do that on a network where you trust every device: your home Wi-Fi,
+    or a VPN only your own devices join. Never put it on the public internet.
+    While the server listens beyond `127.0.0.1`, the Web UI shows a notice
+    saying this and the server log repeats it at startup.
+
+    The rest of this page explains the same thing in technical terms.
+
 PlainShelf is local-first and single-user. Where you bind the server and which
 security mode you choose decide what it defends against and what it does not.
 This page names three deployment tiers, gives the configuration each one wants,
@@ -74,6 +85,14 @@ app_conf:
       # including the address you reach it at over the VPN
 ```
 
+**Settings → Shelves → Network access** shows what the running server uses: the
+config file path, `server_conf.addr`, whether only this computer can connect,
+the security mode, `protect_read`, and `allowed_origins`. While the server
+listens on loopback only, it also prints these three settings filled in with
+the server's LAN address and the address the page was opened from, ready to
+paste into the config file. The server reads
+`addr` only at startup, so restart it after the edit.
+
 Two things to get right on this tier:
 
 - **`allowed_origins` replaces the defaults, it does not extend them.**
@@ -81,7 +100,9 @@ Two things to get right on this tier:
   `http://localhost:20000`, and the same two on the Vite dev port `5173`) *only
   while the list is empty* (`server/security.go`). Set it, and those defaults
   are gone: a browser opened on the NAS itself at `http://127.0.0.1:20000` then
-  gets `403 forbidden origin` on every write. So the list has to name every
+  gets `403` with code `FORBIDDEN_ORIGIN` on every write. The error names the
+  refused origin, and the server log records one warning per origin with the
+  setting key. So the list has to name every
   origin you use, loopback included, with the exact scheme and port: each LAN
   hostname, each LAN IP, each VPN address, and the local ones you would
   otherwise lose.
@@ -102,7 +123,9 @@ limitations](known-issue.md#shelf-cache-limitations).
     `mode: none` on a non-loopback address disables the token and the origin
     checks entirely, and any website open in any browser on that network can
     then drive your server. The Web UI shows a persistent "no API auth" warning
-    whenever it detects this. Use `local_token` and a trusted network instead.
+    whenever it detects this, in place of the dismissible network notice every
+    other non-loopback setup gets. Use `local_token` and a trusted network
+    instead.
 
 ### Tier C — the public internet
 
@@ -169,6 +192,9 @@ instead:
 - No method that writes is answered, with or without the token, and the
   listener has no `/api/` route, no web UI and no shelf management.
 - Only shelf files are served: lock files, the scan cache and `app/tmp/` are not.
+- A request whose `Host` is not one of the export's own names is answered `421`
+  first; see [DNS rebinding and the `Host`
+  check](#dns-rebinding-and-the-host-check).
 - Over plain HTTP the token and the files cross the network unencrypted, so the
   export belongs on Tier B's trusted network only. See
   [`dav_export`](reference/configuration.md#dav_export).
@@ -189,6 +215,15 @@ or when that network changes. See
 
 Why the desktop share works this way, and the alternatives it rejected, are in
 the [desktop LAN sharing decision record](development/design/desktop-lan-sharing.md).
+
+A **pairing code** for phones without a camera adds `POST /pair` to the desktop
+share's listener, the first route on it that needs no token: while the owner
+has pressed **Pair a new device**, a six-digit code sent there returns the same
+payload as the QR code, token included. It answers `404` at every other time, accepts five wrong codes before
+voiding the code, and never puts the code in a URL, a log or the mDNS record.
+Over plain HTTP the code and the returned token can be read on the same network
+segment, the same exposure the token already has. The values and their reasons
+are in the [pairing code design record](development/design/lan-share-pairing.md).
 
 ## What `local_token` actually protects
 
@@ -241,9 +276,24 @@ writes already needed; with only an IP address, nothing changes. Behind a
 reverse proxy, the proxy either forwards the public name, which is in
 `allowed_origins` for the UI to write anyway, or sends its upstream address,
 which is an IP or `localhost`. `mode: none` skips this check along with the
-others, which leaves the desktop app's in-process server unaffected. The
-read-only WebDAV export is a separate listener behind its own bearer token, and
-does not check `Host`.
+others, which leaves the desktop app's in-process server unaffected.
+
+The read-only WebDAV export is a separate listener and checks `Host` itself,
+before CORS and its bearer token, whatever `security.mode` says
+(`server/dav_export.go`). Its token is never written into a page, so a
+rebinding page would only get `401` there; the check is a second layer in case
+the token ever leaks. Each export allows any IP address and `localhost`, on any
+port, and also:
+
+- `plainshelf-srv`'s `dav_export`: the host name in `dav_export.addr`, and the
+  host name of each entry in `app_conf.security.allowed_origins`, on any port.
+  `dav_export.allowed_origins` lists the pages that read the export, not the
+  export's own names, so it does not count.
+- the desktop app's share: the `<computer name>.local` name it announces over
+  mDNS.
+- the Android app's share: nothing else. Its `.local` name is chosen by the
+  system, so reach it by address, as its QR code, notification and mDNS listing
+  already do.
 
 ### Exactly which requests need the token
 
@@ -256,6 +306,7 @@ The rule is not "every POST." It is:
 | Refreshing the book list (`POST .../scans`) | Only with `protect_read: true` |
 | Every other write | Always |
 | `/api/logs` | Always, whatever `protect_read` says |
+| `/api/server-access` | Always, whatever `protect_read` says |
 
 Two of those rows are deliberate exceptions rather than oversights.
 
@@ -285,6 +336,11 @@ the shelf's structure, together with access times and remote addresses. Turning
 `protect_read` off to let the household read books says nothing about publishing
 that, so the logs stay behind the token either way. It is not a setting, for the
 same reason a safe default is not a choice worth offering.
+
+**`/api/server-access` is the same kind of information.** It returns the config
+file path, the listen address, the server's private LAN addresses and the
+origin list behind **Settings → Shelves → Network access**. None of that is
+shelf content, and it never includes the token.
 
 ## Where credentials live
 

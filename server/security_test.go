@@ -3,8 +3,12 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/voilelab/plainshelf/internal/logutil"
 )
 
 func TestCacheVisibilityFollowsTheTokenGate(t *testing.T) {
@@ -342,5 +346,50 @@ func TestSecurityNoneIgnoresHost(t *testing.T) {
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+}
+
+func TestLogStartupWarnsBeyondLoopback(t *testing.T) {
+	cases := []struct {
+		addr string
+		warn bool
+	}{
+		{"127.0.0.1:20000", false},
+		{"localhost:20000", false},
+		{"[::1]:20000", false},
+		{"0.0.0.0:20000", true},
+		{"192.168.1.10:20000", true},
+		{":20000", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.addr, func(t *testing.T) {
+			logFile := filepath.Join(t.TempDir(), "app.log")
+			logger, err := logutil.NewLogger(&logutil.LogConf{
+				LogFile: logutil.LogFileConf{Type: logutil.LogFileTypeName, Filename: logFile},
+			})
+			if err != nil {
+				t.Fatalf("NewLogger: %v", err)
+			}
+			sec, err := NewSecurity(&SecurityConf{Mode: SecurityModeLocalToken})
+			if err != nil {
+				t.Fatalf("NewSecurity: %v", err)
+			}
+			sec.LogStartup(logger, tc.addr)
+			if err := logger.Close(); err != nil {
+				t.Fatalf("Close logger: %v", err)
+			}
+
+			bs, err := os.ReadFile(logFile)
+			if err != nil {
+				t.Fatalf("read log: %v", err)
+			}
+			got := strings.Contains(string(bs), "no accounts or passwords")
+			if got != tc.warn {
+				t.Fatalf("network warning logged = %v, want %v; log:\n%s", got, tc.warn, bs)
+			}
+			if tc.warn && !strings.Contains(string(bs), "WARN") {
+				t.Fatalf("network warning is not at WARN level; log:\n%s", bs)
+			}
+		})
 	}
 }

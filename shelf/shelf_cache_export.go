@@ -156,14 +156,12 @@ func (s *Shelf) ExportBookCache() (time.Time, error) {
 		return time.Time{}, s.notReady()
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
+	s.structMu.RLock()
+	err := s.refreshBookCacheIfNeeded(true)
+	s.structMu.RUnlock()
+	if err != nil {
 		return time.Time{}, util.Errorf("%w", err)
 	}
-	if err := s.refreshBookCacheIfNeeded(true); err != nil {
-		s.shelfLock.Unlock()
-		return time.Time{}, util.Errorf("%w", err)
-	}
-	s.shelfLock.Unlock()
 
 	if err := s.exportBookCache(context.Background(), true); err != nil {
 		return time.Time{}, util.Errorf("%w", err)

@@ -10,6 +10,7 @@ import { useReaderLaunch } from '@/composables/useReaderLaunch';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import type { BookTransferMode } from '@/api/books';
 import type { Book } from '@/types/book';
+import { isFileFormat } from '@/types/source';
 import type { TaskStatus } from '@/types/task';
 import { getFolderPath, folderPathEquals } from '@/utils/folders';
 import { t } from '@/i18n';
@@ -20,9 +21,6 @@ interface UseBookActionsOptions {
   onCopied?: (copy: Book, targetFolder: string) => void;
   onTransferred?: (book: Book, mode: BookTransferMode, status: TaskStatus) => void;
 }
-
-export const DELETE_BOOK_DESCRIPTION =
-  'The book will be moved to Trash. You can restore it later.';
 
 function sanitizeDownloadName(name: string): string {
   return name
@@ -103,7 +101,8 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
   }
 
   function formatDownloadFilename(book: Book, sourceFormat?: string): string {
-    const ext = (sourceFormat ?? book.format) === 'md' ? 'md' : 'txt';
+    const format = sourceFormat ?? book.format;
+    const ext = format === 'md' || isFileFormat(format) ? format : 'txt';
     return `${sanitizeDownloadName(book.title || book.id)}.${ext}`;
   }
 

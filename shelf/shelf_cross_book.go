@@ -27,7 +27,7 @@ func (target writeLockedShelf) publishBookCopy(sourceRoot fsutil.ReadFS, sourceB
 	}
 	defer root.RemoveAll(bookPath)
 
-	if err := copyTreeAcross(sourceRoot, sourceBook.PackagePath(), root, bookPath); err != nil {
+	if _, err := copyTree(sourceRoot, root, sourceBook.PackagePath(), bookPath); err != nil {
 		return nil, util.Errorf("%w", err)
 	}
 
@@ -95,10 +95,7 @@ func (target *Shelf) CopyBookFrom(source *Shelf, bookID string, targetFolder Fol
 		return nil, util.Errorf("%w", err)
 	}
 
-	locked, unlock, err := lockForTransfer(source, target)
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
+	locked, unlock := lockForTransfer(source, target)
 	defer unlock()
 
 	sourceBook, _, err := source.getUpdatedBookFromBookID(bookID)

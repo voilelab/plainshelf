@@ -14,25 +14,41 @@ test('should filter books by search query and restore the full list after cleari
   await importBookAs(page, helloFixturePath, 'search-filter-alpha');
   await importBookAs(page, anotherFixturePath, 'search-filter-beta');
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-beta', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-beta', exact: true })
   ).toBeVisible();
 
-  await page.locator('input[type="search"]').fill('search-filter-alpha');
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const historyLength = await page.evaluate(() => window.history.length);
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await page.keyboard.type('search-filter-alpha', { delay: 20 });
+  await expect(page).toHaveURL(/search=search-filter-alpha/);
+  expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
 
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-alpha', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-alpha', exact: true })
   ).toBeVisible();
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-beta', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-beta', exact: true })
   ).not.toBeVisible();
 
   await page.getByLabel('Clear search').click();
 
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-alpha', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-alpha', exact: true })
   ).toBeVisible();
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'search-filter-beta', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-beta', exact: true })
+  ).toBeVisible();
+
+  await page.locator('input[type="search"]').fill('search-filter-nothing');
+  await expect(page.locator('.book-card-view')).toHaveCount(0);
+
+  await page.locator('.empty-state').getByRole('button', { name: 'Clear filters', exact: true }).click();
+
+  await expect(page.locator('input[type="search"]')).toHaveValue('');
+  await expect(page).not.toHaveURL(/search=/);
+  await expect(
+    page.locator('.book-card-view').getByRole('heading', { name: 'search-filter-beta', exact: true })
   ).toBeVisible();
 });

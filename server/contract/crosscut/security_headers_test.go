@@ -91,6 +91,27 @@ func TestContentSecurityPolicyOnIndexContract(t *testing.T) {
 	}
 }
 
+func TestCSPAllowsOnlySameOriginWorkers(t *testing.T) {
+	env := apitest.New(t, apitest.WithSecurity(apitest.LocalTokenSecurity()))
+
+	rec := env.Get("/")
+	apitest.AssertStatus(t, rec, http.StatusOK)
+	csp := rec.Header().Get("Content-Security-Policy")
+
+	if !strings.Contains(csp, "worker-src 'self';") {
+		t.Errorf("worker-src must be exactly 'self' for the PDF worker\nfull policy: %s", csp)
+	}
+	scriptSrc := cspScriptSrcRE.FindStringSubmatch(csp)
+	if scriptSrc == nil {
+		t.Fatalf("CSP has no script-src directive: %s", csp)
+	}
+	for _, source := range []string{"'unsafe-eval'", "'wasm-unsafe-eval'", "blob:"} {
+		if strings.Contains(scriptSrc[1], source) {
+			t.Errorf("script-src must not allow %s, got %q", source, scriptSrc[1])
+		}
+	}
+}
+
 var (
 	cspNonceRE       = regexp.MustCompile(`'nonce-([^']+)'`)
 	bootstrapNonceRE = regexp.MustCompile(`<script nonce="([^"]+)">window\.__PLAINSHELF_SECURITY__`)

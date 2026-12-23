@@ -1,12 +1,13 @@
 import type { BookFormat } from '@/types/book';
+import { isSourceFormat } from '@/types/source';
 
 export function resolveReadingFormat(
   sourceFormat: string | undefined,
   bookFormat: string | undefined
 ): BookFormat {
-  if (sourceFormat === 'md' || sourceFormat === 'txt' || sourceFormat === 'images') {
+  if (isSourceFormat(sourceFormat)) {
     return sourceFormat;
   }
 
-  return bookFormat === 'md' || bookFormat === 'images' ? bookFormat : 'txt';
+  return isSourceFormat(bookFormat) ? bookFormat : 'txt';
 }

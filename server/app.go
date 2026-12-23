@@ -135,6 +135,7 @@ func NewApp(conf *AppConf) (*App, error) {
 		requestDrain:      requestDrainTimeout,
 	}
 
+	security.logger = &app.Logger
 	app.handlers = newAPIHandlers(&app.Logger, shelfManager, security, storeDB, taskChains, frontend.WebFS, conf, settingsSvc)
 
 	return app, nil
@@ -151,6 +152,14 @@ func (app *App) Conf() *AppConf {
 
 func (app *App) AllowListenHost(listenAddr string) {
 	app.security.AllowListenHost(listenAddr)
+}
+
+func (app *App) SetServerAccess(confPath, listenAddr string) {
+	if abs, err := filepath.Abs(confPath); err == nil && confPath != "" {
+		confPath = abs
+	}
+	app.handlers.access.confPath = confPath
+	app.handlers.access.listenAddr = listenAddr
 }
 
 func (app *App) SetInsecureNetworkWarning(v bool) {

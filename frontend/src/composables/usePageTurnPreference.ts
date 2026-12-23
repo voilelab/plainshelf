@@ -1,45 +1,26 @@
-import { ref } from 'vue';
-import { getPreference, setPreference, subscribePreference } from '@/storage/preferences';
-
-const STORAGE_KEY = 'reader-page-turn-animation';
-const READING_MODE_STORAGE_KEY = 'reader-reading-mode';
+import { booleanPreference, preferenceRef } from './preferenceRef';
 
 type ReadingMode = 'scroll' | 'pages';
 
-function readStored(): boolean {
-  return getPreference(STORAGE_KEY) !== 'false';
-}
-
-function parseReadingMode(value: string | null): ReadingMode {
-  return value === 'pages' ? 'pages' : 'scroll';
-}
-
-const animatePageTurns = ref<boolean>(readStored());
-const readingMode = ref<ReadingMode>(parseReadingMode(getPreference(READING_MODE_STORAGE_KEY)));
-
-subscribePreference(STORAGE_KEY, (value) => {
-  animatePageTurns.value = value !== 'false';
-});
-
-subscribePreference(READING_MODE_STORAGE_KEY, (value) => {
-  readingMode.value = parseReadingMode(value);
+const animatePageTurns = preferenceRef('reader-page-turn-animation', booleanPreference(true));
+const readingMode = preferenceRef<ReadingMode>('reader-reading-mode', {
+  parse: (raw) => (raw === 'pages' ? 'pages' : 'scroll'),
+  serialize: (value) => value
 });
 
 export function setAnimatePageTurns(value: boolean): void {
-  animatePageTurns.value = value;
-  setPreference(STORAGE_KEY, value ? 'true' : 'false');
+  animatePageTurns.set(value);
 }
 
 export function setReadingMode(value: ReadingMode): void {
-  readingMode.value = parseReadingMode(value);
-  setPreference(READING_MODE_STORAGE_KEY, readingMode.value);
+  readingMode.set(value);
 }
 
 export function usePageTurnPreference() {
   return {
-    animatePageTurns,
+    animatePageTurns: animatePageTurns.value,
     setAnimatePageTurns,
-    readingMode,
+    readingMode: readingMode.value,
     setReadingMode
   };
 }

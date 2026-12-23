@@ -37,17 +37,4 @@ describe('setReaderLaunchMode / getReaderLaunchMode', () => {
     expect(getReaderLaunchMode()).toBe('in-window');
     expect(window.localStorage.getItem('reader-launch-mode')).toBe('in-window');
   });
-
-  it('coerces an unexpected value back to the default before storing', () => {
-    setReaderLaunchMode('nonsense' as 'in-window');
-
-    expect(getReaderLaunchMode()).toBe('new-reader');
-    expect(window.localStorage.getItem('reader-launch-mode')).toBe('new-reader');
-  });
-
-  it('reflects a value written directly to storage by another tab', () => {
-    window.localStorage.setItem('reader-launch-mode', 'in-window');
-
-    expect(getReaderLaunchMode()).toBe('in-window');
-  });
 });

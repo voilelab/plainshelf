@@ -28,12 +28,15 @@ upgrades. What a network mount does *not* add is any coordination or
 change notification on top of that filesystem, so four things are not
 guaranteed, whatever you set the intervals to:
 
-- **One PlainShelf writes a shelf at a time.** Nothing coordinates two
-  PlainShelf server processes that open the same shelf; SMB file locking is
-  unreliable enough that running two against one shelf can corrupt it (see
-  [Before you start](#before-you-start)). And even within one server, two edits
-  to the same book are last-writer-wins: the second write replaces the first,
-  which is lost without warning. See [Concurrent change
+- **One PlainShelf writes a shelf at a time.** A PlainShelf holds
+  `app/library.lock` for as long as it has the shelf open, and a second one
+  that tries to open the shelf fails after `lock_timeout`. That only works as
+  far as the mount honors file locks, and SMB locking is unreliable enough that
+  two PlainShelf processes on one shelf can still corrupt it (see
+  [Before you start](#before-you-start)). Within one server, saving **Edit book
+  details** is refused when the book changed after the form was opened, so
+  the other edit is not overwritten; other edits to the same book, such as a
+  cover or source text, are still last-writer-wins. See [Concurrent change
   handling](known-issue.md#concurrent-change-handling).
 - **How soon an external change is seen.** A book added, moved, or removed on
   the share by anything other than this PlainShelf (another machine, a file
@@ -133,7 +136,7 @@ matter for an SMB shelf are:
 | `lib_root` | Path to the shelf directory. | Use the local mount path, not an `smb://` or `//server/share` URL. |
 | `scan_interval` | How often PlainShelf performs a full on-disk scan. | Increase this on large or high-latency shares to reduce network I/O. |
 | `book_check_interval` | How often list operations check per-book metadata freshness. | Increase this when browsing feels slow over SMB. |
-| `lock_timeout` | Maximum time to wait for the shelf file lock. | Keep a finite timeout so unreliable SMB locking cannot hang indefinitely. |
+| `lock_timeout` | Maximum time to wait for the shelf file lock when the shelf is opened. | Keep a finite timeout so a lock that another machine still holds, or unreliable SMB locking, fails startup with an error instead of hanging. |
 | `scan_cache` | Whether a scan may skip listing folders whose modification time has not changed. | Leave it on: it turns most of a scan's directory listings into single stats, which is exactly what SMB round trips make expensive. Turn it off only if the share does not update directory times. |
 | `server_conf.write_timeout` | Maximum time for the HTTP server to write a response. | Increase this when large books transfer slowly over the network. |
 
@@ -197,8 +200,8 @@ frequent metadata checks expensive, especially for large shelves.
 
 ### Books copied onto the share never appear
 
-Press **Update book list** first; within `scan_interval` PlainShelf has not
-looked yet.
+Press **Update book list** in the library's **⋯** menu first; within
+`scan_interval` PlainShelf has not looked yet.
 
 If they still do not appear, and appear only after restarting the server, the
 share may not be updating directory modification times — some gateways do not.
@@ -210,8 +213,10 @@ cache and disk I/O](concepts/shelf-cache-and-io.md#scan_cache).
 Directories such as `@eaDir`, `#recycle`, `$RECYCLE.BIN` and `lost+found` are
 skipped by default, together with anything whose name starts with a dot. If your
 share carries another one, such as a snapshot directory or a thumbnail cache,
-list it in `shelf.json` at the shelf root and restart. The list replaces the
-defaults, so keep the ones you still need:
+add it under **Settings → Shelves → Skipped directories**, which applies at
+once. That list is saved as `shelf.json` at the shelf root, which you can also
+write by hand and then restart. The list replaces the defaults, so keep the ones
+you still need:
 
 ```json
 {
@@ -238,6 +243,41 @@ the host with normal file copy commands.
 
 ### Lock errors or hangs
 
-Make sure only one PlainShelf server uses the shelf. Keep `lock_timeout` set to
-a finite duration such as `30s` so lock problems fail with an error instead of
-hanging forever.
+A PlainShelf that opens a shelf for writing holds `app/library.lock` until it
+closes the shelf, and records who it is in `app/library-lock-holder.json`: the
+host name, process ID, and time it took the lock. A second PlainShelf that
+cannot take the lock within `lock_timeout` refuses to open the shelf and says
+which case it is in:
+
+| Message starts with | What it means | What to do |
+|---|---|---|
+| "the shelf is open in another process", naming this computer's host name and "Close that PlainShelf" | Another PlainShelf on this computer has the shelf open. | Close that server or desktop app, then open the shelf again. |
+| "the shelf is open in another process", naming another host and "Close PlainShelf on that machine" | A PlainShelf on another machine has the shelf open, or had it open and its lock outlived it. | Close PlainShelf on that machine. If it no longer runs PlainShelf, the network drive may still hold its lock: handle it as a stale lock (next row). |
+| "the shelf lock is probably stale" | The recorded holder ran on this computer and has exited, but the lock is still held. A network drive can keep a lock after the client that took it is gone, for example after a crash or a dropped connection. | Wait for the drive to drop the old connection, or end that session on the NAS or file server (its list of open files or SMB sessions), then open the shelf again. |
+| "the shelf is locked by another process" | The lock is held and no holder record could be read. | Close any other PlainShelf using this shelf, then open it again. |
+| "the shelf is already open in this PlainShelf" | Two shelves in one configuration point at the same folder. | Remove one of them. |
+| "the shelf's filesystem does not support file locks" | The mount rejected the lock request itself. | Mount the share with lock support, or set `lock_mode: none` and make sure only one PlainShelf ever writes to this shelf. |
+
+PlainShelf never takes over a lock that another process holds, and it does not
+offer a way to. Do not delete `app/library.lock` or the holder record to get
+past this error: while the other process still has the shelf open, both would
+then write to it.
+
+Keep `lock_timeout` set to a finite duration such as `30s` so lock problems fail
+with an error instead of hanging forever.
+
+#### Check that the mount carries locks between machines
+
+A lock only protects the shelf if the mount passes it to the file server, so
+that another machine sees it. Some mounts keep locks on the client: on Linux,
+for example, a CIFS mount with the `nobrl` option does not send byte-range locks
+to the server. PlainShelf cannot detect this, so check it on your own mounts:
+
+1. Open the shelf in PlainShelf on machine A.
+2. On machine B, with the same share mounted, start a second PlainShelf with
+   `lib_root` pointing at the same directory.
+3. Machine B should refuse to open the shelf with "the shelf is open in another
+   process". If it opens the shelf instead, the mount does not carry locks
+   between the machines: never run PlainShelf on both at once.
+
+Repeat the check after changing mount options or the NAS's SMB settings.

@@ -1,17 +1,24 @@
 <template>
   <ComicReaderView
-    v-if="bookFormat === 'images'"
+    v-if="isPagedFormat(bookFormat)"
     ref="comicView"
     :key="`${id}:${currentSourceId}`"
     :book-id="id" :source-id="currentSourceId" :title="title"
     :pages="pages" :index="currentSectionIndex" :direction="pageDirection"
     :percent="progress?.percent ?? 0" :loading="loading" :error="error" :save-error="saveError"
     :show-back-navigation="showBackNavigation"
-    :can-set-cover="writesEnabled" :setting-cover="settingCover" :cover-status="coverStatus"
+    :pdf-document="pdfDocument"
+    :can-set-cover="writesEnabled && bookFormat === 'images'" :setting-cover="settingCover" :cover-status="coverStatus"
     @back="goBack" @open-book-detail="openBookDetail" @retry="loadBookAndApplySectionDeepLink"
     @previous="goPrevSection" @next="goNextSection" @select="goToSection"
     @set-cover="setCurrentPageAsCover"
   >
+    <template v-if="bookFormat === 'pdf'" #error-actions>
+      <button class="button" type="button" :disabled="downloading || !book" @click="book && downloadBook(book)">
+        {{ t('reader.pdf.downloadOriginal') }}
+      </button>
+      <p v-if="downloadError" role="alert">{{ downloadError }}</p>
+    </template>
     <template v-if="seriesEnd" #end>
       <SeriesEndCard
         :position="seriesEnd"
@@ -21,6 +28,14 @@
       />
     </template>
   </ComicReaderView>
+  <FileOnlyReaderNotice
+    v-else-if="isFileFormat(bookFormat)"
+    :title="title"
+    :loading="loading"
+    :error="error"
+    :show-book-detail="showBackNavigation"
+    @open-book-detail="openBookDetail"
+  />
   <DesktopReaderView
     v-else-if="!isMobileReader"
     ref="textView"
@@ -134,6 +149,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import ComicReaderView from '@/features/reader/components/ComicReaderView.vue';
 import ChapterModal from '@/features/reader/components/ChapterModal.vue';
 import DesktopReaderView from '@/features/reader/components/DesktopReaderView.vue';
+import FileOnlyReaderNotice from '@/features/reader/components/FileOnlyReaderNotice.vue';
 import FontSelectionModal from '@/features/reader/components/FontSelectionModal.vue';
 import MobileReaderView from '@/features/reader/components/MobileReaderView.vue';
 import SeriesEndCard from '@/features/reader/components/SeriesEndCard.vue';
@@ -149,6 +165,7 @@ import {
   MOBILE_DEFAULT_FONT_SIZE,
   useReaderSettings
 } from '@/features/reader/composables/useReaderSettings';
+import { useReaderBackButton } from '@/features/reader/composables/useReaderBackButton';
 import { useReadingHeartbeat } from '@/features/reader/composables/useReadingHeartbeat';
 import { useSeriesContinuation } from '@/features/reader/composables/useSeriesContinuation';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
@@ -158,6 +175,8 @@ import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { parseSectionQuery } from '@/features/reader/utils/sectionDeepLink';
 import { useI18n } from '@/i18n';
 import { isReaderRuntime } from '@/providers/runtime';
+import { isFileFormat, isPagedFormat } from '@/types/source';
+import { useBookActions } from '@/composables/useBookActions';
 
 const route = useRoute();
 const id = computed(() => String(route.params.id));
@@ -174,6 +193,7 @@ const {
   title,
   bookFormat,
   pages,
+  pdfDocument,
   pageDirection,
   currentSourceId,
   sections,
@@ -199,7 +219,8 @@ const {
 
 const { position: seriesPosition, nextBook, nextHasProgress } = useSeriesContinuation(() => book.value);
 const isLastSection = computed(() => sections.value.length > 0 && currentSectionIndex.value >= sections.value.length - 1);
-const seriesEnd = computed(() => (isLastSection.value || bookFormat.value === 'images' ? seriesPosition.value : null));
+const seriesEnd = computed(() => (isLastSection.value || isPagedFormat(bookFormat.value) ? seriesPosition.value : null));
+const { downloading, actionError: downloadError, downloadBook } = useBookActions();
 const comicView = ref<InstanceType<typeof ComicReaderView> | null>(null);
 const textView = ref<{ turnScreen: (direction: ScreenPageDirection) => void } | null>(null);
 const { readingMode } = usePageTurnPreference();
@@ -208,7 +229,7 @@ async function continueSeries(): Promise<void> {
   const next = nextBook.value;
   if (!next) return;
   await markFinished();
-  await router.push({ name: 'reader', params: { id: next.id } });
+  await router.replace({ name: 'reader', params: { id: next.id } });
 }
 
 function openSeries(): void {
@@ -285,6 +306,19 @@ function closeChapterModal(): void {
   isChapterModalOpen.value = false;
 }
 
+function closeOpenModal(): boolean {
+  if (!isChapterModalOpen.value && !isFontModalOpen.value) return false;
+  closeChapterModal();
+  closeFontModal();
+  return true;
+}
+
+useReaderBackButton({
+  closeOpenModal,
+  leave: goBack,
+  confirmMessage: () => t('reader.mobile.backAgainToLeave')
+});
+
 function isTextEntryFocused(): boolean {
   const activeElement = document.activeElement;
   return (
@@ -326,7 +360,8 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     goBack();
     return;
   }
-  if (bookFormat.value !== 'images' && readingMode.value === 'pages') {
+  const paged = isPagedFormat(bookFormat.value);
+  if (!paged && readingMode.value === 'pages') {
     const direction = screenPageKeyDirection(event);
     if (!direction) return;
     event.preventDefault();
@@ -340,8 +375,8 @@ function onDocumentKeydown(event: KeyboardEvent): void {
   // macOS WKWebView/AppKit beeps on unhandled arrow keys, including chapter boundaries (d0c64e0c).
   event.preventDefault();
 
-  const previousKey = bookFormat.value === 'images' && pageDirection.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-  if (bookFormat.value === 'images') {
+  const previousKey = paged && pageDirection.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  if (paged) {
     comicView.value?.turn(event.key !== previousKey);
   } else if (event.key === previousKey && currentSectionIndex.value > 0) {
     void goPrevSection();

@@ -1,6 +1,9 @@
 package shelf
 
-import "github.com/voilelab/plainshelf/shelf/bookpkg"
+import (
+	"github.com/voilelab/plainshelf/shelf/bookpkg"
+	"github.com/voilelab/plainshelf/shelf/internal/shelfutil"
+)
 
 type (
 	Book             = bookpkg.Book
@@ -27,6 +30,9 @@ const (
 	BookFormatText     = bookpkg.BookFormatText
 	BookFormatMarkdown = bookpkg.BookFormatMarkdown
 	BookFormatImages   = bookpkg.BookFormatImages
+	BookFormatPDF      = bookpkg.BookFormatPDF
+	BookFormatEPUB     = bookpkg.BookFormatEPUB
+	BookFormatCBZ      = bookpkg.BookFormatCBZ
 )
 
 var (
@@ -43,11 +49,20 @@ var (
 	ErrMalformedMetadata              = bookpkg.ErrMalformedMetadata
 	ErrNotImageSource                 = bookpkg.ErrNotImageSource
 	ErrPageListConflict               = bookpkg.ErrPageListConflict
+	ErrBookMetaConflict               = bookpkg.ErrBookMetaConflict
 	ErrInvalidPagePosition            = bookpkg.ErrInvalidPagePosition
 	ErrInvalidPageList                = bookpkg.ErrInvalidPageList
 	ErrInvalidPageDirection           = bookpkg.ErrInvalidPageDirection
+	ErrFileSourceReadOnly             = bookpkg.ErrFileSourceReadOnly
+	ErrArchiveNotCurrent              = bookpkg.ErrArchiveNotCurrent
 )
 
 type MalformedMetadataError = bookpkg.MalformedMetadataError
 
 var IsSupportedImageExt = bookpkg.IsSupportedImageExt
+
+var IsFileFormat = bookpkg.IsFileFormat
+
+var FormatHoldsText = shelfutil.FormatHoldsText
+
+var MetaRevision = bookpkg.MetaRevision

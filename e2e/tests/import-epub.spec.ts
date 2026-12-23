@@ -45,15 +45,14 @@ async function openImportWithEpub(page: Page, filePath = epubFixturePath): Promi
 async function runImport(dialog: Locator): Promise<void> {
   const importButton = dialog.getByRole('button', { name: 'Import', exact: true });
   await importButton.click();
-  await expect(importButton).toBeDisabled();
 
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).not.toBeVisible();
 }
 
 async function openImportedBookInReader(page: Page, title = epubFixtureTitle): Promise<Page> {
   const bookTitle = page
-    .locator('.book-list-row')
+    .locator('.book-card-view')
     .getByRole('heading', { name: title, exact: true });
   await expect(bookTitle).toBeVisible();
   await bookTitle.click();
@@ -72,11 +71,13 @@ test('should import an EPUB and name its sections after the table of contents', 
 
     const dialog = await openImportWithEpub(page);
 
-    await expect(dialog.getByText('EPUB Conversion')).toBeVisible();
+    const epubGroup = dialog.locator('[data-format="epub"]');
+    await expect(epubGroup.getByTestId('reading-outcome')).toHaveText('Markdown (chapter headings)');
+    await expect(dialog.getByTestId('epub-advanced')).not.toHaveAttribute('open', '');
 
     await runImport(dialog);
 
-    await expect(page.getByText('1 books')).toBeVisible();
+    await expect(page.getByText('1 book', { exact: true })).toBeVisible();
     const readerPage = await openImportedBookInReader(page);
 
     const reader = readerPage.getByRole('article');
@@ -101,7 +102,7 @@ test('should import an EPUB and name its sections after the table of contents', 
   }
 });
 
-test('reopens an illustrated EPUB on the paragraph after its figure', async ({ page }) => {
+test('reopens an illustrated EPUB after its figure, then reads its kept original as plain text', async ({ page }) => {
   const server = await startServer();
   const [, after, closing] = illustratedEpubParagraphs;
 
@@ -136,6 +137,21 @@ test('reopens an illustrated EPUB on the paragraph after its figure', async ({ p
       ]);
       return box && frame ? Math.abs(box.y - frame.y) : Number.POSITIVE_INFINITY;
     }).toBeLessThan(60);
+    await reader.close();
+
+    await page.goto(`${server.baseUrl}/books/${bookID}/sources`);
+    await expect(page.getByText('2 total')).toBeVisible();
+    await page.getByRole('button').filter({ hasText: 'EPUB' }).first().click();
+    const form = page.getByTestId('archive-derive');
+    await form.getByLabel('Convert to').selectOption('plain');
+    await form.getByRole('button', { name: 'Convert the original' }).click();
+    await expect(page.getByText('3 total')).toBeVisible();
+    await expect(page.getByRole('button').filter({ hasText: 'TXT' }).filter({ hasText: 'Current' })).toBeVisible();
+
+    await page.goto(`${server.baseUrl}/books/${bookID}`);
+    const plainReader = await openReaderTab(page, () => page.getByRole('button', { name: /^Continue reading/ }).click());
+    await expect(plainReader.getByText('After the figure.', { exact: false }).first()).toBeVisible();
+    await expect(plainReader.locator('img.reader-md-image')).toHaveCount(0);
   } finally {
     await server.dispose();
   }

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { useServer } from './support/server';
@@ -11,13 +11,12 @@ import {
   openFolderContextMenu,
   selectAllBooks,
   selectFolder,
-  selectNoFolder,
-  switchToCardView
+  selectNoFolder
 } from './support/folders';
 
 const getServer = useServer();
 
-test('creates a nested folder level by level and filters books by exact folder', async ({ page }) => {
+test('creates folders by mouse and by touch and filters books by exact folder', async ({ browser, page }) => {
   const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
@@ -53,7 +52,7 @@ test('creates a nested folder level by level and filters books by exact folder',
   await selectAllBooks(page);
   await expect(page).not.toHaveURL(/[?&]folders=/);
   await expect(
-    page.locator('.book-list-row').getByRole('heading', { name: 'ft-nested-book', exact: true })
+    page.locator('.book-card-view').getByRole('heading', { name: 'ft-nested-book', exact: true })
   ).toBeVisible();
 
   await selectFolder(page, 'ftnested');
@@ -64,9 +63,40 @@ test('creates a nested folder level by level and filters books by exact folder',
   await selectNoFolder(page);
   await expect(page).toHaveURL(/[?&]folders=(?:\/|%2F)(?:&|$)/);
   await expect(page.getByRole('heading', { name: 'No folder', exact: true })).toBeVisible();
-  const titles = page.locator('.book-list-row').getByRole('heading');
+  const titles = page.locator('.book-card-view').getByRole('heading');
   await expect(titles.filter({ hasText: 'ft-loose-book' })).toBeVisible();
   await expect(titles.filter({ hasText: 'ft-nested-book' })).toHaveCount(0);
+
+  const { defaultBrowserType: _browserType, ...pixel7 } = devices['Pixel 7'];
+  const touchContext = await browser.newContext(pixel7);
+  try {
+    const phone = await touchContext.newPage();
+    await phone.goto(`${baseUrl}/books`);
+    await phone.getByRole('button', { name: 'Open menu' }).tap();
+    await phone.locator('.sidebar').getByRole('button', { name: 'Add folder', exact: true }).tap();
+    const createDialog = phone.getByRole('dialog', { name: 'New folder' });
+    await createDialog.getByLabel('Folder name').fill('ft-touch');
+    await createDialog.getByRole('button', { name: 'Create', exact: true }).tap();
+    await expect(phone).toHaveURL(foldersQueryRegex('ft-touch'));
+
+    await phone.goto(`${baseUrl}/books`);
+    await phone.locator('.book-card-view', { hasText: 'ft-loose-book' }).tap();
+    await phone.getByRole('button', { name: 'More' }).tap();
+    await phone.getByRole('menuitem', { name: 'Move to…' }).tap();
+    const moveDialog = phone.getByRole('dialog', { name: 'Move book' });
+    await moveDialog.getByRole('button', { name: 'New folder…' }).tap();
+    await moveDialog.getByLabel('New folder in All books (top level)').fill('ft-touch-move');
+    await moveDialog.getByRole('button', { name: 'Create', exact: true }).tap();
+    await expect(moveDialog.getByRole('combobox')).toHaveValue('ft-touch-move');
+    await moveDialog.getByRole('button', { name: 'Move 1 book', exact: true }).tap();
+    await expect(moveDialog).not.toBeVisible();
+
+    await phone.getByRole('button', { name: 'Open menu' }).tap();
+    await expect(folderRow(phone, 'ft-touch')).toBeVisible();
+    await expect(folderRow(phone, 'ft-touch-move')).toBeVisible();
+  } finally {
+    await touchContext.close();
+  }
 });
 
 test('renames a folder, keeping its icon and updating the tree and the active URL filter', async ({ page }) => {
@@ -153,7 +183,6 @@ test('drags books and folders onto folders, and undoes a folder move', async ({ 
   await expect(page.getByText('No books in ftreading.')).toBeVisible();
 
   await selectAllBooks(page);
-  await switchToCardView(page);
 
   const bookCard = page.locator('.book-card-view').filter({
     has: page.getByRole('heading', { name: 'ft-dnd-book', exact: true })
@@ -175,7 +204,7 @@ test('drags books and folders onto folders, and undoes a folder move', async ({ 
   await expect(
     page.locator('.book-card-view').getByRole('heading', { name: 'ft-dnd-book', exact: true })
   ).toBeVisible();
-  await expect(page.getByText('1 books')).toBeVisible();
+  await expect(page.getByText('1 book', { exact: true })).toBeVisible();
 
   await selectAllBooks(page);
   await expect(

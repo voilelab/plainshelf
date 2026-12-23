@@ -54,7 +54,21 @@ function normalizeLocale(value: unknown): SupportedLocale | undefined {
   return undefined;
 }
 
-function getByPath(messages: Messages, path: string): string | undefined {
+interface PluralMessage {
+  one?: string;
+  other: string;
+}
+
+function isPluralMessage(value: unknown): value is PluralMessage {
+  return !!value && typeof value === 'object' && typeof (value as PluralMessage).other === 'string';
+}
+
+function getByPath(
+  messages: Messages,
+  path: string,
+  locale: SupportedLocale,
+  params?: Record<string, string | number>
+): string | undefined {
   const parts = path.split('.');
   let cursor: unknown = messages;
 
@@ -65,7 +79,18 @@ function getByPath(messages: Messages, path: string): string | undefined {
     cursor = (cursor as Record<string, unknown>)[part];
   }
 
-  return typeof cursor === 'string' ? cursor : undefined;
+  if (typeof cursor === 'string') {
+    return cursor;
+  }
+  if (!isPluralMessage(cursor)) {
+    return undefined;
+  }
+  const count = params?.count;
+  if (typeof count !== 'number') {
+    return cursor.other;
+  }
+  const category = new Intl.PluralRules(locale).select(count) as keyof PluralMessage;
+  return cursor[category] ?? cursor.other;
 }
 
 function interpolate(template: string, params?: Record<string, string | number>): string {
@@ -130,7 +155,10 @@ export function setLocale(locale: SupportedLocale): void {
 }
 
 export function t(key: string, params?: Record<string, string | number>): string {
-  const value = getByPath(MESSAGES[localeRef.value], key) ?? getByPath(MESSAGES[FALLBACK_LOCALE], key) ?? key;
+  const value =
+    getByPath(MESSAGES[localeRef.value], key, localeRef.value, params) ??
+    getByPath(MESSAGES[FALLBACK_LOCALE], key, FALLBACK_LOCALE, params) ??
+    key;
   return interpolate(value, params);
 }
 

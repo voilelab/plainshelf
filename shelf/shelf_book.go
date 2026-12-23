@@ -41,10 +41,8 @@ func (s *Shelf) ListBooksWithCharCount() ([]BookListing, error) {
 		return nil, s.notReady()
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	s.scheduleBookCacheRefreshIfNeeded()
 
@@ -56,10 +54,8 @@ func (s *Shelf) GetBook(bookID string) (*Book, error) {
 		return nil, s.notReady()
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	book, _, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
@@ -82,11 +78,8 @@ func (s *Shelf) NewBookWith(folders FolderPath, title string, init func(*Book) e
 		return nil, util.Errorf("%w", err)
 	}
 
-	locked, err := lockShelfForWrite(s)
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	locked := lockShelfForWrite(s)
+	defer s.structMu.Unlock()
 
 	bookPath, err := createTempDir(root, path.Join(appFolder, appTmpFolder, "book"))
 	if err != nil {
@@ -153,10 +146,8 @@ func (s *Shelf) GetBookListing(bookID string) (BookListing, error) {
 		return BookListing{}, s.notReady()
 	}
 
-	if err := s.shelfLock.RLock(); err != nil {
-		return BookListing{}, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.RLock()
+	defer s.structMu.RUnlock()
 
 	book, folders, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
@@ -192,6 +183,10 @@ func (s *Shelf) DeleteBook(bookID string) error {
 }
 
 func (s *Shelf) MoveBook(bookID string, newFolders FolderPath) (*Book, error) {
+	return s.MoveBookAndEditMeta(bookID, newFolders, nil, nil)
+}
+
+func (s *Shelf) MoveBookAndEditMeta(bookID string, newFolders FolderPath, baseRevision *string, edit func(*BookMeta)) (*Book, error) {
 	if err := s.ValidateFolderPath(newFolders); err != nil {
 		return nil, util.Errorf("%w", err)
 	}
@@ -201,14 +196,18 @@ func (s *Shelf) MoveBook(bookID string, newFolders FolderPath) (*Book, error) {
 		return nil, util.Errorf("%w", err)
 	}
 
-	if err := s.shelfLock.Lock(); err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	s.structMu.Lock()
+	defer s.structMu.Unlock()
 
-	book, _, err := s.getUpdatedBookFromBookID(bookID)
+	book, oldFolders, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
+	}
+
+	if baseRevision != nil {
+		if err := book.CheckRevision(*baseRevision); err != nil {
+			return nil, util.Errorf("%w", err)
+		}
 	}
 
 	newFolderPath := path.Join(booksFolder, path.Join(newFolders...))
@@ -219,20 +218,48 @@ func (s *Shelf) MoveBook(bookID string, newFolders FolderPath) (*Book, error) {
 
 	s.addFolderToBookCache(newFolders)
 
-	newBookPath := path.Join(newFolderPath, path.Base(book.PackagePath()))
-	err = root.Rename(book.PackagePath(), newBookPath)
+	oldBookPath := book.PackagePath()
+	newBookPath := path.Join(newFolderPath, path.Base(oldBookPath))
+	err = root.Rename(oldBookPath, newBookPath)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
 
 	movedBook, err := bookpkg.Open(s.dbRoot, s.Logger, newBookPath)
+	if err == nil && edit != nil {
+		err = setEditedMeta(movedBook, baseRevision, edit)
+	}
 	if err != nil {
+		if undoErr := s.undoBookMove(root, newBookPath, oldBookPath, oldFolders); undoErr != nil {
+			return nil, util.Errorf("%w", errors.Join(err, undoErr))
+		}
 		return nil, util.Errorf("%w", err)
 	}
 
 	s.updateBookCacheEntry(newFolders, newBookPath, movedBook)
 
 	return movedBook, nil
+}
+
+func setEditedMeta(book *Book, baseRevision *string, edit func(*BookMeta)) error {
+	meta := book.GetMeta()
+	edit(meta)
+	if baseRevision == nil {
+		return book.SetMeta(meta)
+	}
+	return book.SetMetaAt(*baseRevision, meta)
+}
+
+func (s *Shelf) undoBookMove(root fsutil.FS, movedPath, originalPath string, folders FolderPath) error {
+	if err := root.Rename(movedPath, originalPath); err != nil {
+		return util.Errorf("moving the book back to %s: %w", originalPath, err)
+	}
+	book, err := bookpkg.Open(s.dbRoot, s.Logger, originalPath)
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
+	s.updateBookCacheEntry(folders, originalPath, book)
+	return nil
 }
 
 func (s *Shelf) CopyBook(bookID string, targetFolder FolderPath) (*Book, error) {
@@ -244,11 +271,8 @@ func (s *Shelf) CopyBook(bookID string, targetFolder FolderPath) (*Book, error) 
 		return nil, util.Errorf("%w", err)
 	}
 
-	locked, err := lockShelfForWrite(s)
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-	defer s.shelfLock.Unlock()
+	locked := lockShelfForWrite(s)
+	defer s.structMu.Unlock()
 
 	sourceBook, _, err := s.getUpdatedBookFromBookID(bookID)
 	if err != nil {
@@ -272,8 +296,22 @@ func bookFolderPath(folderPath string) FolderPath {
 }
 
 func (s *Shelf) iterateShelfTree(ctx context.Context, walk *scancache.Walk, onFolder func(FolderPath) bool, onFolderMeta func(FolderPath), onBook func(*Book) bool) error {
+	return s.walkShelfTree(ctx, walk, shelfTreeVisitor{onFolder: onFolder, onFolderMeta: onFolderMeta, onBook: onBook})
+}
+
+type shelfTreeVisitor struct {
+	onFolder     func(FolderPath) bool
+	onFolderMeta func(FolderPath)
+	onBook       func(*Book) bool
+	onSkipped    func(SkippedDir)
+}
+
+func (s *Shelf) walkShelfTree(ctx context.Context, walk *scancache.Walk, visit shelfTreeVisitor) error {
+	onFolder, onFolderMeta, onBook := visit.onFolder, visit.onFolderMeta, visit.onBook
 	skipAll := false
 
+	ignoreState := s.ignore.Load()
+	ignore := ignoreState.rules
 	root := s.walkRoot()
 	var unavailable error
 
@@ -323,7 +361,14 @@ func (s *Shelf) iterateShelfTree(ctx context.Context, walk *scancache.Walk, onFo
 		}
 
 		folderName := path.Base(pth)
-		if s.ignore.IsIgnoredDir(folderName) {
+		if reason, ignored := ignore.MatchIgnoredDir(folderName); ignored {
+			if visit.onSkipped != nil {
+				visit.onSkipped(SkippedDir{
+					Folder: strings.Split(pth, "/")[1:],
+					Rule:   skipRuleFor(folderName, ignoreState.fromConfig),
+					Reason: reason,
+				})
+			}
 			return
 		}
 

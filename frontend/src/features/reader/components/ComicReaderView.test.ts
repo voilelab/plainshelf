@@ -388,3 +388,54 @@ describe('ComicReaderView page turn animation', () => {
     expect(animate).not.toHaveBeenCalled();
   });
 });
+
+describe('ComicReaderView with a pdf document', () => {
+  function pdfDocument() {
+    const render = vi.fn(() => ({ promise: Promise.resolve(), cancel: vi.fn() }));
+    const getPage = vi.fn(async () => ({
+      getViewport: ({ scale }: { scale: number }) => ({ width: 200 * scale, height: 300 * scale }),
+      render
+    }));
+    return { getPage } as unknown as import('pdfjs-dist/legacy/build/pdf.mjs').PDFDocumentProxy;
+  }
+
+  function setupPdf(overrides: Record<string, unknown> = {}, slots?: Record<string, () => unknown>) {
+    const state = reactive({ index: 1 });
+    const next = vi.fn(() => { state.index += 1; });
+    const previous = vi.fn(() => { state.index -= 1; });
+    const view = mount(ComicReaderView, { props: () => ({
+      bookId: 'paper', sourceId: 'original', title: 'Paper',
+      pages: Array.from({ length: 3 }, (_, index) => ({ name: String(index + 1), missing: false })),
+      index: state.index, direction: 'ltr', percent: 67, loading: false, error: '', saveError: '',
+      showBackNavigation: true, canSetCover: false, pdfDocument: pdfDocument(),
+      onNext: next, onPrevious: previous, ...overrides
+    }), slots: slots as never });
+    return { ...view, state, next, previous };
+  }
+
+  it('draws pages on canvases and turns them with the comic edge taps', async () => {
+    const { host, next, previous } = setupPdf();
+    await settle();
+    expect(host.querySelector('img')).toBeNull();
+    expect(host.querySelector('canvas[aria-label="Page 2"]')).not.toBeNull();
+    expect(host.querySelector('.comic-count')?.textContent).toBe('2 / 3');
+
+    const viewport = host.querySelector<HTMLElement>('.comic-viewport')!;
+    vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 400 } as DOMRect);
+    viewport.dispatchEvent(new MouseEvent('click', { clientX: 390 }));
+    expect(next).toHaveBeenCalledOnce();
+    viewport.dispatchEvent(new MouseEvent('click', { clientX: 10 }));
+    expect(previous).toHaveBeenCalledOnce();
+  });
+
+  it('shows the error actions beside retry', () => {
+    const { host } = setupPdf(
+      { error: 'This PDF could not be opened. The file may be damaged.' },
+      { 'error-actions': () => h('button', { class: 'download-original' }, 'Download original') }
+    );
+    const alert = host.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain('This PDF could not be opened.');
+    expect(alert.querySelector('.download-original')).not.toBeNull();
+    expect(host.querySelector('canvas')).toBeNull();
+  });
+});

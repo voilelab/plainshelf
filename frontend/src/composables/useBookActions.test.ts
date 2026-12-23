@@ -13,7 +13,8 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   fetchBooks: vi.fn(),
   fetchFolders: vi.fn(),
-  folders: ['', 'fiction', 'notes']
+  folders: ['', 'fiction', 'notes'],
+  provider: { getSource: vi.fn(), downloadBookContent: vi.fn() }
 }));
 
 vi.mock('vue-router', () => ({
@@ -26,7 +27,7 @@ vi.mock('@/composables/useReaderLaunch', () => ({
 
 vi.mock('@/providers', () => ({
   bookshelfWriter: () => mocks,
-  getBookshelfProvider: () => ({})
+  getBookshelfProvider: () => mocks.provider
 }));
 
 vi.mock('@/composables/useFolderStore', () => ({
@@ -173,5 +174,28 @@ describe('useBookActions transfer', () => {
 
     expect(actions.transferStatus.value).toBe('failed');
     expect(onTransferred).not.toHaveBeenCalled();
+  });
+});
+
+describe('useBookActions download', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('saves a pdf book under a .pdf name, not as text', async () => {
+    mocks.provider.getSource.mockResolvedValue({ id: 'src', format: 'pdf' });
+    mocks.provider.downloadBookContent.mockResolvedValue(new Blob(['%PDF-'], { type: 'application/pdf' }));
+    URL.createObjectURL = vi.fn(() => 'blob:pdf');
+    URL.revokeObjectURL = vi.fn();
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+
+    const actions = useBookActions();
+    await actions.downloadBook(book({ title: 'Field Notes', format: 'pdf', current_source: 'src' }));
+
+    expect(names).toEqual(['Field Notes.pdf']);
+    expect(actions.actionError.value).toBe('');
   });
 });

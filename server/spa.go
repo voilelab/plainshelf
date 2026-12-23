@@ -56,7 +56,7 @@ func contentSecurityPolicy(nonce string) string {
 		"manifest-src 'self'",
 		"object-src 'none'",
 		"media-src 'none'",
-		"worker-src 'none'",
+		"worker-src 'self'",
 		"base-uri 'self'",
 		"form-action 'self'",
 		"frame-ancestors 'none'",

@@ -1,4 +1,4 @@
-import type { BookFormat } from '@/types/book';
+import type { BookFormat, EpubImportStrategy } from '@/types/book';
 
 export interface SourceMeta {
   schema_version?: number;
@@ -21,6 +21,11 @@ export interface CreateSourceOptions {
   setCurrent?: boolean;
 }
 
+export interface DeriveSourceOptions {
+  strategy?: EpubImportStrategy;
+  setCurrent?: boolean;
+}
+
 export interface SourcePage {
   name: string;
   missing: boolean;
@@ -38,4 +43,28 @@ const pageDirections: readonly string[] = ['ltr', 'rtl', 'ttb'] satisfies PageDi
 
 export function isPageDirection(value: unknown): value is PageDirection {
   return typeof value === 'string' && pageDirections.includes(value);
+}
+
+type SourceFormat = 'txt' | 'md' | 'images' | 'pdf' | 'epub' | 'cbz';
+
+const sourceFormats: readonly string[] = ['txt', 'md', 'images', 'pdf', 'epub', 'cbz'] satisfies SourceFormat[];
+
+export function isSourceFormat(value: unknown): value is SourceFormat {
+  return typeof value === 'string' && sourceFormats.includes(value);
+}
+
+export function isFileFormat(format: string | undefined): format is 'pdf' | 'epub' | 'cbz' {
+  return format === 'pdf' || isArchiveFormat(format);
+}
+
+export function isArchiveFormat(format: string | undefined): format is 'epub' | 'cbz' {
+  return format === 'epub' || format === 'cbz';
+}
+
+export function isPagedFormat(format: string | undefined): format is 'images' | 'pdf' {
+  return format === 'images' || format === 'pdf';
+}
+
+export function originalFileName(sourceText: string): string | null {
+  return sourceText.split(/\r?\n/, 1)[0].trim() || null;
 }

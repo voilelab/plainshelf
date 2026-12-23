@@ -5,7 +5,25 @@ const zhHant = {
     open: '開啟匯入的書庫',
     unavailable: '此裝置無法掃描 QR code，請在下方貼上分享內容，或手動輸入網址與 token。',
     failed: '掃描失敗。請允許相機權限、檢查相機後重試，或手動輸入網址與 token。',
-    invalid: '無效的區網分享 QR 內容。'
+    invalid: '無效的區網分享 QR 內容。',
+    pairTitle: '或用配對碼',
+    pairHelp: '在電腦的「分享到區網」按「配對新裝置」，再輸入它的位址和顯示的配對碼。',
+    pairAddress: '分享端位址',
+    pairCode: '配對碼',
+    pair: '配對',
+    pairWrongCode: '配對碼錯誤。請核對電腦上的碼再試一次；錯太多次碼會作廢。',
+    pairNotWaiting: '這個位址沒有等待中的配對碼，可能已過期、用過或作廢。請在電腦上按「配對新裝置」取得新碼。',
+    pairUnreachable: '連不到這個位址的分享端。請確認兩台裝置在同一個網路。',
+    pairAddressInvalid: '請輸入分享端的 IP 位址，例如 192.168.1.20:20001。',
+    pairCodeInvalid: '配對碼是 6 位數字。'
+  },
+  mobileLanFinder: {
+    title: '這個網路上的分享',
+    searching: '正在尋找這個網路上的 PlainShelf 分享…',
+    none: '找不到分享。有些網路會阻擋裝置互相發現。請在下方輸入網址，或返回改用「掃描 QR code 或貼上分享內容」。',
+    failed: '這台裝置無法搜尋網路。請在下方輸入網址，或返回改用「掃描 QR code 或貼上分享內容」。',
+    pick: '使用 {address}',
+    addShelfId: '在網址最後補上分享端顯示的書架 ID，再輸入 token。'
   },
   app: {
     name: 'PlainShelf',
@@ -32,6 +50,12 @@ const zhHant = {
     dismiss: '關閉通知'
   },
   security: {
+    lanNotice: {
+      title: '同一網路上的人都能使用這個書架。',
+      body: 'PlainShelf 沒有帳號密碼；同一網路上的人都能看到並修改你的書。只在信任的網路開啟。',
+      docsLink: '這代表什麼',
+      dismiss: '知道了'
+    },
     insecureWarning: {
       title: 'API 未啟用驗證',
       body: '任何能連到這個位址的裝置，都可以讀取、修改、刪除你的整個書庫。',
@@ -54,7 +78,7 @@ const zhHant = {
       en: '英文',
       custom: '自訂...',
       customPlaceholder: '例如 zh-TW, zh-HK, fr, de',
-      help: '建議使用 en、ja、ko、zh-Hant、zh-Hans；也可填 zh-TW 這類 BCP 47 language tag。',
+      help: '建議使用 en、ja、ko、zh-Hant、zh-Hans 這類語言代碼；也可填 zh-TW 這類地區代碼。',
       invalidTag: '語言格式不正確，請使用 en、ja、zh-Hant、zh-TW 這類格式。'
     }
   },
@@ -318,8 +342,7 @@ const zhHant = {
       label: '顯示成人內容',
       description:
         '關閉時，書架標記為成人內容的書完全不會被提供：書庫、資料夾樹、搜尋與首頁都看不到，直接輸入網址開啟也會得到「找不到」。',
-      markingNote:
-        '標記本身屬於書架，不屬於這個開關。單本書在它的中繼資料編輯器裡標；整個資料夾則是在 shelf.json 的 content.nsfw_folders 裡列出。'
+      markingNote: '標記本身屬於書架，不屬於這個開關。要標記一本書，請到它的中繼資料編輯器。'
     },
     deviceNsfw: {
       title: '成人內容',
@@ -359,6 +382,12 @@ const zhHant = {
       rotate: '更換 token',
       copy: '複製分享內容',
       copied: '已複製。傳到另一台裝置，在「新增書架」貼上。',
+      pair: '配對新裝置',
+      pairActive: '在另一台裝置輸入這組碼。只能用一次，{time} 後失效。',
+      pairCodeLabel: '配對碼',
+      pairPaired: '位於 {device} 的裝置已配對。如果不是你預期的，請按「更換 token」。',
+      pairVoided: '錯誤次數過多，配對碼已作廢。請按「配對新裝置」取得新碼。',
+      pairExpired: '配對碼已過期。請按「配對新裝置」取得新碼。',
       keepAwakeLabel: '分享期間讓這台 Mac 保持喚醒',
       keepAwakeDescription:
         '閒置時不讓 Mac 進入睡眠，其他裝置才能繼續讀取。螢幕仍可關閉。筆電闔上螢幕仍會睡眠，除非接著電源和外接螢幕。',
@@ -402,14 +431,21 @@ const zhHant = {
       system: '系統'
     },
     epubImport: {
-      title: 'EPUB 轉換',
+      title: '匯入預設',
       description:
-        'EPUB 匯入時會轉換成 source，不保留原始檔案；Markdown 可保留支援的圖片。這裡設定預設值，匯入時可針對單次批次覆寫。',
-      presetLabel: '轉換成',
+        '每次匯入都會保留原檔，並依格式準備閱讀用的版本。只有 EPUB 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
+      formats: {
+        text: 'TXT 與 Markdown',
+        textOutcome: '存成 UTF-8 文字，直接閱讀。',
+        pdfOutcome: '保留原檔並直接閱讀。',
+        cbzOutcome: '保留原檔；閱讀從中拆出的漫畫頁面。'
+      },
+      presetLabel: 'EPUB：轉換成',
       presetHelp:
-        'Markdown 以 H2 保存章節並保留支援的圖片；純文字沒有章節導覽，也不支援 Markdown 圖片。',
+        'Markdown 以 H2 保存章節並保留支援的圖片；純文字沒有章節導覽，也不支援 Markdown 圖片。漫畫頁面適合由頁面圖片組成的 EPUB；沒有頁面圖片的 EPUB 會改轉成 Markdown。',
       presetMarkdown: 'Markdown（章節標題）',
       presetPlain: '純文字',
+      presetImages: '漫畫頁面（圖片）',
       includeDescriptionLabel: '正文開頭放入簡介',
       includeDescriptionHelp: '把書籍簡介也寫在正文開頭。無論是否勾選，簡介都會存進書籍中繼資料。',
       save: '儲存',
@@ -452,6 +488,54 @@ const zhHant = {
       description: '管理已下載到這台裝置、供離線閱讀的書籍。',
       open: '管理已下載書籍'
     },
+    ignoredDirs: {
+      title: '略過的目錄',
+      description:
+        '{shelf} 裡名稱符合下列項目的目錄不會成為資料夾：掃描時會略過，裡面的書也不會列出。名稱不分大小寫，出現在任何層級都算。名稱以點開頭的目錄一律略過。',
+      replaces: '這份清單會取代內建預設，而不是加在預設之上。仍想略過的預設項目請保留在清單裡。',
+      sourceDefault: '這個書架使用內建預設。',
+      sourceShelfConfig: '這個書架使用自己的清單，存在書架的 shelf.json 裡。',
+      missingDefaults:
+        '這份清單少了 {names}，這些是 PlainShelf 預設會略過的目錄。這些名稱的目錄將被列為資料夾，裡面的書也會出現在書庫中。',
+      empty: '除了隱藏目錄之外，不略過任何目錄。',
+      name: '目錄名稱',
+      reason: '原因',
+      reasonPlaceholder: '選填',
+      add: '新增目錄',
+      remove: '移除',
+      discard: '放棄變更',
+      reset: '改用預設',
+      resetHelp: '改用預設會移除這個書架自己的清單，之後書架會跟著內建預設走，包括日後版本新增的項目。',
+      save: '儲存',
+      saving: '儲存中...',
+      saved: '已儲存，書庫現在使用這份清單。',
+      nameRequired: '每一列都需要填目錄名稱。',
+      readOnly: '這個書架是唯讀的，無法在這裡修改清單。',
+      loading: '載入中...',
+      loadFailed: '無法載入略過的目錄。',
+      saveFailed: '無法儲存略過的目錄。',
+      conflict: '書架的 shelf.json 在載入後被修改過。請重新載入以查看目前的清單。',
+      reload: '重新載入'
+    },
+    skippedDirs: {
+      title: '上次掃描略過的目錄',
+      description:
+        '書庫裡找不到的書，可能放在被略過的目錄裡。檢查後會列出上次掃描略過的目錄，並計算每個目錄裡有幾本書。在網路共用資料夾上，這會讀遍每個被略過的目錄，可能需要一點時間。',
+      check: '檢查略過的目錄',
+      checking: '檢查中...',
+      unavailable: '這個書架是從匯出的書籍快取列出，而不是掃描出來的，所以沒有可回報的內容。更新書目清單即可掃描。',
+      none: '上次掃描沒有略過任何目錄。',
+      holdBooks: '有 {count} 個被略過的目錄裡有書，這些書不會出現在書庫中。',
+      books: '{count} 本書',
+      noBooks: '被略過的目錄裡都沒有書。',
+      noBooksHere: '沒有書',
+      unreadable: '無法讀取',
+      showRest: '顯示 {count} 個沒有書的略過目錄',
+      ruleHidden: '名稱以點開頭',
+      ruleDefault: '內建預設',
+      ruleShelfConfig: '這個書架的清單',
+      failed: '無法檢查略過的目錄。'
+    },
     bookCache: {
       title: '行動裝置書籍快取',
       description:
@@ -460,6 +544,26 @@ const zhHant = {
       exporting: '更新中...',
       success: '書籍快取已更新。',
       failed: '更新書籍快取失敗。'
+    },
+    serverAccess: {
+      title: '網路連線',
+      loadFailed: '無法讀取伺服器的連線設定。',
+      confPath: '設定檔',
+      confPathUnknown: '未提供',
+      listenAddr: '監聽位址',
+      reach: '可連線的裝置',
+      reachLoopback: '只有這台電腦',
+      reachLAN: '區網內的其他裝置',
+      securityMode: '安全模式',
+      protectRead: '閱讀也需要 token（protect_read）',
+      on: '開啟',
+      off: '關閉',
+      allowedOrigins: '允許的來源（allowed_origins）',
+      openTitle: '要讓區網內的其他裝置連線',
+      openSteps:
+        '在設定檔改這三項：用 server_conf.addr 監聽所有網路介面、保留 app_conf.security.mode，並把其他裝置要開啟的位址加進 app_conf.security.allowed_origins。',
+      openNoLAN: '伺服器沒有找到區網位址，請把 <LAN-IP> 換成這台電腦在區網中的位址。',
+      openRestart: '存檔後重新啟動伺服器；監聽位址只在啟動時讀取。'
     },
     shelves: {
       title: '書架',
@@ -642,7 +746,7 @@ const zhHant = {
         forceRebuilding: '重建中… {percent}%',
         forceConfirmTitle: '重建所有指紋?',
         forceConfirmBody:
-          '這會忽略快取,把每一個來源的指紋從頭重算一次,在大型書架上可能需要一些時間。既有指紋不會遺失,只是全部重建。除非相似結果看起來有誤,否則不需要這麼做。',
+          '這會忽略快取,把每一份內容的指紋從頭重算一次,在大型書架上可能需要一些時間。既有指紋不會遺失,只是全部重建。除非相似結果看起來有誤,否則不需要這麼做。',
         forceConfirmAction: '全部重建',
         busy: '已有指紋 sweep 正在進行,請等它完成再試。',
         failed: '無法建立指紋。',
@@ -652,7 +756,7 @@ const zhHant = {
         moreComplete: '較完整',
         charsLabel: '字數',
         formatLabel: '格式',
-        sourcesLabel: '來源',
+        sourcesLabel: '內容份數',
         folderLabel: '檔位',
         addedLabel: '加入',
         fewerChars: '少 {count} 字',
@@ -672,7 +776,6 @@ const zhHant = {
     allBooks: '所有書籍',
     searchPlaceholder: '搜尋書籍...',
     clearSearch: '清除搜尋',
-    search: '搜尋',
     sort: '排序',
     sortBy: {
       updated: '更新時間',
@@ -703,7 +806,7 @@ const zhHant = {
     importFromFiles: '從檔案匯入',
     newEmptyBook: '建立空白書籍',
     backdrop: {
-      button: '背景',
+      button: '書庫背景',
       title: '書庫背景',
       hint: '只在這台裝置的側欄後方顯示，切換書庫時一眼就能分辨。不會寫入書庫。',
       colors: '背景顏色',
@@ -732,6 +835,8 @@ const zhHant = {
       noBooksYet: '目前尚無書籍。',
       noBooksInCharCountRange: '沒有落在此字數範圍的書籍。',
       noBooksMatchFilters: '沒有符合目前篩選條件的書籍。',
+      clearFiltersHint: '換個關鍵字搜尋，或清除搜尋與篩選條件以顯示這裡的所有書籍。',
+      clearFilters: '清除篩選',
       noBooksForCondition: '沒有符合{condition}的書籍。'
     },
     filters: {
@@ -763,6 +868,10 @@ const zhHant = {
           label: '標籤',
           emptyNote: '沒有標籤、或標籤只有空字串的書籍算作未標記。'
         },
+        series: {
+          label: '系列',
+          emptyNote: '沒有系列名稱的書籍算作未設定。'
+        },
         language: {
           label: '語言',
           emptyNote: '沒有設定語言的書籍算作未設定。'
@@ -779,11 +888,14 @@ const zhHant = {
     },
     titleSearch: '搜尋',
     titleFolder: '資料夾',
+    moreActions: '更多書庫操作',
     refreshShelf: '更新書單',
     refreshingShelf: '更新中…',
     lastSynced: '上次更新 {time}',
     neverSynced: '尚未更新',
-    scanFound: '找到 {books} 本書、{folders} 個資料夾',
+    scanFound: '找到 {books}、{folders}',
+    scanBooks: '{count} 本書',
+    scanFolders: '{count} 個資料夾',
     scanInProgress: '這個書架正在掃描中，請等這次掃描結束後再試。',
     scanRateLimited: '更新得太頻繁了，請在 {seconds} 秒後再試。',
     loadFailed: '載入書籍失敗',
@@ -836,6 +948,7 @@ const zhHant = {
       sectionLabel: '閱讀進度與操作',
       eyebrow: '閱讀進度',
       label: '已閱讀 {percent}%',
+      deviceOnly: '閱讀進度只存在這台裝置；其他裝置和瀏覽器各自記錄。',
       start: '尚未開始',
       continue: '繼續上次的進度',
       reread: '已讀完'
@@ -845,23 +958,24 @@ const zhHant = {
       continueReading: '繼續閱讀 · {percent}%',
       reread: '重新閱讀',
       export: '匯出檔案',
+      downloadPdf: '下載 PDF',
       exporting: '匯出中...',
       more: '更多',
-      editMetadata: '編輯書籍資料',
-      editSources: '管理來源',
+      edit: '編輯',
+      editSources: '編輯內文',
       updateStats: '更新內容統計',
       updatingStats: '更新統計中...',
       openFolder: '開啟資料夾',
       copyTo: '複製到…',
       moveTo: '移動到…',
       transferTo: '轉移到其他書庫…',
-      moveToTrash: '移至垃圾桶',
+      moveToTrash: '移到垃圾桶',
       movingToTrash: '移動中...',
       dismiss: '關閉'
     },
     messages: {
       imported: '書籍匯入成功。',
-      saved: '書籍資料已儲存。',
+      saved: '書籍資訊已儲存。',
       copied: '書籍已複製。',
       exported: '已匯出至 {location}',
       downloadRequired: '請先將這本書下載到裝置，才能開始閱讀。',
@@ -912,9 +1026,6 @@ const zhHant = {
       completedMove: '書籍已搬移到目標書庫。',
       partial: '轉移完成，但過程中發生問題。',
       failed: '轉移失敗。'
-    },
-    delete: {
-      description: '書籍將移至垃圾桶，之後仍可復原。'
     },
     cover: {
       options: '封面選項',
@@ -972,6 +1083,7 @@ const zhHant = {
   },
   bookCollection: {
     noFolder: '未分類',
+    noDate: '無日期',
     noSummary: '沒有簡介',
     loadingBooks: '載入書籍中...',
     shelfInitializing: '書架載入中，請稍候...',
@@ -1015,6 +1127,9 @@ const zhHant = {
       moveTarget: '目的地',
       rootFolder: '所有書籍（最上層）',
       chooseFolder: '選擇目的地',
+      newFolder: '新資料夾…',
+      newFolderName: '在「{parent}」建立新資料夾',
+      newFolderCancel: '取消新資料夾',
       confirmMove: '移動 {count} 本',
       confirmMoveOne: '移動 1 本',
       moving: '移動中…',
@@ -1066,16 +1181,34 @@ const zhHant = {
     confirm: '刪除',
     cancel: '取消',
     busy: '刪除中...',
-    question: '確定刪除「{itemName}」？'
+    question: '確定刪除「{itemName}」？',
+    trash: {
+      title: '移到垃圾桶？',
+      description: '之後可以從垃圾桶還原。',
+      confirm: '移到垃圾桶',
+      busy: '移到垃圾桶中...',
+      question: '確定將「{itemName}」移到垃圾桶？'
+    }
   },
   series: {
     title: '系列',
     count: '{count} 個系列',
     bookCountOne: '1 本',
     bookCountMany: '{count} 本',
-    empty: '還沒有系列。在書籍資料裡填上系列名稱與集數，書就會出現在這裡。',
+    emptyTitle: '還沒有系列',
+    emptyDescription: '從書庫打開一本書，在書籍資訊裡填上系列名稱與集數，書就會歸到這裡。',
+    goToLibrary: '前往書庫',
     detailEmpty: '這個書架上沒有屬於這個系列的書。',
-    backToAll: '所有系列'
+    backToAll: '所有系列',
+    reorder: {
+      edit: '編輯順序',
+      title: '編輯系列順序',
+      hint: '拖曳書籍或按 Alt+上/下調整。儲存後會依此順序重新編排整個系列的集數。',
+      save: '儲存順序',
+      moveUp: '將 {title} 上移',
+      moveDown: '將 {title} 下移',
+      tooLarge: '超過 {max} 本的系列無法在這裡調整順序。'
+    }
   },
   readHistory: {
     title: '最近閱讀',
@@ -1088,17 +1221,20 @@ const zhHant = {
   trash: {
     title: '垃圾桶',
     loading: '載入已刪除書籍中...',
-    empty: '垃圾桶目前是空的。',
+    empty: '垃圾桶目前是空的',
+    emptyDescription: '移到垃圾桶的書會留在這裡，直到你還原或永久刪除。',
     loadFailed: '載入垃圾桶失敗',
     restoreFailed: '還原書籍失敗',
     permanentDeleteFailed: '永久刪除書籍失敗',
+    restored: '已將「{title}」還原到「{folder}」。',
+    restoredToTop: '已將「{title}」還原到最上層。',
+    restoredElsewhere: '已還原「{title}」。',
     columns: {
       title: '標題',
       authors: '作者',
       originalFolder: '原始資料夾',
       originalPath: '原始路徑',
       deletedAt: '刪除時間',
-      bookId: '書籍 ID',
       actions: '操作'
     },
     actions: {
@@ -1172,10 +1308,19 @@ const zhHant = {
     openFailed: '無法以書籍格式開啟這個資料夾。'
   },
   reader: {
+    pdf: {
+      unreadable: '無法開啟這份 PDF，檔案可能已損毀。',
+      passwordProtected: '這份 PDF 有密碼保護，無法在這裡開啟。',
+      downloadOriginal: '下載原檔'
+    },
+    fileOnly: {
+      message: '此格式目前僅能下載。',
+      openDetail: '前往書籍頁面下載'
+    },
     comic: {
       page: '第 {page} 頁',
       unavailable: '第 {page} 頁無法顯示，可以繼續翻到下一頁。',
-      empty: '此來源沒有頁面。',
+      empty: '這份內容沒有頁面。',
       choosePage: '選擇頁面',
       hintLtr: '下一頁：點右側、按 → 或向左滑。',
       hintRtl: '下一頁：點左側、按 ← 或向右滑。',
@@ -1258,7 +1403,8 @@ const zhHant = {
       pagedGestureHint: '點按中央顯示工具列 · 點按兩側或左右滑動翻頁',
       showGestureHint: '顯示手勢說明',
       firstSection: '已是第一章',
-      lastSection: '已是最後一章'
+      lastSection: '已是最後一章',
+      backAgainToLeave: '再按一次返回即可離開閱讀器'
     }
   },
   shelfSource: {
@@ -1412,7 +1558,6 @@ const zhHant = {
     editBook: {
       title: '編輯中繼資料',
       closeLabel: '關閉中繼資料編輯器',
-      description: '可更新目前 API 支援的欄位。',
       basicInfo: '基本資訊',
       titleLabel: '書名',
       titlePlaceholder: '書名',
@@ -1471,7 +1616,9 @@ const zhHant = {
       },
       loading: '載入書籍中繼資料中...',
       loadFailed: '載入中繼資料失敗',
-      saveFailed: '儲存中繼資料失敗'
+      saveFailed: '儲存中繼資料失敗',
+      conflict: '這本書已在別處被修改，這次沒有儲存。你輸入的內容仍保留在表單中；重新載入會顯示最新資料並取代這些輸入。',
+      conflictReload: '重新載入最新資料'
     },
     newBook: {
       title: '新增空白書籍',
@@ -1485,19 +1632,32 @@ const zhHant = {
     },
     importBook: {
       title: '匯入書籍',
+      done: '完成',
       closeLabel: '關閉匯入對話框',
-      description: '上傳 TXT、Markdown、EPUB 或 CBZ 檔案來建立新書，也可以把檔案拖曳到這裡。',
-      fileLabel: '書籍檔案（.txt、.md、.epub、.cbz）',
-      epubTitle: 'EPUB 轉換',
-      epubDescription:
-        'EPUB 匯入時會轉換成 source，不保留原始檔案；Markdown 預設可保留支援的圖片。',
+      description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。',
+      fileLabel: '書籍檔案（.txt、.md、.epub、.cbz、.pdf）',
+      advanced: '進階：這次匯入的 EPUB 轉換方式',
+      groups: {
+        count: '{count} 個檔案',
+        original: '原檔',
+        reading: '閱讀版',
+        kept: '原封不動保留',
+        asText: '存成 UTF-8 文字',
+        unsupported: '不支援',
+        other: '其他',
+        readDirectly: '直接閱讀',
+        toPages: '漫畫頁面',
+        toPagesOrMarkdown: '漫畫頁面；沒有頁面圖片時改用 Markdown',
+        toMarkdown: 'Markdown（章節標題）',
+        toPlain: '純文字'
+      },
       convertTo: '轉換成',
       presetMarkdown: 'Markdown（章節標題）',
       presetPlain: '純文字',
       presetImages: '漫畫頁面（圖片）',
       imagesHint: '每張頁面圖片會變成一頁漫畫，並略過封面頁。只要有頁面含文字，匯入就會失敗。',
       plainHint:
-        '純文字沒有章節導覽，也不支援 Markdown 圖片。日後仍可另外建立分章的 Markdown 來源，不會動到這份 TXT。',
+        '純文字沒有章節導覽，也不支援 Markdown 圖片。日後仍可另外建立分章的 Markdown 內容，不會動到這份 TXT。',
       includeDescription: '正文開頭放入書籍簡介',
       selectedFiles: '已選檔案',
       fileTitle: '書名：{title}',
@@ -1515,39 +1675,31 @@ const zhHant = {
         cancelled: '已取消'
       },
       errors: {
-        noFiles: '請至少選擇一個 TXT、Markdown、EPUB 或 CBZ 檔案。',
-        unsupportedExtension: '書籍檔案必須是 .txt、.md、.epub 或 .cbz。',
+        noFiles: '請至少選擇一個 TXT、Markdown、EPUB、CBZ 或 PDF 檔案。',
+        unsupportedExtension: '書籍檔案必須是 .txt、.md、.epub、.cbz 或 .pdf。',
         allFailed: '匯入失敗。',
         someFailed: '有 {count} 個檔案失敗。',
         cancelled: '匯入已取消。'
       },
       results: {
-        one: '匯入成功。',
-        many: '已匯入 {count} 個檔案。',
-        partial: '已匯入 {count} 個檔案，共 {total} 個。'
-      },
-      chapterSuggestion: {
-        prompt: '在這份文字裡偵測到 {count} 章，要現在轉成有章節的版本嗎？',
-        convert: '轉成章節',
-        converting: '轉換中...',
-        dismiss: '先不要',
-        done: '已建立含 {count} 章的版本，並設為使用中來源。',
-        failed: '無法把這本書轉成章節。'
+        one: '已匯入 1 本書。',
+        many: '已匯入 {count} 本書。',
+        partial: '已匯入 {count} 本書，共 {total} 本。'
       }
     }
   },
   sources: {
     list: {
-      title: '來源',
+      title: '內容',
       total: '共 {count} 個',
       create: '新增',
       creating: '建立中...',
-      loading: '載入來源中...',
-      empty: '尚無來源。',
-      listLabel: '書籍來源',
+      loading: '載入內容中...',
+      empty: '尚無內容。',
+      listLabel: '書籍內容',
       current: '使用中',
       delete: '刪除',
-      deleteLabel: '刪除來源 {id}'
+      deleteLabel: '刪除內容 {name}'
     },
     format: {
       legacy: '舊格式'
@@ -1555,27 +1707,45 @@ const zhHant = {
     formatActions: {
       manualMarkdown: '手動 TXT → MD',
       regexMarkdown: '正規表示式 → MD',
+      noChapters: '預設樣式找不到章節標題；請在正規表示式 → MD 裡改用符合這本書的樣式。',
       lineCountMarkdown: '固定行數 → MD',
-      plainText: '建立純文字來源',
+      plainText: '建立純文字內容',
       plainTextHelp: '標題階層與章節導覽會遺失。'
     },
+    derive: {
+      presetLabel: '轉換成',
+      presetMarkdown: 'Markdown（章節標題）',
+      presetPlain: '純文字',
+      presetImages: '漫畫頁面（圖片）',
+      includeDescription: '把書籍簡介放在開頭',
+      setCurrent: '之後改讀新產生的版本',
+      convert: '從原檔轉換',
+      splitPages: '重新拆頁',
+      busy: '轉換中...'
+    },
+    fileSource: {
+      readOnly: '保留匯入時的原檔',
+      notice: '這份內容保留匯入時的原檔，無法在這裡編輯或轉換；請到書籍頁面下載。',
+      archiveNotice: '這份內容保留匯入時的 EPUB 或 CBZ 原檔。閱讀時使用由它產生的版本，所以無法編輯，也不能設為目前版本。'
+    },
     editor: {
-      loading: '載入來源中...',
-      noSelection: '請先選擇一個來源再開始編輯。',
+      loading: '載入內容中...',
+      noSelection: '請先選擇一份內容再開始編輯。',
       dirty: '有未儲存的變更',
       clean: '沒有待儲存的變更',
       setCurrent: '設為使用中',
       settingCurrent: '設定中...',
-      contentLabel: '來源內容',
+      contentLabel: '內容文字',
       find: {
         groupLabel: '尋找與取代',
+        toggle: '尋找',
         findLabel: '尋找',
         findPlaceholder: '搜尋文字',
         replaceLabel: '取代',
         replacePlaceholder: '取代為',
         scopeLabel: '範圍',
         scopeSection: '目前章節',
-        scopeSource: '整份來源',
+        scopeSource: '整份內容',
         caseSensitive: '大小寫相符',
         wholeWord: '全字比對',
         regexp: '正規表示式',
@@ -1622,9 +1792,9 @@ const zhHant = {
       deleteConfirm: '刪除',
       deleteQuestion: '要刪除這一頁和它的圖檔嗎？',
       removeMissingQuestion: '要把這個缺頁從清單移除嗎？',
-      empty: '這個來源還沒有頁面。',
+      empty: '這份內容還沒有頁面。',
       unlistedTitle: '未排入',
-      unlistedHelp: '這些圖片在來源資料夾裡，但不在閱讀順序中。',
+      unlistedHelp: '這些圖片在內容資料夾裡，但不在閱讀順序中。',
       addToList: '加到最後',
       reload: '重新載入頁面',
       errors: {
@@ -1637,16 +1807,16 @@ const zhHant = {
       }
     },
     conversion: {
-      confirm: '建立來源',
+      confirm: '建立內容',
       busy: '建立中...',
       titles: {
-        manualMd: '建立分章的 Markdown 來源',
+        manualMd: '建立分章的 Markdown 內容',
         regexMd: '把標題行轉成章節',
         lineCountMd: '依固定長度分割章節',
-        plainText: '建立純文字來源'
+        plainText: '建立純文字內容'
       },
       descriptions: {
-        manualMd: '把目前的 TXT 來源複製成 Markdown 草稿。建立之後可以在來源編輯器裡自行加上 H2 章節。',
+        manualMd: '把目前的 TXT 內容複製成 Markdown 草稿。建立之後可以在內容編輯器裡自行加上 H2 章節。',
         regexMd: '符合的標題行會改寫成 Markdown 的 H2 標題。',
         lineCountMd: '每個預覽到的分界處都會插入一個 H2「Part N」標題。',
         plainText: 'Markdown 標記會被移除，標題階層與章節導覽會遺失。'
@@ -1655,8 +1825,8 @@ const zhHant = {
       patternHelp: '第 1 個擷取群組會成為 H2 標題；沒有擷取群組時，會使用整個符合的內容。',
       lineCountLabel: '每章行數',
       previewTitle: '預覽',
-      emptySource: '（來源是空的）',
-      setCurrent: '把新來源設為使用中',
+      emptySource: '（內容是空的）',
+      setCurrent: '把新內容設為使用中',
       summaries: {
         manualMdOne: 'Markdown 草稿一開始會有 1 個 H2 章節。',
         manualMdMany: 'Markdown 草稿一開始會有 {count} 個 H2 章節。',
@@ -1674,14 +1844,14 @@ const zhHant = {
       }
     },
     page: {
-      title: '編輯來源',
+      title: '編輯書籍內容',
       back: '返回',
       save: '儲存',
       saveDirty: '儲存*',
       saving: '儲存中...',
-      loading: '載入來源中...',
-      panelsLabel: '來源編輯器面板',
-      paneSources: '來源',
+      loading: '載入內容中...',
+      panelsLabel: '內容編輯器面板',
+      paneSources: '內容',
       paneEditor: '編輯器',
       paneChapters: '章節',
       discard: {
@@ -1691,10 +1861,11 @@ const zhHant = {
         cancel: '繼續編輯'
       },
       deleteSource: {
-        title: '要刪除來源嗎？',
+        title: '要刪除這份內容嗎？',
         confirm: '刪除',
-        question: '確定要刪除來源「{id}」嗎？這個動作無法復原。',
-        dirtyWarning: '你有尚未儲存的變更，將會遺失。'
+        question: '確定要刪除內容「{name}」嗎？這個動作無法復原。',
+        dirtyWarning: '你有尚未儲存的變更，將會遺失。',
+        archiveWarning: '這是匯入時保留的原檔。刪除後，就不能再從原檔重新轉換這本書。'
       },
       renameChapter: {
         title: '重新命名章節',
@@ -1707,29 +1878,30 @@ const zhHant = {
         question: '移除 H2 標題「{title}」，並把它的內文與相鄰段落合併？'
       },
       messages: {
-        sourceSaved: '來源已儲存。',
-        currentUpdated: '已更新使用中的來源。',
-        derivedCreated: '已建立衍生來源。'
+        sourceSaved: '內容已儲存。',
+        currentUpdated: '已更新使用中的內容。',
+        derivedCreated: '已建立衍生內容。'
       },
       errors: {
-        loadSources: '載入來源失敗',
-        loadContent: '載入來源內容失敗',
-        save: '儲存來源失敗',
-        setCurrent: '設定使用中來源失敗',
-        create: '建立來源失敗',
-        createDerived: '建立衍生來源失敗',
-        delete: '刪除來源失敗'
+        loadSources: '載入內容失敗',
+        loadContent: '載入內容文字失敗',
+        save: '儲存內容失敗',
+        setCurrent: '設定使用中內容失敗',
+        create: '建立內容失敗',
+        createDerived: '建立衍生內容失敗',
+        derive: '從原檔轉換失敗',
+        delete: '刪除內容失敗'
       }
     },
     chapters: {
       title: '章節',
-      headingCount: '{count} 個 H2 標題',
+      chapterCount: '{count} 個章節',
       add: '新增',
       allMarker: '全部',
-      wholeSource: '整份來源',
+      wholeSource: '整份內容',
       rename: '重新命名',
       merge: '合併',
-      empty: '尚無 H2 章節。'
+      empty: '尚無章節。'
     }
   },
   notFound: {

@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="library-page">
     <MetaEditorModal
       :open="metadataEditorOpen"
       :book-id="selectedMetadataBookId"
@@ -58,7 +58,7 @@
     <DeleteModal
       :open="!!deleteTarget"
       :item-name="deleteTarget?.title || ''"
-      :description="DELETE_BOOK_DESCRIPTION"
+      trash
       :busy="deleting"
       :error="actionError"
       @cancel="cancelDelete"
@@ -79,6 +79,7 @@
       :total="total"
       :count="total"
       :empty-message="emptyMessage"
+      :empty-description="filtersHideEveryBook ? t('library.empty.clearFiltersHint') : undefined"
       :page-size-options="PAGE_SIZE_OPTIONS"
       :can-open-book-folder="canOpenBookFolder"
       :read-only="readOnly"
@@ -158,10 +159,12 @@
           </SelectRoot>
           <button
             type="button"
-            class="button toolbar-control toolbar-button toolbar-regular sort-order-btn"
+            class="button toolbar-control toolbar-button sort-order-btn"
+            :aria-label="sortOrderLabel"
+            :title="sortOrderLabel"
             @click="toggleOrder"
           >
-            {{ sortOrder === 'asc' ? t('library.order.asc') : t('library.order.desc') }}
+            <Icon :name="sortOrder === 'asc' ? 'sort-ascending' : 'sort-descending'" class="sort-order-icon" />
           </button>
         </div>
         <FilterPanel
@@ -176,46 +179,47 @@
           @refresh-stats="startContentStatsRefresh"
         />
         <div class="toolbar-bar search-bar">
-          <input
-            v-model="searchInputValue"
-            class="toolbar-control toolbar-input search-input"
-            type="search"
-            :placeholder="t('library.searchPlaceholder')"
-            @keydown.enter="onSearchEnter"
-          />
-          <button
-            v-if="searchInputValue"
-            type="button"
-            class="toolbar-control toolbar-button toolbar-small search-clear-btn"
-            :aria-label="t('library.clearSearch')"
-            @click="clearSearch"
-          >✕</button>
-          <button
-            type="button"
-            class="button toolbar-control toolbar-button toolbar-regular search-commit-btn"
-            @click="commitSearch"
-          >{{ t('library.search') }}</button>
+          <span class="search-field">
+            <input
+              ref="searchInput"
+              v-model="searchInputValue"
+              class="toolbar-control toolbar-input search-input"
+              type="search"
+              :placeholder="t('library.searchPlaceholder')"
+              @keydown.enter="onSearchEnter"
+              @compositionstart="onCompositionStart"
+              @compositionend="onCompositionEnd"
+            />
+            <button
+              v-if="searchInputValue"
+              type="button"
+              class="toolbar-button toolbar-small search-clear-btn"
+              :aria-label="t('library.clearSearch')"
+              @click="clearSearch"
+            >✕</button>
+          </span>
         </div>
         <div class="toolbar-actions-group">
-          <div v-if="shelfRefresh.supported.value" class="toolbar-bar shelf-refresh-bar">
-            <button
-              type="button"
-              class="button toolbar-control toolbar-button toolbar-regular shelf-refresh-button"
-              :disabled="shelfRefresh.refreshing.value"
-              @click="shelfRefresh.refresh"
-            >
-              {{ shelfRefresh.refreshing.value ? t('library.refreshingShelf') : t('library.refreshShelf') }}
-            </button>
-            <span v-if="lastSyncedLabel" class="toolbar-label shelf-refresh-status">{{ lastSyncedLabel }}</span>
-          </div>
-          <button
-            v-if="!isMobileEnv"
-            type="button"
-            class="button toolbar-control toolbar-button toolbar-regular shelf-backdrop-button"
-            @click="backdropModalOpen = true"
-          >
-            {{ t('library.backdrop.button') }}
-          </button>
+          <DropdownMenuRoot v-if="libraryMenuVisible">
+            <DropdownMenuTrigger class="button library-more-trigger" :aria-label="t('library.moreActions')">⋯</DropdownMenuTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuContent class="reka-menu library-more-menu" align="end" :side-offset="6">
+                <template v-if="shelfRefresh.supported.value">
+                  <DropdownMenuItem
+                    class="reka-menu-item shelf-refresh-item"
+                    :disabled="shelfRefresh.refreshing.value"
+                    @select="onShelfRefreshSelect"
+                  >
+                    {{ shelfRefresh.refreshing.value ? t('library.refreshingShelf') : t('library.refreshShelf') }}
+                  </DropdownMenuItem>
+                  <p v-if="lastSyncedLabel" class="shelf-refresh-status">{{ lastSyncedLabel }}</p>
+                </template>
+                <DropdownMenuItem v-if="!isMobileEnv" class="reka-menu-item" @select="backdropModalOpen = true">
+                  {{ t('library.backdrop.button') }}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenuPortal>
+          </DropdownMenuRoot>
           <DropdownMenuRoot v-if="!readOnly">
             <DropdownMenuTrigger class="button">{{ t('library.import') }}</DropdownMenuTrigger>
             <DropdownMenuPortal>
@@ -230,6 +234,12 @@
 
       <template #filters>
         <ActiveFilterChips />
+      </template>
+
+      <template v-if="filtersHideEveryBook" #empty-actions>
+        <button type="button" class="button" @click="clearSearchAndFilters">
+          {{ t('library.empty.clearFilters') }}
+        </button>
       </template>
     </BookCollectionPage>
 
@@ -255,7 +265,7 @@
 import { sortFolderPaths } from '@/utils/folders';
 import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { onBeforeRouteLeave, useRoute } from 'vue-router';
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -273,6 +283,7 @@ import {
 } from 'reka-ui';
 import type { Book } from '@/types/book';
 import BookCollectionPage from '@/components/BookCollectionPage.vue';
+import Icon from '@/components/Icon.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import BaseDialog from '@/components/BaseDialog.vue';
@@ -286,7 +297,7 @@ import SetSeriesModal from '@/features/library/components/SetSeriesModal.vue';
 import { summarizeSeries } from '@/utils/series';
 import FilterPanel from '@/features/library/components/FilterPanel.vue';
 import ActiveFilterChips from '@/features/library/components/ActiveFilterChips.vue';
-import { DELETE_BOOK_DESCRIPTION } from '@/composables/useBookActions';
+import { useBookFilters } from '@/features/library/composables/useBookFilters';
 import { useBookCollectionActions } from '@/composables/useBookCollectionActions';
 import { countPages, pageSlice } from '@/composables/useBookCollectionRoute';
 import { useBookStore } from '@/composables/useBookStore';
@@ -298,6 +309,7 @@ import { useShelfRefresh } from '@/composables/useShelfRefresh';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useBooksRouteQuery } from '@/features/library/composables/useBooksRouteQuery';
 import { useBooksSearch } from '@/features/library/composables/useBooksSearch';
+import { useSearchShortcut } from '@/features/library/composables/useSearchShortcut';
 import { useBooksSort } from '@/features/library/composables/useBooksSort';
 import { useContentStatsRefresh } from '@/features/library/composables/useContentStatsRefresh';
 import { useLibraryImport } from '@/features/library/composables/useLibraryImport';
@@ -346,10 +358,16 @@ const {
 const {
   searchInputValue,
   committedSearch,
-  commitSearch,
+  cancelPendingCommit,
+  onCompositionStart,
+  onCompositionEnd,
   onSearchEnter,
   clearSearch
 } = useBooksSearch(searchQuery.value);
+const searchInput = ref<HTMLInputElement | null>(null);
+useSearchShortcut(searchInput);
+onBeforeRouteLeave(cancelPendingCommit);
+const { hasActive: hasActivePanelFilters, clearAll: clearPanelFilters } = useBookFilters();
 const booksLoaded = ref<boolean>(false);
 const isMobileEnv = computed(() => isMobileRuntime());
 const backdropModalOpen = ref(false);
@@ -391,6 +409,15 @@ const lastSyncedLabel = computed(() => {
     ? t('library.neverSynced')
     : t('library.lastSynced', { time: new Date(shelfRefresh.lastSyncedAt.value).toLocaleString() });
 });
+
+const sortOrderLabel = computed(() => (sortOrder.value === 'asc' ? t('library.order.asc') : t('library.order.desc')));
+
+const libraryMenuVisible = computed(() => shelfRefresh.supported.value || !isMobileEnv.value);
+
+function onShelfRefreshSelect(event: Event): void {
+  event.preventDefault();
+  void shelfRefresh.refresh();
+}
 
 const {
   canOpenBookFolder,
@@ -581,6 +608,19 @@ const blamedFilter = computed(() => {
   return soleBlockingFilter(books.value, activeFilters.value, augmentBook);
 });
 
+const filtersHideEveryBook = computed(
+  () =>
+    !collectionLoading.value &&
+    books.value.length > 0 &&
+    filteredBooks.value.length === 0 &&
+    (committedSearch.value.trim() !== '' || hasActivePanelFilters.value)
+);
+
+async function clearSearchAndFilters(): Promise<void> {
+  await clearPanelFilters();
+  clearSearch();
+}
+
 const emptyMessage = computed(() => {
   if (books.value.length === 0) {
     return t('library.empty.noBooksYet');
@@ -717,13 +757,25 @@ watch(
 }
 
 .search-input {
-  width: 180px;
+  width: 140px;
   padding: 0 28px 0 8px;
 }
 
+.search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.search-field {
+  display: flex;
+  position: relative;
+}
+
 .search-clear-btn {
+  border: 0;
   color: var(--muted);
+  inset: 0 0 0 auto;
   line-height: 1;
+  position: absolute;
 }
 
 .search-clear-btn:hover {
@@ -747,12 +799,43 @@ watch(
   text-align: left;
 }
 
-.sort-order-btn {
-  min-width: 64px;
+.sort-label {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
-/* Import and rescan travel together as one cluster at the end of the row, so a
-   wrap breaks between groups rather than splitting these two apart. */
+.sort-order-btn {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  padding: 0;
+  width: 32px;
+}
+
+.sort-order-icon {
+  height: 16px;
+  width: 16px;
+}
+
+.library-page {
+  container-type: inline-size;
+}
+
+@container (max-width: 1000px) {
+  .library-page :deep(.bookshelf-header) {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .library-page :deep(.bookshelf-toolbar) {
+    justify-content: flex-start;
+  }
+}
+
 .toolbar-actions-group {
   align-items: center;
   display: flex;
@@ -760,27 +843,25 @@ watch(
   gap: 10px;
 }
 
-.shelf-refresh-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  /* Never squeezed: shrinking this bar wraps the button's own label into a
-     one-character-per-line column before anything else gives way. */
-  flex: 0 0 auto;
-}
-
-.shelf-refresh-button {
-  white-space: nowrap;
+.library-more-trigger {
+  min-width: 36px;
 }
 
 .shelf-refresh-status {
   color: var(--muted);
-  white-space: nowrap;
+  font-size: 12px;
+  margin: 0;
+  padding: 0 10px 6px;
 }
 
 @media (max-width: 760px) {
   .search-bar {
     flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .search-field {
+    flex: 1 1 auto;
     min-width: 0;
   }
 
@@ -796,13 +877,6 @@ watch(
 
   .sort-select {
     min-width: 92px;
-  }
-
-  /* A line of its own, and free to break between the button and the
-     timestamp: at 360px the two together are wider than the viewport. */
-  .shelf-refresh-bar {
-    flex: 1 1 100%;
-    flex-wrap: wrap;
   }
 }
 </style>

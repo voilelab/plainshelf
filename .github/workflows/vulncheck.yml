@@ -2,12 +2,6 @@ name: Go vulnerability scan
 
 on:
   workflow_call:
-    inputs:
-      darwin:
-        description: "Also scan the Wails modules as darwin on macOS runners"
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -16,7 +10,7 @@ env:
   GOVULNCHECK: golang.org/x/vuln/cmd/govulncheck@v1.10.0
 
 jobs:
-  linux:
+  scan:
     name: Go vulnerability scan
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -72,62 +66,17 @@ jobs:
           GOARCH: amd64
         run: cd reader && govulncheck ./...
 
-  reader-darwin:
-    name: Go vulnerability scan (reader darwin)
-    runs-on: macos-15
-    timeout-minutes: 10
-    if: inputs.darwin
-    # Wails v3 has no cgo-free darwin backend outside its experimental purego tag, so a scan cross-compiled without cgo cannot load the reader (wails v3.1.0 internal/buildguard).
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Stub frontend dist
-        run: mkdir -p frontend/dist && touch frontend/dist/index.html
-
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: reader/go.mod
-          cache: true
-          cache-dependency-path: reader/go.sum
-
-      - name: Install govulncheck
-        run: go install "$GOVULNCHECK"
+      # Wails v3 has no cgo-free darwin backend outside its experimental purego tag, so the darwin scans on Linux need it (wails v3.1.0 internal/buildguard).
+      - name: Scan desktop module (darwin)
+        if: ${{ !cancelled() }}
+        env:
+          GOOS: darwin
+          GOARCH: arm64
+        run: cd desktop && govulncheck -tags purego ./...
 
       - name: Scan reader module (darwin)
         if: ${{ !cancelled() }}
         env:
           GOOS: darwin
           GOARCH: arm64
-        run: cd reader && govulncheck ./...
-
-  desktop-darwin:
-    name: Go vulnerability scan (desktop darwin)
-    runs-on: macos-15
-    timeout-minutes: 10
-    if: inputs.darwin
-    # Wails v3 has no cgo-free darwin backend outside its experimental purego tag, so a scan cross-compiled without cgo cannot load the desktop app (wails v3.1.0 internal/buildguard).
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Stub frontend dist
-        run: mkdir -p frontend/dist && touch frontend/dist/index.html
-
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: desktop/go.mod
-          cache: true
-          cache-dependency-path: desktop/go.sum
-
-      - name: Install govulncheck
-        run: go install "$GOVULNCHECK"
-
-      - name: Scan desktop module (darwin)
-        if: ${{ !cancelled() }}
-        env:
-          GOOS: darwin
-          GOARCH: arm64
-        run: cd desktop && govulncheck ./...
+        run: cd reader && govulncheck -tags purego ./...

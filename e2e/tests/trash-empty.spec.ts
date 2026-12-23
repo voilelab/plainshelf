@@ -9,13 +9,13 @@ test('should empty the trash through a background task and report its progress',
     await page.goto(`${server.baseUrl}/books`);
     await importHelloBook(page);
 
-    await page.locator('.book-list-row').getByRole('heading', { name: 'hello', exact: true }).click();
+    await page.locator('.book-card-view').getByRole('heading', { name: 'hello', exact: true }).click();
     await expect(page).toHaveURL(/\/books\/[^/]+$/);
     await page.getByRole('button', { name: 'More' }).click();
-    await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
-    const deleteDialog = page.getByRole('alertdialog', { name: 'Confirm delete' });
+    await page.getByRole('menuitem', { name: 'Move to trash' }).click();
+    const deleteDialog = page.getByRole('alertdialog', { name: 'Move to trash?' });
     await expect(deleteDialog).toBeVisible();
-    await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await deleteDialog.getByRole('button', { name: 'Move to trash', exact: true }).click();
 
     await page.goto(`${server.baseUrl}/trash`);
     await expect(page.getByRole('cell', { name: 'hello', exact: true })).toBeVisible();
@@ -26,7 +26,7 @@ test('should empty the trash through a background task and report its progress',
 
     const dialog = page.getByRole('alertdialog', { name: 'Empty trash' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText('Permanently delete all 1 books in the trash?')).toBeVisible();
+    await expect(dialog.getByText('Permanently delete the 1 book in the trash?')).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Empty trash', exact: true }).click();
 
@@ -37,7 +37,7 @@ test('should empty the trash through a background task and report its progress',
 
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
-    await expect(page.getByText('Trash is empty.')).toBeVisible();
+    await expect(page.getByText('Trash is empty', { exact: true })).toBeVisible();
 
     await expect(emptyButton).toBeEnabled();
     await emptyButton.click();

@@ -126,7 +126,7 @@ func StartLANShare(host, shelfIDsJSON string) (status string, err error) {
 	s := &lanShare{ln: ln, host: ip.String(), url: "http://" + ln.Addr().String() + "/dav/"}
 	s.setShared(ids)
 	s.lastActive.Store(time.Now().UnixNano())
-	export := rt.app.DAVExportShelvesHandler(tokenFile, s.isShared)
+	export := rt.app.DAVExportShelvesHandler(tokenFile, s.isShared, nil)
 	s.srv = &http.Server{
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			aw := &admittedActivityWriter{ResponseWriter: w, share: s}

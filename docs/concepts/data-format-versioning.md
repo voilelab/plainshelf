@@ -56,7 +56,7 @@ schema v1, the first key in that file records the format version:
 | `schema_version` | On-disk format version of this file. Managed by PlainShelf. |
 | `id` | Stable book ID: a version 4 UUID, generated once when the book is created and never recomputed. Shelves from earlier versions carry 8-character hex IDs or 16-character base32 words, which are kept unchanged. See [Book IDs](data-model.md#book-ids) |
 | `title` | Display title |
-| `format` | Compatibility mirror of the current source format (`txt`, `md` or `images`) |
+| `format` | Compatibility mirror of the current source format (`txt`, `md`, `images`, `pdf`, `epub` or `cbz`) |
 | `tags` | Free-form tags |
 | `identifiers` | External identifiers such as `isbn` |
 | `cover` | Cover filename relative to the book folder |
@@ -111,7 +111,7 @@ Which means:
 ## Source metadata schema v1
 
 New `sources/{id}/meta.json` files also carry `schema_version: 1` and an
-authoritative `format` (`txt`, `md` or `images`). A source without those fields is a
+authoritative `format` (`txt`, `md`, `images`, `pdf`, `epub` or `cbz`). A source without those fields is a
 legacy source. It is still listed and still readable, but nothing interprets its
 `split_config` any more: it renders as `book.json`'s `format` says, which means
 one plain-text section unless the book is Markdown. To give it chapters again,
@@ -123,6 +123,13 @@ as `1.0-rc1` freezes it, not later additions. A build from before them reads an
 `images` source's page list as plain text, and refuses any metadata edit to a
 book whose `book.json` mirrors `format: "images"`, because it validates `format`
 on every write. See [Image sources](data-model.md#image-sources).
+
+`pdf`, `epub` and `cbz` are part of schema v1 the same way. A `pdf` source keeps
+the imported file in `assets/` and names it in `source.txt` ([PDF
+sources](data-model.md#pdf-sources)). An `epub` or `cbz` source keeps an
+imported archive beside the source converted from it, which is what is read
+([Original archives](data-model.md#original-archives)). A build from before them
+refuses metadata edits to such a book for the same reason.
 
 Source schema v1 is written only when creating a new source, including imports
 and explicit TXT/Markdown conversions. A source whose schema version is newer

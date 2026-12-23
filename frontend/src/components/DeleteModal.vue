@@ -12,7 +12,7 @@
     @confirm="emit('confirm')"
   >
     <p>
-      {{ t('deleteModal.question', { itemName }) }}
+      {{ t(`${keyGroup}.question`, { itemName }) }}
     </p>
     <p v-if="description">{{ description }}</p>
     <p v-if="error" class="delete-modal-error" role="alert">{{ error }}</p>
@@ -37,18 +37,21 @@ const props = withDefaults(
     busyText?: string;
     busy?: boolean;
     error?: string;
+    trash?: boolean;
   }>(),
   {
     busy: false,
+    trash: false,
     error: ''
   }
 );
 
-const title = computed(() => props.title ?? t('deleteModal.title'));
-const description = computed(() => props.description ?? t('deleteModal.description'));
-const confirmText = computed(() => props.confirmText ?? t('deleteModal.confirm'));
+const keyGroup = computed(() => (props.trash ? 'deleteModal.trash' : 'deleteModal'));
+const title = computed(() => props.title ?? t(`${keyGroup.value}.title`));
+const description = computed(() => props.description ?? t(`${keyGroup.value}.description`));
+const confirmText = computed(() => props.confirmText ?? t(`${keyGroup.value}.confirm`));
 const cancelText = computed(() => props.cancelText ?? t('deleteModal.cancel'));
-const busyText = computed(() => props.busyText ?? t('deleteModal.busy'));
+const busyText = computed(() => props.busyText ?? t(`${keyGroup.value}.busy`));
 const {
   open,
   itemName,

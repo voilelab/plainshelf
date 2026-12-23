@@ -12,7 +12,7 @@ import type {
   ReadingProgress,
   TrashedBookListing
 } from '@/types/book';
-import type { CreateSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
+import type { CreateSourceOptions, DeriveSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
 import type { BookBatchRequest, TaskChain } from '@/types/task';
 
 export type { DownloadState } from '@/types/book';
@@ -116,6 +116,7 @@ export interface BookshelfWriter {
   getTaskChain(taskChainId: string): Promise<TaskChain>;
 
   createSource(bookId: string, options?: CreateSourceOptions): Promise<SourceMeta>;
+  deriveSource(bookId: string, sourceId: string, options?: DeriveSourceOptions): Promise<SourceMeta>;
   deleteSource(bookId: string, sourceId: string): Promise<void>;
   deleteSourceComment(bookId: string, sourceId: string): Promise<void>;
   setCurrentSource(bookId: string, sourceId: string): Promise<void>;

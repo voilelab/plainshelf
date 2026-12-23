@@ -9,6 +9,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/voilelab/plainshelf/internal/seriesmeta"
 	"github.com/voilelab/plainshelf/internal/util"
 )
 
@@ -50,6 +51,8 @@ type Book struct {
 	// PublishedAt is the raw dc:date string. EPUB does not constrain the format
 	// beyond a recommendation, so parsing is left to the caller.
 	PublishedAt string
+
+	Series *seriesmeta.Series
 
 	Cover    []byte
 	CoverExt string
@@ -124,6 +127,7 @@ func Parse(r io.ReaderAt, size int64, opts Options) (*Book, error) {
 		Description: firstNonEmpty(pkg.Metadata.Descriptions),
 		PublishedAt: firstNonEmpty(pkg.Metadata.Dates),
 		Identifiers: collectIdentifiers(pkg.Metadata.Identifiers),
+		Series:      readSeries(pkg.Metadata.Metas),
 	}
 
 	var coverPath string
@@ -347,6 +351,49 @@ func readCover(files map[string]*zip.File, manifest map[string]opfItem, pkg opfP
 	return nil, "", ""
 }
 
+func readSeries(metas []opfMeta) *seriesmeta.Series {
+	if series := epub3Series(metas); series != nil {
+		return series
+	}
+	var name, index string
+	for _, meta := range metas {
+		switch strings.TrimSpace(meta.Name) {
+		case "calibre:series":
+			name = meta.Content
+		case "calibre:series_index":
+			index = meta.Content
+		}
+	}
+	return seriesmeta.Parse(name, index)
+}
+
+func epub3Series(metas []opfMeta) *seriesmeta.Series {
+	for _, meta := range metas {
+		if strings.TrimSpace(meta.Property) != "belongs-to-collection" {
+			continue
+		}
+		if kind := refinement(metas, meta.ID, "collection-type"); kind != "" && kind != "series" {
+			continue
+		}
+		if series := seriesmeta.Parse(meta.Value, refinement(metas, meta.ID, "group-position")); series != nil {
+			return series
+		}
+	}
+	return nil
+}
+
+func refinement(metas []opfMeta, id, property string) string {
+	if id == "" {
+		return ""
+	}
+	for _, meta := range metas {
+		if strings.TrimSpace(meta.Refines) == "#"+id && strings.TrimSpace(meta.Property) == property {
+			return strings.TrimSpace(meta.Value)
+		}
+	}
+	return ""
+}
+
 func readTOCTitles(files map[string]*zip.File, manifest map[string]opfItem, pkg opfPackage, baseDir string) map[string]string {
 	titles := make(map[string]string)
 
@@ -518,8 +565,12 @@ type opfIdentifier struct {
 }
 
 type opfMeta struct {
-	Name    string `xml:"name,attr"`
-	Content string `xml:"content,attr"`
+	Name     string `xml:"name,attr"`
+	Content  string `xml:"content,attr"`
+	ID       string `xml:"id,attr"`
+	Property string `xml:"property,attr"`
+	Refines  string `xml:"refines,attr"`
+	Value    string `xml:",chardata"`
 }
 
 type opfItem struct {

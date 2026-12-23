@@ -3,9 +3,11 @@ package books_test
 import (
 	"bytes"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
+	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/server/contract/apitest"
 
 	"github.com/voilelab/plainshelf/internal/testutil"
@@ -110,4 +112,40 @@ func TestAPIImportEPUBKeepImagesOff(t *testing.T) {
 	}
 
 	apitest.AssertStatus(t, env.Get(apitest.AssetURL(bookID, sourceID, "img-0001.png")), http.StatusNotFound)
+}
+
+func TestAPIImportEPUBSeries(t *testing.T) {
+	const saga = `<meta property="belongs-to-collection" id="c1">Saga</meta><meta refines="#c1" property="group-position">1.5</meta>`
+	want := &shelf.BookSeries{Name: "Saga", Index: 1.5}
+	for _, tc := range []struct {
+		name    string
+		archive []byte
+		want    *shelf.BookSeries
+	}{
+		{"text", testutil.BuildTestEPUBWithMeta(t, saga), want},
+		{"images", testutil.BuildComicTestEPUBWithMeta(t, 1, saga), want},
+		{"invalid index", testutil.BuildTestEPUBWithMeta(t, `<meta name="calibre:series" content="Saga"/><meta name="calibre:series_index" content="Special"/>`), nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := apitest.New(t)
+			strategy := `{"preset":"markdown"}`
+			if tc.name == "images" {
+				strategy = imagesStrategy
+			}
+			imported := apitest.ImportEPUBWithStrategy(t, env, "book.epub", string(tc.archive), strategy)
+			assertSeries(t, "GET book", apitest.GetJSON[server.Book](t, env, apitest.BookURL(imported.Meta.ID)).Meta.Series, tc.want)
+		})
+	}
+}
+
+func TestAPIImportEPUBNoSeriesKey(t *testing.T) {
+	env := apitest.New(t)
+	imported := apitest.ImportFileBook(t, env, "book.epub", "application/epub+zip", string(testutil.BuildTestEPUB(t)))
+	raw, err := os.ReadFile(env.BookMetaPath(t, imported.Meta.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(raw, []byte(`"series"`)) {
+		t.Fatalf("book.json = %s, want no series key", raw)
+	}
 }

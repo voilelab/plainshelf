@@ -19,8 +19,9 @@ type bookHandlers struct {
 }
 
 type Book struct {
-	Meta   *shelf.BookMeta  `json:"meta"`
-	Folder shelf.FolderPath `json:"folder"`
+	Meta     *shelf.BookMeta  `json:"meta"`
+	Folder   shelf.FolderPath `json:"folder"`
+	Revision string           `json:"revision,omitzero"`
 
 	CharCount int `json:"char_count,omitzero"`
 
@@ -46,6 +47,9 @@ func nsfwFolderRule(shelfData *shelf.ShelfData, folder shelf.FolderPath) *NSFWFo
 
 func newBookResponse(shelfData *shelf.ShelfData, meta *shelf.BookMeta, folder shelf.FolderPath) Book {
 	book := Book{Meta: meta, Folder: folder, NSFWFolder: nsfwFolderRule(shelfData, folder)}
+	if revision, err := shelf.MetaRevision(meta); err == nil {
+		book.Revision = revision
+	}
 	if shelfData.CanDownload() {
 		state, at := shelfData.DownloadStatus(meta.ID)
 		book.DownloadState = state
@@ -71,6 +75,8 @@ type UpdateBookRequest struct {
 	NSFW *bool `json:"nsfw"`
 
 	Series jsontext.Value `json:"series"`
+
+	Revision *string `json:"revision"`
 }
 
 type seriesPatch struct {
@@ -272,37 +278,57 @@ func (h *bookHandlers) updateBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Format != nil {
-		if err := ensureFormatPatchable(book); err != nil {
+	if req.Revision != nil {
+		if err := book.CheckRevision(*req.Revision); err != nil {
 			h.writeErr(w, r, err, "failed to update book metadata")
 			return
 		}
 	}
 
-	if req.Folder != nil {
-		moveTo := append(shelf.FolderPath(nil), (*req.Folder)...)
-		movedBook, err := shelfData.MoveBook(bookID, moveTo)
-		if err != nil {
-			h.writeErr(w, r, err, "failed to move book folder")
+	if req.Format != nil {
+		if err := ensureFormatPatchable(book); err != nil {
+			h.writeErr(w, r, err, "failed to update book metadata")
 			return
 		}
-
-		book = movedBook
-		folder = moveTo
+		if shelf.IsFileFormat(*req.Format) {
+			h.writeErr(w, r, util.Errorf("%w: got %q", shelf.ErrInvalidBookFormat, *req.Format), "failed to update book metadata")
+			return
+		}
 	}
 
-	meta := *book.GetMeta()
-	applyBookPatch(&meta, &req)
-	if series.set {
-		meta.Series = series.value
+	editMeta := func(meta *shelf.BookMeta) {
+		applyBookPatch(meta, &req)
+		if series.set {
+			meta.Series = series.value
+		}
 	}
 
-	if err := book.SetMeta(&meta); err != nil {
+	if req.Folder != nil {
+		moveTo := append(shelf.FolderPath(nil), (*req.Folder)...)
+		movedBook, err := shelfData.MoveBookAndEditMeta(bookID, moveTo, req.Revision, editMeta)
+		if err != nil {
+			h.writeErr(w, r, err, "failed to update book metadata")
+			return
+		}
+		h.writeJSON(w, http.StatusOK, newBookResponse(shelfData, movedBook.GetMeta(), moveTo))
+		return
+	}
+
+	meta := book.GetMeta()
+	editMeta(meta)
+	if err := setPatchedMeta(book, req.Revision, meta); err != nil {
 		h.writeErr(w, r, err, "failed to update book metadata")
 		return
 	}
 
-	h.writeJSON(w, http.StatusOK, newBookResponse(shelfData, &meta, folder))
+	h.writeJSON(w, http.StatusOK, newBookResponse(shelfData, meta, folder))
+}
+
+func setPatchedMeta(book *shelf.Book, revision *string, meta *shelf.BookMeta) error {
+	if revision == nil {
+		return book.SetMeta(meta)
+	}
+	return book.SetMetaAt(*revision, meta)
 }
 
 var errBookFormatReadOnly = util.NewError("format follows the current source; switch the current source to change it")
@@ -365,6 +391,11 @@ func (h *bookHandlers) getBookContent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if source.HoldsFile() {
+		h.streamOriginalFile(w, r, source)
+		return
+	}
+
 	src, err := source.Open()
 	if err != nil {
 		h.writeErr(w, r, err, "failed to open book source")
@@ -373,6 +404,15 @@ func (h *bookHandlers) getBookContent(w http.ResponseWriter, r *http.Request) {
 	defer src.Close()
 
 	h.streamTextFile(w, src, "failed to write book content")
+}
+
+func (h *bookHandlers) streamOriginalFile(w http.ResponseWriter, r *http.Request, source *shelf.Source) {
+	name, err := source.OriginalFileName()
+	if err != nil {
+		h.writeErr(w, r, err, "failed to read the original file name")
+		return
+	}
+	h.serveAsset(w, r, source, name)
 }
 
 func (h *bookHandlers) findDuplicateBooks(w http.ResponseWriter, r *http.Request) {

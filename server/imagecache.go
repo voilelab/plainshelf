@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-func imageContentTypeForExt(ext string) string {
+func contentTypeForExt(ext string) string {
 	switch strings.ToLower(ext) {
 	case ".png":
 		return "image/png"
@@ -13,6 +13,12 @@ func imageContentTypeForExt(ext string) string {
 		return "image/webp"
 	case ".gif":
 		return "image/gif"
+	case ".pdf":
+		return "application/pdf"
+	case ".epub":
+		return "application/epub+zip"
+	case ".cbz":
+		return "application/vnd.comicbook+zip"
 	default:
 		return "image/jpeg"
 	}

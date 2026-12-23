@@ -16,7 +16,7 @@ import (
 	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/internal/version"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 type SrvConf struct {
@@ -91,6 +91,7 @@ func MainService(confPath string) error {
 
 	app.SetInsecureNetworkWarning(app.security.InsecureNetworkExposure(conf.ServerConf.Addr))
 	app.AllowListenHost(conf.ServerConf.Addr)
+	app.SetServerAccess(confPath, conf.ServerConf.Addr)
 
 	rootLogger.Info("Start App...")
 	err = app.Start()
@@ -99,7 +100,7 @@ func MainService(confPath string) error {
 	}
 	rootLogger.Info("Start App...done")
 
-	app.security.LogStartup(rootLogger)
+	app.security.LogStartup(rootLogger, conf.ServerConf.Addr)
 
 	server, err := httputil.NewServer(conf.ServerConf)
 	if err != nil {
@@ -155,7 +156,7 @@ func startDAVExport(conf *DAVExportConf, app *App, logger *logutil.Logger, serve
 	if err != nil {
 		return nil, util.Errorf("dav_export: %w", err)
 	}
-	server.Handler, err = app.davExportCORSHandler(conf.TokenFile, conf.AllowedOrigins)
+	server.Handler, err = app.davExportCORSHandler(conf)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}

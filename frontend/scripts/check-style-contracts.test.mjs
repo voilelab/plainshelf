@@ -16,6 +16,9 @@ const SETTINGS_PAGE = 'src/features/settings/pages/SettingsPage.vue';
 const READER_CSS = 'src/features/reader/styles/reader-content.css';
 const MOBILE_READER = 'src/features/reader/components/MobileReaderView.vue';
 const COMIC_READER = 'src/features/reader/components/ComicReaderView.vue';
+const LIBRARY_PAGE = 'src/features/library/pages/LibraryPage.vue';
+const BOOK_DETAIL = 'src/features/library/components/BookDetail.vue';
+const BOOK_CARD = 'src/components/BookCardView.vue';
 
 /** A tree that honours every contract, for a test to break one field of. */
 function healthyTree() {
@@ -55,6 +58,20 @@ function healthyTree() {
 .mobile-reader-page :deep(.reader-md-code) {
   touch-action: pan-x pan-y pinch-zoom;
 }
+</style>
+`,
+    [LIBRARY_PAGE]: `<style scoped>
+.search-input { width: 180px; }
+
+.search-input::-webkit-search-cancel-button { appearance: none; }
+</style>
+`,
+    [BOOK_DETAIL]: `<style scoped>
+.detail-title { font-family: var(--font-display); }
+</style>
+`,
+    [BOOK_CARD]: `<style scoped>
+.book-card-title { font-family: var(--font-display); }
 </style>
 `,
     [COMIC_READER]: `<style scoped>
@@ -125,8 +142,24 @@ describe('findViolations', () => {
     expect(found['keyboard focus shows a themed ring']).toEqual(['src/styles.css: no rule selects :focus-visible']);
   });
 
+  it('catches a book title with a literal font stack', async () => {
+    const found = await check({
+      [BOOK_DETAIL]: `<style scoped>\n.detail-title { font-family: Georgia, serif; }\n</style>\n`
+    });
+    expect(found['book detail title uses the display font']).toEqual([
+      `${BOOK_DETAIL}: .detail-title font-family is "Georgia, serif", want /^var\\(--font-display\\)$/`
+    ]);
+  });
+
   it('reports nothing when every contract is honoured', async () => {
     expect(Object.values(await check()).flat()).toEqual([]);
+  });
+
+  it('catches the native search clear button returning', async () => {
+    const found = await check({ [LIBRARY_PAGE]: '<style scoped>\n.search-input { width: 180px; }\n</style>\n' });
+    expect(found['library search has one clear button']).toEqual([
+      `${LIBRARY_PAGE}: no rule selects .search-input::-webkit-search-cancel-button`
+    ]);
   });
 
   it('reports a file it cannot read rather than passing it', async () => {

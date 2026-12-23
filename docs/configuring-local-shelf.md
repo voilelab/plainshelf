@@ -204,12 +204,37 @@ read-only, to other devices on the same network. It is the server's
   without a camera: send it there any way you like and paste it under
   **Add a shelf**. It works past the QR code's size limit too.
   **Replace token** revokes the old one at once.
+- **Pair a new device** shows a six-digit code, `123 456`, with a three-minute
+  countdown, for an Android phone without a camera: type the share's address
+  and the code under
+  [Scan or paste a LAN share](android-app.md#scan-or-paste-a-lan-share), and
+  the phone receives the same payload as the QR code. The code works once.
+  Five wrong codes void it, and the panel says so; the panel also shows the
+  address of a device that paired. Pressing the button again replaces the code.
+  Turning sharing off, changing the address, **Replace token** and quitting the
+  app cancel it. Pairing does not replace the token: a paired device holds the
+  current one, and **Replace token** is still how to revoke it. The code is
+  sent in a request body to `POST /pair` on the share's port, never in a URL,
+  a log line or the mDNS announcement; `/pair` answers `404` when no code is
+  waiting. See the
+  [pairing code design record](development/design/lan-share-pairing.md).
 - It binds one detected local LAN IPv4 address and refuses `0.0.0.0`; with more than one network
   the page lets you choose which. If that address is gone at the next start,
   the switch stays on and the page says why it is not running.
 - The switch, the ticked shelves and the token are kept in the app's data
   directory (`lan_share.json`, `lan_share.token`), not in any shelf, and
   survive a restart. The port is `20001` unless `lan_share.json` sets `port`.
+- While it runs, the share is announced over mDNS on that address's network
+  as `_webdav._tcp`, named `PlainShelf (<computer name>)`, with the TXT records
+  `app=plainshelf` and `path=/dav/`; the Android app lists it under
+  [Another device](android-app.md#read-a-shelf-from-another-device). The
+  announcement carries no token and no shelf. The share answers to that
+  `<computer name>.local` name as well as its address; any other name is
+  answered `421`. It stops with the share, and
+  nothing is announced while sharing is off. If the network does not allow
+  multicast, sharing still runs and the address is entered by hand. On macOS
+  the first share may ask to allow PlainShelf to find devices on the local
+  network; refusing blocks the announcement, not the share.
 - On macOS, a PlainShelf icon sits in the menu bar while sharing is running and
   disappears when it stops. Its menu lists the shared shelves and the address,
   and offers **Copy URL** (the same address the settings page shows),
@@ -290,7 +315,7 @@ Imported tokens use the existing OS keychain flow, never `shelves.json`, logs
 or URLs. The pasted JSON is cleared after import or closing the dialog.
 The share publisher's existing `lan_share.token` storage is separate from
 imported credentials. For Android, use **Add a shelf → Scan or paste a LAN share to add them all**,
-scan the code or paste the share text, then preview and confirm the shelves. The Android reader uses this same parser and import
+scan the code, paste the share text or pair with a code, then preview and confirm the shelves. The Android reader uses this same parser and import
 semantics, with tokens in Android Keystore; see
 [Android QR import](android-app.md#scan-or-paste-a-lan-share) for camera
 permissions, results and device verification.

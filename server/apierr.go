@@ -30,6 +30,11 @@ const codeMalformedMetadata = "MALFORMED_METADATA"
 
 const codeFolderNotEmpty = "FOLDER_NOT_EMPTY"
 
+const (
+	codeShelfLocked          = "SHELF_LOCKED"
+	codeShelfLockUnsupported = "SHELF_LOCK_UNSUPPORTED"
+)
+
 var apiErrorTable = []struct {
 	sentinel error
 	response apiError
@@ -94,17 +99,41 @@ var apiErrorTable = []struct {
 		status:  http.StatusConflict,
 		message: "folder.json cannot be read safely by this server, so it was left unchanged; repair or remove the file",
 	}},
+	{shelf.ErrInvalidIgnoredDir, apiError{
+		code:    "INVALID_IGNORED_DIR",
+		status:  http.StatusBadRequest,
+		message: "invalid ignored directory: each name is one directory name, not a path, and cannot start with a dot",
+	}},
+	{shelf.ErrShelfConfigConflict, apiError{
+		code:    "SHELF_CONFIG_CONFLICT",
+		status:  http.StatusConflict,
+		message: "shelf.json changed since it was read; read it again and retry",
+	}},
+	{shelf.ErrShelfConfigNotWritable, apiError{
+		code:    "SHELF_CONFIG_NOT_WRITABLE",
+		status:  http.StatusConflict,
+		message: "shelf.json cannot be read safely by this server, so it was left unchanged; repair or remove the file",
+	}},
+	{shelf.ErrShelfConfigTooLarge, apiError{
+		code:    "SHELF_CONFIG_TOO_LARGE",
+		status:  http.StatusRequestEntityTooLarge,
+		message: "this list would make shelf.json larger than PlainShelf reads, so it was not written",
+	}},
 	{shelf.ErrShelfInitializing, apiError{
 		code:       "SHELF_INITIALIZING",
 		status:     http.StatusServiceUnavailable,
 		message:    "shelf is initializing, please retry shortly",
 		retryAfter: "3",
 	}},
-	{shelf.ErrShelfLockTimeout, apiError{
-		code:       "SHELF_LOCK_TIMEOUT",
-		status:     http.StatusServiceUnavailable,
-		message:    "shelf is busy, please retry shortly",
-		retryAfter: "5",
+	{shelf.ErrShelfLocked, apiError{
+		code:    codeShelfLocked,
+		status:  http.StatusConflict,
+		message: "the shelf is open in another process; close it there, then open the shelf again",
+	}},
+	{shelf.ErrShelfLockUnsupported, apiError{
+		code:    codeShelfLockUnsupported,
+		status:  http.StatusServiceUnavailable,
+		message: "the shelf's filesystem does not support file locks; mount it with lock support, or set lock_mode: none",
 	}},
 	{shelf.ErrBookNotFound, apiError{
 		code:    "BOOK_NOT_FOUND",
@@ -146,6 +175,11 @@ var apiErrorTable = []struct {
 		status:  http.StatusConflict,
 		message: "the page list changed since it was read; reload it and try again",
 	}},
+	{shelf.ErrBookMetaConflict, apiError{
+		code:    "BOOK_META_CONFLICT",
+		status:  http.StatusConflict,
+		message: "the book's details changed since they were read; reload them and try again",
+	}},
 	{shelf.ErrInvalidPagePosition, apiError{
 		code:    "INVALID_PAGE_POSITION",
 		status:  http.StatusBadRequest,
@@ -160,6 +194,21 @@ var apiErrorTable = []struct {
 		code:    "ASSET_NOT_FOUND",
 		status:  http.StatusNotFound,
 		message: "asset not found",
+	}},
+	{shelf.ErrFileSourceReadOnly, apiError{
+		code:    "FILE_SOURCE_READ_ONLY",
+		status:  http.StatusConflict,
+		message: "a pdf, epub or cbz source keeps its original file; its content cannot be changed",
+	}},
+	{errNotArchiveSource, apiError{
+		code:    "NOT_ARCHIVE_SOURCE",
+		status:  http.StatusBadRequest,
+		message: "only an epub or cbz source can be converted again",
+	}},
+	{shelf.ErrArchiveNotCurrent, apiError{
+		code:    "ARCHIVE_NOT_CURRENT",
+		status:  http.StatusConflict,
+		message: "an epub or cbz source keeps the imported original; read the source made from it instead",
 	}},
 
 	{fsutil.ErrSourceUnauthorized, apiError{
@@ -265,6 +314,14 @@ func apiErrorFor(err error) (apiError, bool) {
 			message: "folder is not empty; remove what it still holds first",
 			entries: notEmpty.Entries,
 		}, true
+	}
+
+	if locked, ok := errors.AsType[*shelf.ShelfLockedError](err); ok {
+		return apiError{code: codeShelfLocked, status: http.StatusConflict, message: locked.Error()}, true
+	}
+
+	if unsupported, ok := errors.AsType[*shelf.LockUnsupportedError](err); ok {
+		return apiError{code: codeShelfLockUnsupported, status: http.StatusServiceUnavailable, message: unsupported.Error()}, true
 	}
 
 	for _, entry := range apiErrorTable {
