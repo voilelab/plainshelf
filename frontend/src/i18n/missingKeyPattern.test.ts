@@ -21,6 +21,10 @@ describe('MISSING_KEY_PATTERN', () => {
     }
   );
 
+  it('leaves a dotted config path alone when a middle segment is a section name', () => {
+    expect('Keep app_conf.security.mode in the config file.').not.toMatch(MISSING_KEY_PATTERN);
+  });
+
   it('matches a key inside a sentence, the way one reaches the screen', () => {
     expect('Delete trash.confirmTitle now?').toMatch(MISSING_KEY_PATTERN);
   });
