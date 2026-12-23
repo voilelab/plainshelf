@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"io"
-	"path/filepath"
 	"strings"
 	"unicode/utf8"
 
@@ -20,16 +19,15 @@ var pdfMagic = []byte("%PDF-")
 
 var errNotPDF = util.NewError("file does not start with %PDF-")
 
-type pdfInputError struct{ cause error }
-
-func (e *pdfInputError) Error() string { return e.cause.Error() }
-func (e *pdfInputError) Unwrap() error { return e.cause }
+func (h *importHandlers) createPDFBook(shelfData *shelf.ShelfData, file importFile) (*shelf.Book, error) {
+	return h.importPDF(shelfData, file, file.name, file.title, file.folder)
+}
 
 func (h *importHandlers) importPDF(data *shelf.ShelfData, r io.Reader, filename, title string, folders shelf.FolderPath) (*shelf.Book, error) {
 	file := bufio.NewReader(r)
 	head, err := file.Peek(len(pdfMagic))
 	if err != nil || !bytes.Equal(head, pdfMagic) {
-		return nil, &pdfInputError{errNotPDF}
+		return nil, &importInputError{cause: errNotPDF}
 	}
 	title = strings.TrimSpace(title)
 	if title == "" || strings.EqualFold(title, filename) {
@@ -57,8 +55,4 @@ func originalAssetName(filename, ext string) string {
 
 func isNonPortableNameRune(r rune) bool {
 	return r < 0x20 || r == 0x7f || strings.ContainsRune(`<>:"/\|?*`, r)
-}
-
-func isPDFExt(filename string) bool {
-	return strings.EqualFold(filepath.Ext(filename), ".pdf")
 }

@@ -245,3 +245,39 @@ func assertSourceFormat(t *testing.T, sourceMeta map[string]any, wantFormat stri
 		t.Fatalf("imported source wrote split_config = %#v, want it absent", sourceMeta["split_config"])
 	}
 }
+
+func TestAPIImportWithoutTitle(t *testing.T) {
+	env := apitest.New(t)
+	for _, tc := range []struct{ filename, media, body, want string }{
+		{"plain.txt", "text/plain", "hello", "plain.txt"},
+		{"paper.pdf", "application/pdf", testPDF, "paper"},
+	} {
+		t.Run(tc.filename, func(t *testing.T) {
+			rec := apitest.PostBookImport(t, env, apitest.BookUpload(tc.filename, tc.media, tc.body))
+			apitest.AssertStatus(t, rec, http.StatusCreated)
+			if got := apitest.DecodeJSON[server.Book](t, rec).Meta.Title; got != tc.want {
+				t.Fatalf("title = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestAPIImportRejectionMessages(t *testing.T) {
+	env := apitest.New(t)
+	for _, tc := range []struct{ filename, media, strategy, want string }{
+		{"a.epub", "application/epub+zip", "", "failed to import epub: "},
+		{"a.epub", "application/epub+zip", `{"preset":"custom"}`, "unsupported epub import preset: \"custom\"\n"},
+		{"a.epub", "application/epub+zip", `{`, "invalid strategy field\n"},
+		{"a.cbz", "application/zip", "", "failed to import cbz: "},
+		{"a.pdf", "application/pdf", "", "failed to import pdf: "},
+	} {
+		t.Run(tc.filename+tc.strategy, func(t *testing.T) {
+			upload := apitest.BookUpload(tc.filename, tc.media, "not a book", [2]string{"strategy", tc.strategy})
+			rec := apitest.PostBookImport(t, env, upload)
+			apitest.AssertStatus(t, rec, http.StatusBadRequest)
+			if !strings.HasPrefix(rec.Body.String(), tc.want) {
+				t.Fatalf("body = %q, want prefix %q", rec.Body.String(), tc.want)
+			}
+		})
+	}
+}

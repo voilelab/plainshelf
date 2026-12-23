@@ -109,6 +109,50 @@ func TestValidateImportFileHeader(t *testing.T) {
 	}
 }
 
+func TestImportMediaTypeMessages(t *testing.T) {
+	const (
+		cbz      = "book file content type must be application/vnd.comicbook+zip"
+		pdf      = "book file content type must be application/pdf"
+		epub     = "book file content type must be application/epub+zip"
+		text     = "book file content type must be text/plain"
+		markdown = "book file content type must be text/markdown or text/plain"
+	)
+	for _, tt := range []struct{ filename, contentType, want string }{
+		{"a.cbz", "", ""},
+		{"a.CBZ", "application/vnd.comicbook+zip", ""},
+		{"a.cbz", "application/x-cbz", ""},
+		{"a.cbz", "application/zip", ""},
+		{"a.cbz", "application/octet-stream", ""},
+		{"a.cbz", "image/png", cbz},
+		{"a.cbz", ";", cbz},
+		{"a.pdf", "", ""},
+		{"a.pdf", "Application/PDF", ""},
+		{"a.pdf", "application/x-pdf", ""},
+		{"a.pdf", "application/octet-stream", ""},
+		{"a.pdf", "application/zip", pdf},
+		{"a.epub", "text/plain", epub},
+		{"a.epub", ";", epub},
+		{"a.txt", "", text},
+		{"a.txt", "text/markdown", text},
+		{"a.md", "", ""},
+		{"a.md", "text/plain; charset=utf-8", ""},
+		{"a.md", "text/markdown", ""},
+		{"a.md", "text/x-markdown", ""},
+		{"a.md", "application/octet-stream", ""},
+		{"a.md", "application/pdf", markdown},
+		{"a.cbr", "", "book file must be a .txt, .md, .epub, .cbz or .pdf file"},
+	} {
+		t.Run(tt.filename+" "+tt.contentType, func(t *testing.T) {
+			header := &multipart.FileHeader{Filename: tt.filename, Header: map[string][]string{}}
+			header.Header.Set("Content-Type", tt.contentType)
+			got, err := validateImportFileHeader(header)
+			if got != tt.want || (err != nil) != (tt.want != "") {
+				t.Fatalf("message = %q, err = %v; want message %q", got, err, tt.want)
+			}
+		})
+	}
+}
+
 func TestBodyTooLargeUsesMaxBytesError(t *testing.T) {
 	wrapped := errors.Join(errors.New("parse multipart"), &http.MaxBytesError{Limit: maxImportBodySize})
 	if !isRequestBodyTooLarge(wrapped) {
@@ -129,7 +173,7 @@ func TestEPUBImportErrorClassifies(t *testing.T) {
 	}{
 		{
 			name:       "invalid archive is a client error",
-			err:        &epubInputError{cause: errors.New("broken archive")},
+			err:        &importInputError{cause: errors.New("broken archive")},
 			wantStatus: http.StatusBadRequest,
 			wantBody:   "broken archive",
 		},
@@ -154,8 +198,8 @@ func TestEPUBImportErrorClassifies(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			app.handlers.imports.writeEPUBImportError(rec,
-				httptest.NewRequest(http.MethodPost, "/api/shelves/s/books/import", nil), tt.err)
+			app.handlers.imports.writeImportError(rec,
+				httptest.NewRequest(http.MethodPost, "/api/shelves/s/books/import", nil), tt.err, shelf.BookFormatEPUB)
 
 			if rec.Code != tt.wantStatus {
 				t.Fatalf("status = %d, want %d; body = %q", rec.Code, tt.wantStatus, rec.Body.String())

@@ -13,18 +13,6 @@ import (
 	"github.com/voilelab/plainshelf/shelf"
 )
 
-type epubInputError struct {
-	cause error
-}
-
-func (e *epubInputError) Error() string { return e.cause.Error() }
-func (e *epubInputError) Unwrap() error { return e.cause }
-
-func isEPUBInputError(err error) bool {
-	_, ok := errors.AsType[*epubInputError](err)
-	return ok
-}
-
 func parseImportStrategy(raw string, fallback epub.Strategy) (epub.Strategy, string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -189,7 +177,7 @@ func (h *importHandlers) importEPUB(
 
 	parsed, err := epub.Parse(r, size, strategy.ParseOptions())
 	if err != nil {
-		return nil, &epubInputError{cause: err}
+		return nil, &importInputError{cause: err}
 	}
 
 	rendered := epub.Render(parsed, strategy)
@@ -201,6 +189,15 @@ func (h *importHandlers) importEPUB(
 	}
 
 	return book, nil
+}
+
+func (h *importHandlers) createEPUBBook(shelfData *shelf.ShelfData, file importFile) (*shelf.Book, error) {
+	strategy, message, err := parseImportStrategy(file.epubStrategy, h.settings.epubImportStrategy())
+	if err != nil {
+		return nil, &importStrategyError{message: message, cause: err}
+	}
+	isDefault := strings.TrimSpace(file.epubStrategy) == ""
+	return h.importEPUBWithDefault(shelfData, file, file.size, file.name, file.title, file.folder, strategy, isDefault)
 }
 
 func (h *importHandlers) importEPUBWithDefault(
@@ -235,7 +232,7 @@ func (h *importHandlers) importEPUBComic(
 ) (*shelf.Book, error) {
 	parsed, err := epub.ParseComic(r, size)
 	if err != nil {
-		return nil, &epubInputError{cause: err}
+		return nil, &importInputError{cause: err}
 	}
 
 	book := imagesBook{
@@ -254,7 +251,7 @@ func (h *importHandlers) importEPUBComic(
 			}
 		},
 	}
-	return book.create(shelfData, folderParts, func(err error) error { return &epubInputError{cause: err} })
+	return book.create(shelfData, folderParts)
 }
 
 func epubOriginal(r io.ReaderAt, size int64, filename string) *originalFile {

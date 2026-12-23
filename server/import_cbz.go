@@ -12,15 +12,14 @@ import (
 	"github.com/voilelab/plainshelf/shelf"
 )
 
-type cbzInputError struct{ cause error }
-
-func (e *cbzInputError) Error() string { return e.cause.Error() }
-func (e *cbzInputError) Unwrap() error { return e.cause }
+func (h *importHandlers) createCBZBook(shelfData *shelf.ShelfData, file importFile) (*shelf.Book, error) {
+	return h.importCBZ(shelfData, file, file.size, file.name, file.title, file.folder)
+}
 
 func (h *importHandlers) importCBZ(data *shelf.ShelfData, r io.ReaderAt, size int64, filename, title string, folders shelf.FolderPath) (*shelf.Book, error) {
 	parsed, err := cbz.Open(r, size)
 	if err != nil {
-		return nil, &cbzInputError{err}
+		return nil, &importInputError{cause: err}
 	}
 	title = strings.TrimSpace(title)
 	if title == "" || strings.EqualFold(title, filename) || strings.EqualFold(title, deriveTitleFromFilename(filename)) {
@@ -43,7 +42,7 @@ func (h *importHandlers) importCBZ(data *shelf.ShelfData, r io.ReaderAt, size in
 			data:   io.NewSectionReader(r, 0, size),
 		},
 	}
-	return book.create(data, folders, func(err error) error { return &cbzInputError{err} })
+	return book.create(data, folders)
 }
 
 type imagesBook struct {
@@ -60,17 +59,15 @@ type originalFile struct {
 	data   io.Reader
 }
 
-func (b imagesBook) create(data *shelf.ShelfData, folders shelf.FolderPath, inputErr func(error) error) (*shelf.Book, error) {
-	staged, err := stagePages(b.pages, inputErr)
+func (b imagesBook) create(data *shelf.ShelfData, folders shelf.FolderPath) (*shelf.Book, error) {
+	staged, err := stagePages(b.pages)
 	if err != nil {
 		return nil, err
 	}
 	defer staged.remove()
 	return data.NewBookWith(folders, b.title, func(book *shelf.Book) error {
-		if b.original != nil {
-			if _, err := book.NewFileSource(b.original.name, b.original.data, shelf.NewSourceOptions{Format: b.original.format}); err != nil {
-				return err
-			}
+		if _, err := book.NewFileSource(b.original.name, b.original.data, shelf.NewSourceOptions{Format: b.original.format}); err != nil {
+			return err
 		}
 		source, err := staged.writeSource(book, b.direction)
 		if err != nil {
@@ -99,7 +96,7 @@ type stagedPages struct {
 	names []string
 }
 
-func stagePages(pages []cbz.Page, inputErr func(error) error) (stagedPages, error) {
+func stagePages(pages []cbz.Page) (stagedPages, error) {
 	dir, err := os.MkdirTemp("", "plainshelf-pages-")
 	if err != nil {
 		return stagedPages{}, err
@@ -109,7 +106,7 @@ func stagePages(pages []cbz.Page, inputErr func(error) error) (stagedPages, erro
 		image, err := page.Read()
 		if err != nil {
 			staged.remove()
-			return stagedPages{}, inputErr(err)
+			return stagedPages{}, &importInputError{cause: err}
 		}
 		if err := os.WriteFile(filepath.Join(dir, page.Name), image, 0600); err != nil {
 			staged.remove()
