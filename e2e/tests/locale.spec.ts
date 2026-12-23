@@ -15,6 +15,9 @@ test('no missing-key paths leak into the rendered page', async ({ page }) => {
 
   for (const route of ['/books', '/home', '/read-history', '/settings', '/trash']) {
     await page.goto(`${baseUrl}${route}`);
+    if (route === '/settings') {
+      await expect(page.getByTestId('server-access-snippet')).toBeVisible();
+    }
     const text = await page.locator('main, .page-area').first().innerText();
     expect(text, `missing i18n key rendered on ${route}`).not.toMatch(MISSING_KEY_PATTERN);
   }
