@@ -7,7 +7,6 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
-	"io"
 	"net/http"
 	"strconv"
 
@@ -75,15 +74,8 @@ func (h *sourceHandlers) insertPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxAssetBodySize)
-	data, err := io.ReadAll(r.Body)
-	if err != nil {
-		if isRequestBodyTooLarge(err) {
-			http.Error(w, "request body too large (max 20 MB)", http.StatusRequestEntityTooLarge)
-			return
-		}
-		h.Error("failed to read request body", "error", err)
-		http.Error(w, "failed to read request body", http.StatusInternalServerError)
+	data, ok := h.readLimitedBody(w, r, maxAssetBodySize)
+	if !ok {
 		return
 	}
 
