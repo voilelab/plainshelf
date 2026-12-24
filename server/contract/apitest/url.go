@@ -91,6 +91,10 @@ func AssetURL(bookID, sourceID, name string) string {
 	return SourceURL(bookID, sourceID, "assets") + "/" + name
 }
 
+func ExternalImagesURL(bookID, sourceID string) string {
+	return SourceURL(bookID, sourceID, "external-images")
+}
+
 func AssetsBundleURL(bookID, sourceID string, names ...string) string {
 	base := SourceURL(bookID, sourceID, "assets.zip")
 	if len(names) == 0 {

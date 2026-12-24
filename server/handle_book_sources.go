@@ -9,12 +9,15 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/voilelab/plainshelf/internal/remoteimage"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/shelf"
 )
 
 type sourceHandlers struct {
 	*apiCore
+
+	images *remoteimage.Fetcher
 
 	pageEdits sync.Mutex
 }

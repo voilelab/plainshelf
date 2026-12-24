@@ -122,6 +122,9 @@ export interface BookshelfWriter {
   deleteSourceComment(bookId: string, sourceId: string): Promise<void>;
   setCurrentSource(bookId: string, sourceId: string): Promise<void>;
   updateSourceContent(bookId: string, sourceId: string, content: string): Promise<void>;
+  fetchExternalImage(bookId: string, sourceId: string, url: string, signal?: AbortSignal): Promise<Blob>;
+  putSourceAsset(bookId: string, sourceId: string, name: string, image: Blob): Promise<void>;
+  deleteSourceAsset(bookId: string, sourceId: string, name: string): Promise<void>;
   refreshSourceMeta(bookId: string, sourceId: string): Promise<SourceMeta>;
   replaceSourcePages(bookId: string, sourceId: string, md5Hash: string, names: string[]): Promise<SourcePageList>;
   insertSourcePage(bookId: string, sourceId: string, md5Hash: string, position: number, image: Blob): Promise<SourcePageList>;

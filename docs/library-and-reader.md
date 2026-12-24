@@ -97,6 +97,28 @@ panel has a **Series** field: **Present** lists books with any series,
 **Unset** lists books without one, and picking a name lists that series. To
 find books that still need a series, choose **Unset**.
 
+## Fonts, theme and layout
+
+The reader's **Aa** button sets the reading font, the theme and the page layout
+for text and Markdown books. Under **Layout**, choose the line spacing,
+paragraph spacing, first-line indent, page margins and alignment. A sample below
+the choices shows the result, the open book follows at once, and the reader
+stays at the passage you were reading. **Reset layout** returns those five to
+the original look and leaves the font, font size and theme alone.
+
+- First-line indent applies to ordinary paragraphs only. Headings, lists,
+  quotes, code and tables are not indented, and neither is a paragraph that the
+  book already indents with full-width spaces. In a plain text file the reader
+  cannot tell a chapter title from a paragraph, so titles are indented too.
+- In a plain text file whose lines are paragraphs, each line is indented. When
+  the line breaks fall in the middle of sentences, only the first line of the
+  paragraph is.
+- Paragraph spacing changes the gap where the text has a blank line. Lines that
+  follow each other without one stay together.
+
+The choices are saved on the device, and the PlainShelf desktop app and the
+standalone reader share them. Comics and PDFs are unaffected.
+
 ## Reading on a phone or narrow screen
 
 On the Android app and narrow browser screens, the reader uses an immersive
@@ -105,6 +127,9 @@ the next chapter, and swipe right for the previous chapter. Vertical swipes
 continue to scroll within the current chapter. These gestures are shown once the
 first time you open a book; the **?** button in the reader's controls brings the
 reminder back at any time.
+
+Comics and PDFs hide their controls the same way, but swipes and edge taps turn
+pages. See [Reading comics](cbz-import.md#reading-comics).
 
 Each chapter change by swipe slides the new chapter in from the side you swiped
 toward. Turn this off with **Animate page turns** under the reader's **Aa**
@@ -136,6 +161,34 @@ of the screen starts the next page.
 Comics already turn page by page and are unaffected. The choice is saved on the
 device. On e-ink, also turn off **Animate page turns** so each page appears in
 one refresh.
+
+## Keeping external images with a book
+
+A Markdown file often links to images on other websites. The reader never
+contacts those sites, so the images are missing until you store them in the
+book. Open **More → Edit content** on the book detail page. When the source has
+`http` or `https` images, its toolbar shows an **External images** button with
+their number.
+
+1. The button lists the sites the images come from. Nothing is downloaded until
+   you press **Download**. Those sites then see the IP address of the computer
+   that runs PlainShelf.
+2. When the download ends, each image that failed is listed with the reason,
+   such as a page that no longer exists. Its original link stays in the text.
+3. **Apply** stores the downloaded images in the source's
+   [`assets/` directory](concepts/data-model.md#source-assets) and points the
+   text at them. An image in the middle of a sentence moves to its own line,
+   because the reader shows only those. Cancelling before this step changes
+   nothing.
+
+JPG, PNG, WebP and GIF images up to 20 MB are supported. Images in code blocks,
+tables, HTML `<img>` tags and reference-style links are left alone. The button
+is disabled while the source has unsaved changes, and it does not appear on a
+read-only shelf or in the browser demo.
+
+PlainShelf connects to the sites directly and does not use a proxy from the
+environment, and it refuses addresses on a private network. See [Requests to
+other websites](deployment-and-threat-model.md#requests-to-other-websites).
 
 ## Importing several files on macOS
 

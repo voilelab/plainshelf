@@ -156,6 +156,66 @@
   font-size: 1.1rem;
 }
 
+.reader-typography-header,
+.reader-typography-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: var(--reader-ink);
+}
+
+.reader-typography-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reader-typography-option {
+  min-width: 56px;
+  min-height: 36px;
+  border: 1px solid rgb(var(--reader-line-rgb) / 0.22);
+  border-radius: 9px;
+  background: rgb(var(--reader-surface-rgb) / 0.94);
+  color: var(--reader-ink-soft);
+  cursor: pointer;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+}
+
+.reader-typography-option[data-state='checked'] {
+  border-color: rgb(var(--reader-line-rgb) / 0.62);
+  box-shadow: inset 0 0 0 1px rgb(var(--reader-line-rgb) / 0.24);
+  color: var(--reader-heading);
+  font-weight: 600;
+}
+
+.reader-typography-option:focus-visible {
+  outline: 2px solid rgb(var(--accent-rgb) / 0.7);
+  outline-offset: 2px;
+}
+
+.reader-typography-sample {
+  border: 1px solid rgb(var(--reader-line-rgb) / 0.22);
+  border-radius: 11px;
+  background: var(--reader-paper);
+  color: var(--reader-ink);
+  padding: 12px calc(20px * var(--reader-page-margin-scale, 1));
+  font-size: 1rem;
+  line-height: var(--reader-line-height, 1.9);
+  text-align: var(--reader-text-align, start);
+}
+
+.reader-typography-sample p {
+  margin: 0 0 calc(1rem * var(--reader-paragraph-gap, 0.92));
+  text-indent: var(--reader-first-line-indent, 0);
+}
+
+.reader-typography-sample p:last-child {
+  margin-bottom: 0;
+}
+
 .reader-page-turn-option {
   display: flex;
   align-items: center;

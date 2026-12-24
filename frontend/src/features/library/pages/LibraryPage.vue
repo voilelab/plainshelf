@@ -357,13 +357,14 @@ const {
 } = useBooksRouteQuery();
 const {
   searchInputValue,
-  committedSearch,
   cancelPendingCommit,
   onCompositionStart,
   onCompositionEnd,
   onSearchEnter,
   clearSearch
-} = useBooksSearch(searchQuery.value);
+} = useBooksSearch(searchQuery, (search) => {
+  void replaceBooksQuery({ folder: selectedFolder.value, page: 1, search });
+});
 const searchInput = ref<HTMLInputElement | null>(null);
 useSearchShortcut(searchInput);
 onBeforeRouteLeave(cancelPendingCommit);
@@ -542,7 +543,7 @@ const activeFilters = computed<ActiveBookFilter[]>(() => {
     if (filter.supported?.() === false) {
       continue;
     }
-    const value = filter.key === searchFilter.key ? committedSearch.value : filter.parse(route.query);
+    const value = filter.parse(route.query);
     if (!filter.isActive(value)) {
       continue;
     }
@@ -613,7 +614,7 @@ const filtersHideEveryBook = computed(
     !collectionLoading.value &&
     books.value.length > 0 &&
     filteredBooks.value.length === 0 &&
-    (committedSearch.value.trim() !== '' || hasActivePanelFilters.value)
+    (searchQuery.value !== '' || hasActivePanelFilters.value)
 );
 
 async function clearSearchAndFilters(): Promise<void> {
@@ -660,7 +661,7 @@ watch(selectedFolder, async () => {
 });
 
 watch(
-  [selectedFolder, page, pageSize, sortBy, sortOrder, committedSearch, activePanelFilterSelectionKey, selectedShelfID],
+  [selectedFolder, page, pageSize, sortBy, sortOrder, searchQuery, activePanelFilterSelectionKey, selectedShelfID],
   () => selection.clear()
 );
 
@@ -670,34 +671,15 @@ watch(charCountFilterActive, (active) => {
   }
 });
 
-
-watch(
-  committedSearch,
-  (newSearch) => {
-    void replaceBooksQuery({
-      folder: selectedFolder.value,
-      page: 1,
-      search: newSearch,
-      sort: sortBy.value,
-      order: sortOrder.value
-    });
-  }
-);
-
 watch(
   [selectedFolder, page, totalPages, booksLoaded],
   ([folder, currentPage, maxPage, hasLoaded]) => {
     const normalizedPage = hasLoaded ? Math.min(currentPage, maxPage) : currentPage;
-    const currentSearch = committedSearch.value.trim();
-
-    if (currentSearch !== searchQuery.value) {
-      return;
-    }
 
     if (isBooksQueryNormalized({
       folder,
       page: normalizedPage,
-      search: currentSearch,
+      search: searchQuery.value,
       sort: sortBy.value,
       order: sortOrder.value
     })) {
@@ -707,7 +689,7 @@ watch(
     void replaceBooksQuery({
       folder,
       page: normalizedPage,
-      search: currentSearch,
+      search: searchQuery.value,
       sort: sortBy.value,
       order: sortOrder.value
     });

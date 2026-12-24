@@ -448,9 +448,11 @@ The directory is flat, and file names must be a plain `.jpg`, `.jpeg`, `.png`,
 list, so adding or removing an image is just adding or removing a file, and
 `book.json` never changes because of it.
 
-Files get here three ways: [EPUB import](../epub-import.md#illustrations) writes
-the illustrations it kept, the API stores and removes them, and you can drop
-your own images in by hand.
+Files get here in several ways: [EPUB import](../epub-import.md#illustrations)
+writes the illustrations it kept, the source editor [downloads external
+images](../library-and-reader.md#keeping-external-images-with-a-book) when you
+ask it to, the API stores and removes them, and you can drop your own images in
+by hand.
 
 The reader displays these images when the current source's effective format is
 Markdown. A plain-text source has no image syntax, so its illustrations are
@@ -501,7 +503,8 @@ access a metadata edit does, and a read-only server refuses them. Deleting one
 leaves the text alone — a link to a removed file renders as its alt text rather
 than the prose being rewritten underneath you.
 
-The app has no screen for this yet; the routes are there for a client to use.
+The app has no screen for uploading or deleting a single illustration yet; the
+routes are there for a client to use.
 
 ### Image sources
 

@@ -17,6 +17,7 @@ vi.mock('@/components/BaseDialog.vue', async () => {
   };
 });
 
+import { useReaderTypography } from '@/features/reader/composables/useReaderTypography';
 import FontSelectionModal from './FontSelectionModal.vue';
 
 interface Mounted {
@@ -61,6 +62,15 @@ function themeRadios(host: HTMLElement): HTMLElement[] {
   return [...host.querySelectorAll<HTMLElement>('.reader-theme-list [role="radio"]')];
 }
 
+function typographyRadios(host: HTMLElement): Record<string, HTMLElement[]> {
+  return Object.fromEntries(
+    [...host.querySelectorAll<HTMLElement>('.reader-typography-options')].map((group) => [
+      host.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent ?? '',
+      [...group.querySelectorAll<HTMLElement>('[role="radio"]')]
+    ])
+  );
+}
+
 // Reka UI 2.10.5 RovingFocusItem defers focus with nextTick; RadioGroupItem defers click with setTimeout.
 async function settleKeyboardMove(): Promise<void> {
   await nextTick();
@@ -77,6 +87,7 @@ afterEach(() => {
     mounted.pop()?.app.unmount();
   }
   document.body.innerHTML = '';
+  useReaderTypography().resetTypography();
 });
 
 describe('FontSelectionModal', () => {
@@ -214,5 +225,47 @@ describe('FontSelectionModal', () => {
     toggle.click();
     await nextTick();
     expect(usePageTurnPreference().readingMode.value).toBe('scroll');
+  });
+
+  it('offers fixed layout choices with the current look preselected', async () => {
+    const { host } = mountModal();
+    await nextTick();
+
+    const groups = typographyRadios(host);
+    expect(Object.fromEntries(
+      Object.entries(groups).map(([label, options]) => [label, options.map((option) => option.textContent?.trim())])
+    )).toEqual({
+      'Line spacing': ['Compact', 'Standard', 'Relaxed'],
+      'Paragraph spacing': ['None', 'Compact', 'Standard', 'Relaxed'],
+      'First-line indent': ['None', '2 characters'],
+      'Page margins': ['Narrow', 'Standard', 'Wide'],
+      Alignment: ['Left', 'Justified']
+    });
+    const checked = Object.values(groups).map(
+      (options) => options.find((option) => option.dataset.state === 'checked')?.textContent?.trim()
+    );
+    expect(checked).toEqual(['Standard', 'Standard', 'None', 'Standard', 'Left']);
+  });
+
+  it('applies a layout choice to the sample and resets all of them at once', async () => {
+    const { host } = mountModal();
+    await nextTick();
+    const sample = host.querySelector<HTMLElement>('.reader-typography-sample')!;
+    const reset = host.querySelector<HTMLButtonElement>('.reader-typography-reset')!;
+    expect(reset.disabled).toBe(true);
+
+    const groups = typographyRadios(host);
+    groups['Line spacing'][2].click();
+    groups['First-line indent'][1].click();
+    await nextTick();
+    expect(sample.style.getPropertyValue('--reader-line-height')).toBe('2.2');
+    expect(sample.style.getPropertyValue('--reader-first-line-indent')).toBe('2em');
+    expect(reset.disabled).toBe(false);
+
+    reset.click();
+    await nextTick();
+    expect(sample.style.getPropertyValue('--reader-line-height')).toBe('1.9');
+    expect(sample.style.getPropertyValue('--reader-first-line-indent')).toBe('0');
+    expect(reset.disabled).toBe(true);
   });
 });
