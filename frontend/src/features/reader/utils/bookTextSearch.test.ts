@@ -42,6 +42,13 @@ describe('searchSections', () => {
     expect(await search(sections, 'md', 'secret')).toEqual([]);
   });
 
+  it('keeps words apart that raw HTML puts on separate lines', async () => {
+    const sections = single('hello<br>world\n\n<div><p>left</p><p>right</p></div>');
+    expect(await search(sections, 'md', 'hello world')).toHaveLength(1);
+    expect(await search(sections, 'md', 'left right')).toHaveLength(1);
+    expect(await search(sections, 'md', 'helloworld')).toEqual([]);
+  });
+
   it.each(['txt', 'md'])('matches words split over a CRLF line break in %s', async (format) => {
     const hits = await search(single('first line\r\nsecond line\r\n\r\nthird'), format, 'line second');
     expect(hits.map((hit) => hit.match)).toEqual(['line second']);

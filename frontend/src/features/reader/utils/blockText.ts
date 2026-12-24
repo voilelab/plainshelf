@@ -1,3 +1,5 @@
+import { SEPARATING_ELEMENTS } from '@/utils/safeHtml';
+
 interface TextPiece {
   node: Text;
   start: number;
@@ -12,9 +14,9 @@ function isImageSlot(node: Node): boolean {
   return node instanceof Element && node.classList.contains('reader-asset-slot');
 }
 
-function startsLaterLine(node: Node): boolean {
-  return node instanceof Element && node.classList.contains('reader-text-line') &&
-    node.previousElementSibling !== null;
+function isSeparateLine(node: Node): boolean {
+  return node instanceof Element &&
+    (SEPARATING_ELEMENTS.has(node.tagName) || node.classList.contains('reader-text-line'));
 }
 
 export function collectText(root: Node): CollectedText {
@@ -27,8 +29,10 @@ export function collectText(root: Node): CollectedText {
       return;
     }
     if (isImageSlot(node)) return;
-    if (startsLaterLine(node)) text += '\n';
+    const separate = isSeparateLine(node);
+    if (separate) text += '\n';
     node.childNodes.forEach(visit);
+    if (separate) text += '\n';
   };
   visit(root);
   return { text, pieces };
