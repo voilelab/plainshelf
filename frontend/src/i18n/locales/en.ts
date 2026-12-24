@@ -1699,8 +1699,31 @@ const en = {
       loading: 'Loading book metadata...',
       loadFailed: 'Failed to load metadata',
       saveFailed: 'Failed to save metadata',
-      conflict: 'This book was changed somewhere else after you opened it, so nothing was saved. Your edits are still in the form; reloading shows the latest details and replaces them.',
-      conflictReload: 'Reload latest details'
+      conflict: 'This book was changed somewhere else after you opened it, so nothing was saved. Your edits are still in the form. Keep them to save only the fields you changed on top of the latest details, or reload to replace them with the latest details.',
+      conflictKeep: 'Keep my changes and save again',
+      conflictReload: 'Reload latest details',
+      overwrite: {
+        title: 'Replace the other changes?',
+        message: 'These fields were also changed somewhere else. Saving replaces those values with yours.',
+        confirm: 'Save my values',
+        theirs: 'Saved elsewhere: {value}',
+        mine: 'Yours: {value}',
+        empty: '(empty)',
+        marked: 'Marked',
+        notMarked: 'Not marked',
+        fields: {
+          title: 'Title',
+          authors: 'Authors',
+          published_at: 'Published At',
+          series: 'Series',
+          nsfw: 'Adult content',
+          star: 'Star rating',
+          language: 'Language',
+          tags: 'Tags',
+          comment: 'Comment',
+          identifiers: 'Identifiers'
+        }
+      }
     },
     newBook: {
       title: 'New empty book',

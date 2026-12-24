@@ -6,7 +6,8 @@ import { ApiError } from '@/api/client';
 
 const providerMocks = vi.hoisted(() => ({
   getBook: vi.fn(),
-  updateBook: vi.fn()
+  updateBook: vi.fn(),
+  readChanges: vi.fn()
 }));
 
 vi.mock('@/providers', () => ({
@@ -50,9 +51,10 @@ vi.mock('@/components/ConfirmModal.vue', async () => {
       name: 'ConfirmModalStub',
       props: { open: Boolean },
       emits: ['cancel', 'confirm'],
-      setup(props, { emit }) {
+      setup(props, { emit, slots }) {
         return () => props.open
           ? h('div', { class: 'discard-confirmation' }, [
+              slots.default?.(),
               h('button', { class: 'confirm-keep', onClick: () => emit('cancel') }, 'keep'),
               h('button', { class: 'confirm-discard', onClick: () => emit('confirm') }, 'discard')
             ])
@@ -74,7 +76,8 @@ vi.mock('./EditBook.vue', async () => {
         embedded: Boolean
       },
       emits: ['submit', 'cancel', 'dirty-change'],
-      setup(props, { emit }) {
+      setup(props, { emit, expose }) {
+        expose({ readChanges: providerMocks.readChanges });
         const payload: BookUpdateRequest = { title: 'Updated title', nsfw: true };
         return () => h('div', {
           class: 'edit-book-stub',
@@ -167,6 +170,7 @@ function deferred<T>() {
 beforeEach(() => {
   providerMocks.getBook.mockReset();
   providerMocks.updateBook.mockReset();
+  providerMocks.readChanges.mockReset();
 });
 
 afterEach(() => {
@@ -357,11 +361,141 @@ describe('MetaEditorModal concurrent edits', () => {
     expect(draft?.getAttribute('data-error')).toBe('');
     expect(providerMocks.getBook).toHaveBeenCalledTimes(1);
 
-    click(host, '.metadata-editor-conflict .button');
+    click(host, '.metadata-editor-reload');
     await flushAsync();
 
     expect(providerMocks.getBook).toHaveBeenCalledTimes(2);
     expect(host.querySelector('.metadata-editor-conflict')).toBeNull();
     expect(host.querySelector('.edit-book-stub')?.getAttribute('data-title')).toBe('Changed elsewhere');
+  });
+});
+
+describe('MetaEditorModal keeping edits after a conflict', () => {
+  const opened: Book = { ...book('book-1', 'Opened'), authors: ['Old'], revision: 'rev-1' };
+  const stale = () => new ApiError('the book changed', { status: 409, code: 'BOOK_META_CONFLICT' });
+
+  async function conflictWith(latest: Book, changes: BookUpdateRequest | null): Promise<MountedModal> {
+    providerMocks.getBook.mockResolvedValueOnce(opened).mockResolvedValueOnce(latest);
+    providerMocks.updateBook.mockRejectedValueOnce(stale());
+    providerMocks.readChanges.mockReturnValue(changes);
+    const modal = mountModal();
+    await flushAsync();
+    click(modal.host, '.edit-submit');
+    await flushAsync();
+    providerMocks.updateBook.mockClear();
+    return modal;
+  }
+
+  async function keep(host: HTMLElement): Promise<void> {
+    click(host, '.metadata-editor-keep');
+    await flushAsync();
+    await flushAsync();
+  }
+
+  function listedFields(host: HTMLElement): (string | null)[] {
+    return Array.from(host.querySelectorAll('.metadata-overwrite-field'))
+      .map((row) => row.getAttribute('data-field'));
+  }
+
+  it('resends only the changed field when the other side changed another one', async () => {
+    const latest = { ...opened, authors: ['From C'], revision: 'rev-2' };
+    const merged = { ...latest, title: 'From A', revision: 'rev-3' };
+    const { host, saved, closed } = await conflictWith(latest, { title: 'From A' });
+    providerMocks.updateBook.mockResolvedValueOnce(merged);
+
+    await keep(host);
+
+    expect(listedFields(host)).toEqual([]);
+    expect(providerMocks.updateBook.mock.calls).toEqual([['book-1', { title: 'From A', revision: 'rev-2' }]]);
+    expect(saved).toEqual([merged]);
+    expect(closed).toHaveLength(1);
+  });
+
+  it('asks before replacing a field both sides changed', async () => {
+    const latest = { ...opened, title: 'From C', authors: ['From C'], revision: 'rev-2' };
+    const { host, closed } = await conflictWith(latest, { title: 'From A', star: 4 });
+
+    await keep(host);
+
+    expect(providerMocks.updateBook).not.toHaveBeenCalled();
+    expect(listedFields(host)).toEqual(['title']);
+    expect(host.querySelector('.metadata-overwrite-theirs')?.textContent).toContain('From C');
+    expect(host.querySelector('.metadata-overwrite-mine')?.textContent).toContain('From A');
+
+    providerMocks.updateBook.mockResolvedValueOnce({ ...latest, title: 'From A' });
+    click(host, '.confirm-discard');
+    await flushAsync();
+
+    expect(providerMocks.updateBook.mock.calls).toEqual([
+      ['book-1', { title: 'From A', star: 4, revision: 'rev-2' }]
+    ]);
+    expect(closed).toHaveLength(1);
+  });
+
+  it('sends nothing when the replacement is declined', async () => {
+    const { host, closed } = await conflictWith({ ...opened, title: 'From C', revision: 'rev-2' }, { title: 'From A' });
+
+    await keep(host);
+    click(host, '.confirm-keep');
+    await flushAsync();
+
+    expect(providerMocks.updateBook).not.toHaveBeenCalled();
+    expect(host.querySelector('.metadata-editor-conflict')).not.toBeNull();
+    expect(closed).toHaveLength(0);
+  });
+
+  it('does not ask when both sides saved the same value', async () => {
+    const latest = { ...opened, title: 'Same', revision: 'rev-2' };
+    const { host } = await conflictWith(latest, { title: 'Same' });
+    providerMocks.updateBook.mockResolvedValueOnce(latest);
+
+    await keep(host);
+
+    expect(listedFields(host)).toEqual([]);
+    expect(providerMocks.updateBook).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns to the same prompt on another 409 without looping', async () => {
+    const { host, closed } = await conflictWith({ ...opened, authors: ['From C'], revision: 'rev-2' }, { title: 'From A' });
+    const draft = host.querySelector('.edit-book-stub');
+    providerMocks.updateBook.mockRejectedValueOnce(stale());
+
+    await keep(host);
+
+    expect(providerMocks.updateBook).toHaveBeenCalledTimes(1);
+    expect(providerMocks.getBook).toHaveBeenCalledTimes(2);
+    expect(host.querySelector('.metadata-editor-conflict')).not.toBeNull();
+    expect(host.querySelector('.edit-book-stub')).toBe(draft);
+    expect(closed).toHaveLength(0);
+
+    providerMocks.getBook.mockResolvedValueOnce({ ...opened, authors: ['From D'], revision: 'rev-3' });
+    providerMocks.updateBook.mockResolvedValueOnce(opened);
+    await keep(host);
+    expect(providerMocks.updateBook).toHaveBeenLastCalledWith('book-1', { title: 'From A', revision: 'rev-3' });
+    expect(closed).toHaveLength(1);
+  });
+
+  it('keeps the prompt and the draft when the latest book cannot be read', async () => {
+    const { host } = await conflictWith(opened, { title: 'From A' });
+    providerMocks.getBook.mockReset().mockRejectedValueOnce(new Error('offline'));
+
+    await keep(host);
+
+    expect(providerMocks.updateBook).not.toHaveBeenCalled();
+    expect(host.querySelector('.metadata-editor-conflict')).not.toBeNull();
+    expect(host.querySelector('.edit-book-stub')?.getAttribute('data-error')).toBe('offline');
+  });
+
+  it('sends nothing while the form is invalid, and reloads when nothing changed', async () => {
+    const latest = { ...opened, title: 'From C', revision: 'rev-2' };
+    const { host } = await conflictWith(latest, null);
+
+    await keep(host);
+    expect(providerMocks.getBook).toHaveBeenCalledTimes(1);
+
+    providerMocks.readChanges.mockReturnValue({});
+    await keep(host);
+    expect(providerMocks.updateBook).not.toHaveBeenCalled();
+    expect(host.querySelector('.edit-book-stub')?.getAttribute('data-title')).toBe('From C');
   });
 });
