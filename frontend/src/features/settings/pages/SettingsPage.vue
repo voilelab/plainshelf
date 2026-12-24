@@ -88,7 +88,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, provide } from 'vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import AboutPanel from '@/features/settings/components/AboutPanel.vue';
 import CoverPanel from '@/features/settings/components/CoverPanel.vue';
@@ -106,6 +106,7 @@ import ReadHistoryPanel from '@/features/settings/components/ReadHistoryPanel.vu
 import ReaderLaunchPanel from '@/features/settings/components/ReaderLaunchPanel.vue';
 import ShelvesPanel from '@/features/settings/components/ShelvesPanel.vue';
 import ThemePanel from '@/features/settings/components/ThemePanel.vue';
+import { spoilerScopeKey } from '@/components/spoilerScope';
 import { hasDesktopLANShareBinding } from '@/api/desktop';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { isMobileRuntime } from '@/providers';
@@ -124,6 +125,7 @@ const lanShareAvailable = hasDesktopLANShareBinding();
 const ignoredDirsAvailable = computed(() => serverSettingsEditable.value && !isMobileRuntime());
 const importNotificationsAvailable = getPlatformCapabilities().notifyImportFinished !== undefined;
 const { activeSettingsTab } = useSettingsTabs(serverSettingsEditable);
+provide(spoilerScopeKey, activeSettingsTab);
 const { showNsfw: showNsfwOnDevice, setShowNsfw: setShowNsfwOnDevice } = useDeviceNsfwPreference();
 
 const {

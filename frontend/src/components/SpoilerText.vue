@@ -6,18 +6,20 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef, watch } from 'vue';
+import { inject, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { spoilerScopeKey } from '@/components/spoilerScope';
 
 const props = defineProps<{
   value: string;
   revealLabel: string;
 }>();
 
+const scope = inject(spoilerScopeKey, null);
 const revealed = ref(false);
 const content = useTemplateRef<HTMLElement>('content');
 
 watch(
-  () => props.value,
+  [() => props.value, () => scope?.value],
   () => {
     revealed.value = false;
   }
