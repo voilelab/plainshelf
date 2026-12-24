@@ -26,7 +26,7 @@
       <label class="mobile-shelf-form-field">
         <span class="mobile-shelf-form-label">
           {{ t('mobileShelfForm.nameLabel') }}
-          <span class="mobile-shelf-form-optional">{{ t('shelfSource.optional') }}</span>
+          <span v-if="type !== 'local'" class="mobile-shelf-form-optional">{{ t('shelfSource.optional') }}</span>
         </span>
         <input
           v-model="name"

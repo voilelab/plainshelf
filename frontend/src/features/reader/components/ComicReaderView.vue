@@ -426,10 +426,7 @@ function onTouchEnd(event: TouchEvent): void {
 }
 .comic-help { min-width: 44px; }
 .comic-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.comic-chrome-enter-active, .comic-chrome-leave-active { transition: opacity 140ms ease; }
+.comic-chrome-enter-active, .comic-chrome-leave-active { transition: opacity var(--motion-medium) var(--ease-standard); }
 .comic-chrome-enter-from, .comic-chrome-leave-to { opacity: 0; }
-@media (prefers-reduced-motion: reduce) {
-  .comic-chrome-enter-active, .comic-chrome-leave-active { transition: none; }
-}
 .comic-hint { display: block; text-align: center; font-size: 0.75rem; color: var(--comic-muted); margin-top: 4px; }
 </style>
