@@ -12,6 +12,8 @@ import (
 	"github.com/voilelab/plainshelf/internal/jsonopt"
 )
 
+const contentHashedDir = "assets/"
+
 type spaHandlers struct {
 	fs       fs.FS
 	files    http.Handler
@@ -37,12 +39,21 @@ func (h *spaHandlers) fallback(w http.ResponseWriter, r *http.Request) {
 
 		nonce := rand.Text()
 		w.Header().Set("Content-Security-Policy", contentSecurityPolicy(nonce))
+		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(h.injectSecurityBootstrap(data, nonce))
 		return
 	}
 
+	w.Header().Set("Cache-Control", staticCacheControl(cleanPath))
 	h.files.ServeHTTP(w, r)
+}
+
+func staticCacheControl(cleanPath string) string {
+	if strings.HasPrefix(cleanPath, contentHashedDir) {
+		return "public, max-age=31536000, immutable"
+	}
+	return "no-cache"
 }
 
 func contentSecurityPolicy(nonce string) string {

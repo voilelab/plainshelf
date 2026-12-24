@@ -21,7 +21,8 @@ desktop app asks where to save it.
 The reader shows a PDF one page at a time, or
 [two pages](cbz-import.md#two-pages) side by side, and turns pages the way the
 [comic reader](cbz-import.md#reading-comics) does: edge taps, arrow keys,
-swipes, the page slider, the page size menu and zoom all work the same. Pages
+swipes, the page slider, the page size menu, zoom, and the controls that stay
+hidden on a phone until you tap the center all work the same. Pages
 always turn left to right, because the shelf accepts `rtl` only on an images
 source. Pages are drawn at the screen's pixel density, so text stays sharp on
 phone screens.
