@@ -1,10 +1,9 @@
 (() => {
   const ROOT = 'plainshelf-demo';
   const DEBOUNCE_MS = 200;
-  const MAX_FOLDER_BYTES = 512 << 20;
 
-  const supported = typeof navigator !== 'undefined' && navigator.storage?.getDirectory && typeof Worker !== 'undefined';
-  const writerUrl = new URL('opfs-writer.js', document.currentScript.src);
+  const supported = typeof navigator.storage?.getDirectory === 'function' &&
+    typeof globalThis.FileSystemFileHandle?.prototype.createSyncAccessHandle === 'function';
 
   // Names are stored percent-encoded: Chromium 141 resolves a non-ASCII OPFS
   // name to the parent directory, which flattened every CJK-titled book.
@@ -26,25 +25,20 @@
   }
 
   function opfsBackend(root) {
-    let writer;
-    const writes = new Map();
-    let nextWrite = 0;
-
-    function writeFile(path, data) {
-      if (!writer) {
-        writer = new Worker(writerUrl);
-        writer.onmessage = ({ data: { id, error } }) => {
-          const pending = writes.get(id);
-          writes.delete(id);
-          if (error) pending?.reject(new Error(error));
-          else pending?.resolve();
-        };
+    // createSyncAccessHandle exists only in workers but in every engine with
+    // OPFS; createWritable only reached Safari in version 26.
+    async function writeFile(path, data) {
+      const parts = splitPath(path).map(toOPFS);
+      const dir = await dirAt(root, parts.slice(0, -1), true);
+      const file = await dir.getFileHandle(parts[parts.length - 1], { create: true });
+      const handle = await file.createSyncAccessHandle();
+      try {
+        await handle.truncate(0);
+        await handle.write(data, { at: 0 });
+        await handle.flush();
+      } finally {
+        await handle.close();
       }
-      return new Promise((resolve, reject) => {
-        const id = nextWrite++;
-        writes.set(id, { resolve, reject });
-        writer.postMessage({ id, root: ROOT, parts: splitPath(path).map(toOPFS), data }, [data.buffer]);
-      });
     }
 
     return {
@@ -134,24 +128,6 @@
     };
   }
 
-  async function folderBytes(handle) {
-    let total = 0;
-    for await (const child of handle.values()) {
-      total += child.kind === 'directory' ? await folderBytes(child) : (await child.getFile()).size;
-      if (total > MAX_FOLDER_BYTES) break;
-    }
-    return total;
-  }
-
-  async function checkFolder(handle) {
-    const names = new Map();
-    for await (const [name, child] of handle.entries()) names.set(name, child.kind);
-    const isShelf = names.get('books') === 'directory' || names.get('shelf.json') === 'file';
-    if (names.size > 0 && !isShelf) return 'The folder is neither empty nor a PlainShelf shelf (no books folder or shelf.json).';
-    if (await folderBytes(handle) > MAX_FOLDER_BYTES) return 'The folder is larger than 512 MiB, which the demo would have to hold in memory.';
-    return null;
-  }
-
   let opfs;
   const mounts = new Map();
   let timer;
@@ -204,26 +180,22 @@
     return queue;
   }
 
-  window.plainshelfStorage = {
+  self.plainshelfStorage = {
+    persistent: false,
     async load() {
       if (!supported) {
-        console.warn('plainshelf: OPFS or workers are unavailable; the demo will not survive a reload');
+        console.warn('plainshelf: OPFS is unavailable; the demo will not survive a reload');
         return;
       }
       opfs = opfsBackend(await (await navigator.storage.getDirectory()).getDirectoryHandle(ROOT, { create: true }));
       await opfs.restore('');
       memfs.takeDirtyParentsFirst();
       memfs.takeRemovedChildrenFirst();
-      window.plainshelfStorage.persistent = true;
+      self.plainshelfStorage.persistent = true;
 
       memfs.onChange(scheduleWriteBehind);
-      addEventListener('pagehide', flush);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') flush();
-      });
     },
     flush,
-    checkFolder,
     async mountFolder(path, handle) {
       if (!opfs) throw new Error('This browser has no storage for the demo, so it cannot open a folder.');
       for (let p = path.slice(0, path.lastIndexOf('/')); p; p = p.slice(0, p.lastIndexOf('/'))) memfs.restoreDir(p);

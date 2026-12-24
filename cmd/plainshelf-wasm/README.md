@@ -59,7 +59,7 @@ rendered, one book cache. It then saves a setting, moves and trashes books
 through the API page, and checks that all three survive another reload with no
 stale directories left. Last,
 two tabs write at once: only one runs the server, both see both writes, a write
-resent while the serving tab is frozen applies once, the other takes over when
+resent while the serving tab's page is frozen applies once, the other takes over when
 it closes, a forwarding tab still shows covers, and
 nothing is lost across the handover or a reload. Then the forwarding tab
 exports through the Demo bar, adds a book, imports the export, and every tab
@@ -74,25 +74,32 @@ Last, a link straight to a route opens it.
 | Piece | Role |
 |---|---|
 | `main.go` | Builds `server.App` (security `none`, lock mode `none`) and exposes `App.Handler()` as `plainshelfFetch(method, url, headers, body)`, and `AddShelf`, `UpdateShelf` and `RemoveShelf` as `plainshelfShelves` |
-| `web/memfs.js` | In-memory stand-in for the Node `fs` API that Go's `syscall/fs_js.go` calls. It provides `/tmp` for `os.TempDir()`, which CBZ import unpacks into, and leaves it out of OPFS |
-| `web/opfs.js` | Restores the memfs tree from OPFS before Go starts, then writes changed paths back within 200 ms of a change, and tries once more on `pagehide`. A folder shelf (below) is mounted at its own path, restored from and written to that folder instead |
-| `web/shelves.js` | Shelves added in **Settings → Shelves**. In the serving tab it keeps their list in IndexedDB, opens them through `plainshelfShelves` and answers `/_demo/shelves`; in every tab it defines `window.plainshelfDemoPlatform`, the shared app's `shelves` capability and folder picker, which call that route |
-| `web/opfs-writer.js` | Worker that writes each file with `createSyncAccessHandle`, which every engine with OPFS has; the main-thread `createWritable` only reached Safari in version 26 |
+| `web/memfs.js` | *Worker.* In-memory stand-in for the Node `fs` API that Go's `syscall/fs_js.go` calls. It provides `/tmp` for `os.TempDir()`, which CBZ import unpacks into, and leaves it out of OPFS |
+| `web/server-worker.js` | Dedicated worker that runs the server: loads the files marked *Worker.* here, restores the shelf, starts the wasm, and answers the serving tab's requests and flushes over `postMessage` |
+| `web/opfs.js` | *Worker.* Restores the memfs tree from OPFS before Go starts, then writes changed paths back within 200 ms of a change with `createSyncAccessHandle`, and once more when the page is hidden or closed. A folder shelf (below) is mounted at its own path, restored from and written to that folder instead |
+| `web/shelves-server.js` | *Worker.* Shelves added in **Settings → Shelves**: opens them through `plainshelfShelves` and answers `/_demo/shelves` |
+| `web/shelves.js` | In every tab, defines `window.plainshelfDemoPlatform`, the shared app's `shelves` capability and folder picker, which call that route. The picker and the permission prompt need a click, so they stay on the page |
+| `web/shelves-db.js` | The list of added shelves in IndexedDB, loaded by both |
 | `web/sw.js` | Service worker, served as `plainshelf-sw.js` at the base. It relays `/api` requests that bypass `fetch` (`<img src>` covers, asset links) to the page's server over a `MessageChannel` |
 | `web/toolbar.js` | The Demo bar, on the app page only: **Export shelf** downloads `GET /_demo/shelf.zip`, **Import shelf…** sends a zip to `PUT /_demo/shelf.zip` and reloads every tab. A note says the shelf lives only in this browser, or that it is not saved when `/_demo/storage` reports no persistence; until the browser keeps the storage, a prompt offers to ask, and **Not now** or a decline hides it for that browser |
 | `../../internal/shelfzip/` | Zip export and import of `books/`, `trash/` and `shelf.json`, and the handler `main.go` puts in front of the app at `/_demo/shelf.zip`. Import checks every entry first (no paths outside the shelf, a `books/` directory present, at most 512 MiB zipped or unpacked) and unpacks beside the shelf before swapping it in. It waits for requests in flight and holds new ones off while it swaps, then answers 503 to everything until the reload. Tested natively; shared with the Android local shelf (`mobile/`) |
 | `web/serve.mjs` | Local static server with the SPA fallback, or the site's `404.html` like GitHub Pages, used by `run-wasm-demo` and `smoke.mjs` |
 | `web/deep-link.js` | Added to a host's `404.html` for a demo under a path; sends a demo route back to the demo as `?demo-route=` |
-| `web/boot.js` | Elects one serving tab per origin with a Web Lock; that tab starts the wasm, the others forward to it over a `BroadcastChannel`. Answers same-origin `/api/*` and `/health` fetches and relayed requests; `window.plainshelfRequest(r)` does the same without `fetch`, and an optional `window.plainshelfSeed(serve)` runs before the serving tab answers. `window.plainshelfDemo` asks the browser to keep the storage (`navigator.storage.persist()`); its presence is how the app shows the demo-only **Browser storage** settings tab |
+| `web/boot.js` | Elects one serving tab per origin with a Web Lock; that tab starts `server-worker.js`, the others forward to it over a `BroadcastChannel`. Answers same-origin `/api/*` and `/health` fetches and relayed requests; `window.plainshelfRequest(r)` does the same without `fetch`, and an optional `window.plainshelfSeed(serve)` runs before the serving tab answers. `window.plainshelfDemo` asks the browser to keep the storage (`navigator.storage.persist()`); its presence is how the app shows the demo-only **Browser storage** settings tab |
 | `server/store/db_json.go` | The shared settings store as one JSON file, persisting through OPFS like the shelf. The browser uses its single serving tab instead of the native file lock |
 | `frontend/web_noembed.go` | Empty `WebFS`: the static host serves the frontend, so it is not embedded twice (the Android library shares it) |
 
 ## Findings
 
-- The wasm is 14.1 MB, 3.7 MB gzipped, and is ready in under a second in
-  headless chromium.
+- The server runs in a worker because Go never yields to the browser while it
+  handles a request: on the page's thread, a large import froze the app until it
+  finished. Go is still single-threaded, so other API requests wait for a
+  running import; only the page stays responsive.
+- A closing tab's worker can outlive its page, so `server-worker.js` holds its
+  own Web Lock, `plainshelf-demo-storage`, and the next one waits for it before
+  it reads OPFS.
 - Covers load through `<img src>`, which the `fetch` patch never sees, so
-  `sw.js` relays them to the page that runs the server; the worker cannot run
+  `sw.js` relays them to the page, which passes them on; the service worker cannot run
   the wasm itself, since it would hold a second, separate shelf. On a first
   visit the app's requests wait up to 3 s for the worker to take control, so
   the first covers are relayed too. A service worker needs a secure context
@@ -103,7 +110,7 @@ Last, a link straight to a route opens it.
 - Persistence keeps `memfs.js` synchronous: the whole shelf is held in memory
   and OPFS is a write-behind copy, so Go never waits on async storage. The cost
   is memory proportional to the shelf, and edits from the last 200 ms can be
-  lost when the tab closes, since `pagehide` cannot wait for an async write.
+  lost when the tab closes, since `pagehide` cannot wait for the worker.
 - OPFS names are stored percent-encoded. Chromium 141 resolves a non-ASCII
   directory name to its parent, which put every CJK-titled book's files
   directly under `books/`.
@@ -119,7 +126,7 @@ Last, a link straight to a route opens it.
   serving tab applies each request ID once, so resends that queue up while it is
   busy do not repeat a write. One the old tab acknowledged but never answered is
   sent again to the new one, so a write can apply twice if the old tab died between applying and answering.
-- Persistence needs OPFS and a worker; without them the demo falls back to
+- Persistence needs OPFS; without it the demo falls back to
   memory and logs a warning. `smoke.mjs` runs in chromium on every pull request
   and in firefox and webkit nightly (`SMOKE_BROWSER`). Playwright's Linux
   WebKit has no OPFS, unlike Safari, so its run sets `SMOKE_EXPECT_MEMORY=1`:
@@ -152,8 +159,8 @@ Last, a link straight to a route opens it.
   `showDirectoryPicker`. When the browser no longer grants write access, the
   shelf is listed with `open_error` and left closed; **Retry** asks
   `requestPermission` in the clicking tab, which needs that click, then has the
-  serving tab open it. Files are written with `createWritable` on the main
-  thread, because `createSyncAccessHandle` exists only in OPFS. The OPFS
+  serving tab open it. Files are written with `createWritable`, because
+  `createSyncAccessHandle` exists only in OPFS. The OPFS
   backend's sweep of entries memfs does not know would delete files another
   program put in the folder, so memfs records every path it unlinks, removes or
   renames away, and the folder backend removes only those, children first,
