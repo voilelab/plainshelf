@@ -87,8 +87,8 @@
             {{ status.url }}
           </dd>
           <dt class="setting-label">{{ t('settings.lanShare.tokenLabel') }}</dt>
-          <dd class="setting-value lan-share-token" data-testid="lan-share-token">
-            {{ status.token }}
+          <dd class="setting-value" data-testid="lan-share-token">
+            <SpoilerText :value="status.token" :reveal-label="t('settings.lanShare.revealToken')" />
           </dd>
           <dd class="lan-share-actions">
             <button
@@ -178,6 +178,7 @@ import {
   type DesktopLANSharePairing,
   type DesktopLANShareStatus
 } from '@/api/desktop';
+import SpoilerText from '@/components/SpoilerText.vue';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useI18n } from '@/i18n';
 
@@ -374,11 +375,6 @@ watch(shelves, () => {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.1em;
   margin: 0;
-  user-select: all;
-}
-
-.lan-share-token {
-  overflow-wrap: anywhere;
   user-select: all;
 }
 </style>

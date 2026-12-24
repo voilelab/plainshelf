@@ -334,7 +334,8 @@ It is a temporary share, not a server:
   URL. Selection, address and token changes refresh the QR. Stopping sharing
   removes the address, token and QR from the panel. If the payload exceeds QR
   capacity, the panel explains why and keeps the address and token available;
-  share fewer shelves or enter their connection details manually.
+  share fewer shelves or enter their connection details manually. The token is
+  covered until you tap it; the QR still contains it.
 - While it runs a notification shows the address and a **Stop** button, and the
   share is announced over mDNS as `_webdav._tcp` with `app=plainshelf` and
   `path=/dav/`.

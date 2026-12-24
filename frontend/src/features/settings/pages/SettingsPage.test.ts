@@ -28,7 +28,18 @@ vi.mock('@/features/settings/components/NsfwPanel.vue', () => stubPanel('nsfw'))
 vi.mock('@/features/settings/components/PageTurnPanel.vue', () => stubPanel('page-turn'));
 vi.mock('@/features/settings/components/ReadHistoryPanel.vue', () => stubPanel('read-history'));
 vi.mock('@/features/settings/components/ReaderLaunchPanel.vue', () => stubPanel('reader-launch'));
-vi.mock('@/features/settings/components/ShelvesPanel.vue', () => stubPanel('shelves'));
+vi.mock('@/features/settings/components/ShelvesPanel.vue', async () => {
+  const { default: SpoilerText } = await import('@/components/SpoilerText.vue');
+  return {
+    default: defineComponent({
+      setup() {
+        mounts.log.push('shelves');
+        return () =>
+          h('div', { 'data-panel': 'shelves' }, h(SpoilerText, { value: 'secret', revealLabel: 'Show token' }));
+      }
+    })
+  };
+});
 vi.mock('@/features/settings/components/ThemePanel.vue', () => stubPanel('theme'));
 
 vi.mock('@/composables/useWriteAccess', async () => {
@@ -163,6 +174,19 @@ describe('SettingsPage tabs', () => {
     }
 
     expect(mounts.log).toEqual(mountedOnce);
+  });
+
+  it('covers a revealed token again after leaving its tab', async () => {
+    const { host } = await mountSettings();
+    const panel = host.querySelector('[data-panel="shelves"]')!;
+    panel.querySelector('button')!.click();
+    await nextTick();
+    expect(panel.textContent).toBe('secret');
+
+    await selectTab(host, 'System');
+    await selectTab(host, 'Shelves');
+
+    expect(panel.textContent).not.toContain('secret');
   });
 
   it('loads the server settings once for the page, not once per tab visit', async () => {

@@ -72,6 +72,13 @@ function boxes(host: HTMLElement): HTMLInputElement[] {
   return [...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
 }
 
+async function revealToken(host: HTMLElement): Promise<string | null> {
+  const token = host.querySelector('.mobile-lan-share-token')!;
+  token.querySelector('button')!.click();
+  await flush();
+  return token.textContent;
+}
+
 describe('MobileLanSharePanel', () => {
   beforeEach(() => {
     mocks.getStatus.mockReset().mockResolvedValue(stopped);
@@ -104,7 +111,7 @@ describe('MobileLanSharePanel', () => {
 
     expect(mocks.start).toHaveBeenCalledWith({ shelfIds: ['local-1'] });
     expect(host.querySelector('.mobile-lan-share-url')!.textContent).toBe(running.url);
-    expect(host.querySelector('.mobile-lan-share-token')!.textContent).toBe('tok');
+    expect(await revealToken(host)).toBe('tok');
   });
 
   it('explains a start refused off Wi-Fi', async () => {
@@ -155,7 +162,7 @@ describe('MobileLanSharePanel', () => {
     host.querySelector<HTMLButtonElement>('.mobile-lan-share-rotate')!.click();
     await flush();
     expect(mocks.rotateToken).toHaveBeenCalledOnce();
-    expect(host.querySelector('.mobile-lan-share-token')!.textContent).toBe('new');
+    expect(await revealToken(host)).toBe('new');
     expect(host.querySelector('img')!.getAttribute('src')).toBe('data:image/png;base64,new');
     host.querySelector<HTMLButtonElement>('.mobile-lan-share-stop')!.click();
     await flush();
@@ -178,7 +185,7 @@ describe('MobileLanSharePanel', () => {
     await flush();
     expect(host.querySelector('img')).toBeNull();
     expect(host.querySelector('[role="alert"]')!.textContent).toBe('QR capacity exceeded');
-    expect(host.querySelector('.mobile-lan-share-token')!.textContent).toBe('tok');
+    expect(await revealToken(host)).toBe('tok');
   });
 
   it('disables actions during rotation and reports failure without losing the current QR', async () => {
@@ -188,7 +195,7 @@ describe('MobileLanSharePanel', () => {
     const host = await mountPanel();
     host.querySelector<HTMLButtonElement>('.mobile-lan-share-rotate')!.click();
     await flush();
-    expect([...host.querySelectorAll<HTMLButtonElement>('button')].every(button => button.disabled)).toBe(true);
+    expect([...host.querySelectorAll<HTMLButtonElement>('.mobile-lan-share-actions button')].every(button => button.disabled)).toBe(true);
     reject(new Error('Cannot save token'));
     await flush();
     expect(host.querySelector('[role="alert"]')!.textContent).toBe('Cannot save token');

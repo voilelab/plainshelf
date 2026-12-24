@@ -378,6 +378,7 @@ const zhHant = {
       noneShared: '尚未勾選任何書庫，目前沒有分享任何內容。',
       urlLabel: '網址',
       tokenLabel: '存取權杖',
+      revealToken: '顯示存取權杖',
       qrAlt: '含網址和 token 的 QR code',
       rotate: '更換 token',
       copy: '複製分享內容',

@@ -17,7 +17,9 @@
       <dt>{{ t('mobileShelves.lanShare.urlLabel') }}</dt>
       <dd class="mobile-lan-share-url">{{ status.url }}</dd>
       <dt>{{ t('mobileShelves.lanShare.tokenLabel') }}</dt>
-      <dd class="mobile-lan-share-token">{{ status.token }}</dd>
+      <dd class="mobile-lan-share-token">
+        <SpoilerText :value="status.token" :reveal-label="t('settings.lanShare.revealToken')" />
+      </dd>
     </dl>
     <img
       v-if="status?.running && status.qr_code"
@@ -60,6 +62,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { PluginListenerHandle } from '@capacitor/core';
+import SpoilerText from '@/components/SpoilerText.vue';
 import { useI18n } from '@/i18n';
 import { LanShare, type LanShareStatus } from '@/features/mobile/utils/lanShare';
 
@@ -191,6 +194,9 @@ function onSelectionChange(): Promise<void> | undefined {
   margin: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-mono, monospace);
+}
+
+.mobile-lan-share-url {
   user-select: all;
 }
 

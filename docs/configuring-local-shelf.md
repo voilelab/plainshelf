@@ -200,6 +200,7 @@ read-only, to other devices on the same network. It is the server's
 - The page shows the address (`http://<LAN IP>:20001/dav/`, one shelf per
   `/dav/<shelf id>/`), the token every request must carry, and a QR code
   holding both plus every ticked shelf (see [the QR code](#the-qr-code)).
+  The token is covered until you click it; the QR code still contains it.
   **Copy share text** puts the same JSON on the clipboard, for a device
   without a camera: send it there any way you like and paste it under
   **Add a shelf**. It works past the QR code's size limit too.

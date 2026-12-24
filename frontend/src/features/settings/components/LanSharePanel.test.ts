@@ -113,7 +113,11 @@ describe('LanSharePanel', () => {
     expect(host.querySelector('[data-testid="lan-share-url"]')?.textContent).toBe(
       'http://192.168.1.20:20001/dav/'
     );
-    expect(host.querySelector('[data-testid="lan-share-token"]')?.textContent).toBe('tok');
+    const token = host.querySelector('[data-testid="lan-share-token"]');
+    expect(token?.textContent).not.toContain('tok');
+    token?.querySelector('button')?.click();
+    await settle();
+    expect(token?.textContent).toBe('tok');
     expect(host.querySelector<HTMLImageElement>('.lan-share-qr')?.src).toContain('data:image/png');
 
     click(host, 'lan-share-shelf-b');
