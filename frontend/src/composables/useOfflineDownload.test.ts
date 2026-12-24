@@ -39,3 +39,20 @@ it('keeps the server message for an unmapped error code', async () => {
   await download.download();
   expect(download.error.value).toBe('book not found');
 });
+it.each(['refresh', 'download', 'remove'] as const)('ignores a %s that finishes after the book changed', async (action) => {
+  mocks.enabled = true;
+  let finish = (_: string): void => {};
+  const pending = new Promise<string>((resolve) => { finish = resolve; });
+  mocks.getDownloadState.mockReturnValueOnce(pending).mockResolvedValue('update_available');
+  mocks.downloadBook.mockReturnValue(pending);
+  mocks.removeDownload.mockReturnValue(pending);
+  if (action !== 'refresh') mocks.getDownloadState.mockReset().mockResolvedValue('update_available');
+  let id = 'b1';
+  const download = useOfflineDownload(() => id);
+  const first = download[action]();
+  id = 'b2';
+  await download.refresh();
+  finish('downloaded');
+  await first;
+  expect(download.state.value).toBe('update_available');
+});

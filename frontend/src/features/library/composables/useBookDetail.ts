@@ -29,8 +29,10 @@ export function useBookDetail(bookID: () => string) {
   const loading = ref(false);
   const error = ref('');
   const deleting = ref(false);
+  let fetchGeneration = 0;
 
   async function fetchDetail(): Promise<void> {
+    const generation = ++fetchGeneration;
     loading.value = true;
     error.value = '';
     try {
@@ -60,6 +62,7 @@ export function useBookDetail(bookID: () => string) {
               : bookContent()
             ).catch(() => null)
           : null;
+      if (generation !== fetchGeneration) return;
 
       book.value = bookData;
       const pageCount = format === 'pdf' ? rememberedPdfPageCount(currentBookID, sourceID) : pageList?.pages.length;
@@ -76,6 +79,7 @@ export function useBookDetail(bookID: () => string) {
         : null;
       chapters.value = readChapters(format, contentText);
     } catch (err) {
+      if (generation !== fetchGeneration) return;
       book.value = null;
       progress.value = null;
       progressContentLength.value = null;
@@ -83,7 +87,7 @@ export function useBookDetail(bookID: () => string) {
       chapters.value = [];
       error.value = err instanceof Error ? err.message : t('bookDetail.errors.loadFailed');
     } finally {
-      loading.value = false;
+      if (generation === fetchGeneration) loading.value = false;
     }
   }
 

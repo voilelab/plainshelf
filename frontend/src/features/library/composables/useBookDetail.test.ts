@@ -43,6 +43,28 @@ describe('useBookDetail', () => {
     expect(detail.error.value).toBe('');
   });
 
+  it.each(['resolves', 'rejects'])('ignores an earlier book whose request %s late', async (outcome) => {
+    let settleFirst = (): void => {};
+    mocks.getBook.mockImplementation((id: string) =>
+      id === 'book-1'
+        ? new Promise((resolve, reject) => {
+            settleFirst = () => (outcome === 'resolves' ? resolve({ id, title: id, format: 'txt' }) : reject(new Error('late')));
+          })
+        : Promise.resolve({ id, title: id, format: 'txt' })
+    );
+    let bookID = 'book-1';
+    const detail = useBookDetail(() => bookID);
+    const first = detail.fetchDetail();
+    bookID = 'book-2';
+    await detail.fetchDetail();
+    settleFirst();
+    await first;
+
+    expect(detail.book.value?.id).toBe('book-2');
+    expect(detail.error.value).toBe('');
+    expect(detail.loading.value).toBe(false);
+  });
+
   it('still shows the book when the current source cannot be fetched', async () => {
     mocks.getSource.mockRejectedValue(new Error('source not found'));
 
