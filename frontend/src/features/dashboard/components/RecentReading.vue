@@ -182,4 +182,11 @@ const now = Date.now();
   font-size: 11px;
   margin: 0;
 }
+
+@media (max-width: 768px) {
+  .recent-reading-list {
+    gap: 12px;
+    grid-auto-columns: 112px;
+  }
+}
 </style>

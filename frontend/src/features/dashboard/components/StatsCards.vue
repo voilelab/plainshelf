@@ -207,4 +207,21 @@ const starDistributionAriaLabel = computed(() =>
   text-align: right;
   width: 18px;
 }
+
+@media (max-width: 768px) {
+  .stat-strip {
+    display: grid;
+    flex-basis: 100%;
+    gap: 14px 16px;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  }
+
+  .stat-item {
+    min-width: 0;
+  }
+
+  .rating-distribution {
+    flex: 1 1 100%;
+  }
+}
 </style>

@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
 .dashboard-grid {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .dashboard-cell-recent,
@@ -144,18 +144,9 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
-@media (max-width: 900px) {
+@media (min-width: 901px) {
   .dashboard-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .dashboard-cell-recent,
-  .dashboard-cell-stats,
-  .dashboard-cell-recently-added,
-  .dashboard-cell-tags,
-  .dashboard-cell-random,
-  .dashboard-cell-heatmap {
-    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>
