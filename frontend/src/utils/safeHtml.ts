@@ -10,7 +10,7 @@ export const BOOK_TEXT_MARKDOWN_OPTIONS = {
 
 const markdown = new MarkdownIt(BOOK_TEXT_MARKDOWN_OPTIONS);
 
-const SEPARATING_ELEMENTS = new Set([
+export const SEPARATING_ELEMENTS = new Set([
   'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'BR', 'DD', 'DIV', 'DL', 'DT', 'FIELDSET',
   'FIGCAPTION', 'FIGURE', 'FOOTER', 'FORM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HEADER',
   'HR', 'LI', 'MAIN', 'NAV', 'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'TBODY', 'TD', 'TFOOT',

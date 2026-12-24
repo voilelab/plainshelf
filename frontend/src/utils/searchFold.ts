@@ -74,7 +74,7 @@ function foldHan(text: string): string {
   return out;
 }
 
-export function foldForSearch(text: string): string {
+function foldCharacters(text: string): string {
   const compatible = text
     .normalize('NFKC')
     .replace(IGNORABLE, '')
@@ -87,8 +87,52 @@ export function foldForSearch(text: string): string {
   const hiragana = withoutDiacritics.replace(KATAKANA, (ch) =>
     String.fromCharCode(ch.charCodeAt(0) - KATAKANA_TO_HIRAGANA_OFFSET)
   );
-  return foldHan(hiragana)
-    .replace(NAME_SEPARATORS, ' ')
-    .replace(WHITESPACE_RUN, ' ')
-    .trim();
+  return foldHan(hiragana).replace(NAME_SEPARATORS, ' ');
+}
+
+export function foldForSearch(text: string): string {
+  return foldCharacters(text).replace(WHITESPACE_RUN, ' ').trim();
+}
+
+const FOLD_UNIT =
+  /[\u1100-\u11ff\ua960-\ua97f\ud7b0-\ud7ff]+|\P{M}[\p{M}\p{Default_Ignorable_Code_Point}\uff9e\uff9f]*|\p{M}+/gu;
+const WHITESPACE = /\s/;
+const foldedUnits: CharMap = new Map();
+
+function foldUnit(unit: string): string {
+  let folded = foldedUnits.get(unit);
+  if (folded === undefined) {
+    folded = foldCharacters(unit).replace(WHITESPACE_RUN, ' ');
+    foldedUnits.set(unit, folded);
+  }
+  return folded;
+}
+
+interface FoldedText {
+  text: string;
+  starts: number[];
+  ends: number[];
+}
+
+export function foldWithOffsets(source: string): FoldedText {
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let text = '';
+  let endsWithSpace = false;
+  for (const match of source.matchAll(FOLD_UNIT)) {
+    const end = match.index + match[0].length;
+    const folded = foldUnit(match[0]);
+    for (let i = 0; i < folded.length; i += 1) {
+      const isSpace = WHITESPACE.test(folded[i]);
+      if (isSpace && endsWithSpace) {
+        ends[ends.length - 1] = end;
+        continue;
+      }
+      text += folded[i];
+      starts.push(match.index);
+      ends.push(end);
+      endsWithSpace = isSpace;
+    }
+  }
+  return { text, starts, ends };
 }

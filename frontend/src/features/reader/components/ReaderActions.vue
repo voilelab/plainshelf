@@ -76,6 +76,24 @@
         </TooltipPortal>
       </TooltipRoot>
 
+      <TooltipRoot>
+        <TooltipTrigger as-child>
+          <ToolbarButton
+            class="button reader-icon-button"
+            :aria-label="t('reader.search.open')"
+            :disabled="!hasSections"
+            @click="emit('openSearch')"
+          >
+            <Icon name="search" />
+          </ToolbarButton>
+        </TooltipTrigger>
+        <TooltipPortal>
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
+            {{ t('reader.search.open') }}
+          </TooltipContent>
+        </TooltipPortal>
+      </TooltipRoot>
+
       <TooltipRoot v-if="showBookDetail">
         <TooltipTrigger as-child>
           <ToolbarButton
@@ -122,6 +140,7 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  openSearch: [];
   openBookDetail: [];
 }>();
 

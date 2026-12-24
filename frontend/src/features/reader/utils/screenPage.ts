@@ -23,12 +23,12 @@ function hiddenTopHeight(cutLines: readonly LineBox[]): number {
   return slivers.length > 0 ? Math.max(...slivers.map((line) => line.bottom)) : 0;
 }
 
-function zoomOf(el: HTMLElement): number {
+export function zoomOf(el: HTMLElement): number {
   const height = el.offsetHeight;
   return height > 0 ? el.getBoundingClientRect().height / height : 1;
 }
 
-function viewTopOf(el: HTMLElement): number {
+export function viewTopOf(el: HTMLElement): number {
   return el.getBoundingClientRect().top + el.clientTop * zoomOf(el);
 }
 

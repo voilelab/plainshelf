@@ -1448,6 +1448,21 @@ const en = {
     actionsLabel: 'Reader actions',
     decreaseFontSize: 'Decrease font size',
     increaseFontSize: 'Increase font size',
+    search: {
+      open: 'Search in this book',
+      label: 'Text to find in this book',
+      placeholder: 'Find in this book',
+      close: 'Close search',
+      results: 'Search results',
+      showResults: 'Show search results',
+      hint: 'Searches the text of this book on this device.',
+      searching: 'Searching…',
+      none: 'Nothing in this book matches “{query}”.',
+      count: 'Matches: {count}',
+      limited: 'Showing the first {count} matches. Add more words to narrow the search.',
+      previous: 'Previous match',
+      next: 'Next match'
+    },
     seek: {
       label: 'Position in the book',
       back: 'Return to where you were',

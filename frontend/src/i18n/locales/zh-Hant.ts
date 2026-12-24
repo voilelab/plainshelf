@@ -1384,6 +1384,21 @@ const zhHant = {
     actionsLabel: '閱讀器操作',
     decreaseFontSize: '縮小字體',
     increaseFontSize: '放大字體',
+    search: {
+      open: '搜尋這本書',
+      label: '要在這本書裡找的文字',
+      placeholder: '在這本書裡找',
+      close: '關閉搜尋',
+      results: '搜尋結果',
+      showResults: '顯示搜尋結果',
+      hint: '只在這台裝置上搜尋這本書的內文。',
+      searching: '搜尋中…',
+      none: '這本書裡找不到「{query}」。',
+      count: '符合：{count} 處',
+      limited: '只列出前 {count} 處。多輸入幾個字可以縮小範圍。',
+      previous: '上一個',
+      next: '下一個'
+    },
     seek: {
       label: '全書位置',
       back: '返回剛才的位置',

@@ -9,7 +9,8 @@ The library's search box matches titles, authors, tags and comments. It ignores
 case, accents and full-width or half-width forms, treats katakana as hiragana,
 and matches Traditional Chinese, Simplified Chinese and Japanese shinjitai or
 kyujitai forms of the same character, so `红楼梦` finds `紅樓夢`. Name separators
-such as `·` and `・` match a space. It does not search book contents.
+such as `·` and `・` match a space. It does not search book contents;
+to do that, open the book and [search inside it](#searching-inside-a-book).
 
 The list narrows shortly after you stop typing; Enter applies the search at
 once. On the library page, `/` moves the cursor to the search box unless you are
@@ -124,8 +125,8 @@ standalone reader share them. Comics and PDFs are unaffected.
 
 A text or Markdown book fills the window, with the chapter title and your
 progress in the bottom corners. Click the center of the page to show or hide the
-controls: back, font size, **Aa**, chapters, book details, the progress bar, and
-the previous and next chapter. They float over the text, so the page does not
+controls: back, font size, **Aa**, chapters, search, book details, the progress
+bar, and the previous and next chapter. They float over the text, so the page does not
 move, and they stay until you hide them. A reminder appears the first time you
 open a book.
 
@@ -153,6 +154,25 @@ or Alt+← and Alt+→, take you back to the passage you left and forward again.
 Scrolling, turning pages and moving to the next or previous chapter are not
 recorded. The list of jumps is forgotten when you open another book or close the
 reader.
+
+## Searching inside a book
+
+In a text or Markdown book, press Ctrl+F (⌘F on a Mac) or the magnifying glass
+in the reader's controls, and type what you are looking for. Matches are listed
+by chapter with the words around them. The search ignores the same differences
+as the [library search](#searching-the-library), looks at the text as it is
+shown rather than at Markdown marks, and finds a phrase within one paragraph.
+Very common words stop at a limit, and the list says so.
+
+Select a match to go there. Matches are marked in the text, and a bar shows
+which one you are at, with buttons for the previous and next match. Selecting
+the search words in the bar shows the list again. The return arrow beside the
+progress bar, or Alt+←, takes you back to where you were before the search,
+however many matches you looked at. Close the bar, or press Esc, to clear the
+marks. Older browsers select the current match instead of marking them all.
+
+The search runs on your device and changes nothing in the book. Comics and PDFs
+have no text search; there, Ctrl+F stays with the browser.
 
 ## Reading on a phone or narrow screen
 

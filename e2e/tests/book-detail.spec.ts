@@ -19,7 +19,7 @@ async function openBookDetail(
   await expect(page).toHaveURL(/\/books\/[^/?]+$/);
 }
 
-test('opens the reader from the detail page after resetting a completed bookmark, and at a picked chapter it can jump back to', async ({ page }) => {
+test('opens the reader from the detail page after resetting a completed bookmark, at a picked chapter it can jump back to, and from a text search', async ({ page }) => {
   const { baseUrl } = getServer();
   const markRequests: string[] = [];
   page.context().on('request', (request) => {
@@ -92,7 +92,7 @@ test('opens the reader from the detail page after resetting a completed bookmark
   const longPath = path.join(longDir, 'long.md');
   await fs.writeFile(longPath, [1, 2, 3, 4].map((chapter) => [
     `## Chapter ${chapter}`,
-    ...Array.from({ length: 40 }, (_, index) => `Passage ${chapter}-${index} ${'goes on for a while. '.repeat(12)}`)
+    ...Array.from({ length: 40 }, (_, index) => `Passage ${chapter}-${index} ${'goes on for a while. '.repeat(12)}${index === 25 && chapter > 2 ? '一間臺灣**書店**。' : ''}`)
   ].join('\n\n')).join('\n\n'));
   await page.goto(`${baseUrl}/books`);
   await importBookFromPath(page, longPath);
@@ -153,5 +153,29 @@ test('opens the reader from the detail page after resetting a completed bookmark
   await expect.poll(firstVisiblePassage).toMatch(/^Passage 1-1\d /);
   await longReader.getByRole('button', { name: 'Return to where you were' }).click();
   await expect(target).toBeInViewport();
+
+  await longReader.keyboard.press('ControlOrMeta+f');
+  const search = longReader.getByRole('dialog', { name: 'Search in this book' });
+  await search.getByLabel('Text to find in this book').fill('台湾书店');
+  await expect(search.getByRole('status')).toHaveText('Matches: 2');
+  await expect(search.getByRole('heading', { level: 3 })).toHaveText(['Chapter 3', 'Chapter 4']);
+  await search.getByRole('button').filter({ hasText: '臺灣書店' }).first().click();
+  const highlighted = () => longReader.evaluate(() => {
+    const ranges = [...(CSS.highlights.get('reader-search-current') ?? [])] as Range[];
+    return ranges.map((range) => {
+      const { top, bottom } = range.getBoundingClientRect();
+      const view = document.querySelector('.reader-content')!.getBoundingClientRect();
+      const inView = top >= view.top && bottom <= view.bottom;
+      return `${range.startContainer.textContent?.slice(0, 11)}|${range.toString()}|${inView}`;
+    });
+  });
+  await expect.poll(highlighted).toEqual(['Passage 3-2|臺灣書店|true']);
+  await longReader.getByRole('button', { name: 'Next match' }).click();
+  await expect.poll(highlighted).toEqual(['Passage 4-2|臺灣書店|true']);
+  await showReaderControls(longReader);
+  await longReader.getByRole('button', { name: 'Return to where you were' }).click();
+  await expect(target).toBeInViewport();
+  await longReader.getByRole('button', { name: 'Close search' }).click();
+  expect(await longReader.evaluate(() => CSS.highlights.size)).toBe(0);
   expect(longReader.url()).toBe(readerUrl);
 });
