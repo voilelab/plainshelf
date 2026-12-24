@@ -430,7 +430,6 @@ onBeforeUnmount(() => {
 .mobile-reader-page .mobile-reader-content {
   flex: 1;
   min-height: 0;
-  max-height: none;
   padding:
     max(24px, env(safe-area-inset-top))
     max(calc(20px * var(--reader-page-margin-scale, 1)), env(safe-area-inset-right))
