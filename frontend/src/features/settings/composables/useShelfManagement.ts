@@ -1,8 +1,10 @@
 import type { DesktopQRShelf, DesktopQRResult } from '@/api/desktop';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { notifyImportFinished } from '@/utils/importNotification';
-import type { DesktopShelfDetails } from '@/api/desktop';
+import type { DesktopAddShelfParams, DesktopShelfDetails } from '@/api/desktop';
 import { computed, ref, watch } from 'vue';
+import { useBookStore } from '@/composables/useBookStore';
+import { useFolderStore } from '@/composables/useFolderStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useI18n } from '@/i18n';
 import { isAbsoluteShelfPath } from '@/features/settings/utils/shelfPath';
@@ -20,6 +22,8 @@ type AddShelfStep = 'pick' | 'form';
 export function useShelfManagement() {
   const { t } = useI18n();
   const store = useShelvesStore();
+  const { fetchBooks } = useBookStore();
+  const { fetchFolders } = useFolderStore();
   const managementDetails = ref<DesktopShelfDetails[] | null>(null);
   const shelvesLoading = ref(false);
   const shelvesError = ref('');
@@ -57,7 +61,34 @@ export function useShelfManagement() {
     }
   }
 
-  const fetchShelves = () => refreshShelves(false);
+  async function loadSelectedShelf(): Promise<void> {
+    await Promise.all([fetchFolders(), fetchBooks()]);
+  }
+
+  async function fetchShelves(): Promise<void> {
+    const previousID = store.selectedShelfID.value;
+    await refreshShelves(false);
+    const currentID = store.selectedShelfID.value;
+    if (currentID && currentID !== previousID) {
+      await loadSelectedShelf();
+    }
+  }
+
+  async function addShelfAndSelect(params: DesktopAddShelfParams): Promise<void> {
+    await store.ensureShelvesLoaded();
+    const knownIDs = new Set(store.shelves.value.map((shelf) => shelf.id));
+    await getPlatformCapabilities().shelves!.addShelf!(params);
+    await fetchShelves();
+    showAddShelfModal.value = false;
+    resetAddShelfForm();
+
+    const added = store.shelves.value.find((shelf) => !knownIDs.has(shelf.id));
+    if (added && added.id !== store.selectedShelfID.value) {
+      store.selectShelf(added.id);
+      await loadSelectedShelf();
+    }
+  }
+
   const ensureShelvesLoaded = () => refreshShelves(true);
   const retryingShelfIDs = ref(new Set<string>());
 
@@ -370,16 +401,13 @@ export function useShelfManagement() {
         await addRemoteShelf(name);
         return;
       }
-      await platform.shelves!.addShelf!({
+      await addShelfAndSelect({
         name,
         libRoot: dir,
         scanInterval: '',
         bookCheckInterval: '',
         readOnly: newShelfLocationMode.value === 'existing' && newShelfReadOnly.value
       });
-      await fetchShelves();
-      showAddShelfModal.value = false;
-      resetAddShelfForm();
     } catch (err) {
       addShelfError.value =
         err instanceof Error ? err.message : t('settings.shelves.addShelfFailed');
@@ -389,7 +417,6 @@ export function useShelfManagement() {
   }
 
   async function addRemoteShelf(name: string): Promise<void> {
-    const platform = getPlatformCapabilities();
     const remote = {
       source: newShelfSourceKind.value,
       url: newShelfSourceURL.value.trim(),
@@ -399,7 +426,7 @@ export function useShelfManagement() {
     if (!(await remoteCheck.ensureChecked())) {
       return;
     }
-    await platform.shelves!.addShelf!({
+    await addShelfAndSelect({
       name,
       libRoot: '',
       scanInterval: '',
@@ -407,9 +434,6 @@ export function useShelfManagement() {
       readOnly: true,
       remote
     });
-    await fetchShelves();
-    showAddShelfModal.value = false;
-    resetAddShelfForm();
   }
 
   function resetModifyShelfForm(): void {
