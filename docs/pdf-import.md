@@ -18,7 +18,8 @@ book.
 The book page offers **Download PDF**, which saves the original file. The
 desktop app asks where to save it.
 
-The reader shows a PDF one page at a time and turns pages the way the
+The reader shows a PDF one page at a time, or
+[two pages](cbz-import.md#two-pages) side by side, and turns pages the way the
 [comic reader](cbz-import.md#reading-comics) does: edge taps, arrow keys,
 swipes, the page slider, the page size menu and zoom all work the same. Pages
 always turn left to right, because the shelf accepts `rtl` only on an images

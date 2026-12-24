@@ -45,7 +45,7 @@ async function writeComic(shelfDir: string, id: string, direction: string, liste
   return bookDir;
 }
 
-test('reads ltr and rtl comics, restores page progress, sizes pages, edits pages touching only source.txt and one image, and copies a page into the cover', { tag: '@smoke' }, async ({ page }) => {
+test('reads ltr and rtl comics, restores page progress, sizes pages, shows two pages at a time, edits pages touching only source.txt and one image, and copies a page into the cover', { tag: '@smoke' }, async ({ page }) => {
   const { baseUrl, shelfDir } = getServer();
   await page.goto(`${baseUrl}/books`);
   await expect(page.getByRole('heading', { name: 'All books' })).toBeVisible();
@@ -53,6 +53,8 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, edits pages
     await writeComic(shelfDir, `comic${direction}`, direction, ['random-z.png', 'lost.png', 'random-a.png'], ['random-z.png', 'random-a.png']);
   }
   const fitBookDir = await writeComic(shelfDir, 'comicfit', 'rtl', ['a.png', 'b.png'], ['a.png', 'b.png'], portraitPng());
+  const spreadPresent = ['a.png', 'b.png', 'c.png', 'e.png'];
+  await writeComic(shelfDir, 'comicspread', 'rtl', ['a.png', 'b.png', 'c.png', 'lost.png', 'e.png'], spreadPresent, portraitPng());
   const fitShelfFiles = async () => Promise.all(['book.json', `sources/${sourceID}/meta.json`].map((name) => fs.readFile(path.join(fitBookDir, name), 'utf8')));
   const fitShelfBefore = await fitShelfFiles();
   await page.getByRole('button', { name: 'More library actions' }).click();
@@ -87,6 +89,50 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, edits pages
     await page.keyboard.press(direction === 'ltr' ? 'ArrowLeft' : 'ArrowRight');
     await expect(counter).toHaveText('2 / 3');
   }
+
+  await test.step('two pages at a time', async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(`${baseUrl}/reader/comicspread`);
+    const spreadCounter = page.locator('.comic-count');
+    const pageBox = async (index: number) => (await page.locator(`[data-page-index="${index}"]`).boundingBox())!;
+    await expect(spreadCounter).toHaveText('1 / 5');
+    await page.getByRole('button', { name: 'Two pages', exact: true }).click();
+    await expect(spreadCounter).toHaveText('1 / 5');
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(spreadCounter).toHaveText('2–3 / 5');
+    const earlier = page.getByRole('img', { name: 'Page 2', exact: true });
+    const later = page.getByRole('img', { name: 'Page 3', exact: true });
+    await expect(earlier).toBeVisible();
+    await expect(later).toBeVisible();
+    await expect(page.locator('.comic-page-image:visible')).toHaveCount(2);
+    await expect.poll(async () => {
+      const [right, left] = [(await earlier.boundingBox())!, (await later.boundingBox())!];
+      return Math.abs(left.x + left.width - right.x);
+    }).toBeLessThan(1);
+    expect((await earlier.boundingBox())!.height).toBeGreaterThan(400);
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(spreadCounter).toHaveText('4–5 / 5');
+    await expect(page.getByText('Page 4 is unavailable.')).toBeVisible();
+    const [missing, last] = [await pageBox(3), await pageBox(4)];
+    expect(Math.abs(missing.width - last.width)).toBeLessThan(1);
+    expect(missing.x).toBeGreaterThan(last.x);
+    await expect(page.locator('.comic-progress')).toContainText('100%');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(spreadCounter).toHaveText('2–3 / 5');
+    await page.reload();
+    await expect(spreadCounter).toHaveText('2–3 / 5');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(spreadCounter).toHaveText('2 / 5');
+    await expect(page.getByRole('button', { name: 'Two pages', exact: true })).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole('button', { name: 'First page alone', exact: true }).click();
+    await expect(spreadCounter).toHaveText('1–2 / 5');
+    await page.getByRole('button', { name: 'Two pages', exact: true }).click();
+    await expect(spreadCounter).toHaveText('2 / 5');
+  });
 
   const fitViewport = page.locator('.comic-viewport');
   const fitImage = page.locator('.comic-page-image:visible img');
