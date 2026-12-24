@@ -1438,6 +1438,12 @@ const en = {
       loadFailed: 'Failed to load reader data',
       unknown: 'Unknown error'
     },
+    controls: 'Reading controls',
+    controlsHint: 'Click the center for controls, or press Tab, then Enter',
+    pagedControlsHint: 'Click the center for controls, or press Tab, then Enter · Click the sides to turn pages',
+    chapterNavigation: 'Chapter navigation',
+    previousChapter: 'Prev',
+    nextChapter: 'Next',
     actionsLabel: 'Reader actions',
     decreaseFontSize: 'Decrease font size',
     increaseFontSize: 'Increase font size',

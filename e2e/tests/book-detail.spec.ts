@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { useServer } from './support/server';
 import { chaptersMarkdownFixturePath, helloFixturePath, importBookAs, importBookFromPath } from './support/books';
-import { openReaderTab } from './support/reader';
+import { openReaderTab, showReaderControls } from './support/reader';
 
 const getServer = useServer();
 
@@ -83,6 +83,7 @@ test('opens the reader from the detail page after resetting a completed bookmark
   );
   await expect(chapterReader.locator('.reader-text')).toContainText('Text of the second chapter.');
 
+  await showReaderControls(chapterReader);
   await chapterReader.getByRole('button', { name: 'Show chapters' }).click();
   await expect(chapterReader.locator('.chapter-modal-item.active')).toContainText('Second Wind');
   await chapterReader.close();
@@ -121,8 +122,10 @@ test('opens the reader from the detail page after resetting a completed bookmark
   const target = longReader.getByText(readingAt);
   await expect(target).toBeInViewport();
 
+  await showReaderControls(longReader);
   await longReader.getByRole('button', { name: 'Show chapters' }).click();
   await longReader.locator('.chapter-modal-item').filter({ hasText: 'Chapter 4' }).click();
+  await expect(longReader.getByRole('dialog')).toHaveCount(0);
   await expect(longReader.getByText('Passage 4-0 ')).toBeInViewport();
   await longReader.keyboard.press('Alt+ArrowLeft');
   await expect(target).toBeInViewport();
