@@ -60,6 +60,12 @@ duration is an error, not a default, and the server refuses to start.
 
 Durations use Go syntax: `60s`, `5m`, `1h30m`.
 
+Text responses, such as the book list, book text and the app's own scripts and
+styles, are sent with gzip when the browser or client asks for it. There is no
+setting for this. Covers, page images, original PDF/EPUB/CBZ files, asset
+bundles and file downloads are sent as they are. The `dav_export` listener
+never compresses.
+
 On SIGINT or SIGTERM the server stops accepting connections and gives requests
 still in flight 5 seconds to finish, then closes them. The `dav_export`
 listener shuts down at the same time, within the same 5 seconds. Closing a
