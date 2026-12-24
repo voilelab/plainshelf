@@ -205,6 +205,23 @@ describe('useReader jumps', () => {
     expect(place()).toEqual([1, inTwo]);
   });
 
+  it('returns past every search hit at once, until the search ends', async () => {
+    const { reader, place } = await open();
+    const hit = (sectionIndex: number, heading: string) => ({ sectionIndex, offset: content.indexOf(heading) });
+
+    await reader.jumpToSearchHit(hit(0, '## One'), () => null);
+    await reader.jumpToSearchHit(hit(2, '## Three'), () => null);
+    expect(place()).toEqual([2, content.indexOf('## Three')]);
+    await reader.jumpBack();
+    expect(place()).toEqual([1, inTwo]);
+
+    await reader.jumpToSearchHit(hit(2, '## Three'), () => null);
+    reader.endSearchJumps();
+    await reader.jumpToSearchHit(hit(0, '## One'), () => null);
+    await reader.jumpBack();
+    expect(place()).toEqual([2, content.indexOf('## Three')]);
+  });
+
   it('clamps a jump past the end into the last chapter', async () => {
     const { reader, place } = await open();
     await reader.jumpToOffset(content.length + 50);
@@ -623,6 +640,18 @@ describe('useReader reading position', () => {
 
     expect(onScreen).toBe(3);
     expect(blockAt(heights.current, el.scrollTop)).toBe(onScreen);
+  });
+
+  it('puts a search hit where its own line is, not where its block is estimated to be', async () => {
+    const el = blockWindow({ current: [400, 400, 400, 400, 400, 400] });
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+    reader.readerRef.value = el;
+    let passes = 0;
+
+    await reader.jumpToSearchHit({ sectionIndex: 0, offset: 100 }, () => (passes++ === 0 ? null : 730));
+
+    expect(el.scrollTop).toBe(730);
   });
 
   it('keeps a scroll made while it settles', async () => {

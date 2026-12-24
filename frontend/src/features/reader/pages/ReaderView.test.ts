@@ -14,6 +14,7 @@ const reader = vi.hoisted(() => {
     syncCurrentScroll: vi.fn(),
     jumpBack: vi.fn(),
     jumpForward: vi.fn(),
+    jumpToSearchHit: vi.fn(),
     markFinished: vi.fn(),
     comicTurn: vi.fn(),
     textTurn: vi.fn()
@@ -67,6 +68,8 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       goToSection: vi.fn().mockResolvedValue(undefined),
       jumpToOffset: vi.fn(),
       jumpToSection: vi.fn(),
+      jumpToSearchHit: reader.jumpToSearchHit,
+      endSearchJumps: vi.fn(),
       jumpBack: reader.jumpBack,
       jumpForward: reader.jumpForward,
       syncCurrentScroll: reader.syncCurrentScroll,
@@ -581,6 +584,68 @@ describe('ReaderView pdf', () => {
     const host = mount();
     await flush();
     expect(host.textContent).not.toContain('Download original');
+  });
+});
+
+describe('ReaderView text search', () => {
+  const text = 'The first cat.\n\nA second cat.';
+
+  function key(init: KeyboardEventInit): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    document.dispatchEvent(event);
+    return event;
+  }
+
+  const searchBox = () => document.querySelector<HTMLInputElement>('.reader-search-input');
+  const hits = () => [...document.querySelectorAll<HTMLButtonElement>('.reader-search-hit')];
+  const status = () => document.querySelector('.reader-search-status')?.textContent;
+
+  async function type(query: string): Promise<void> {
+    const box = searchBox()!;
+    box.value = query;
+    box.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(status()).not.toMatch(/Searching|on this device/));
+  }
+
+  beforeEach(() => {
+    reader.sections.value = [{ index: 0, startOffset: 0, endOffset: text.length, title: '', text }];
+  });
+
+  it.each([{ ctrlKey: true }, { metaKey: true }])('opens with the find shortcut %j and goes to a hit', async (modifier) => {
+    mount();
+    await flush();
+
+    expect(key({ key: 'f', ...modifier }).defaultPrevented).toBe(true);
+    await flush();
+    await type('CAT');
+    expect(status()).toBe('Matches: 2');
+    hits()[1].click();
+    await flush();
+
+    expect(searchBox()).toBeNull();
+    expect(reader.jumpToSearchHit).toHaveBeenCalledWith(
+      expect.objectContaining({ sectionIndex: 0, blockIndex: 1, occurrence: 0 }),
+      expect.any(Function)
+    );
+  });
+
+  it('says so when nothing matches', async () => {
+    mount();
+    await flush();
+    key({ key: 'f', ctrlKey: true });
+    await flush();
+    await type('dog');
+    expect(status()).toBe('Nothing in this book matches “dog”.');
+    expect(hits()).toEqual([]);
+  });
+
+  it.each(['images', 'pdf'])('leaves the find shortcut to the browser for %s', async (format) => {
+    reader.bookFormat.value = format;
+    mount();
+    await flush();
+    expect(key({ key: 'f', ctrlKey: true }).defaultPrevented).toBe(false);
+    await flush();
+    expect(searchBox()).toBeNull();
   });
 });
 

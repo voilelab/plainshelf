@@ -369,6 +369,15 @@
   --reader-selection: rgb(120 150 200 / 0.36);
 }
 
+.reading-surface ::highlight(reader-search) {
+  background-color: var(--reader-mark);
+}
+
+.reading-surface ::highlight(reader-search-current) {
+  background-color: var(--reader-ink);
+  color: var(--reader-on-ink);
+}
+
 .reading-surface ::selection {
   background: var(--reader-selection);
 }

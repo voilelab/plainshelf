@@ -37,9 +37,9 @@ describe('useReadingJumps', () => {
 
   it('treats an extended jump as one until the reader moves in between', () => {
     const jumps = useReadingJumps();
-    jumps.record(10, 100, true);
-    jumps.record(100, 200, true);
-    jumps.record(250, 300, true);
+    jumps.record(10, 100, 'keyboard');
+    jumps.record(100, 200, 'keyboard');
+    jumps.record(250, 300, 'keyboard');
 
     expect(jumps.back(300)).toBe(250);
     expect(jumps.back(250)).toBe(10);
@@ -49,11 +49,25 @@ describe('useReadingJumps', () => {
   it('keeps the landing place of an ordinary jump when the next one extends', () => {
     const jumps = useReadingJumps();
     jumps.record(10, 100);
-    jumps.record(100, 101, true);
-    jumps.record(101, 102, true);
+    jumps.record(100, 101, 'keyboard');
+    jumps.record(101, 102, 'keyboard');
 
     expect(jumps.back(102)).toBe(100);
     expect(jumps.back(100)).toBe(10);
+  });
+
+  it('returns past a whole run of search hits, however far the reader strayed between them', () => {
+    const jumps = useReadingJumps();
+    jumps.record(10, 100, 'search');
+    jumps.record(140, 200, 'search');
+    jumps.record(200, 300, 'search');
+    expect(jumps.back(300)).toBe(10);
+
+    jumps.record(10, 100, 'search');
+    jumps.endRun();
+    jumps.record(150, 200, 'search');
+    expect(jumps.back(200)).toBe(150);
+    expect(jumps.back(150)).toBe(10);
   });
 
   it('forgets everything when cleared', () => {

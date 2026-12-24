@@ -30,6 +30,7 @@
           @increase-font-size="emit('increaseFontSize')"
           @open-font-modal="emit('openFontModal')"
           @open-chapter-modal="emit('openChapterModal')"
+          @open-search="emit('openSearch')"
           @open-book-detail="emit('openBookDetail')"
         />
 
@@ -85,6 +86,8 @@
               @jump-back="emit('jumpBack')"
               @jump-forward="emit('jumpForward')"
             />
+
+            <slot name="search" />
 
             <p v-if="saveError" class="reader-split-warning" role="status">
               {{ t('reader.autosaveFailed') }}
@@ -155,6 +158,7 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  openSearch: [];
   jump: [offset: number, byKeyboard: boolean];
   jumpBack: [];
   jumpForward: [];
