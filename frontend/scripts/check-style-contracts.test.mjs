@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -11,6 +11,8 @@ import {
   rules,
   styleSource
 } from './check-style-contracts.mjs';
+import { findRawMotion, findReducedMotionGaps, MOTION_EXCEPTIONS } from './motion-tokens.mjs';
+import { findUndefinedTokens } from './theme-colors.mjs';
 
 const SETTINGS_PAGE = 'src/features/settings/pages/SettingsPage.vue';
 const READER_CSS = 'src/features/reader/styles/reader-content.css';
@@ -102,10 +104,8 @@ function healthyTree() {
 
 let base = null;
 
-/** Writes a tree and returns what each contract found in it, contract order kept. */
-async function check(overrides = {}) {
+async function writeTree(files) {
   base = await mkdtemp(join(tmpdir(), 'style-contracts-'));
-  const files = { ...healthyTree(), ...overrides };
   for (const [path, source] of Object.entries(files)) {
     if (source === null) {
       continue;
@@ -113,6 +113,11 @@ async function check(overrides = {}) {
     await mkdir(dirname(join(base, path)), { recursive: true });
     await writeFile(join(base, path), source);
   }
+}
+
+/** Writes a tree and returns what each contract found in it, contract order kept. */
+async function check(overrides = {}) {
+  await writeTree({ ...healthyTree(), ...overrides });
   const results = await findViolations(base);
   return Object.fromEntries(results.map(({ contract, violations }) => [contract.name, violations]));
 }
@@ -273,6 +278,80 @@ describe('the mobile reader contracts', () => {
     });
     expect(found['toolbar controls stay thumb-sized']).toHaveLength(1);
     expect(found['toolbar controls stay thumb-sized'][0]).toContain('"30px"');
+  });
+});
+
+describe('motion tokens', () => {
+  async function rawMotion(css, file = 'src/a.css') {
+    await writeTree({ [file]: css });
+    return findRawMotion(base);
+  }
+
+  it.each([
+    'transition: opacity 120ms',
+    'transition: opacity .2s var(--ease-standard)',
+    'transition: opacity var(--motion-fast) ease-out',
+    'transition: opacity var(--motion-fast, 120ms)',
+    'transition-delay: 50ms',
+    'animation: slide var(--motion-loop) cubic-bezier(0.2, 0, 0, 1)',
+    '--local-duration: 300ms'
+  ])('rejects %s', async (declared) => {
+    expect(await rawMotion(`.a { ${declared}; }`)).toEqual([`src/a.css: .a { ${declared} }`]);
+  });
+
+  it.each([
+    'transition: opacity var(--motion-fast) var(--ease-standard)',
+    'transition: none',
+    'animation: ease-panel-2s var(--motion-loop) var(--ease-loop) infinite'
+  ])('accepts %s', async (declared) => {
+    expect(await rawMotion(`.a { ${declared}; }`)).toEqual([]);
+  });
+
+  it('reads multi-line transitions inside a media query of a .vue file', async () => {
+    const source =
+      '<style>\n@media (hover: hover) {\n.a {\n  transition:\n    opacity var(--motion-fast),\n    color 90ms;\n}\n}\n</style>';
+    expect(await rawMotion(source, 'src/A.vue')).toEqual([
+      'src/A.vue: .a { transition: opacity var(--motion-fast), color 90ms }'
+    ]);
+  });
+
+  it('accepts token definitions on :root but not on the reading surface', async () => {
+    expect(
+      await rawMotion(':root { --motion-fast: 120ms; }\n.reading-surface { --motion-fast: 120ms; }', 'src/styles.css')
+    ).toEqual(['src/styles.css: .reading-surface { --motion-fast: 120ms }']);
+  });
+
+  it('accepts an exception only with its listed value', async () => {
+    const [{ file, selector, property, value }] = MOTION_EXCEPTIONS;
+    const source = (declared) => `<style>\n${selector} { ${property}: ${declared}; }\n</style>`;
+    expect(await rawMotion(source(value), file)).toEqual([]);
+    await rm(base, { recursive: true, force: true });
+    expect(await rawMotion(source(value.replace('0.8s', '3s')), file)).toHaveLength(1);
+  });
+
+  it('gives every exception a reason and a live declaration', async () => {
+    for (const { file, selector, property, value, why } of MOTION_EXCEPTIONS) {
+      const rule = ruleFor(styleSource(await readFile(file, 'utf8'), file), selector);
+      expect(declaration(rule.body, property)).toBe(value);
+      expect(why).toBeTruthy();
+    }
+  });
+
+  it('catches a misspelled motion token', async () => {
+    await writeTree({
+      'src/styles.css': ':root { --motion-fast: 120ms; }\n.a { transition: opacity var(--motion-fsat); }'
+    });
+    expect(await findUndefinedTokens(base)).toEqual(['src/styles.css: var(--motion-fsat) has no definition']);
+  });
+
+  it('catches a duration token that reduced motion leaves running', async () => {
+    await writeTree({
+      'src/styles.css':
+        ':root { --motion-fast: 120ms; --motion-slow: 200ms; }\n@media (prefers-reduced-motion: reduce) { :root { --motion-fast: 0s; } }'
+    });
+    expect(await findReducedMotionGaps(base)).toEqual([
+      'src/styles.css: --motion-slow is not 0s under prefers-reduced-motion'
+    ]);
   });
 });
 

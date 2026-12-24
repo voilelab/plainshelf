@@ -945,7 +945,7 @@ onMounted(async () => {
     position: fixed;
     top: 0;
     transform: translateX(-105%);
-    transition: transform 0.2s ease;
+    transition: transform var(--motion-slow) var(--ease-standard);
     width: min(300px, calc(100vw / var(--app-zoom, 1) - 48px));
     z-index: 41;
   }

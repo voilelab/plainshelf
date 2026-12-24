@@ -197,7 +197,7 @@ const starDistributionAriaLabel = computed(() =>
   border-radius: 3px;
   display: block;
   height: 100%;
-  transition: width 0.15s ease;
+  transition: width var(--motion-medium) var(--ease-standard);
 }
 
 .star-bar-count {

@@ -252,7 +252,10 @@ onMounted(() => {
   display: grid;
   gap: 14px;
   padding: 10px 12px;
-  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    background var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .book-list-row:hover {
