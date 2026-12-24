@@ -489,7 +489,7 @@ func (sec *Security) applyCORS(w http.ResponseWriter, r *http.Request) {
 	h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 	h.Set("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, "+sec.conf.TokenHeader)
 
-	h.Set("Access-Control-Expose-Headers", RequestIDHeader)
+	h.Set("Access-Control-Expose-Headers", RequestIDHeader+", Content-Disposition")
 }
 
 func (sec *Security) allowMissingOriginWithToken() bool {

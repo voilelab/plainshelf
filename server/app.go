@@ -295,6 +295,10 @@ func (app *App) GetBookFolderPath(shelfID, bookID string) (string, error) {
 	return app.handlers.books.folderPath(shelfID, bookID)
 }
 
+func (app *App) OpenSourceDownload(shelfID, bookID, sourceID string) (*SourceDownload, error) {
+	return app.handlers.sources.openDownload(shelfID, bookID, sourceID)
+}
+
 func (app *App) SecurityToken() string {
 	return app.security.Token()
 }

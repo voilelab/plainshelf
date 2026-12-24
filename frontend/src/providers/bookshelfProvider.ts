@@ -12,7 +12,7 @@ import type {
   ReadingProgress,
   TrashedBookListing
 } from '@/types/book';
-import type { CreateSourceOptions, DeriveSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
+import type { CreateSourceOptions, DeriveSourceOptions, DownloadedFile, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
 import type { BookBatchRequest, TaskChain } from '@/types/task';
 
 export type { DownloadState } from '@/types/book';
@@ -34,7 +34,6 @@ export interface BookshelfReader {
   getBook(bookId: string): Promise<Book>;
 
   getBookContent(bookId: string): Promise<BookContent>;
-  downloadBookContent(bookId: string): Promise<Blob>;
 
   getReadProgress(bookId: string): Promise<ReadingProgress>;
   saveReadProgress(bookId: string, progress: BookmarkPayload): Promise<void>;
@@ -63,6 +62,8 @@ export interface BookshelfReader {
   getSource(bookId: string, sourceId: string): Promise<SourceMeta>;
   getSourcePages(bookId: string, sourceId: string): Promise<SourcePageList>;
   getSourceContent(bookId: string, sourceId: string): Promise<string>;
+
+  downloadSource(bookId: string, sourceId: string): Promise<DownloadedFile>;
 
   getSourceAsset(bookId: string, sourceId: string, name: string): Promise<Blob>;
 

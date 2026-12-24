@@ -1,6 +1,7 @@
 import { isRefusalStatus, reportIncident } from '@/composables/useErrorIncident';
 import { isMobileRuntime } from '@/providers/runtime';
 import { getPreference, setPreference } from '@/storage/preferences';
+import { nameFromContentDisposition } from '@/utils/downloadName';
 
 export class ApiError extends Error {
   status?: number;
@@ -377,6 +378,26 @@ export async function fetchText(path: string, init?: RequestInit): Promise<strin
   }
 
   return await res.text();
+}
+
+export async function fetchFile(path: string): Promise<{ blob: Blob; name: string | null }> {
+  assertApiMode();
+
+  const res = await fetchWithTimeout(buildApiUrl(path), await withApiHeaders(), FETCH_STREAM_TIMEOUT_MS);
+  if (!res.ok) {
+    throw await toApiError(res);
+  }
+
+  return { blob: await res.blob(), name: nameFromContentDisposition(res.headers.get('Content-Disposition')) };
+}
+
+export async function isReadableWithoutToken(path: string): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(buildApiUrl(path), { method: 'HEAD' }, FETCH_TIMEOUT_MS);
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function fetchBlob(path: string, init?: RequestInit): Promise<Blob> {

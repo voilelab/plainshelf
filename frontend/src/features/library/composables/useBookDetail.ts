@@ -25,11 +25,22 @@ export function useBookDetail(bookID: () => string) {
   const progress = ref<ReadingProgress | null>(null);
   const progressContentLength = ref<number | null>(null);
   const currentSource = ref<SourceMeta | null>(null);
+  const sources = ref<SourceMeta[]>([]);
   const chapters = ref<MarkdownChapterListItem[]>([]);
   const loading = ref(false);
   const error = ref('');
   const deleting = ref(false);
   let fetchGeneration = 0;
+
+  async function fetchSources(currentBookID: string): Promise<void> {
+    let listed: SourceMeta[] = [];
+    try {
+      listed = await getBookshelfProvider().listSources(currentBookID);
+    } catch {
+      listed = [];
+    }
+    if (book.value?.id === currentBookID) sources.value = listed;
+  }
 
   async function fetchDetail(): Promise<void> {
     const generation = ++fetchGeneration;
@@ -78,12 +89,15 @@ export function useBookDetail(bookID: () => string) {
         ? { ...currentSourceData, page_list: pageList ?? undefined }
         : null;
       chapters.value = readChapters(format, contentText);
+      if (sources.value.length > 0 && !sources.value.some((source) => source.id === sourceID)) sources.value = [];
+      void fetchSources(currentBookID);
     } catch (err) {
       if (generation !== fetchGeneration) return;
       book.value = null;
       progress.value = null;
       progressContentLength.value = null;
       currentSource.value = null;
+      sources.value = [];
       chapters.value = [];
       error.value = err instanceof Error ? err.message : t('bookDetail.errors.loadFailed');
     } finally {
@@ -109,6 +123,7 @@ export function useBookDetail(bookID: () => string) {
     progress,
     progressContentLength,
     currentSource,
+    sources,
     chapters,
     loading,
     error,

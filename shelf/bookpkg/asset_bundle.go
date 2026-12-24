@@ -11,25 +11,45 @@ import (
 	"github.com/voilelab/plainshelf/internal/util"
 )
 
+type assetEntry struct {
+	asset string
+	name  string
+}
+
+type missingAssetPolicy bool
+
+const (
+	skipMissingAsset   missingAssetPolicy = false
+	failOnMissingAsset missingAssetPolicy = true
+)
+
 func (r *Source) WriteAssetsToZip(zw *zip.Writer, names []string) error {
-	if len(names) == 0 {
+	entries := make([]assetEntry, 0, len(names))
+	for _, name := range names {
+		entries = append(entries, assetEntry{asset: name, name: name})
+	}
+	return r.writeEntries(zw, entries, skipMissingAsset)
+}
+
+func (r *Source) writeEntries(zw *zip.Writer, entries []assetEntry, missing missingAssetPolicy) error {
+	if len(entries) == 0 {
 		return nil
 	}
 	if z, ok := r.root.(fsutil.ZipOpener); ok {
-		err := r.writeBatchAssets(zw, z, names)
+		err := r.writeBatchAssets(zw, z, entries, missing)
 		if !errors.Is(err, errors.ErrUnsupported) {
 			return err
 		}
 	}
-	for _, name := range names {
-		asset, err := r.OpenAsset(name)
-		if errors.Is(err, ErrAssetNotFound) {
+	for _, entry := range entries {
+		asset, err := r.OpenAsset(entry.asset)
+		if errors.Is(err, ErrAssetNotFound) && missing == skipMissingAsset {
 			continue
 		}
 		if err != nil {
 			return err
 		}
-		err = writeBundleEntry(zw, name, asset.Info, asset.File)
+		err = writeBundleEntry(zw, entry.name, asset.Info, asset.File)
 		closeErr := asset.File.Close()
 		if err != nil {
 			return err
@@ -41,23 +61,24 @@ func (r *Source) WriteAssetsToZip(zw *zip.Writer, names []string) error {
 	return nil
 }
 
-func (r *Source) writeBatchAssets(zw *zip.Writer, z fsutil.ZipOpener, names []string) error {
-	paths := make([]string, 0, len(names))
-	infos := make(map[string]fs.FileInfo, len(names))
-	for _, name := range names {
+func (r *Source) writeBatchAssets(zw *zip.Writer, z fsutil.ZipOpener, wanted []assetEntry, missing missingAssetPolicy) error {
+	paths := make([]string, 0, len(wanted))
+	infos := make(map[string]fs.FileInfo, len(wanted))
+	for _, want := range wanted {
+		name := want.asset
 		p, err := r.AssetPath(name)
 		if err != nil {
 			return err
 		}
 		info, err := r.root.Stat(p)
-		if errors.Is(err, fs.ErrNotExist) {
+		if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.Mode().IsRegular()) {
+			if missing == failOnMissingAsset {
+				return util.Errorf("%w: %s", ErrAssetNotFound, name)
+			}
 			continue
 		}
 		if err != nil {
 			return err
-		}
-		if !info.Mode().IsRegular() {
-			continue
 		}
 		if _, exists := infos[name]; !exists {
 			paths = append(paths, p)
@@ -93,7 +114,8 @@ func (r *Source) writeBatchAssets(zw *zip.Writer, z fsutil.ZipOpener, names []st
 	for _, entry := range zr.File {
 		entries[entry.Name] = entry
 	}
-	for _, name := range names {
+	for _, want := range wanted {
+		name := want.asset
 		info, exists := infos[name]
 		if !exists {
 			continue
@@ -106,7 +128,7 @@ func (r *Source) writeBatchAssets(zw *zip.Writer, z fsutil.ZipOpener, names []st
 		if err != nil {
 			return err
 		}
-		err = writeBundleEntry(zw, name, info, file)
+		err = writeBundleEntry(zw, want.name, info, file)
 		closeErr := file.Close()
 		if err != nil {
 			return err

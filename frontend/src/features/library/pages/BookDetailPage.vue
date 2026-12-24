@@ -152,9 +152,13 @@
                 >
                   {{ readingActionLabel }}
                 </button>
-                <button class="button" type="button" :disabled="downloading" @click="downloadBook(book)">
-                  {{ downloading ? t('bookDetail.actions.exporting') : exportLabel }}
-                </button>
+                <BookDownloadMenu
+                  :sources="sources"
+                  :current-source-id="currentSource?.id ?? book.current_source ?? ''"
+                  :downloading="downloading"
+                  @download-current="downloadBook(book)"
+                  @download-source="downloadSource(id, $event)"
+                />
                 <button
                   v-if="showOfflineDownloadButton"
                   class="button"
@@ -261,6 +265,7 @@ import {
   DropdownMenuTrigger
 } from 'reka-ui';
 import BookCover from '@/features/library/components/BookCover.vue';
+import BookDownloadMenu from '@/features/library/components/BookDownloadMenu.vue';
 import BookDetail from '@/features/library/components/BookDetail.vue';
 import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
@@ -281,7 +286,6 @@ import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import { booksRouteForFolderPath, getFolderPath } from '@/utils/folders';
 import { useI18n } from '@/i18n';
 import { isBookNsfw, type Book } from '@/types/book';
-import { resolveReadingFormat } from '@/utils/bookFormat';
 
 const route = useRoute();
 const router = useRouter();
@@ -299,6 +303,7 @@ const {
   progress,
   progressContentLength,
   currentSource,
+  sources,
   chapters,
   loading,
   error,
@@ -367,6 +372,7 @@ const {
   goRead,
   openBookFolder,
   downloadBook,
+  downloadSource,
   requestMove,
   cancelMove,
   submitMove,
@@ -404,11 +410,6 @@ const readingActionLabel = computed(() => {
   return t(`bookDetail.actions.${readingAction.value === 'reread' ? 'reread' : 'startReading'}`);
 });
 const readingStatusLabel = computed(() => t(`bookDetail.progress.${readingAction.value}`));
-const exportLabel = computed(() =>
-  resolveReadingFormat(currentSource.value?.format, book.value?.format) === 'pdf'
-    ? t('bookDetail.actions.downloadPdf')
-    : t('bookDetail.actions.export')
-);
 const showManagementMenu = computed(
   () =>
     !readOnly.value ||
@@ -731,7 +732,7 @@ if (!readOnly.value) {
   margin-top: 2px;
 }
 
-.primary-actions .button {
+.primary-actions :deep(.button) {
   align-items: center;
   display: inline-flex;
   font-size: 14px;
@@ -803,7 +804,7 @@ if (!readOnly.value) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .primary-actions .button {
+  .primary-actions :deep(.button) {
     width: 100%;
   }
 

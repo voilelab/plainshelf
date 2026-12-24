@@ -45,6 +45,30 @@ image is copied into the book's cover file, so later edits to the pages, or
 deleting the source, leave the cover as it is. **Settings → Import & covers →
 Convert uploaded covers to JPG** applies here as it does to an uploaded cover.
 
+## Downloading a book's files
+
+**Download** on the book page saves a book as a file. When the book has more
+than one source, the button opens a list: the current version, the original
+files kept at import, then the other sources. The sources page has the same
+button for the selected source, and it downloads the saved text, so save your
+edits first. **Download** in a card's context menu saves the current version.
+
+| Source format | File you get |
+|---|---|
+| Text | `.txt` |
+| Markdown | `.md`, or a `.zip` with the text and its `assets/` folder when it has illustrations |
+| Images | `.cbz` with the pages numbered in reading order; the images are not converted |
+| PDF, EPUB, CBZ | The original file, unchanged |
+
+A page whose image is missing is left out of the `.cbz`, and its number is
+skipped. The reading direction is not part of the file.
+
+The file is named after the book's title. When another source of the book would
+get the same name, the source that is not current has its ID added.
+
+The desktop app asks where to save the file. On Android the button is called
+**Export file**; see [Android app](android-app.md).
+
 ## Continuing a series
 
 When a book belongs to a series, the end of its last chapter shows the book's

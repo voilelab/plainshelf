@@ -68,8 +68,8 @@ func TestAPISecurityOriginAndCORSContract(t *testing.T) {
 		t.Fatalf("allowed CORS origin header = %q, want http://localhost:20000", got)
 	}
 
-	if got := rec.Header().Get("Access-Control-Expose-Headers"); got != "X-Request-Id" {
-		t.Fatalf("exposed headers = %q, want X-Request-Id", got)
+	if got := rec.Header().Get("Access-Control-Expose-Headers"); got != "X-Request-Id, Content-Disposition" {
+		t.Fatalf("exposed headers = %q, want X-Request-Id and Content-Disposition", got)
 	}
 
 	req = httptest.NewRequest(http.MethodPost, apitest.SettingPath, strings.NewReader(mutationBody))

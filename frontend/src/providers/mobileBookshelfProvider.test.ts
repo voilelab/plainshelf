@@ -282,7 +282,7 @@ describe('MobileBookshelfProvider — adult content in the offline cache', () =>
     const provider = pcloudBacked();
 
     await expect(provider.getBookContent(MARKED)).rejects.toThrow();
-    await expect(provider.downloadBookContent(MARKED)).rejects.toThrow();
+    await expect(provider.downloadSource(MARKED, 'src-1')).rejects.toThrow();
     await expect(provider.getBookCover(MARKED)).rejects.toThrow();
     await expect(provider.getSourceContent(MARKED, 'src-1')).rejects.toThrow();
     await expect(provider.getSourceAsset(MARKED, 'src-1', 'fig.png')).rejects.toThrow();
@@ -1248,5 +1248,50 @@ describe('MobileBookshelfProvider comics', () => {
     await expect(provider.downloadBook('comic')).rejects.toThrow(DOWNLOAD_SHELF_CHANGED_ERROR);
     expect(saveCachedAsset).not.toHaveBeenCalled();
     expect(remote.getSourceAsset).not.toHaveBeenCalled();
+  });
+});
+
+describe('MobileBookshelfProvider downloadSource', () => {
+  const cachedText = async (format: SourceMeta['format'], content: string) => {
+    connectTo(SERVER_A, SHELF_A);
+    const cache = new InMemoryMobileBookCache();
+    await cache.saveDownloadedBook({
+      book: makeBook('b1', { title: 'A/B' }),
+      sources: [{ ...makeSource('src-1'), format }],
+      downloadedAt: '2026-01-01T00:00:00Z',
+      shelfId: SHELF_A
+    } as unknown as Parameters<typeof cache.saveDownloadedBook>[0]);
+    await cache.saveCachedSourceContent('b1', 'src-1', content);
+    return cache;
+  };
+  const offline = (cache: InMemoryMobileBookCache) =>
+    new MobileBookshelfProvider({} as BookshelfReader, cache, () => false, new InMemoryMobileCoverCache());
+
+  it('exports a downloaded text while offline', async () => {
+    const { blob, name } = await offline(await cachedText('txt', 'body')).downloadSource('b1', 'src-1');
+    expect([name, blob.size]).toEqual(['A-B.txt', 4]);
+  });
+
+  it('exports a downloaded PDF original while offline', async () => {
+    const cache = await cachedText('pdf', 'scan.pdf\n');
+    const original = new Blob(['%PDF-']);
+    await cache.saveCachedAsset('b1', 'src-1', 'scan.pdf', original);
+    await expect(offline(cache).downloadSource('b1', 'src-1')).resolves.toEqual({ blob: original, name: 'A-B.pdf' });
+  });
+
+  it('refuses an offline export that would drop pictures', async () => {
+    for (const [format, content] of [['md', '![f](assets/fig.png)'], ['images', '1.png\n']] as const) {
+      await expect(offline(await cachedText(format, content)).downloadSource('b1', 'src-1')).rejects.toThrow('reachable');
+    }
+  });
+
+  it('passes on a server refusal instead of exporting the cached text', async () => {
+    const provider = new MobileBookshelfProvider(
+      { downloadSource: vi.fn().mockRejectedValue(statusError(404)) } as Partial<BookshelfReader> as BookshelfReader,
+      await cachedText('txt', 'body'),
+      () => true,
+      new InMemoryMobileCoverCache()
+    );
+    await expect(provider.downloadSource('b1', 'src-1')).rejects.toBeInstanceOf(ApiError);
   });
 });

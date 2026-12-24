@@ -1,6 +1,15 @@
-import { buildShelfApiPath, fetchBlob, fetchJson, fetchText, isMockApiMode } from './client';
+import {
+  buildApiUrl,
+  buildShelfApiPath,
+  fetchBlob,
+  fetchFile,
+  fetchJson,
+  fetchText,
+  isMockApiMode,
+  isReadableWithoutToken
+} from './client';
 import { isPageDirection, isSourceFormat } from '@/types/source';
-import type { CreateSourceOptions, DeriveSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
+import type { CreateSourceOptions, DeriveSourceOptions, DownloadedFile, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
 
 interface SourceStoreItem {
   meta: SourceMeta;
@@ -143,6 +152,26 @@ export async function getSourceContent(bookId: string, sourceId: string): Promis
   return await fetchText(
     buildShelfApiPath(`/books/${encodeURIComponent(bookId)}/sources/${encodeURIComponent(sourceId)}/content`)
   );
+}
+
+function sourceDownloadPath(bookId: string, sourceId: string): string {
+  return buildShelfApiPath(`/books/${encodeURIComponent(bookId)}/sources/${encodeURIComponent(sourceId)}/download`);
+}
+
+export async function downloadSource(bookId: string, sourceId: string): Promise<DownloadedFile> {
+  if (isMockApiMode()) {
+    const content = await getSourceContent(bookId, sourceId);
+    return { blob: new Blob([content], { type: 'text/plain;charset=utf-8' }), name: `${bookId}.txt` };
+  }
+
+  const { blob, name } = await fetchFile(sourceDownloadPath(bookId, sourceId));
+  return { blob, name: name ?? sourceId };
+}
+
+export async function sourceDownloadLink(bookId: string, sourceId: string): Promise<string | null> {
+  if (isMockApiMode()) return null;
+  const path = sourceDownloadPath(bookId, sourceId);
+  return (await isReadableWithoutToken(path)) ? buildApiUrl(path) : null;
 }
 
 function sourceAssetPath(bookId: string, sourceId: string, name: string): string {

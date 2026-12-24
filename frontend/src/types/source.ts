@@ -14,6 +14,11 @@ export interface SourceMeta {
   page_list?: SourcePageList;
 }
 
+export interface DownloadedFile {
+  blob: Blob;
+  name: string;
+}
+
 export interface CreateSourceOptions {
   content?: string;
   format?: 'txt' | 'md';

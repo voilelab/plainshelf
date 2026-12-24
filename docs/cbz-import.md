@@ -8,7 +8,8 @@ image's original bytes and extension in `sources/{source-id}/assets/`, under a
 random name. It does not convert images or create thumbnails.
 
 The book also keeps the original CBZ, unchanged, in a second source whose format
-is `cbz` (see [Original archives](concepts/data-model.md#original-archives)). The
+is `cbz` (see [Original archives](concepts/data-model.md#original-archives)). You
+can [download it](library-and-reader.md#downloading-a-books-files) unchanged. The
 reader always reads the `images` source; the `cbz` source cannot be edited or
 made current. Selecting it in the book's sources editor offers **Split the pages
 again**, which unpacks the archive into a new `images` source, for example after

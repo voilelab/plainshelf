@@ -6,6 +6,7 @@ import type { SourceMeta } from '@/types/source';
 const access = vi.hoisted(() => ({ writes: true }));
 const platform = vi.hoisted(() => ({ browserStorage: false }));
 const session = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
+const downloadSource = vi.hoisted(() => vi.fn());
 
 const passThrough = defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) });
 const empty = defineComponent({ render: () => null });
@@ -15,6 +16,10 @@ vi.mock('reka-ui', () => ({ SplitterGroup: passThrough, SplitterPanel: passThrou
 vi.mock('@/composables/useWriteAccess', async () => {
   const { ref: vueRef } = await import('vue');
   return { useWriteAccess: () => ({ writesEnabled: vueRef(access.writes) }) };
+});
+vi.mock('@/composables/useBookActions', async () => {
+  const { ref: vueRef } = await import('vue');
+  return { useBookActions: () => ({ downloading: vueRef(false), actionError: vueRef(''), downloadSource }) };
 });
 vi.mock('@/providers/platformCapabilities', () => ({
   getPlatformCapabilities: () => ({ shelves: { browserStorage: platform.browserStorage } })
@@ -148,6 +153,14 @@ afterEach(() => {
 });
 
 describe('EditBookSourcesPage originals', () => {
+  it.each(['txt', 'images', 'epub'])('downloads the selected %s source', async (format) => {
+    sources.value = [source('picked', format)];
+    activeSourceId.value = 'picked';
+    const host = await mount();
+    host.querySelector<HTMLButtonElement>('[data-testid="source-download"]')!.click();
+    expect(downloadSource).toHaveBeenCalledWith('b1', 'picked');
+  });
+
   it('warns that deleting the original ends conversions from it', async () => {
     const host = await mount();
     host.querySelector<HTMLButtonElement>('[data-delete="orig"]')?.click();

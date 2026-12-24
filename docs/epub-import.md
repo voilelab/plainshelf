@@ -90,6 +90,9 @@ converted text, plain text or comic pages are a second source, and that one is
 the book's current source. The `epub` source cannot be edited or made current,
 because nothing reads an EPUB directly.
 
+You can [download it](library-and-reader.md#downloading-a-books-files) unchanged
+at any time.
+
 To convert the kept original again, to pick up improvements to the converter
 or to try another layout, open the book's sources editor and select the `epub`
 source. Choose Markdown, plain text or comic pages, and **Convert the

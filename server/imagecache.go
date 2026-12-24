@@ -17,6 +17,10 @@ func contentTypeForExt(ext string) string {
 		return "application/pdf"
 	case ".epub":
 		return "application/epub+zip"
+	case ".zip":
+		return "application/zip"
+	case ".txt", ".md":
+		return "text/plain; charset=utf-8"
 	case ".cbz":
 		return "application/vnd.comicbook+zip"
 	default:
