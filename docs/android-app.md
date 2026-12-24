@@ -378,7 +378,9 @@ the source list, then either:
 Check the listed names and URLs, then confirm **Import shelves**. The pasted
 text holds the token, so delete the message you sent it in afterwards. Previewing a scan or pasted text makes no network request,
 and no preview saves credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
-before becoming a read-only `plainshelf` entry. Results stay visible until you
+before becoming a read-only `plainshelf` entry. The scan, paste and
+pairing inputs step aside for the preview and the results, and return when a
+shelf failed. Results stay visible until you
 choose **Open imported shelf** or scan again. Failed sources are not saved;
 scan or paste and confirm again to retry them. The preview marks each shelf as new or
 as replacing a token: a PlainShelf URL already in the list (ignoring trailing

@@ -190,7 +190,6 @@ describe('Android QR import', () => {
     await flush();
     button(host, 'Pair').click(); await flush();
     expect(mocks.pair).toHaveBeenCalledWith({ address: '192.168.1.20:20001', code: '123 456' });
-    expect(input(host, 'Pairing code').value).toBe('');
     expect(host.textContent).toContain(one.url);
     expect(host.textContent).not.toContain('secret-token');
     expect(mocks.check).not.toHaveBeenCalled();
@@ -222,6 +221,32 @@ describe('Android QR import', () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain(shown);
     expect(host.textContent).not.toContain('654321');
     expect(mocks.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('the scan, paste and pairing inputs', () => {
+  const shown = (host: HTMLElement) => host.querySelector('textarea') !== null;
+
+  it('give way to the preview, return empty on cancel, and stay away once everything is saved', async () => {
+    const { host } = mountComponent(MobileQRImport);
+    type(input(host, 'Share address'), '192.168.1.20');
+    type(input(host, 'Pairing code'), '123456');
+    await flush();
+    button(host, 'Pair').click(); await flush();
+    expect(shown(host)).toBe(false);
+    button(host, 'Cancel').click(); await flush();
+    expect(input(host, 'Pairing code').value).toBe('');
+    button(host, 'Scan a LAN share QR code').click(); await flush();
+    button(host, 'Import shelves').click(); await flush();
+    expect(host.textContent).toContain('Added');
+    expect(shown(host)).toBe(false);
+  });
+
+  it('come back when a shelf failed, so it can be retried', async () => {
+    mocks.check.mockResolvedValue({ code: 'SOURCE_UNAVAILABLE', books: 0 });
+    const host = await scanned();
+    button(host, 'Import shelves').click(); await flush();
+    expect(shown(host)).toBe(true);
   });
 });
 

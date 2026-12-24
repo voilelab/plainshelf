@@ -4,13 +4,14 @@
       {{ t('mobileReconnect.title', { name: shelfEntryDisplayName(entry) }) }}
     </h1>
     <p>{{ t('mobileReconnect.help') }}</p>
-    <MobileQRImport :reconnect="entry" />
-    <RouterLink
-      class="button"
-      :to="{ name: 'mobile-shelf-edit', params: { entryId: entry.id }, query: route.query }"
-    >
-      {{ t('mobileReconnect.manual') }}
-    </RouterLink>
+    <MobileQRImport :reconnect="entry">
+      <RouterLink
+        class="button"
+        :to="{ name: 'mobile-shelf-edit', params: { entryId: entry.id }, query: route.query }"
+      >
+        {{ t('mobileReconnect.manual') }}
+      </RouterLink>
+    </MobileQRImport>
   </section>
 </template>
 
