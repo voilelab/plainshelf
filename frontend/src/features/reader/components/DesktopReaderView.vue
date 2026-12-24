@@ -54,7 +54,7 @@
                 :disabled="currentSectionIndex <= 0"
                 @click="emit('previousSection')"
               >
-                {{ t('common.prev') }}
+                {{ t('reader.previousChapter') }}
               </button>
               <div class="reader-nav-center">
                 <strong>{{ currentSectionIndex + 1 }} / {{ sections.length }}</strong>
@@ -75,7 +75,7 @@
                 :disabled="currentSectionIndex >= sections.length - 1"
                 @click="emit('nextSection')"
               >
-                {{ t('common.next') }}
+                {{ t('reader.nextChapter') }}
               </button>
             </nav>
           </div>

@@ -1378,6 +1378,8 @@ const zhHant = {
     controlsHint: '點一下中央叫出操作列，或按 Tab 再按 Enter',
     pagedControlsHint: '點一下中央叫出操作列，或按 Tab 再按 Enter · 點兩側翻頁',
     chapterNavigation: '章節導覽',
+    previousChapter: '上一章',
+    nextChapter: '下一章',
     actionsLabel: '閱讀器操作',
     decreaseFontSize: '縮小字體',
     increaseFontSize: '放大字體',
