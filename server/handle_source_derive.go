@@ -63,7 +63,7 @@ func (h *importHandlers) deriveSource(w http.ResponseWriter, r *http.Request) {
 		derived, err = h.derive(book, source.GetMeta().Format, original, strategy)
 	}
 	if err != nil {
-		h.writeDeriveError(w, r, err)
+		h.writeDeriveError(w, r, err, source.GetMeta().Format)
 		return
 	}
 
@@ -85,28 +85,28 @@ func (h *importHandlers) derive(book *shelf.Book, format string, original *opene
 	if format == shelf.BookFormatCBZ {
 		parsed, err := cbz.Open(original, original.size)
 		if err != nil {
-			return nil, &cbzInputError{err}
+			return nil, &importInputError{cause: err}
 		}
-		return writeStagedPages(book, parsed.Pages, parsed.Direction, func(err error) error { return &cbzInputError{err} })
+		return writeStagedPages(book, parsed.Pages, parsed.Direction)
 	}
 
 	if strategy.Preset == epub.PresetImages {
 		parsed, err := epub.ParseComic(original, original.size)
 		if err != nil {
-			return nil, &epubInputError{cause: err}
+			return nil, &importInputError{cause: err}
 		}
-		return writeStagedPages(book, parsed.Pages, parsed.Direction, func(err error) error { return &epubInputError{cause: err} })
+		return writeStagedPages(book, parsed.Pages, parsed.Direction)
 	}
 
 	parsed, err := epub.Parse(original, original.size, strategy.ParseOptions())
 	if err != nil {
-		return nil, &epubInputError{cause: err}
+		return nil, &importInputError{cause: err}
 	}
 	return h.writeEPUBSource(book, parsed, epub.Render(parsed, strategy))
 }
 
-func writeStagedPages(book *shelf.Book, pages []cbz.Page, direction string, inputErr func(error) error) (*shelf.Source, error) {
-	staged, err := stagePages(pages, inputErr)
+func writeStagedPages(book *shelf.Book, pages []cbz.Page, direction string) (*shelf.Source, error) {
+	staged, err := stagePages(pages)
 	if err != nil {
 		return nil, err
 	}
@@ -114,13 +114,9 @@ func writeStagedPages(book *shelf.Book, pages []cbz.Page, direction string, inpu
 	return staged.writeSource(book, direction)
 }
 
-func (h *importHandlers) writeDeriveError(w http.ResponseWriter, r *http.Request, err error) {
-	if _, ok := errors.AsType[*cbzInputError](err); ok {
-		http.Error(w, "failed to convert cbz: "+err.Error(), http.StatusBadRequest)
-		return
-	}
-	if isEPUBInputError(err) {
-		http.Error(w, "failed to convert epub: "+err.Error(), http.StatusBadRequest)
+func (h *importHandlers) writeDeriveError(w http.ResponseWriter, r *http.Request, err error, format string) {
+	if _, ok := errors.AsType[*importInputError](err); ok {
+		http.Error(w, "failed to convert "+format+": "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	h.writeErr(w, r, err, "failed to convert the original")
