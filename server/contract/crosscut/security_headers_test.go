@@ -16,6 +16,8 @@ var staticSecurityHeaders = map[string]string{
 	"X-Content-Type-Options": "nosniff",
 	"X-Frame-Options":        "DENY",
 	"Referrer-Policy":        "no-referrer",
+	"Permissions-Policy": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), " +
+		"microphone=(), midi=(), payment=(), usb=()",
 }
 
 func assertStaticSecurityHeaders(t *testing.T, rec *httptest.ResponseRecorder, where string) {

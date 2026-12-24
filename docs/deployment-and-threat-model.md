@@ -154,7 +154,8 @@ not the API; see [the read-only WebDAV export](#the-read-only-webdav-export). Wh
   hard-coded (`desktop/app.go`). Under `none` the middleware returns before the
   `Host` check, the token check, the origin allowlist and CORS
   (`server/security.go`), so its API has no token and no origin check. The static browser-hardening headers
-  (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) are still set.
+  (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+  `Permissions-Policy`) are still set.
 - The **standalone reader** does not go through `server/security.go` at all. It
   serves its own `readerapi` handler from the Wails asset server
   (`reader/main.go`), so it has no `security.mode` to set, and likewise no token
