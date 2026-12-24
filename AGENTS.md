@@ -108,5 +108,6 @@ For tracked tickets, follow the complete [ticket workflow](docs/development/agen
 For documentation synchronization, follow the complete [docs workflow](docs/development/agent/workflows/update-docs.md).
 For prose cleanup, follow the complete [unslop workflow](docs/development/agent/workflows/unslop.md).
 For a comment cleanup pass, follow the complete [no-comments workflow](docs/development/agent/workflows/no-comments.md).
+To check the Android app without a device, follow the complete [wasmdroid workflow](docs/development/agent/workflows/test-android-wasmdroid.md).
 These are required instructions: open linked files explicitly if your tool does
 not expand links. See the [loading map](docs/development/agent/index.md) for tool adapters.

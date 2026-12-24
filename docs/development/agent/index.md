@@ -20,6 +20,7 @@ workflow. Open it in the repository; it is not part of the published user docs.
 | `.claude/rules/50-lessons.md` | [Lessons](lessons.md) | Claude Code startup; other agents read relevant sections |
 | `.claude/skills/work-ticket/SKILL.md` | [Ticket workflow](workflows/work-ticket.md) | A tracked-ticket task |
 | `.claude/skills/update-docs/SKILL.md` | [Documentation workflow](workflows/update-docs.md) | Documentation synchronization |
+| `.claude/skills/test-android-wasmdroid/SKILL.md` | [wasmdroid workflow](workflows/test-android-wasmdroid.md) | An Android check with no device or KVM emulator |
 | `.claude/skills/unslop/SKILL.md` | [Unslop workflow](workflows/unslop.md) | Prose cleanup; manual `/unslop` only |
 | `.claude/skills/no-comments/SKILL.md` | [No-comments workflow](workflows/no-comments.md) | Comment cleanup pass; manual `/no-comments` only |
 
