@@ -11,6 +11,8 @@ import type { SeriesBatchDraft } from '@/features/library/components/SetSeriesMo
 import { useI18n } from '@/i18n';
 import { getBookshelfProvider } from '@/providers';
 
+const OPEN_LAYER_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"]';
+
 interface LibrarySelectionOptions {
   books: Ref<Book[]>;
   visibleBookIds: Ref<string[]>;
@@ -156,6 +158,7 @@ export function useLibrarySelection(options: LibrarySelectionOptions) {
     if (!selection.active.value || batchOperations.running.value || downloadBatchRunning.value) return;
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || (target instanceof HTMLElement && target.isContentEditable)) return;
+    if (target instanceof Element && target.closest(OPEN_LAYER_SELECTOR)) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       selection.clear();

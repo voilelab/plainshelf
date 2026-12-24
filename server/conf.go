@@ -3,6 +3,7 @@ package server
 import (
 	"github.com/voilelab/plainshelf/internal/epub"
 	"github.com/voilelab/plainshelf/internal/logutil"
+	"github.com/voilelab/plainshelf/internal/remoteimage"
 	"github.com/voilelab/plainshelf/shelf"
 )
 
@@ -24,4 +25,6 @@ type AppConf struct {
 	Security           *SecurityConf            `yaml:"security"`
 
 	Credentials CredentialResolver `yaml:"-"`
+
+	RemoteImages *remoteimage.Conf `yaml:"-"`
 }

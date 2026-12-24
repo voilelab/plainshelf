@@ -30,8 +30,10 @@ import {
   createSource,
   deleteSource,
   deriveSource,
+  deleteSourceAsset,
   deleteSourceComment,
   deleteSourcePage,
+  fetchExternalImage,
   getSource,
   getSourceAsset,
   getSourceAssetsBundle,
@@ -39,6 +41,7 @@ import {
   getSourcePages,
   insertSourcePage,
   listSource,
+  putSourceAsset,
   refreshSourceMeta,
   replaceSourcePages,
   setCurrentSource,
@@ -292,6 +295,18 @@ export class ServerBookshelfProvider implements BookshelfReader, BookshelfWriter
 
   updateSourceContent(bookId: string, sourceId: string, content: string): Promise<void> {
     return updateSourceContent(bookId, sourceId, content);
+  }
+
+  fetchExternalImage(bookId: string, sourceId: string, url: string, signal?: AbortSignal): Promise<Blob> {
+    return fetchExternalImage(bookId, sourceId, url, signal);
+  }
+
+  putSourceAsset(bookId: string, sourceId: string, name: string, image: Blob): Promise<void> {
+    return putSourceAsset(bookId, sourceId, name, image);
+  }
+
+  deleteSourceAsset(bookId: string, sourceId: string, name: string): Promise<void> {
+    return deleteSourceAsset(bookId, sourceId, name);
   }
 
   refreshSourceMeta(bookId: string, sourceId: string): Promise<SourceMeta> {

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, createApp, defineComponent, h, nextTick, ref, type App, type PropType } from 'vue';
 import type { SourceMeta } from '@/types/source';
 
+const access = vi.hoisted(() => ({ writes: true }));
+const platform = vi.hoisted(() => ({ browserStorage: false }));
 const session = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
 
 const passThrough = defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) });
@@ -12,8 +14,11 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ params: { bookId: 'b1' } }) })
 vi.mock('reka-ui', () => ({ SplitterGroup: passThrough, SplitterPanel: passThrough, SplitterResizeHandle: empty }));
 vi.mock('@/composables/useWriteAccess', async () => {
   const { ref: vueRef } = await import('vue');
-  return { useWriteAccess: () => ({ writesEnabled: vueRef(true) }) };
+  return { useWriteAccess: () => ({ writesEnabled: vueRef(access.writes) }) };
 });
+vi.mock('@/providers/platformCapabilities', () => ({
+  getPlatformCapabilities: () => ({ shelves: { browserStorage: platform.browserStorage } })
+}));
 vi.mock('@/composables/useSafeBackNavigation', () => ({ useSafeBackNavigation: () => ({ goBack: vi.fn() }) }));
 vi.mock('@/composables/useDocumentTitle', () => ({ useDocumentTitle: () => undefined }));
 vi.mock('@/composables/useUnsavedChangesGuard', async () => {
@@ -53,7 +58,8 @@ for (const path of [
   '@/features/sources/components/SourceEditor.vue',
   '@/features/sources/components/PageListEditor.vue',
   '@/features/sources/components/ChapterOutline.vue',
-  '@/features/sources/components/SourceConversionModal.vue'
+  '@/features/sources/components/SourceConversionModal.vue',
+  '@/features/sources/components/ExternalImagesModal.vue'
 ]) {
   vi.doMock(path, () => ({ default: empty }));
 }
@@ -67,6 +73,7 @@ const { default: EditBookSourcesPage } = await import('./EditBookSourcesPage.vue
 const sources = ref<SourceMeta[]>([]);
 const activeSourceId = ref('');
 const content = ref('');
+const dirty = ref(false);
 const deriveFromOriginal = vi.fn(async () => true);
 
 function useFakeSession(): Record<string, unknown> {
@@ -76,6 +83,8 @@ function useFakeSession(): Record<string, unknown> {
     sources,
     activeSourceId,
     content,
+    savedContent: content,
+    reloadAfterImages: vi.fn(),
     initialLoading: ref(false),
     listLoading: ref(false),
     contentLoading: ref(false),
@@ -92,7 +101,7 @@ function useFakeSession(): Record<string, unknown> {
     deriveFromOriginal,
     activeSourceMeta,
     activeFormat: computed(() => (activeSourceMeta.value?.format === 'md' ? 'md' : 'txt')),
-    isDirty: ref(false),
+    isDirty: dirty,
     disableSave: ref(true),
     fetchInitial: vi.fn(),
     loadSource: vi.fn(),
@@ -126,6 +135,9 @@ beforeEach(() => {
   sources.value = [source('orig', 'epub'), source('conv', 'md')];
   activeSourceId.value = 'orig';
   content.value = '';
+  dirty.value = false;
+  access.writes = true;
+  platform.browserStorage = false;
   deriveFromOriginal.mockClear();
 });
 
@@ -225,5 +237,35 @@ describe('EditBookSourcesPage editor toolbar', () => {
     toggle?.click();
     await nextTick();
     expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+describe('EditBookSourcesPage external images', () => {
+  const button = (host: HTMLElement) => host.querySelector<HTMLButtonElement>('[data-testid="external-images"]');
+
+  beforeEach(() => {
+    activeSourceId.value = 'conv';
+    content.value = '![a](https://a.test/a.png)\n\n![b](https://b.test/b.png)\n\n![a](https://a.test/a.png)';
+  });
+
+  it('counts the distinct images of a Markdown source', async () => {
+    const host = await mount();
+    expect(button(host)?.textContent?.trim()).toBe('External images 2');
+    expect(button(host)?.disabled).toBe(false);
+  });
+
+  it('waits for unsaved changes to be saved', async () => {
+    dirty.value = true;
+    expect(button(await mount())?.disabled).toBe(true);
+  });
+
+  it.each([
+    ['there is none', () => { content.value = '![a](assets/a.png)'; }],
+    ['the source is plain text', () => { sources.value = [source('conv', 'txt')]; }],
+    ['the shelf is read-only', () => { access.writes = false; }],
+    ['the browser demo has no server to download with', () => { platform.browserStorage = true; }]
+  ])('hides the button when %s', async (_name, arrange) => {
+    arrange();
+    expect(button(await mount())).toBeNull();
   });
 });

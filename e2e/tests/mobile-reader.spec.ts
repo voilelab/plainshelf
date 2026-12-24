@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { useServer } from './support/server';
+import { importBookFromPath } from './support/books';
 import { openReaderTab } from './support/reader';
 import {
   epubFixtureChapters,
@@ -15,10 +16,17 @@ const getServer = useServer();
 
 let fixtureDir = '';
 let epubFixturePath = '';
+let longTextPath = '';
 
 test.beforeAll(() => {
   fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plainshelf-mobile-reader-'));
   epubFixturePath = writeEpubFixture(fixtureDir);
+  longTextPath = path.join(fixtureDir, 'long.txt');
+  fs.writeFileSync(
+    longTextPath,
+    Array.from({ length: 80 }, (_, index) => `Paragraph ${index} ${'keeps the reader busy for a while. '.repeat(6)}`)
+      .join('\n\n')
+  );
 });
 
 test.afterAll(() => {
@@ -108,7 +116,17 @@ async function dispatchTouchGesture(
   }, { gesturePoints: points, identifier: pointerId });
 }
 
-test('drives the mobile reader with real touch gestures', async ({ page }) => {
+async function firstVisibleParagraph(content: Locator): Promise<number> {
+  return content.evaluate((element) => {
+    const top = element.getBoundingClientRect().top;
+    const visible = [...element.querySelectorAll('.reader-text-block')].find(
+      (block) => block.getBoundingClientRect().bottom > top
+    );
+    return Number(visible?.textContent?.match(/^Paragraph (\d+)/)?.[1] ?? -1);
+  });
+}
+
+test('drives the mobile reader with real touch gestures and layout settings', async ({ page }) => {
   const { baseUrl } = getServer();
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -144,4 +162,52 @@ test('drives the mobile reader with real touch gestures', async ({ page }) => {
   ], 3);
   await expect(mobileReader.getByText('1 / 3')).toBeVisible();
   await expect(mobileReader.getByText(epubFixtureDescription)).toBeVisible();
+
+  await reader.close();
+  await page.goto(`${baseUrl}/books`);
+  await importBookFromPath(page, longTextPath);
+  await page.locator('.book-card-view').getByRole('heading', { name: 'long', exact: true }).click();
+  const textReader = await openReaderTab(page, () => page.getByRole('button', { name: 'Start reading' }).click());
+  await textReader.setViewportSize({ width: 390, height: 844 });
+  const content = textReader.locator('.mobile-reader-content');
+  await expect(content.getByText('Paragraph 0 ', { exact: false })).toBeVisible();
+  // WebKit has no scroll anchoring (caniuse css-overflow-anchor), so Chromium's would hide a lost position.
+  await content.evaluate((element) => {
+    element.style.overflowAnchor = 'none';
+    element.scrollTop = element.scrollHeight / 2;
+  });
+  await expect.poll(() => firstVisibleParagraph(content)).toBeGreaterThan(20);
+  await textReader.waitForTimeout(300);
+  const readingAt = await firstVisibleParagraph(content);
+
+  const surface = textReader.locator('[data-reader-variant="mobile"]');
+  await dispatchTouchGesture(surface, [center, center], 4);
+  await textReader.getByRole('button', { name: 'Choose reading font, theme and layout' }).click();
+  const dialog = textReader.getByRole('dialog');
+  const pick = (group: string, option: string) =>
+    dialog.getByRole('radiogroup', { name: group }).getByRole('radio', { name: option }).click();
+  await pick('Line spacing', 'Relaxed');
+  await pick('First-line indent', '2 characters');
+  await pick('Page margins', 'Wide');
+  await pick('Alignment', 'Justified');
+  await dialog.getByRole('button', { name: 'Done' }).click();
+
+  const layout = () => content.locator('.reader-text-line').first().evaluate((line) => {
+    const style = getComputedStyle(line);
+    const size = parseFloat(style.fontSize);
+    return {
+      lineHeight: parseFloat(style.lineHeight) / size,
+      indent: parseFloat(style.textIndent) / size,
+      align: style.textAlign,
+      margin: getComputedStyle(line.closest('.reader-content')!).paddingLeft
+    };
+  });
+  const chosen = { lineHeight: expect.closeTo(2.2, 2), indent: 2, align: 'justify', margin: '40px' };
+  expect(await layout()).toEqual(chosen);
+  await expect.poll(async () => Math.abs(await firstVisibleParagraph(content) - readingAt)).toBeLessThanOrEqual(1);
+
+  await textReader.reload();
+  await expect(content.locator('.reader-text-line').first()).toBeAttached();
+  expect(await layout()).toEqual(chosen);
+  await expect.poll(async () => Math.abs(await firstVisibleParagraph(content) - readingAt)).toBeLessThanOrEqual(1);
 });

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/voilelab/plainshelf/internal/logutil"
+	"github.com/voilelab/plainshelf/internal/remoteimage"
 	"github.com/voilelab/plainshelf/internal/taskutil"
 	"github.com/voilelab/plainshelf/server/store"
 	"github.com/voilelab/plainshelf/shelf"
@@ -54,7 +55,7 @@ func newAPIHandlers(
 		tasks:    tasks,
 
 		books:      &bookHandlers{apiCore: core, settings: settingsSvc},
-		sources:    &sourceHandlers{apiCore: core},
+		sources:    &sourceHandlers{apiCore: core, images: remoteimage.NewFetcher(conf.RemoteImages, maxAssetBodySize)},
 		imports:    &importHandlers{apiCore: core, settings: settingsSvc},
 		folders:    &folderHandlers{apiCore: core},
 		trash:      &trashHandlers{taskSubmitter: tasks},
@@ -122,6 +123,7 @@ func (h *apiHandlers) serve(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/shelves/{shelf_id}/books/{book_id}/sources/{source_id}/pages", h.sources.insertPage)
 	mux.HandleFunc("DELETE /api/shelves/{shelf_id}/books/{book_id}/sources/{source_id}/pages/{asset_name}", h.sources.deletePage)
 	mux.HandleFunc("PUT /api/shelves/{shelf_id}/books/{book_id}/sources/{source_id}/page-direction", h.sources.setPageDirection)
+	mux.HandleFunc("POST /api/shelves/{shelf_id}/books/{book_id}/sources/{source_id}/external-images", h.sources.fetchExternalImage)
 	mux.HandleFunc("GET /api/shelves/{shelf_id}/books/{book_id}/sources/{source_id}/assets.zip", h.sources.getAssetsBundle)
 	mux.HandleFunc("GET /api/shelves/{shelf_id}/books/{book_id}/sources/{source_id}/assets/{asset_name}", h.sources.getAsset)
 	mux.HandleFunc("PUT /api/shelves/{shelf_id}/books/{book_id}/sources/{source_id}/assets/{asset_name}", h.sources.updateAsset)

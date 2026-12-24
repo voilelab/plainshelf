@@ -1,39 +1,55 @@
 <template>
   <div class="book-title-view panel">
-    <div
+    <BookContextMenu
       v-for="book in books"
       :key="book.id"
-      class="book-title-row-container"
-      :class="{ 'is-selected': selectedIds.has(book.id), 'is-dragging': interactions.draggingBookId.value === book.id }"
+      :book-id="book.id"
+      :selected-ids="selectedIds"
+      :can-open-book-folder="canOpenBookFolder"
+      :read-only="readOnly"
+      :disabled="mobileSelection"
+      @activate="emit('activate', $event)"
+      @batch-move="emit('batch-move')"
+      @batch-delete="emit('batch-delete')"
+      @edit="emit('edit', $event)"
+      @read="emit('read', $event)"
+      @open-book-folder="emit('open-book-folder', $event)"
+      @download="emit('download', $event)"
+      @delete="emit('delete', $event)"
     >
-      <BookSelectionCheckbox
-        v-if="selectable"
-        :selected="selectedIds.has(book.id)"
-        :label="t('bookCollection.selection.selectBook', { title: book.title })"
-        @toggle="emit('toggle-selection', book.id)"
-      />
-      <button
-        type="button"
-        class="book-title-row"
-        :class="{ 'has-selection': selectable }"
-        :draggable="selectable && !mobileSelection"
-        :aria-pressed="selectable ? selectedIds.has(book.id) : undefined"
-        @click="interactions.onClick($event, book.id)"
-        @pointerdown="interactions.onPointerDown($event, book.id)"
-        @pointermove="interactions.onPointerMove"
-        @pointerup="interactions.cancelLongPress"
-        @pointercancel="interactions.cancelLongPress"
-        @dragstart="interactions.onDragStart($event, book)"
-        @dragend="interactions.onDragEnd"
+      <div
+        class="book-title-row-container"
+        :class="{ 'is-selected': selectedIds.has(book.id), 'is-dragging': interactions.draggingBookId.value === book.id }"
       >
-        <span class="book-title-text">{{ book.title }}</span>
-        <span class="book-title-aside">
-          <BookSeriesBadge :book="book" />
-          <BookDownloadBadge :state="book.download_state" />
-          <span class="book-title-meta">{{ compactMeta(book) }}</span>
-        </span>
-      </button>
-    </div>
+        <BookSelectionCheckbox
+          v-if="selectable"
+          :selected="selectedIds.has(book.id)"
+          :label="t('bookCollection.selection.selectBook', { title: book.title })"
+          @toggle="emit('toggle-selection', book.id)"
+        />
+        <button
+          type="button"
+          class="book-title-row"
+          :class="{ 'has-selection': selectable }"
+          :draggable="selectable && !mobileSelection"
+          :aria-pressed="selectable ? selectedIds.has(book.id) : undefined"
+          @click="interactions.onClick($event, book.id)"
+          @pointerdown="interactions.onPointerDown($event, book.id)"
+          @pointermove="interactions.onPointerMove"
+          @pointerup="interactions.cancelLongPress"
+          @pointercancel="interactions.cancelLongPress"
+          @dragstart="interactions.onDragStart($event, book)"
+          @dragend="interactions.onDragEnd"
+        >
+          <span class="book-title-text">{{ book.title }}</span>
+          <span class="book-title-aside">
+            <BookSeriesBadge :book="book" />
+            <BookDownloadBadge :state="book.download_state" />
+            <span class="book-title-meta">{{ compactMeta(book) }}</span>
+          </span>
+        </button>
+      </div>
+    </BookContextMenu>
   </div>
 </template>
 
@@ -41,6 +57,7 @@
 import type { Book } from '@/types/book';
 import type { BookActivation } from '@/types/bookSelection';
 import { useI18n } from '@/i18n';
+import BookContextMenu from './BookContextMenu.vue';
 import BookDownloadBadge from './BookDownloadBadge.vue';
 import BookSeriesBadge from './BookSeriesBadge.vue';
 import BookSelectionCheckbox from './BookSelectionCheckbox.vue';
@@ -49,10 +66,14 @@ import { getFolderPath, folderPathLabel } from '@/utils/folders';
 
 const props = withDefaults(defineProps<{
   books: Book[];
+  canOpenBookFolder?: boolean;
+  readOnly?: boolean;
   selectable?: boolean;
   mobileSelection?: boolean;
   selectedIds?: ReadonlySet<string>;
 }>(), {
+  canOpenBookFolder: false,
+  readOnly: false,
   selectable: false,
   mobileSelection: false,
   selectedIds: () => new Set<string>()
@@ -62,6 +83,13 @@ const emit = defineEmits<{
   (event: 'activate', payload: BookActivation): void;
   (event: 'toggle-selection', id: string): void;
   (event: 'long-press', id: string): void;
+  (event: 'batch-move'): void;
+  (event: 'batch-delete'): void;
+  (event: 'edit', id: string): void;
+  (event: 'read', id: string): void;
+  (event: 'open-book-folder', id: string): void;
+  (event: 'download', id: string): void;
+  (event: 'delete', id: string): void;
 }>();
 
 const { t } = useI18n();

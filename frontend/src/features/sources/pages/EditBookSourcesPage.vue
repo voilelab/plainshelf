@@ -42,6 +42,20 @@
       @cancel="closeConversionModal"
       @create="submitConversion"
     />
+    <ExternalImagesModal
+      :step="externalImages.step.value"
+      :image-count="externalImages.images.value.length"
+      :sites="externalImages.sites.value"
+      :processed="externalImages.processed.value"
+      :current-host="externalImages.currentHost.value"
+      :downloaded-count="externalImages.downloadedCount.value"
+      :failures="externalImages.failures.value"
+      :applying="externalImages.applying.value"
+      :apply-error="externalImages.applyError.value"
+      @close="externalImages.close"
+      @download="externalImages.download"
+      @apply="externalImages.apply"
+    />
     <ConfirmModal
       :open="pendingRenameChapterIndex !== null"
       :title="t('sources.page.renameChapter.title')"
@@ -189,6 +203,16 @@
                 {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
               </button>
               <button
+                v-if="externalImageCount > 0"
+                class="button"
+                type="button"
+                data-testid="external-images"
+                :disabled="isDirty || saving || creating"
+                @click="openExternalImages"
+              >
+                {{ t('sources.externalImages.button', { count: externalImageCount }) }}
+              </button>
+              <button
                 class="button find-toggle"
                 type="button"
                 :aria-expanded="findOpen"
@@ -260,6 +284,7 @@ import {
 } from '@/utils/markdownChapters';
 import ArchiveDeriveForm from '@/features/sources/components/ArchiveDeriveForm.vue';
 import ChapterOutline from '@/features/sources/components/ChapterOutline.vue';
+import ExternalImagesModal from '@/features/sources/components/ExternalImagesModal.vue';
 import PageListEditor from '@/features/sources/components/PageListEditor.vue';
 import SourceConversionModal, {
   type SourceConversionKind
@@ -267,6 +292,7 @@ import SourceConversionModal, {
 import SourceEditor from '@/features/sources/components/SourceEditor.vue';
 import SourceFormatActions from '@/features/sources/components/SourceFormatActions.vue';
 import SourceList from '@/features/sources/components/SourceList.vue';
+import { useExternalImages } from '@/features/sources/composables/useExternalImages';
 import { useSourceEditorSession } from '@/features/sources/composables/useSourceEditorSession';
 import type {
   SourceDocumentEdit,
@@ -280,7 +306,9 @@ import {
   type SourceTextEdit
 } from '@/features/sources/utils/chapterEdits';
 import { useI18n } from '@/i18n';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { isArchiveFormat, isFileFormat, type DeriveSourceOptions } from '@/types/source';
+import { findExternalImages } from '@/features/sources/utils/externalImages';
 import { countTextChapters } from '@/features/sources/utils/sourceConversions';
 import { sourceLabel } from '@/features/sources/utils/sourceLabel';
 
@@ -304,6 +332,7 @@ const {
   sources,
   activeSourceId,
   content,
+  savedContent,
   initialLoading,
   listLoading,
   contentLoading,
@@ -325,6 +354,7 @@ const {
   fetchInitial,
   loadSource,
   reloadSourceMeta,
+  reloadAfterImages,
   save: saveSource,
   setCurrentSource: onSetCurrentSource,
   createSource,
@@ -365,6 +395,13 @@ const pendingDeleteIsArchive = computed(() =>
   isArchiveFormat(sources.value.find((source) => source.id === pendingDeleteSourceId.value)?.format)
 );
 const textChapterCount = computed(() => (activeFormat.value === 'txt' ? countTextChapters(content.value) : 0));
+const externalImages = useExternalImages(() => void reloadAfterImages());
+const canFetchImages = getPlatformCapabilities().shelves?.browserStorage !== true;
+const externalImageCount = computed(() =>
+  canFetchImages && writesEnabled.value && activeFormat.value === 'md'
+    ? findExternalImages(savedContent.value).length
+    : 0
+);
 const markdownSections = computed(() =>
   activeFormat.value === 'md'
     ? buildMarkdownEditorSections(content.value)
@@ -453,6 +490,16 @@ async function onConvertSource(kind: SourceConversionKind): Promise<void> {
   conversionKind.value = kind;
   conversionError.value = '';
   showConversionModal.value = true;
+}
+
+function openExternalImages(): void {
+  flushEditorDocument();
+  if (isDirty.value || !activeSourceId.value) return;
+  externalImages.open({
+    bookId: bookId.value,
+    sourceId: activeSourceId.value,
+    content: savedContent.value
+  });
 }
 
 function closeConversionModal(): void {
@@ -592,6 +639,7 @@ watch(
     showDeleteModal.value = false;
     pendingDeleteSourceId.value = '';
     showConversionModal.value = false;
+    externalImages.close();
     pendingRenameChapterIndex.value = null;
     pendingMergeChapterIndex.value = null;
     resetEditorView();

@@ -38,10 +38,12 @@ export function useOfflineDownload(bookId: () => string) {
       return;
     }
 
+    const requestedId = bookId();
     try {
-      state.value = await provider.getDownloadState(bookId());
+      const next = await provider.getDownloadState(requestedId);
+      if (requestedId === bookId()) state.value = next;
     } catch {
-      state.value = 'not_downloaded';
+      if (requestedId === bookId()) state.value = 'not_downloaded';
     }
   }
 
@@ -54,10 +56,12 @@ export function useOfflineDownload(bookId: () => string) {
     state.value = 'downloading';
     error.value = '';
 
+    const requestedId = bookId();
     try {
-      await provider.downloadBook(bookId());
-      state.value = 'downloaded';
+      await provider.downloadBook(requestedId);
+      if (requestedId === bookId()) state.value = 'downloaded';
     } catch (err) {
+      if (requestedId !== bookId()) return;
       state.value = 'failed';
       error.value = downloadErrorMessage(err);
     }
@@ -71,10 +75,12 @@ export function useOfflineDownload(bookId: () => string) {
 
     error.value = '';
 
+    const requestedId = bookId();
     try {
-      await provider.removeDownload(bookId());
-      state.value = 'not_downloaded';
+      await provider.removeDownload(requestedId);
+      if (requestedId === bookId()) state.value = 'not_downloaded';
     } catch (err) {
+      if (requestedId !== bookId()) return;
       error.value = err instanceof Error ? err.message : t('downloads.removeConfirm.failed');
     }
   }

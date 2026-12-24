@@ -148,12 +148,12 @@ import {
 import { playPageTurn, type PageTurnEntry } from '@/features/reader/utils/pageTurn';
 import { turnScreenPage, type ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
+import { useGestureHint } from '@/features/reader/composables/useGestureHint';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import type { ReaderSection } from '@/types/book';
 import { useI18n } from '@/i18n';
 
 const GESTURE_HINT_STORAGE_KEY = 'reader-mobile-gesture-hint-seen';
-const GESTURE_HINT_DURATION_MS = 4_000;
 const BOUNDARY_MESSAGE_DURATION_MS = 1_500;
 
 const props = defineProps<{
@@ -204,27 +204,10 @@ const contentRef = ref<HTMLDivElement | null>(null);
 const { animatePageTurns, readingMode } = usePageTurnPreference();
 const paged = computed(() => readingMode.value === 'pages');
 const chromeVisible = ref(false);
-const showGestureHint = ref(false);
+const { showGestureHint, showHint, clearHint, showHintOnce } = useGestureHint(GESTURE_HINT_STORAGE_KEY);
 const boundaryMessage = ref('');
 let activePointer: ActivePointer | null = null;
-let hintTimer: ReturnType<typeof setTimeout> | undefined;
 let boundaryTimer: ReturnType<typeof setTimeout> | undefined;
-
-function showHint(): void {
-  if (hintTimer !== undefined) {
-    clearTimeout(hintTimer);
-  }
-  showGestureHint.value = true;
-  hintTimer = setTimeout(clearHint, GESTURE_HINT_DURATION_MS);
-}
-
-function clearHint(): void {
-  showGestureHint.value = false;
-  if (hintTimer !== undefined) {
-    clearTimeout(hintTimer);
-    hintTimer = undefined;
-  }
-}
 
 function showBoundary(message: string): void {
   boundaryMessage.value = message;
@@ -405,11 +388,7 @@ function finishGesture(pointer: ActivePointer, clientX: number, clientY: number)
 
 defineExpose({ turnScreen });
 
-onMounted(() => {
-  if (window.localStorage.getItem(GESTURE_HINT_STORAGE_KEY) === '1') return;
-  window.localStorage.setItem(GESTURE_HINT_STORAGE_KEY, '1');
-  showHint();
-});
+onMounted(showHintOnce);
 
 watch(() => props.bookId, () => {
   chromeVisible.value = false;
@@ -418,7 +397,6 @@ watch(() => props.bookId, () => {
 });
 
 onBeforeUnmount(() => {
-  if (hintTimer !== undefined) clearTimeout(hintTimer);
   if (boundaryTimer !== undefined) clearTimeout(boundaryTimer);
 });
 </script>
@@ -455,9 +433,9 @@ onBeforeUnmount(() => {
   max-height: none;
   padding:
     max(24px, env(safe-area-inset-top))
-    max(20px, env(safe-area-inset-right))
+    max(calc(20px * var(--reader-page-margin-scale, 1)), env(safe-area-inset-right))
     max(28px, env(safe-area-inset-bottom))
-    max(20px, env(safe-area-inset-left));
+    max(calc(20px * var(--reader-page-margin-scale, 1)), env(safe-area-inset-left));
   scrollbar-gutter: auto;
   overscroll-behavior-y: contain;
   touch-action: pan-y pinch-zoom;

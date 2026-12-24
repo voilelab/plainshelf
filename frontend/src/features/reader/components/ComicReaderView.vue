@@ -1,30 +1,40 @@
 <template>
-  <section class="comic-reader" data-reader-variant="comic" :data-page-direction="direction">
-    <header class="comic-toolbar">
-      <button v-if="showBackNavigation" class="button" type="button" @click="emit('back')">{{ t('common.back') }}</button>
-      <button v-if="showBackNavigation" class="button" type="button" @click="emit('openBookDetail')">{{ t('reader.showBookDetail') }}</button>
-      <strong>{{ title }}</strong>
-      <span class="comic-count" aria-live="polite">{{ atEnd ? t('reader.seriesEnd.label') : `${pages.length ? index + 1 : 0} / ${pages.length}` }}</span>
-      <div class="comic-size" role="group" :aria-label="t('reader.comic.pageSize')">
-        <select class="input comic-fit" :value="fit" :aria-label="t('reader.comic.pageSize')" @change="setFit(($event.target as HTMLSelectElement).value)">
-          <option v-for="option in fitOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-        </select>
-        <button class="button" type="button" :disabled="zoom <= COMIC_ZOOM_MIN" :aria-label="t('reader.comic.zoomOut')" @click="zoomOut">−</button>
-        <button class="button comic-zoom" type="button" :aria-label="t('reader.comic.resetZoom', { zoom })" @click="resetZoom">{{ zoom }}%</button>
-        <button class="button" type="button" :disabled="zoom >= COMIC_ZOOM_MAX" :aria-label="t('reader.comic.zoomIn')" @click="zoomIn">+</button>
-      </div>
-      <button
-        v-if="canSetCover"
-        class="button"
-        type="button"
-        :disabled="loading || !!error || settingCover || displayedIndex !== index || !pages[index] || pages[index].missing"
-        @click="emit('set-cover', displayedIndex)"
-      >
-        {{ settingCover ? t('bookDetail.cover.uploading') : t('reader.comic.setCover') }}
-      </button>
-    </header>
-    <p v-if="saveError" role="status">{{ t('reader.autosaveFailed') }}</p>
-    <p v-if="coverStatus" class="comic-cover-status" role="status">{{ coverStatus }}</p>
+  <section class="comic-reader" :class="{ 'comic-reader-immersive': immersive }" data-reader-variant="comic" :data-page-direction="direction">
+    <div class="comic-chrome comic-chrome-top">
+      <Transition name="comic-chrome">
+        <header v-show="chromeVisible" class="comic-toolbar">
+          <button v-if="showBackNavigation" class="button" type="button" @click="emit('back')">{{ t('common.back') }}</button>
+          <button v-if="showBackNavigation" class="button" type="button" @click="emit('openBookDetail')">{{ t('reader.showBookDetail') }}</button>
+          <strong>{{ title }}</strong>
+          <span class="comic-count" :aria-live="immersive ? undefined : 'polite'">{{ pageCount }}</span>
+          <button v-if="immersive" class="button comic-help" type="button" :aria-label="t('reader.mobile.showGestureHint')" @click="showHint">?</button>
+          <div class="comic-size" role="group" :aria-label="t('reader.comic.pageSize')">
+            <select class="input comic-fit" :value="fit" :aria-label="t('reader.comic.pageSize')" @change="setFit(($event.target as HTMLSelectElement).value)">
+              <option v-for="option in fitOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+            <button class="button" type="button" :disabled="zoom <= COMIC_ZOOM_MIN" :aria-label="t('reader.comic.zoomOut')" @click="zoomOut">−</button>
+            <button class="button comic-zoom" type="button" :aria-label="t('reader.comic.resetZoom', { zoom })" @click="resetZoom">{{ zoom }}%</button>
+            <button class="button" type="button" :disabled="zoom >= COMIC_ZOOM_MAX" :aria-label="t('reader.comic.zoomIn')" @click="zoomIn">+</button>
+          </div>
+          <div v-if="wideWindow" class="comic-spread-options">
+            <button class="button" :class="{ primary: twoPages }" type="button" :aria-pressed="twoPages" @click="toggleTwoPages">{{ t('reader.comic.twoPages') }}</button>
+            <button v-if="twoPages" class="button" :class="{ primary: firstPageAlone }" type="button" :aria-pressed="firstPageAlone" @click="toggleFirstPageAlone">{{ t('reader.comic.firstPageAlone') }}</button>
+          </div>
+          <button
+            v-if="canSetCover"
+            class="button"
+            type="button"
+            :disabled="loading || !!error || settingCover || !isSpreadShown || coverIndex === undefined"
+            @click="coverIndex !== undefined && emit('set-cover', coverIndex)"
+          >
+            {{ settingCover ? t('bookDetail.cover.uploading') : t('reader.comic.setCover') }}
+          </button>
+        </header>
+      </Transition>
+      <p v-if="saveError" class="comic-message" role="status">{{ t('reader.autosaveFailed') }}</p>
+      <p v-if="coverStatus && !coverStatusExpired" class="comic-message comic-cover-status" role="status">{{ coverStatus }}</p>
+    </div>
+    <p v-if="immersive" class="comic-live" aria-live="polite">{{ pageCount }}</p>
     <div v-if="loading" class="comic-status" role="status">{{ t('reader.loadingContent') }}</div>
     <div v-else-if="error" class="comic-status" role="alert">
       <p>{{ error }}</p>
@@ -35,6 +45,7 @@
       v-else
       ref="viewport"
       class="comic-viewport"
+      :class="{ 'comic-viewport-spread': !atEnd && displayed.length === 2 }"
       @click="onClick"
       @touchstart.passive="onTouchStart"
       @touchmove.passive="onTouchMove"
@@ -46,46 +57,55 @@
       <template v-for="pageIndex in windowIndices" :key="`${pageIndex}:${pages[pageIndex].name}`">
         <PdfPageCanvas
           v-if="pdfDocument"
-          v-show="!atEnd && pageIndex === displayedIndex"
+          v-show="!atEnd && displayed.includes(pageIndex)"
+          :class="pageSideClass(pageIndex)"
           :data-page-index="pageIndex"
           :document="pdfDocument"
           :page="pages[pageIndex]"
           :index="pageIndex"
-          :viewport="viewportSize"
+          :viewport="pageArea(pageIndex)"
           :fit="fit"
           :zoom="zoom"
           @ready="pageReady(pageIndex)"
         />
         <ComicPageImage
           v-else
-          v-show="!atEnd && pageIndex === displayedIndex"
+          v-show="!atEnd && displayed.includes(pageIndex)"
+          :class="pageSideClass(pageIndex)"
           :data-page-index="pageIndex"
           :book-id="bookId"
           :source-id="sourceId"
           :page="pages[pageIndex]"
           :index="pageIndex"
-          :viewport="viewportSize"
+          :viewport="pageArea(pageIndex)"
           :fit="fit"
           :zoom="zoom"
           @ready="pageReady(pageIndex)"
         />
       </template>
     </div>
-    <footer class="comic-navigation">
-      <div class="comic-buttons" :class="{ 'comic-buttons-rtl': direction === 'rtl' }">
-        <button class="button" type="button" :disabled="loading || !!error || !pages.length || (index <= 0 && !atEnd)" @click="turn(false)">{{ t('common.prev') }}</button>
-        <label class="comic-progress">
-          <span>{{ t('reader.progress', { percent }) }}</span>
-          <input
-            type="range" min="0" :max="Math.max(0, pages.length - 1)" :value="index"
-            :disabled="loading || !!error || pages.length < 2" :dir="direction" :aria-label="t('reader.comic.choosePage')"
-            @input="emit('select', Number(($event.target as HTMLInputElement).value))"
-          />
-        </label>
-        <button class="button" type="button" :disabled="loading || !!error || !pages.length || (isLastPage && (atEnd || !$slots.end))" @click="turn(true)">{{ t('common.next') }}</button>
-      </div>
-      <span class="comic-hint">{{ t(direction === 'rtl' ? 'reader.comic.hintRtl' : 'reader.comic.hintLtr') }}</span>
-    </footer>
+    <div class="comic-chrome comic-chrome-bottom">
+      <Transition name="comic-chrome">
+        <p v-if="showGestureHint" class="comic-message comic-gesture-hint" role="status">{{ t('reader.mobile.pagedGestureHint') }}</p>
+      </Transition>
+      <Transition name="comic-chrome">
+        <footer v-show="chromeVisible" class="comic-navigation">
+          <div class="comic-buttons" :class="{ 'comic-buttons-rtl': direction === 'rtl' }">
+            <button class="button" type="button" :disabled="loading || !!error || !pages.length || (firstShown <= 0 && !atEnd)" @click="turn(false)">{{ t('common.prev') }}</button>
+            <label class="comic-progress">
+              <span>{{ t('reader.progress', { percent }) }}</span>
+              <input
+                type="range" min="0" :max="Math.max(0, pages.length - 1)" :value="index"
+                :disabled="loading || !!error || pages.length < 2" :dir="direction" :aria-label="t('reader.comic.choosePage')"
+                @input="emit('select', Number(($event.target as HTMLInputElement).value))"
+              />
+            </label>
+            <button class="button" type="button" :disabled="loading || !!error || !pages.length || (isLastPage && (atEnd || !$slots.end))" @click="turn(true)">{{ t('common.next') }}</button>
+          </div>
+          <span class="comic-hint">{{ t(direction === 'rtl' ? 'reader.comic.hintRtl' : 'reader.comic.hintLtr') }}</span>
+        </footer>
+      </Transition>
+    </div>
   </section>
 </template>
 
@@ -96,29 +116,77 @@ import PdfPageCanvas from './PdfPageCanvas.vue';
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { SourcePage } from '@/types/source';
 import { useComicPageSize } from '@/features/reader/composables/useComicPageSize';
+import { useComicSpread } from '@/features/reader/composables/useComicSpread';
+import { comicSpread } from '@/features/reader/utils/comicSpread';
+import { useGestureHint } from '@/features/reader/composables/useGestureHint';
 import { COMIC_ZOOM_MAX, COMIC_ZOOM_MIN } from '@/features/reader/utils/comicPageSize';
 import { playPageTurn } from '@/features/reader/utils/pageTurn';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { classifyReaderGesture, isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
 import { useI18n } from '@/i18n';
 
+const GESTURE_HINT_STORAGE_KEY = 'reader-comic-gesture-hint-seen';
+const COVER_STATUS_DURATION_MS = 4_000;
+
 const props = defineProps<{
   bookId: string; sourceId: string; title: string; pages: SourcePage[]; index: number;
   direction: 'ltr' | 'rtl'; percent: number; loading: boolean; error: string; saveError: string;
   showBackNavigation: boolean; canSetCover?: boolean; settingCover?: boolean; coverStatus?: string;
-  pdfDocument?: PDFDocumentProxy | null;
+  pdfDocument?: PDFDocumentProxy | null; immersive?: boolean;
 }>();
 const emit = defineEmits<{ back: []; openBookDetail: []; retry: []; previous: []; next: []; select: [index: number]; 'set-cover': [index: number] }>();
 const { t } = useI18n();
 const viewport = ref<HTMLElement | null>(null);
-const displayedIndex = ref(props.index);
 const viewportSize = ref({ width: 0, height: 0 });
+const wideWindow = ref(false);
+const { twoPages, firstPageAlone, toggleTwoPages, toggleFirstPageAlone } = useComicSpread();
+const pairsPages = computed(() => twoPages.value && wideWindow.value);
+function spreadOf(index: number): number[] {
+  return comicSpread(index, props.pages.length, pairsPages.value, firstPageAlone.value);
+}
+const spread = computed(() => spreadOf(props.index));
+const displayed = ref(spread.value);
+const firstShown = computed(() => spread.value[0] ?? 0);
+const lastShown = computed(() => spread.value.at(-1) ?? 0);
+const isLastPage = computed(() => lastShown.value >= props.pages.length - 1);
+const pageRange = computed(() => spread.value.length ? spread.value.map((index) => index + 1).join('–') : '0');
+const isSpreadShown = computed(() => displayed.value.join() === spread.value.join());
+const coverIndex = computed(() => displayed.value.find((index) => props.pages[index] && !props.pages[index].missing));
+function pageArea(index: number): { width: number; height: number } {
+  const { width, height } = viewportSize.value;
+  return spreadOf(index).length === 2 ? { width: Math.floor(width / 2), height } : viewportSize.value;
+}
+function pageSideClass(index: number): string | undefined {
+  const pair = spreadOf(index);
+  if (pair.length !== 2) return undefined;
+  return (index === pair[0]) === (props.direction === 'ltr') ? 'comic-page-left' : 'comic-page-right';
+}
 const { fit, zoom, setFit, zoomIn, zoomOut, resetZoom } = useComicPageSize();
 const fitOptions = computed(() => [
   { value: 'fit-height', label: t('reader.comic.fitHeight') },
   { value: 'fit-width', label: t('reader.comic.fitWidth') },
   { value: 'original', label: t('reader.comic.original') }
 ]);
+function measureWindow(): void {
+  wideWindow.value = window.innerWidth > window.innerHeight;
+}
+measureWindow();
+const { showGestureHint, showHint, clearHint, showHintOnce } = useGestureHint(GESTURE_HINT_STORAGE_KEY);
+const chromeOpened = ref(false);
+const hasReadablePage = computed(() => !props.loading && !props.error && props.pages.length > 0);
+const chromeVisible = computed(() => !props.immersive || !hasReadablePage.value || chromeOpened.value);
+watch(() => props.immersive && hasReadablePage.value, (reading) => {
+  if (reading) showHintOnce();
+}, { immediate: true });
+const coverStatusExpired = ref(false);
+let coverStatusTimer: ReturnType<typeof setTimeout> | undefined;
+watch(() => [props.coverStatus, props.immersive], () => {
+  clearTimeout(coverStatusTimer);
+  coverStatusExpired.value = false;
+  if (props.immersive && props.coverStatus) {
+    coverStatusTimer = setTimeout(() => { coverStatusExpired.value = true; }, COVER_STATUS_DURATION_MS);
+  }
+}, { immediate: true });
 function measureViewport(): void {
   if (viewport.value) viewportSize.value = { width: viewport.value.clientWidth, height: viewport.value.clientHeight };
 }
@@ -139,16 +207,18 @@ function scrollToPageStart(): void {
   element.scrollTop = 0;
   element.scrollLeft = props.direction === 'rtl' ? element.scrollWidth - element.clientWidth : 0;
 }
-watch([displayedIndex, fit], () => { void nextTick(scrollToPageStart); });
+watch([displayed, fit], () => { void nextTick(scrollToPageStart); });
 const { animatePageTurns } = usePageTurnPreference();
 let requestedTurn: 'forward' | 'backward' | null = null;
-watch(displayedIndex, (index) => {
+watch(displayed, (indices) => {
   const turned = requestedTurn;
   requestedTurn = null;
   if (!turned || !animatePageTurns.value) return;
   void nextTick(() => {
-    const content = viewport.value?.querySelector(`[data-page-index="${index}"] > *`) ?? null;
-    playPageTurn(content, (turned === 'forward') === (props.direction === 'ltr') ? 'from-right' : 'from-left');
+    for (const index of indices) {
+      const content = viewport.value?.querySelector(`[data-page-index="${index}"] > *`) ?? null;
+      playPageTurn(content, (turned === 'forward') === (props.direction === 'ltr') ? 'from-right' : 'from-left');
+    }
   });
 });
 function isTextEntry(element: Element | null): boolean {
@@ -163,9 +233,14 @@ function onKeydown(event: KeyboardEvent): void {
   else return;
   event.preventDefault();
 }
-onMounted(() => document.addEventListener('keydown', onKeydown));
+onMounted(() => {
+  document.addEventListener('keydown', onKeydown);
+  window.addEventListener('resize', measureWindow);
+});
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown);
+  window.removeEventListener('resize', measureWindow);
+  clearTimeout(coverStatusTimer);
   resizeObserver?.disconnect();
 });
 function browserZoomed(): boolean {
@@ -177,25 +252,36 @@ function pansHorizontally(): boolean {
 const readyPages = new Set<number>();
 const windowIndices = computed(() => {
   const indices = new Set<number>();
-  for (let i = Math.max(0, props.index - 2); i <= Math.min(props.pages.length - 1, props.index + 2); i++) indices.add(i);
-  if (displayedIndex.value >= 0 && displayedIndex.value < props.pages.length) indices.add(displayedIndex.value);
+  for (let i = Math.max(0, firstShown.value - 2); i <= Math.min(props.pages.length - 1, lastShown.value + 2); i++) indices.add(i);
+  for (const index of displayed.value) if (index < props.pages.length) indices.add(index);
   return [...indices];
 });
 watch(windowIndices, (indices) => {
   for (const index of readyPages) if (!indices.includes(index)) readyPages.delete(index);
 });
-watch(() => props.index, (index) => {
-  if (readyPages.has(index)) displayedIndex.value = index;
+function isSpreadReady(): boolean {
+  return spread.value.every((index) => readyPages.has(index));
+}
+function showSpread(): void {
+  if (!isSpreadShown.value) displayed.value = spread.value;
+}
+watch(spread, () => {
+  if (!displayed.value.length || isSpreadReady()) showSpread();
 });
 function pageReady(index: number): void {
   readyPages.add(index);
-  if (props.index !== index) return;
-  displayedIndex.value = index;
+  if (!spread.value.includes(index) || !isSpreadReady()) return;
+  showSpread();
   void nextTick(scrollToPageStart);
 }
+watch([spread, () => props.loading], ([pair, loading]) => {
+  if (!loading && pair.length === 2 && isLastPage.value && props.index !== lastShown.value) emit('select', lastShown.value);
+}, { immediate: true, flush: 'post' });
 const slots = useSlots();
 const atEnd = ref(false);
-const isLastPage = computed(() => props.index >= props.pages.length - 1);
+const pageCount = computed(() => atEnd.value
+  ? t('reader.seriesEnd.label')
+  : `${pageRange.value} / ${props.pages.length}`);
 watch(() => props.index, () => { atEnd.value = false; });
 function turn(next: boolean): void {
   if (props.loading || props.error) return;
@@ -203,20 +289,40 @@ function turn(next: boolean): void {
   if (next) {
     if (!isLastPage.value) {
       requestedTurn = 'forward';
-      emit('next');
+      if (pairsPages.value) emit('select', lastShown.value + 1);
+      else emit('next');
     } else if (props.pages.length && slots.end) atEnd.value = true;
-  } else if (props.index > 0) {
+  } else if (firstShown.value > 0) {
     requestedTurn = 'backward';
-    emit('previous');
+    if (pairsPages.value) emit('select', spreadOf(firstShown.value - 1)[0]);
+    else emit('previous');
   }
 }
 defineExpose({ turn });
+function turnByGesture(next: boolean): void {
+  clearHint();
+  chromeOpened.value = false;
+  turn(next);
+}
+function visibleFraction(clientX: number, viewportElement: HTMLElement): number {
+  const visual = window.visualViewport;
+  if (visual && browserZoomed()) return (clientX - visual.offsetLeft) / visual.width;
+  const bounds = viewportElement.getBoundingClientRect();
+  return (clientX - bounds.left) / bounds.width;
+}
+function tapAt(clientX: number): void {
+  if (!viewport.value) return;
+  const x = visibleFraction(clientX, viewport.value);
+  if (x >= 0.3 && x <= 0.7) {
+    clearHint();
+    chromeOpened.value = props.immersive && !chromeOpened.value;
+  } else if (!browserZoomed()) {
+    turnByGesture((x < 0.3) === (props.direction === 'rtl'));
+  }
+}
 function onClick(event: MouseEvent): void {
-  if (performance.now() < ignoreClickUntil || !viewport.value || browserZoomed()) return;
-  if (isReaderInteractiveTarget(event.target)) return;
-  const bounds = viewport.value.getBoundingClientRect();
-  const x = (event.clientX - bounds.left) / bounds.width;
-  if (x < 0.3 || x > 0.7) turn((x < 0.3) === (props.direction === 'rtl'));
+  if (performance.now() < ignoreClickUntil || isReaderInteractiveTarget(event.target)) return;
+  tapAt(event.clientX);
 }
 let touch: { id: number; x: number; y: number; time: number; maxMovement: number } | null = null;
 let ignoreClickUntil = 0;
@@ -238,16 +344,14 @@ function onTouchEnd(event: TouchEvent): void {
   cancelTouch();
   if (!start || event.touches.length) return;
   const end = Array.from(event.changedTouches).find((item) => item.identifier === start.id);
-  if (!end || !viewport.value || browserZoomed() || isReaderInteractiveTarget(event.target)) return;
+  if (!end || isReaderInteractiveTarget(event.target)) return;
   const dx = end.clientX - start.x;
   const dy = end.clientY - start.y;
   const gesture = classifyReaderGesture({ deltaX: dx, deltaY: dy, maxMovement: Math.max(start.maxMovement, Math.hypot(dx, dy)), durationMs: performance.now() - start.time });
   if (gesture === 'next' || gesture === 'previous') {
-    if (!pansHorizontally()) turn((gesture === 'next') === (props.direction === 'ltr'));
+    if (!browserZoomed() && !pansHorizontally()) turnByGesture((gesture === 'next') === (props.direction === 'ltr'));
   } else if (gesture === 'tap') {
-    const bounds = viewport.value.getBoundingClientRect();
-    const x = (end.clientX - bounds.left) / bounds.width;
-    if (x < 0.3 || x > 0.7) turn((x < 0.3) === (props.direction === 'rtl'));
+    tapAt(end.clientX);
   }
 }
 </script>
@@ -267,6 +371,12 @@ function onTouchEnd(event: TouchEvent): void {
 .comic-count { white-space: nowrap; }
 .comic-cover-status { margin: 0; padding: 0 12px; font-size: 0.85rem; }
 .comic-viewport { flex: 1; min-height: 0; display: grid; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y pinch-zoom; }
+.comic-viewport-spread { grid-template-columns: 1fr 1fr; }
+.comic-viewport-spread > .comic-page-left { grid-area: 1 / 1; }
+.comic-viewport-spread > .comic-page-right { grid-area: 1 / 2; }
+.comic-page-left > :deep(:is(img, canvas)) { margin-right: 0; }
+.comic-page-right > :deep(:is(img, canvas)) { margin-left: 0; }
+.comic-spread-options { display: flex; gap: 4px; }
 .comic-size { display: flex; align-items: center; gap: 4px; }
 .comic-size .input { width: auto; padding: 6px 8px; }
 .comic-size .button { min-width: 36px; }
@@ -279,5 +389,47 @@ function onTouchEnd(event: TouchEvent): void {
 .comic-progress { flex: 1; max-width: 600px; text-align: center; font-size: 0.8rem; }
 .comic-progress input { display: block; width: 100%; }
 .comic-navigation { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.comic-chrome { display: contents; }
+.comic-reader-immersive {
+  position: relative;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.comic-reader-immersive .comic-chrome {
+  position: absolute;
+  z-index: 40;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.comic-reader-immersive .comic-chrome-top { top: calc(8px + env(safe-area-inset-top)); }
+.comic-reader-immersive .comic-chrome-bottom { bottom: calc(10px + env(safe-area-inset-bottom)); }
+.comic-reader-immersive .comic-toolbar,
+.comic-reader-immersive .comic-navigation {
+  align-self: stretch;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--comic-text) 18%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--comic-bg) 94%, transparent);
+  pointer-events: auto;
+}
+.comic-reader-immersive .comic-message {
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--comic-bg) 94%, transparent);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.comic-help { min-width: 44px; }
+.comic-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.comic-chrome-enter-active, .comic-chrome-leave-active { transition: opacity 140ms ease; }
+.comic-chrome-enter-from, .comic-chrome-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .comic-chrome-enter-active, .comic-chrome-leave-active { transition: none; }
+}
 .comic-hint { display: block; text-align: center; font-size: 0.75rem; color: var(--comic-muted); margin-top: 4px; }
 </style>

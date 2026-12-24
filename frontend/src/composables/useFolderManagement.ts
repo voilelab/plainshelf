@@ -20,12 +20,12 @@ import { useWriteAccess } from '@/composables/useWriteAccess';
 import { bookshelfWriter } from '@/providers';
 import type { BookTransferMode } from '@/api/books';
 import {
-  booksRouteForFolderPath,
   buildFolderTreeNodes,
   getFolderPath,
   normalizeFolderPath
 } from '@/utils/folders';
 import { useI18n } from '@/i18n';
+import { folderRouteKeepingSearch } from '@/utils/folderRoute';
 import { splitListedEntries } from '@/utils/listedEntries';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
 import type { Book } from '@/types/book';
@@ -153,7 +153,7 @@ export function useFolderManagement() {
   const isRenamingPendingFolder = computed(() => pendingRenameFolderPath.value.length > 0 && renamingFolder.value);
 
   function goToFolder(folder: string | undefined): void {
-    void router.push(booksRouteForFolderPath(folder ?? ''));
+    void router.push(folderRouteKeepingSearch(folder ?? '', route.query));
   }
 
   function clearFolderErrors(): void {

@@ -304,6 +304,135 @@ describe('ComicReaderView', () => {
   });
 });
 
+describe('ComicReaderView immersive layout', () => {
+  const HINT = 'Tap the center for controls';
+
+  function setupImmersive(overrides: Record<string, unknown> = {}) {
+    const state = reactive<Record<string, unknown>>({
+      bookId: 'comic', sourceId: 'pages', title: 'Comic', index: 2, direction: 'ltr', percent: 38,
+      pages: Array.from({ length: 8 }, (_, index) => ({ name: `${index}.png`, missing: false })),
+      loading: false, error: '', saveError: '', coverStatus: '', showBackNavigation: true, immersive: true, ...overrides
+    });
+    const next = vi.fn(() => { state.index = (state.index as number) + 1; });
+    const previous = vi.fn(() => { state.index = (state.index as number) - 1; });
+    const { host } = mount(ComicReaderView, { props: () => ({ ...state, onNext: next, onPrevious: previous }) as never });
+    const viewport = host.querySelector<HTMLElement>('.comic-viewport')!;
+    if (viewport) vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 400 } as DOMRect);
+    const shown = () => ['.comic-toolbar', '.comic-navigation']
+      .map((selector) => host.querySelector<HTMLElement>(selector)!.style.display !== 'none');
+    const click = async (clientX: number) => {
+      viewport.dispatchEvent(new MouseEvent('click', { clientX }));
+      await nextTick();
+    };
+    return { host, viewport, state, next, previous, shown, click };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('hides both bars until a center tap and hides them on the next one', async () => {
+    const { shown, click, next, previous } = setupImmersive();
+    await vi.waitFor(() => expect(shown()).toEqual([false, false]));
+    await click(200);
+    expect(shown()).toEqual([true, true]);
+    await click(200);
+    await vi.waitFor(() => expect(shown()).toEqual([false, false]));
+    expect(next).not.toHaveBeenCalled();
+    expect(previous).not.toHaveBeenCalled();
+  });
+
+  it('toggles once for a touch followed by its synthetic click', async () => {
+    const { viewport, shown, click } = setupImmersive();
+    touch(viewport, 200, 200);
+    await click(200);
+    expect(shown()).toEqual([true, true]);
+  });
+
+  it.each([['ltr', 390, 300, 100], ['rtl', 10, 100, 300]] as const)('hides the bars after a %s edge tap or swipe turns the page', async (direction, edge, from, to) => {
+    const { viewport, shown, click, next } = setupImmersive({ direction });
+    await click(200);
+    await click(edge);
+    expect(next).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(shown()).toEqual([false, false]));
+    await click(200);
+    touch(viewport, from, to);
+    await nextTick();
+    expect(next).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(shown()).toEqual([false, false]));
+  });
+
+  it('keeps the bars while their own buttons and slider change the page', async () => {
+    const { host, state, shown, click, next } = setupImmersive();
+    await click(200);
+    host.querySelectorAll<HTMLButtonElement>('.comic-buttons .button')[1].click();
+    await nextTick();
+    expect(next).toHaveBeenCalledOnce();
+    expect(shown()).toEqual([true, true]);
+    state.index = 6;
+    await nextTick();
+    expect(shown()).toEqual([true, true]);
+  });
+
+  it('finds the center of the visible area while pinch-zoomed and does not turn pages', async () => {
+    vi.stubGlobal('visualViewport', { scale: 2, offsetLeft: 200, width: 200 });
+    const { shown, click, next } = setupImmersive();
+    await click(390);
+    expect(next).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(shown()).toEqual([false, false]));
+    await click(300);
+    expect(shown()).toEqual([true, true]);
+  });
+
+  it.each([['loading', { loading: true }], ['failed', { error: 'broken' }], ['empty', { pages: [], index: 0 }]])('pins the bars while the book is %s', (_state, overrides) => {
+    const { host, shown } = setupImmersive(overrides);
+    expect(shown()).toEqual([true, true]);
+    expect(host.textContent).not.toContain(HINT);
+  });
+
+  it('announces the page and save failures while the bars are hidden', async () => {
+    const { host, state, shown } = setupImmersive({ saveError: 'offline' });
+    await vi.waitFor(() => expect(shown()).toEqual([false, false]));
+    expect(host.querySelector('.comic-message')!.textContent).toContain('Reading progress could not be saved');
+    state.index = 3;
+    await nextTick();
+    expect(host.querySelector('.comic-live')!.textContent).toBe('4 / 8');
+  });
+
+  it('clears the cover message off the page after a few seconds', async () => {
+    vi.useFakeTimers();
+    const { host, state } = setupImmersive();
+    state.coverStatus = 'Page 3 is now the cover.';
+    await nextTick();
+    expect(host.querySelector('.comic-cover-status')).not.toBeNull();
+    vi.advanceTimersByTime(4_000);
+    await nextTick();
+    expect(host.querySelector('.comic-cover-status')).toBeNull();
+  });
+
+  it('shows the gesture hint once per device, apart from the text reader hint, and recalls it', async () => {
+    window.localStorage.setItem('reader-mobile-gesture-hint-seen', '1');
+    expect(setupImmersive().host.textContent).toContain(HINT);
+    const { host, click } = setupImmersive();
+    expect(host.textContent).not.toContain(HINT);
+    await click(200);
+    host.querySelector<HTMLButtonElement>('[aria-label="Show reading gestures"]')!.click();
+    await nextTick();
+    expect(host.textContent).toContain(HINT);
+  });
+
+  it('keeps the bars and shows no hint on a wide screen', async () => {
+    const { host, shown, click } = setupImmersive({ immersive: false });
+    expect(shown()).toEqual([true, true]);
+    await click(200);
+    await click(390);
+    expect(shown()).toEqual([true, true]);
+    expect(host.textContent).not.toContain(HINT);
+    expect(host.querySelector('.comic-help')).toBeNull();
+  });
+});
+
 describe('ComicReaderView page turn animation', () => {
   const animate = vi.fn(() => ({ id: '', cancel: vi.fn() }));
 
@@ -389,6 +518,159 @@ describe('ComicReaderView page turn animation', () => {
   });
 });
 
+describe('ComicReaderView two-page spreads', () => {
+  function resizeWindow(width: number, height: number): void {
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('innerHeight', height);
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  async function open(options: { direction?: 'ltr' | 'rtl'; index?: number; count?: number; missing?: number; alone?: boolean; canSetCover?: boolean } = {}) {
+    const { direction = 'ltr', index = 2, count = 6, missing, alone = true, canSetCover = false } = options;
+    window.localStorage.setItem('reader-comic-two-pages', 'true');
+    if (!alone) window.localStorage.setItem('reader-comic-first-page-alone', 'false');
+    resizeWindow(1200, 800);
+    const state = reactive({ index });
+    const select = vi.fn((page: number) => { state.index = page; });
+    const setCover = vi.fn();
+    const pages = Array.from({ length: count }, (_, page) => ({ name: `${page}.png`, missing: page === missing }));
+    const view = mount(ComicReaderView, { props: () => ({
+      bookId: 'comic', sourceId: 'pages', title: 'Comic', pages, index: state.index, direction,
+      percent: 0, loading: false, error: '', saveError: '', showBackNavigation: true,
+      canSetCover, onSelect: select, onSetCover: setCover
+    }) });
+    const viewport = view.host.querySelector<HTMLElement>('.comic-viewport')!;
+    Object.defineProperties(viewport, { clientWidth: { value: 400 }, clientHeight: { value: 300 } });
+    resize();
+    await settle();
+    const { host } = view;
+    return {
+      host, state, select, setCover,
+      count: () => host.querySelector('.comic-count')!.textContent,
+      shown: () => [...host.querySelectorAll<HTMLElement>('.comic-page-image')]
+        .filter((el) => el.style.display !== 'none').map((el) => Number(el.dataset.pageIndex)),
+      side: (page: number) => host.querySelector(`[data-page-index="${page}"]`)!.className.match(/comic-page-(left|right)/)?.[1],
+      button: (label: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((el) => el.textContent?.trim() === label),
+      loadAll: async () => {
+        await settle();
+        host.querySelectorAll('img').forEach((img) => { loadPage(host, img.alt); });
+        await settle();
+      }
+    };
+  }
+
+  it('starts with one page and offers the toggles only in a wide window', async () => {
+    resizeWindow(1200, 800);
+    const { host } = setup();
+    const labels = () => [...host.querySelectorAll('.comic-spread-options button')].map((el) => el.textContent);
+    await nextTick();
+    expect(labels()).toEqual(['Two pages']);
+    expect(host.querySelector('.comic-count')!.textContent).toBe('3 / 8');
+
+    host.querySelector<HTMLButtonElement>('.comic-spread-options button')!.click();
+    await nextTick();
+    expect(labels()).toEqual(['Two pages', 'First page alone']);
+    expect(host.querySelector('.comic-count')!.textContent).toBe('2–3 / 8');
+    expect(window.localStorage.getItem('reader-comic-two-pages')).toBe('true');
+
+    resizeWindow(800, 1200);
+    await nextTick();
+    expect(labels()).toEqual([]);
+    expect(host.querySelector('.comic-count')!.textContent).toBe('3 / 8');
+  });
+
+  it.each([['ltr', 'left', 'right'], ['rtl', 'right', 'left']] as const)(
+    'puts the earlier %s page on the %s in half of the width',
+    async (direction, earlier, later) => {
+      const reader = await open({ direction });
+      await reader.loadAll();
+      expect(reader.shown()).toEqual([1, 2]);
+      expect([reader.side(1), reader.side(2)]).toEqual([earlier, later]);
+      expect(reader.host.querySelector<HTMLImageElement>('img[alt="Page 2"]')!.style.width).toBe('200px');
+    }
+  );
+
+  it('turns whole spreads and leaves the first and last pages alone', async () => {
+    const reader = await open();
+    const [previous, next] = reader.host.querySelectorAll<HTMLButtonElement>('.comic-buttons .button');
+    await reader.loadAll();
+    next.click();
+    await reader.loadAll();
+    expect(reader.select).toHaveBeenLastCalledWith(3);
+    expect(reader.count()).toBe('4–5 / 6');
+    next.click();
+    await reader.loadAll();
+    expect(reader.shown()).toEqual([5]);
+    expect(reader.count()).toBe('6 / 6');
+    expect(next.disabled).toBe(true);
+    for (const expected of ['4–5 / 6', '2–3 / 6', '1 / 6']) {
+      previous.click();
+      await reader.loadAll();
+      expect(reader.count()).toBe(expected);
+    }
+    expect(reader.shown()).toEqual([0]);
+    expect(previous.disabled).toBe(true);
+  });
+
+  it('re-pairs around the current page when the first page stops being alone', async () => {
+    const reader = await open();
+    await reader.loadAll();
+    reader.button('First page alone')!.click();
+    await reader.loadAll();
+    expect(reader.shown()).toEqual([2, 3]);
+    expect(reader.state.index).toBe(2);
+    expect(window.localStorage.getItem('reader-comic-first-page-alone')).toBe('false');
+  });
+
+  it('keeps the current page when two pages are switched off', async () => {
+    const reader = await open({ index: 3 });
+    await reader.loadAll();
+    reader.button('Two pages')!.click();
+    await reader.loadAll();
+    expect(reader.shown()).toEqual([3]);
+    expect(reader.select).not.toHaveBeenCalled();
+  });
+
+  it('records the last page once the last pair is on screen', async () => {
+    const reader = await open({ index: 4, alone: false });
+    await reader.loadAll();
+    expect(reader.shown()).toEqual([4, 5]);
+    expect(reader.select).toHaveBeenCalledExactlyOnceWith(5);
+  });
+
+  it('keeps a missing page in its half and covers with the other one', async () => {
+    const reader = await open({ missing: 1, canSetCover: true });
+    await reader.loadAll();
+    expect(reader.shown()).toEqual([1, 2]);
+    expect([reader.side(1), reader.side(2)]).toEqual(['left', 'right']);
+    expect(reader.host.querySelector('[data-page-index="1"]')!.textContent).toContain('Page 2 is unavailable');
+    reader.button('Set as cover')!.click();
+    expect(reader.setCover).toHaveBeenCalledWith(2);
+  });
+
+  it('keeps the old spread until both new pages have loaded', async () => {
+    const reader = await open();
+    await reader.loadAll();
+    reader.state.index = 5;
+    await settle();
+    reader.state.index = 3;
+    await settle();
+    expect(reader.shown()).toEqual([3, 4]);
+    const far = await open({ count: 12 });
+    await far.loadAll();
+    far.state.index = 7;
+    await settle();
+    loadPage(far.host, 'Page 8');
+    await settle();
+    expect(far.shown()).toEqual([1, 2]);
+    loadPage(far.host, 'Page 9');
+    await settle();
+    expect(far.shown()).toEqual([7, 8]);
+  });
+});
+
 describe('ComicReaderView with a pdf document', () => {
   function pdfDocument() {
     const render = vi.fn(() => ({ promise: Promise.resolve(), cancel: vi.fn() }));
@@ -426,6 +708,18 @@ describe('ComicReaderView with a pdf document', () => {
     expect(next).toHaveBeenCalledOnce();
     viewport.dispatchEvent(new MouseEvent('click', { clientX: 10 }));
     expect(previous).toHaveBeenCalledOnce();
+  });
+
+  it('hides the bars over a pdf page until a center tap', async () => {
+    const { host } = setupPdf({ immersive: true });
+    await settle();
+    const toolbar = host.querySelector<HTMLElement>('.comic-toolbar')!;
+    expect(toolbar.style.display).toBe('none');
+    const viewport = host.querySelector<HTMLElement>('.comic-viewport')!;
+    vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 400 } as DOMRect);
+    viewport.dispatchEvent(new MouseEvent('click', { clientX: 200 }));
+    await nextTick();
+    expect(toolbar.style.display).toBe('');
   });
 
   it('shows the error actions beside retry', () => {
