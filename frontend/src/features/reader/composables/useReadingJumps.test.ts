@@ -46,6 +46,16 @@ describe('useReadingJumps', () => {
     expect(jumps.canJumpBack.value).toBe(false);
   });
 
+  it('keeps the landing place of an ordinary jump when the next one extends', () => {
+    const jumps = useReadingJumps();
+    jumps.record(10, 100);
+    jumps.record(100, 101, true);
+    jumps.record(101, 102, true);
+
+    expect(jumps.back(102)).toBe(100);
+    expect(jumps.back(100)).toBe(10);
+  });
+
   it('forgets everything when cleared', () => {
     const jumps = useReadingJumps();
     jumps.record(10, 100);

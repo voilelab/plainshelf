@@ -5,14 +5,14 @@ const MAX_JUMPS = 100;
 export function useReadingJumps() {
   const behind = ref<number[]>([]);
   const ahead = ref<number[]>([]);
-  let landing: number | null = null;
+  let extendableLanding: number | null = null;
 
   function record(from: number, to: number, extendsPrevious = false): void {
     if (from === to) return;
-    const extending = extendsPrevious && behind.value.length > 0 && from === landing;
+    const extending = extendsPrevious && behind.value.length > 0 && from === extendableLanding;
     if (!extending) behind.value = [...behind.value, from].slice(-MAX_JUMPS);
     ahead.value = [];
-    landing = to;
+    extendableLanding = extendsPrevious ? to : null;
   }
 
   function back(from: number): number | null {
@@ -20,7 +20,7 @@ export function useReadingJumps() {
     if (target === undefined) return null;
     behind.value = behind.value.slice(0, -1);
     ahead.value = [...ahead.value, from];
-    landing = null;
+    extendableLanding = null;
     return target;
   }
 
@@ -29,14 +29,14 @@ export function useReadingJumps() {
     if (target === undefined) return null;
     ahead.value = ahead.value.slice(0, -1);
     behind.value = [...behind.value, from];
-    landing = null;
+    extendableLanding = null;
     return target;
   }
 
   function clear(): void {
     behind.value = [];
     ahead.value = [];
-    landing = null;
+    extendableLanding = null;
   }
 
   return {
