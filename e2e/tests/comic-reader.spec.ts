@@ -75,7 +75,7 @@ async function toggleControlsWithoutReflow(page: Page): Promise<void> {
   await expect(toolbar).toBeVisible();
 }
 
-test('reads ltr and rtl comics, restores page progress, sizes pages, shows two pages at a time, edits pages touching only source.txt and one image, and copies a page into the cover', { tag: '@smoke' }, async ({ page }) => {
+test('reads ltr and rtl comics, restores page progress, sizes pages, shows two pages at a time, scrolls a vertical strip, edits pages touching only source.txt and one image, and copies a page into the cover', { tag: '@smoke' }, async ({ page }) => {
   const { baseUrl, shelfDir } = getServer();
   await page.goto(`${baseUrl}/books`);
   await expect(page.getByRole('heading', { name: 'All books' })).toBeVisible();
@@ -85,6 +85,8 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
   const fitBookDir = await writeComic(shelfDir, 'comicfit', 'rtl', ['a.png', 'b.png'], ['a.png', 'b.png'], portraitPng());
   const spreadPresent = ['a.png', 'b.png', 'c.png', 'e.png'];
   await writeComic(shelfDir, 'comicspread', 'rtl', ['a.png', 'b.png', 'c.png', 'lost.png', 'e.png'], spreadPresent, portraitPng());
+  const stripPages = Array.from({ length: 200 }, (_, index) => `${index + 1}.png`);
+  await writeComic(shelfDir, 'comicstrip', 'ttb', stripPages, stripPages.filter((name) => name !== '5.png'), portraitPng());
   const fitShelfFiles = async () => Promise.all(['book.json', `sources/${sourceID}/meta.json`].map((name) => fs.readFile(path.join(fitBookDir, name), 'utf8')));
   const fitShelfBefore = await fitShelfFiles();
   await page.getByRole('button', { name: 'More library actions' }).click();
@@ -167,6 +169,39 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
     await expect(spreadCounter).toHaveText('1–2 / 5');
     await page.getByRole('button', { name: 'Two pages', exact: true }).click();
     await expect(spreadCounter).toHaveText('2 / 5');
+  });
+
+  await test.step('scrolls a vertical strip and reopens at the same page', async () => {
+    await page.goto(`${baseUrl}/reader/comicstrip`);
+    const strip = page.locator('.comic-strip');
+    const counter = page.locator('.comic-count');
+    const box = async (index: number) => (await page.locator(`[data-page-index="${index}"]`).boundingBox())!;
+    await expect(counter).toHaveText('1 / 200');
+    await expect.poll(async () => (await box(0)).height).toBe(2400);
+    const [first, second] = [await box(0), await box(1)];
+    expect(second.width).toBe(first.width);
+    expect(second.y).toBe(first.y + first.height);
+
+    await strip.hover();
+    await page.mouse.wheel(0, 2400 * 3 + 100);
+    await expect(counter).toHaveText('4 / 200');
+    await expect(page.getByText('Page 5 is unavailable.')).toBeAttached();
+    expect((await box(4)).height).toBe(2400);
+    expect(await page.locator('.comic-strip-page').count()).toBeLessThanOrEqual(6);
+
+    await page.getByRole('slider', { name: 'Choose page' }).fill('120');
+    await expect(counter).toHaveText('121 / 200');
+    await strip.hover();
+    await page.mouse.wheel(0, 2500);
+    await expect(counter).toHaveText('122 / 200');
+    expect(await page.locator('.comic-strip-page').count()).toBeLessThanOrEqual(6);
+
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.locator('.comic-reader')).toHaveCount(0);
+    await page.goto(`${baseUrl}/reader/comicstrip`);
+    await expect(counter).toHaveText('122 / 200');
+    await expect(page.getByRole('img', { name: 'Page 122', exact: true })).toBeVisible();
+    await expect.poll(async () => Math.abs((await box(121)).y - (await strip.boundingBox())!.y)).toBeLessThanOrEqual(1);
   });
 
   const fitViewport = page.locator('.comic-viewport');

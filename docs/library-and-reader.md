@@ -79,7 +79,8 @@ returns to the page you opened the first book from; in a reader opened in its
 own tab or window, it opens the details of the book you are reading. In the desktop reader's controls the **Next**
 button becomes **Next book** on the last chapter. Pressing → there, or swiping
 left on a phone, scrolls to the end of the book instead of opening the next one.
-A comic shows the same card one page past its last page. The last book in a
+A comic shows the same card one page past its last page, or below the last page
+of a vertical strip. The last book in a
 series offers **View series** instead. The standalone `.bookpkg` reader has no
 shelf, so it shows no series card.
 
@@ -163,7 +164,8 @@ first time you open a book; the **?** button in the reader's controls brings the
 reminder back at any time.
 
 Comics and PDFs hide their controls the same way, but swipes and edge taps turn
-pages. See [Reading comics](cbz-import.md#reading-comics).
+pages. A vertical strip comic scrolls instead. See
+[Reading comics](cbz-import.md#reading-comics).
 
 Each chapter change by swipe slides the new chapter in from the side you swiped
 toward. Turn this off with **Animate page turns** under the reader's **Aa**
@@ -193,7 +195,8 @@ of the screen starts the next page.
 - Turning forward from the last page of a chapter opens the next chapter, and
   turning back from its first page opens the end of the previous chapter.
 
-Comics already turn page by page and are unaffected. The choice is saved on the
+Comics are unaffected: they already turn page by page, except vertical strips,
+which always scroll. The choice is saved on the
 device. On e-ink, also turn off **Animate page turns** so each page appears in
 one refresh.
 

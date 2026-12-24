@@ -1345,6 +1345,7 @@ const zhHant = {
       choosePage: '選擇頁面',
       hintLtr: '下一頁：點右側、按 → 或向左滑。',
       hintRtl: '下一頁：點左側、按 ← 或向右滑。',
+      hintTtb: '向下捲動繼續閱讀，或按 → 移動一個畫面。',
       pageSize: '頁面大小',
       fitHeight: '適合高度',
       fitWidth: '適合寬度',
@@ -1465,6 +1466,7 @@ const zhHant = {
     mobile: {
       gestureHint: '點按中央顯示工具列 · 左右滑動切換章節',
       pagedGestureHint: '點按中央顯示工具列 · 點按兩側或左右滑動翻頁',
+      stripGestureHint: '點按頁面顯示工具列 · 上下捲動閱讀',
       showGestureHint: '顯示手勢說明',
       firstSection: '已是第一章',
       lastSection: '已是最後一章',

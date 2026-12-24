@@ -572,9 +572,8 @@ are stored unchanged.
 | `"rtl"` | right to left, as in most manga |
 | `"ttb"` | top to bottom, for vertical strip comics |
 
-Only an `images` source may carry `"rtl"` or `"ttb"`. `"ttb"` is reserved in the
-format ahead of a vertical-scroll reader: the current readers turn its pages one
-at a time, left to right.
+Only an `images` source may carry `"rtl"` or `"ttb"`. The reader shows a `"ttb"`
+source as one [vertical strip](../cbz-import.md#vertical-strips).
 
 An `images` source has no text, so its `char_count` stays `0`, and fingerprints
 and the Similar Books page leave it out. Duplicate detection does not compare

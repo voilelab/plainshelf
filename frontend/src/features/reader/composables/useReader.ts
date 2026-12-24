@@ -3,7 +3,7 @@ import { stageDesktopReadingProgress } from '@/api/desktop';
 import { getBookshelfProvider } from '@/providers';
 import { useReadingProgressAutosave } from '@/features/reader/composables/useReadingProgressAutosave';
 import { resolveReadingFormat } from '@/utils/bookFormat';
-import { isFileFormat, isPagedFormat, originalFileName } from '@/types/source';
+import { isFileFormat, isPagedFormat, originalFileName, type PageDirection } from '@/types/source';
 import { buildMarkdownH2Sections } from '@/utils/markdownChapters';
 import type { SourcePage } from '@/types/source';
 import { comicReadingPercent } from '@/utils/comicProgress';
@@ -100,7 +100,7 @@ export function useReader(bookID: () => string) {
   const currentSourceId = ref('');
   const content = ref('');
   const pages = ref<SourcePage[]>([]);
-  const pageDirection = ref<'ltr' | 'rtl'>('ltr');
+  const pageDirection = ref<PageDirection>('ltr');
   const pdfDocument = shallowRef<PDFDocumentProxy | null>(null);
   const isPaged = computed(() => isPagedFormat(bookFormat.value));
   const totalOffset = computed(() => isPaged.value ? Math.max(0, pages.value.length - 1) : content.value.length);
@@ -279,7 +279,8 @@ export function useReader(bookID: () => string) {
       bookFormat.value = resolveReadingFormat(sourceMeta?.format, loaded.format);
       content.value = isFileFormat(bookFormat.value) ? '' : sourceContent;
 
-      pageDirection.value = sourceMeta?.page_direction === 'rtl' ? 'rtl' : 'ltr';
+      const direction = sourceMeta?.page_direction ?? 'ltr';
+      pageDirection.value = direction === 'ttb' && bookFormat.value !== 'images' ? 'ltr' : direction;
       const pageList = bookFormat.value === 'images'
         ? await provider.getSourcePages(requestedBookID, sourceID)
         : null;
@@ -368,6 +369,11 @@ export function useReader(bookID: () => string) {
     void flushReadingProgress();
     await syncScrollToOffset(section.startOffset);
     readerRef.value?.focus();
+  }
+
+  function reachPage(index: number): void {
+    currentSectionIndex.value = index;
+    updateProgressByOffset(index);
   }
 
   async function goPrevSection(): Promise<void> {
@@ -496,6 +502,7 @@ export function useReader(bookID: () => string) {
     goNextSection,
     goPrevSectionEnd,
     goToSection,
+    reachPage,
     jumpToOffset,
     jumpToSection,
     jumpBack,
