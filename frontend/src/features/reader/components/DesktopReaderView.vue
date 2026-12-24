@@ -40,7 +40,7 @@
             <button class="button" type="button" @click="emit('retry')">{{ t('common.retry') }}</button>
           </div>
 
-          <article v-else class="reader-document">
+          <article v-else class="reader-document" @click="onDocumentClick">
             <div v-if="sections.length > 0" class="reader-nav">
               <button
                 class="button reader-nav-button"
@@ -85,7 +85,6 @@
               :paged="paged"
               @scroll="emit('scroll')"
               @ready="onReaderReady"
-              @click="onContentClick"
             >
               <template v-if="$slots.end" #end><slot name="end" /></template>
             </ReaderContent>
@@ -162,11 +161,18 @@ function turnScreen(direction: ScreenPageDirection): void {
   }
 }
 
-function onContentClick(event: MouseEvent): void {
+function containsPoint(bounds: DOMRect, point: MouseEvent): boolean {
+  return point.clientX >= bounds.left && point.clientX <= bounds.right
+    && point.clientY >= bounds.top && point.clientY <= bounds.bottom;
+}
+
+function onDocumentClick(event: MouseEvent): void {
   const el = contentRef.value;
   if (!paged.value || !el || event.button !== 0 || isReaderInteractiveTarget(event.target)) return;
   if (window.getSelection()?.isCollapsed === false) return;
-  const zone = readerTapZone(event, el.getBoundingClientRect());
+  const bounds = el.getBoundingClientRect();
+  if (!containsPoint(bounds, event)) return;
+  const zone = readerTapZone(event, bounds);
   if (zone === 'previous' || zone === 'next') turnScreen(zone);
 }
 

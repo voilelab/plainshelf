@@ -151,8 +151,9 @@ longer scroll by dragging or with the mouse wheel. A line cut off at the bottom
 of the screen starts the next page.
 
 - Tap or click the right quarter of the page for the next page and the left
-  quarter for the previous one. On a phone, swiping left or right also turns the
-  page, and tapping the center still shows the controls.
+  quarter for the previous one. The blank area below a short chapter counts too.
+  On a phone, swiping left or right also turns the page, and tapping the center
+  still shows the controls.
 - Page Down, Space, → and ↓ turn forward; Page Up, Shift+Space, ← and ↑ turn
   back.
 - Turning forward from the last page of a chapter opens the next chapter, and
