@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderMarkdownBlocks } from '@/utils/renderMarkdownBlocks';
-import { findExternalImages, linkDownloadedImages } from './externalImages';
+import { findExternalImages, linkDownloadedImages, removeExternalImages } from './externalImages';
 
 const A = 'https://a.test/a.png';
 const B = 'http://b.test/b(1).jpg?x=1&amp;y=2';
@@ -15,10 +15,11 @@ function renderedAssets(text: string): string[] {
 }
 
 describe('findExternalImages', () => {
-  it('lists each address once with its host and first alt text', () => {
-    expect(findExternalImages(`![one](${A})\n\ntext ![two](<${A}> "title") ![b](${B})\n`)).toEqual([
-      { url: A, alt: 'one', host: 'a.test' },
-      { url: B, alt: 'b', host: 'b.test' }
+  it('lists each address once with its host, first alt text and every place', () => {
+    const text = `![one](${A})\n\ntext ![two](<${A}> "title") ![b](${B})\n`;
+    expect(findExternalImages(text)).toEqual([
+      { url: A, alt: 'one', host: 'a.test', offsets: [0, text.indexOf('![two]')] },
+      { url: B, alt: 'b', host: 'b.test', offsets: [text.indexOf('![b]')] }
     ]);
   });
 
@@ -82,5 +83,47 @@ describe('linkDownloadedImages', () => {
   ])('keeps the structure around a %s', (_name, before, after) => {
     expect(link(before)).toBe(after);
     expect(renderedAssets(after)).toEqual(['web-a.png']);
+  });
+});
+
+describe('removeExternalImages', () => {
+  const remove = (text: string): string => removeExternalImages(text, new Set([A]));
+
+  it.each([
+    ['its own line', `before\n\n![a](${A} "title")\n\nafter\n`, 'before\n\nafter\n'],
+    ['the first line', `![a](${A})\n\nafter\n`, 'after\n'],
+    ['the last line', `before\n\n![a](${A})\n`, 'before\n'],
+    ['the only text', `![a](${A})`, ''],
+    ['a line between text lines', `one\n![a](${A})\ntwo`, 'one\ntwo'],
+    ['consecutive paragraphs', `one\n\n![a](${A})\n\n![a](${A})\n\ntwo`, 'one\n\ntwo'],
+    ['the middle of a sentence', `one ![a](${A}) two`, 'one two'],
+    ['text without spaces', `前文![a](${A})後文`, '前文後文'],
+    ['the start of a sentence', `![a](${A}) two`, 'two'],
+    ['the end before a hard break', `one ![a](${A})  \ntwo`, 'one  \ntwo'],
+    ['several places on a line', `one ![a](${A}) two ![a](${A}) three`, 'one two three'],
+    ['a line of images', `one\n\n![a](${A}) ![a](${A})\n\ntwo`, 'one\n\ntwo'],
+    ['CRLF text', `one\r\n\r\n![a](${A})\r\n\r\ntwo ![a](${A}) three\r\n`, 'one\r\n\r\ntwo three\r\n'],
+    ['wider spacing', `one\n\n\n![a](${A})\n\ntwo\n\n\n\nthree`, 'one\n\n\ntwo\n\n\n\nthree'],
+    ['a link', `one\n\n[![a](${A})](https://a.test/x_(1))\n\ntwo`, 'one\n\ntwo'],
+    ['emphasis', `one\n\n**![a](${A})**\n\ntwo`, 'one\n\ntwo'],
+    ['between bold words', `**one**![a](${A})**two**`, '**one****two**'],
+    ['a list item', `- one\n- ![a](${A})\n- two`, '- one\n- two'],
+    ['a list item with text below', `- ![a](${A})\n\n  one\n- two`, '- one\n- two'],
+    ['a list item with images below', `- ![a](${A})\n  ![a](${A})\n  one`, '- one'],
+    ['a list item continuation', `- one\n\n  ![a](${A})\n\n  two`, '- one\n\n  two'],
+    ['a quote', `> one\n>\n> ![a](${A})\n>\n> two`, '> one\n>\n> two'],
+    ['the end of a quote', `> one\n>\n> ![a](${A})\n\ntwo`, '> one\n\ntwo'],
+    ['a heading', `## One ![a](${A})\ntext`, '## One\ntext'],
+    ['a heading of its own', `## ![Logo](${A})\ntext`, '## Logo\ntext'],
+    ['an unnamed heading', `one\n\n## ![](${A})\n\ntwo`, 'one\n\ntwo'],
+    ['text that would start a list', `![a](${A}) - caption`, '\\- caption']
+  ])('removes an image from %s', (_name, before, after) => {
+    expect(remove(before)).toBe(after);
+  });
+
+  it('leaves code and images that were not chosen byte for byte', () => {
+    const text = `\`![a](${A})\`\n\n![b](${B})  \n\n\n\`\`\`\n![a](${A})\n\`\`\`\n`;
+    expect(remove(text)).toBe(text);
+    expect(remove(`x ![a](${A}) ![b](${B})`)).toBe(`x ![b](${B})`);
   });
 });

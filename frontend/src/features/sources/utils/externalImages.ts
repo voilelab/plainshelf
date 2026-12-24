@@ -1,12 +1,16 @@
 import MarkdownIt from 'markdown-it';
 
-export interface ExternalImage {
+interface ImageLink {
   url: string;
   alt: string;
   host: string;
 }
 
-interface ImageMatch extends ExternalImage {
+export interface ExternalImage extends ImageLink {
+  offsets: number[];
+}
+
+interface ImageMatch extends ImageLink {
   start: number;
   end: number;
 }
@@ -120,8 +124,10 @@ function linesWithImages(text: string): SourceLine[] {
 export function findExternalImages(text: string): ExternalImage[] {
   const byUrl = new Map<string, ExternalImage>();
   for (const { images } of linesWithImages(text)) {
-    for (const { url, alt, host } of images) {
-      if (!byUrl.has(url)) byUrl.set(url, { url, alt, host });
+    for (const { url, alt, host, start } of images) {
+      const known = byUrl.get(url);
+      if (known) known.offsets.push(start);
+      else byUrl.set(url, { url, alt, host, offsets: [start] });
     }
   }
   return [...byUrl.values()];
@@ -199,4 +205,105 @@ export function linkDownloadedImages(text: string, names: ReadonlyMap<string, st
     from = line.end;
   }
   return result + text.slice(from);
+}
+
+const EMPTY_LINK_TAIL_RE = /^[ \t]*\]\((?:[^()\\\n\r]|\\.|\([^()\n\r]*\))*\)/;
+const EMPHASIS_OPENER_RE = /(?:^|[\s[(])(\*{1,3}|_{1,3}|~~)$/;
+
+function cutImage(line: string, image: ImageMatch, contentStart: number): string {
+  let before = line.slice(contentStart, image.start);
+  let after = line.slice(image.end);
+
+  for (;;) {
+    const linkTail = /(?:^|[^!\\])\[$/.test(before) ? EMPTY_LINK_TAIL_RE.exec(after)?.[0] : undefined;
+    const emphasis = EMPHASIS_OPENER_RE.exec(before)?.[1];
+    if (linkTail) {
+      before = before.slice(0, -1);
+      after = after.slice(linkTail.length);
+    } else if (emphasis && after.startsWith(emphasis) && !/^[\p{L}\p{N}*_~]/u.test(after.slice(emphasis.length))) {
+      before = before.slice(0, -emphasis.length);
+      after = after.slice(emphasis.length);
+    } else {
+      break;
+    }
+  }
+
+  if (!after.trim()) before = before.trimEnd();
+  else if (!before || /[ \t]$/.test(before)) after = after.trimStart();
+  return line.slice(0, contentStart) + before + (before ? after : escapeBlockStart(after));
+}
+
+function cutImages(line: string, images: ImageMatch[], contentStart: number): string {
+  return images.reduceRight((rest, image) => cutImage(rest, image, contentStart), line);
+}
+
+function cutFromHeading(line: string, images: ImageMatch[]): string | null {
+  const prefix = HEADING_PREFIX_RE.exec(line)?.[0] ?? '';
+  const rest = cutImages(line, images, prefix.length);
+  if (rest.slice(prefix.length).replace(/[#\s]/g, '')) return rest;
+  const title = images.map(({ alt }) => alt.trim()).filter(Boolean).join(' ');
+  return title ? prefix + title : null;
+}
+
+function cutFromText(line: string, images: ImageMatch[]): string | null {
+  const prefix = CONTAINER_PREFIX_RE.exec(line)?.[0] ?? '';
+  const rest = cutImages(line, images, prefix.length);
+  return rest.slice(prefix.length).trim() ? rest : null;
+}
+
+function isBlankLine(line: string): boolean {
+  return /^[\s>]*$/.test(line);
+}
+
+function indentWidth(line: string): number {
+  return (/^[ \t>]*/.exec(line)?.[0] ?? '').replace(/\t/g, '    ').length;
+}
+
+export function removeExternalImages(text: string, urls: ReadonlySet<string>): string {
+  const cutLines = new Map<number, string | null>();
+  for (const line of linesWithImages(text)) {
+    const images = line.images
+      .filter(({ url }) => urls.has(url))
+      .map((image) => ({ ...image, start: image.start - line.start, end: image.end - line.start }));
+    if (images.length === 0) continue;
+    const cut = line.heading ? cutFromHeading : cutFromText;
+    cutLines.set(line.start, cut(text.slice(line.start, line.end), images));
+  }
+  if (cutLines.size === 0) return text;
+
+  const lines = sourceLines(text);
+  const contentOf = ({ start, end }: SourceLine): string => text.slice(start, end);
+  const output: string[] = [];
+  let itemMarker = '';
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const original = contentOf(line);
+    const cut = cutLines.get(line.start);
+    if (cut !== null) {
+      const kept = cut ?? original;
+      const newline = text.slice(line.end, lines[index + 1]?.start ?? text.length);
+      output.push((itemMarker ? itemMarker + kept.slice(itemMarker.length).trimStart() : kept) + newline);
+      itemMarker = '';
+      continue;
+    }
+
+    const prefix = CONTAINER_PREFIX_RE.exec(original)?.[0] ?? '';
+    const marker = itemMarker || (/[^\s>]/.test(prefix) ? prefix : '');
+    let next = index + 1;
+    while (next < lines.length && isBlankLine(contentOf(lines[next]))) next += 1;
+    if (marker && next < lines.length && indentWidth(contentOf(lines[next])) >= marker.length) {
+      itemMarker = marker;
+      index = next - 1;
+      continue;
+    }
+
+    itemMarker = '';
+    const following = lines[index + 1];
+    if (following && !isBlankLine(contentOf(following))) continue;
+    if (output.length > 0 && !isBlankLine(output[output.length - 1])) continue;
+    if (output.length === 0 || (following && contentOf(following).includes('>'))) index += 1;
+    else output.pop();
+  }
+  return output.join('');
 }
