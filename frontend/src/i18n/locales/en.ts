@@ -1748,7 +1748,6 @@ const en = {
         'Plain text has no chapter navigation or Markdown illustrations. You can create a chapterized Markdown source afterwards without changing this TXT source.',
       includeDescription: 'Put the book description at the start of the text',
       selectedFiles: 'Selected Files',
-      fileTitle: 'Title: {title}',
       fileStatus: 'Status:',
       submit: 'Import',
       submitting: 'Importing...',
