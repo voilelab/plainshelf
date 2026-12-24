@@ -82,6 +82,9 @@ continue to scroll within the current chapter. These gestures are shown once the
 first time you open a book; the **?** button in the reader's controls brings the
 reminder back at any time.
 
+Comics and PDFs hide their controls the same way, but swipes and edge taps turn
+pages. See [Reading comics](cbz-import.md#reading-comics).
+
 Each chapter change by swipe slides the new chapter in from the side you swiped
 toward. Turn this off with **Animate page turns** under the reader's **Aa**
 button, or under **Settings → Reading → Page turns**. The choice is saved on the
