@@ -41,6 +41,16 @@ async function expectSourceEditorFitsViewport(page: Page): Promise<void> {
   expect(metrics.surface.bottom).toBeLessThanOrEqual(metrics.editor.bottom + 1);
 }
 
+async function expectTopbarFitsTwoRows(page: Page): Promise<void> {
+  const centers = await page.locator('.source-editor-topbar').evaluate((bar) =>
+    [...bar.children]
+      .map((item) => item.getBoundingClientRect())
+      .filter((box) => box.height > 0)
+      .map((box) => Math.round((box.top + box.bottom) / 2))
+  );
+  expect(new Set(centers).size, `centers ${centers.join(', ')}`).toBe(2);
+}
+
 async function openSourceEditor(
   page: Page,
   baseUrl: string,
@@ -70,6 +80,9 @@ test('should edit source content and see the change reflected in the reader', { 
 
   await page.setViewportSize({ width: 800, height: 500 });
   await expectSourceEditorFitsViewport(page);
+  await expectTopbarFitsTwoRows(page);
+  await page.setViewportSize({ width: 320, height: 760 });
+  await expectTopbarFitsTwoRows(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await expectSourceEditorFitsViewport(page);
 
