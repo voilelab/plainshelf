@@ -143,9 +143,11 @@ const listBooks = () => page.evaluate(async () => {
   const r = await fetch('/api/shelves/demo/books');
   return (await r.json()).map((b) => b.meta.id);
 });
-const bookCaches = () => page.evaluate(() => new Promise((resolve) => {
-  fs.readdir('/plainshelf/shelf/app', (err, names) => resolve(err ? [] : names.filter((n) => n.startsWith('book-cache-'))));
-}));
+const serverWorker = (tab) => tab.workers().find((w) => w.url().endsWith('/server-worker.js'));
+const serverDir = (tab, dir) => serverWorker(tab).evaluate((path) => new Promise((resolve) => {
+  fs.readdir(path, (err, names) => resolve(err ? [] : names));
+}), dir);
+const bookCaches = async () => (await serverDir(page, '/plainshelf/shelf/app')).filter((n) => n.startsWith('book-cache-'));
 
 const coverStatus = async (tab = page) => {
   const img = tab.locator('img[src*="/cover"]').first();
@@ -172,7 +174,9 @@ const openApp = async (reload) => {
 const firstMs = await openApp(false);
 const first = await listBooks();
 check('first load seeds one book', first.length === 1 && await page.evaluate(() => window.seedRan), `${firstMs} ms`);
-persistent = await page.evaluate(() => window.plainshelfStorage?.persistent === true);
+persistent = await page.evaluate(() => window.plainshelfDemo.hasStorage());
+check('the server runs off the page thread', await page.evaluate(() => typeof window.plainshelfFetch === 'undefined') &&
+  await serverWorker(page).evaluate(() => typeof self.plainshelfFetch === 'function'));
 check(expectMemory ? 'runs in memory, as expected without OPFS' : 'persists to OPFS', persistent !== expectMemory,
   `persistent=${persistent}`);
 const firstCover = await coverStatus();
@@ -209,10 +213,10 @@ if (process.argv[3]) await page.screenshot({ path: process.argv[3] });
 await page.goto(`${app}wasm/index.html`);
 await page.waitForFunction(() => document.getElementById('status').textContent !== 'loading…', null, { timeout: 60000 });
 const apiCall = (method, url, body) => page.evaluate(async ([method, url, body]) => {
-  const enc = body === undefined ? undefined : new TextEncoder().encode(JSON.stringify(body));
-  const headers = enc ? { 'Content-Type': 'application/json' } : {};
+  const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
 
   for (let i = 0; ; i++) {
+    const enc = body === undefined ? undefined : new TextEncoder().encode(JSON.stringify(body));
     const r = await window.plainshelfRequest({ method, url, headers, body: enc });
     if (r.status !== 503 || i > 50) {
       const text = new TextDecoder().decode(r.body);
@@ -242,7 +246,7 @@ persisted('trash survives reload', trash.length === 1, `${trash.length} in trash
 const nsfwAfter = await apiCall('GET', '/api/setting/show_nsfw');
 persisted('a saved setting survives reload', nsfwBefore.body?.value === false && nsfwSet.status < 300 && nsfwAfter.body?.value === true,
   `${nsfwBefore.body?.value} -> ${nsfwSet.status} -> ${nsfwAfter.body?.value}`);
-const top = await page.evaluate(() => new Promise((ok) => fs.readdir('/plainshelf/shelf/books', (e, l) => ok(l))));
+const top = await serverDir(page, '/plainshelf/shelf/books');
 persisted('no stale book directories', JSON.stringify(top) === '["收藏"]', JSON.stringify(top));
 
 const tabA = page;
@@ -256,7 +260,7 @@ const callIn = (tab, method, url, body) => tab.evaluate(async ([method, url, bod
   return { status: r.status, body: text ? JSON.parse(text) : null };
 }, [method, url, body]);
 const titles = async (tab) => (await callIn(tab, 'GET', '/api/shelves/demo/books')).body.map((x) => x.meta.title).sort();
-const runsServer = (tab) => tab.evaluate(() => typeof window.plainshelfFetch === 'function');
+const runsServer = (tab) => tab.evaluate(() => window.plainshelfServing === true);
 check('only the first tab runs the server', await runsServer(tabA) && !(await runsServer(tabB)));
 const fromB = await callIn(tabB, 'POST', '/api/shelves/demo/books', { title: '分頁B的書', folder: [] });
 const fromA = await callIn(tabA, 'POST', '/api/shelves/demo/books', { title: '分頁A的書', folder: [] });
@@ -264,18 +268,18 @@ const seenA = await titles(tabA);
 const seenB = await titles(tabB);
 check('both tabs see both writes', fromA.status === 201 && fromB.status === 201 &&
   JSON.stringify(seenA) === JSON.stringify(seenB) && seenA.length === 3, seenB.join(','));
-const serverFrozen = tabA.evaluate(() => {
+const tabFrozen = tabA.evaluate(() => {
   const end = performance.now() + 2500;
   while (performance.now() < end);
 });
 await tabB.waitForTimeout(200);
 const whileFrozen = await callIn(tabB, 'POST', '/api/shelves/demo/books', { title: '伺服分頁凍結時的書', folder: [] });
-await serverFrozen;
+await tabFrozen;
 const copies = (await titles(tabB)).filter((title) => title === '伺服分頁凍結時的書').length;
-check('a write resent to a frozen server applies once', whileFrozen.status === 201 && copies === 1, `${copies} copies`);
+check('a write resent to a frozen serving tab applies once', whileFrozen.status === 201 && copies === 1, `${copies} copies`);
 await settleWriteBehind(tabA);
 await tabA.close();
-await tabB.waitForFunction(() => typeof window.plainshelfFetch === 'function', null, { timeout: 30000 });
+await tabB.waitForFunction(() => window.plainshelfServing === true, null, { timeout: 30000 });
 check('the other tab takes over when it closes', true);
 const fromB2 = await callIn(tabB, 'POST', '/api/shelves/demo/books', { title: '接手後的書', folder: [] });
 const afterTakeover = await titles(tabB);
@@ -427,14 +431,20 @@ async function folderSmoke() {
   await ctx.addInitScript(() => {
     window.showDirectoryPicker = async () => (await navigator.storage.getDirectory())
       .getDirectoryHandle(localStorage.getItem('picked') ?? 'picked-folder', { create: true });
-    const query = FileSystemHandle.prototype.queryPermission;
-    FileSystemHandle.prototype.queryPermission = function (opts) {
-      return localStorage.getItem('permission') === 'prompt' ? Promise.resolve('prompt') : query.call(this, opts);
-    };
     FileSystemHandle.prototype.requestPermission = async () => {
-      localStorage.removeItem('permission');
+      await window.grantFolderPermission();
       return 'granted';
     };
+  });
+  let folderPermission = 'granted';
+  await ctx.exposeFunction('grantFolderPermission', () => { folderPermission = 'granted'; });
+  await ctx.route('**/folder-permission', (route) => route.fulfill({ body: folderPermission }));
+  const stubQueryPermission = () => {
+    FileSystemHandle.prototype.queryPermission = async () => (await fetch('folder-permission')).text();
+  };
+  await ctx.route('**/server-worker.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: `(${stubQueryPermission})();\n${await response.text()}` });
   });
   const tab = await ctx.newPage();
   tab.on('dialog', (d) => d.accept());
@@ -537,21 +547,19 @@ async function folderSmoke() {
   check('folder: files another program wrote are kept', afterMoves.includes('books/added-later.txt') &&
     afterMoves.includes('notes-from-elsewhere.txt'));
 
-  await tab.evaluate(() => {
+  await serverWorker(tab).evaluate(() => {
     const create = FileSystemFileHandle.prototype.createWritable;
     FileSystemFileHandle.prototype.createWritable = function (...args) {
-      if (window.failWrites) return Promise.reject(new DOMException('disk full', 'QuotaExceededError'));
+      if (self.failWrites) return Promise.reject(new DOMException('disk full', 'QuotaExceededError'));
       return create.apply(this, args);
     };
-    window.failWrites = true;
+    self.failWrites = true;
   });
   const movedBack = await api('PATCH', `/api/shelves/mine/books/${id}`, { folder: [] });
   await tab.evaluate(() => window.plainshelfFlush());
   const duringFailure = await tree();
-  await tab.evaluate(() => {
-    window.failWrites = false;
-    return window.plainshelfFlush();
-  });
+  await serverWorker(tab).evaluate(() => { self.failWrites = false; });
+  await tab.evaluate(() => window.plainshelfFlush());
   const afterRetry = await tree();
   check('folder: a failed write keeps the source until the retry succeeds', movedBack.status === 200 &&
     duringFailure.includes('books/收藏/資料夾裡的書.bookpkg/book.json') &&
@@ -560,7 +568,7 @@ async function folderSmoke() {
     !afterRetry.includes('books/收藏/資料夾裡的書.bookpkg/'),
   `during: ${duringFailure.filter((p) => p.endsWith('book.json')).join(',')}; after: ${afterRetry.filter((p) => p.endsWith('book.json')).join(',')}`);
 
-  await tab.evaluate(() => localStorage.setItem('permission', 'prompt'));
+  folderPermission = 'prompt';
   await openShelvesSettings();
   const asked = await tab.getByText('needs your permission').waitFor({ timeout: 10000 }).then(() => true, () => false);
   check('folder: after a reload the folder shelf waits for permission, the others open',

@@ -864,7 +864,29 @@ watch(
     min-height: 56px;
     padding: 8px 12px;
     flex-wrap: wrap;
-    row-gap: 8px;
+    row-gap: 4px;
+  }
+
+  .topbar-title {
+    max-width: 40%;
+  }
+
+  .topbar-source {
+    flex: 1 1 0;
+    max-width: none;
+  }
+
+  .topbar-spacer {
+    flex-basis: 100%;
+  }
+
+  .topbar-message {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .topbar-message.download-error {
+    flex-basis: 100%;
   }
 
   .source-editor-workspace {
