@@ -6,6 +6,7 @@ const provider = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => provider.value }));
 
 import { useShelfManagement } from './useShelfManagement';
+import { useShelvesStore } from '@/composables/useShelvesStore';
 import { setLocale } from '@/i18n';
 
 beforeEach(() => {
@@ -687,5 +688,53 @@ describe('useShelfManagement in the browser demo', () => {
     await management.onBrowseShelfDirectory();
     expect(management.addShelfError.value).toBe('Cannot use "Photos"');
     expect(management.newShelfDirectory.value).toBe('');
+  });
+});
+
+describe('useShelfManagement shelf selection', () => {
+  const demo = { id: 'demo', name: 'Demo' };
+  const novels = { id: 'novels', name: 'Novels' };
+
+  function stubShelves(initial: Array<{ id: string; name: string }>) {
+    let listed = initial;
+    const listBooks = vi.fn(() => Promise.resolve({ items: [], total: 0 }));
+    const listFolders = vi.fn(() => Promise.resolve([]));
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(listed), {
+      headers: { 'Content-Type': 'application/json' }
+    }))));
+    provider.value = {
+      browserStorage: true,
+      listBooks,
+      listFolders,
+      addDesktopShelf: vi.fn(async () => { listed = [...listed, novels]; }),
+      removeDesktopShelf: vi.fn(async (id: string) => { listed = listed.filter((shelf) => shelf.id !== id); })
+    };
+    return { listBooks, listFolders };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('switches to the added shelf, and back once it is removed', async () => {
+    const { listBooks, listFolders } = stubShelves([demo]);
+    const store = useShelvesStore();
+    await store.fetchShelves();
+    expect(store.selectedShelfID.value).toBe('demo');
+
+    const management = useShelfForm();
+    management.newShelfName.value = 'Novels';
+    await nextTick();
+    await management.onSubmitAddShelf();
+
+    expect(management.addShelfError.value).toBe('');
+    expect(store.selectedShelfID.value).toBe('novels');
+    expect(listBooks).toHaveBeenCalledOnce();
+    expect(listFolders).toHaveBeenCalledOnce();
+
+    management.requestRemoveShelf(novels);
+    await management.confirmRemoveShelf();
+    expect(store.selectedShelfID.value).toBe('demo');
+    expect(listBooks).toHaveBeenCalledTimes(2);
   });
 });

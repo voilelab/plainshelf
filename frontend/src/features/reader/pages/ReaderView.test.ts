@@ -17,7 +17,8 @@ const reader = vi.hoisted(() => {
     jumpToSearchHit: vi.fn(),
     markFinished: vi.fn(),
     comicTurn: vi.fn(),
-    textTurn: vi.fn()
+    textTurn: vi.fn(),
+  closeControls: vi.fn(() => false)
   };
 });
 
@@ -188,7 +189,7 @@ vi.mock('@/features/reader/components/DesktopReaderView.vue', () => ({
     props: READER_PROPS,
     emits: ['back', 'open-book-detail', 'open-chapter-modal', 'open-font-modal', 'previous-section', 'next-section', 'next-book'],
     setup(props, { emit, expose, slots }) {
-      expose({ turnScreen: reader.textTurn });
+      expose({ turnScreen: reader.textTurn, closeControls: reader.closeControls });
       return () =>
         h('div', { class: 'desktop-reader' }, [
           Reflect.get(props, 'showBackNavigation')
@@ -280,6 +281,7 @@ beforeEach(() => {
   reader.markFinished.mockReset().mockResolvedValue(undefined);
   reader.comicTurn.mockReset();
   reader.textTurn.mockReset();
+  reader.closeControls.mockReset().mockReturnValue(false);
   setReadingMode('scroll');
   series.position.value = null;
   series.nextBook.value = null;
@@ -629,6 +631,23 @@ describe('ReaderView text search', () => {
     );
   });
 
+  it('ends the search with Escape before leaving the reader', async () => {
+    reader.closeControls.mockReturnValue(false);
+    mount();
+    await flush();
+    key({ key: 'f', ctrlKey: true });
+    await flush();
+    await type('cat');
+    hits()[0].click();
+    await flush();
+
+    press('Escape');
+    await flush();
+    expect(router.replace).not.toHaveBeenCalled();
+    press('Escape');
+    expect(router.replace).toHaveBeenCalledWith('/books/book-1');
+  });
+
   it('says so when nothing matches', async () => {
     mount();
     await flush();
@@ -766,6 +785,20 @@ describe('ReaderView series continuation', () => {
   });
 });
 
+describe('ReaderView handled keys', () => {
+  it.each(['scroll', 'pages'] as const)('leaves an arrow a toolbar already used alone in %s mode', async (mode) => {
+    setReadingMode(mode);
+    const host = mount();
+    await flush();
+    const event = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    host.addEventListener('keydown', (handled) => handled.preventDefault(), { once: true });
+    host.dispatchEvent(event);
+
+    expect(reader.textTurn).not.toHaveBeenCalled();
+    expect(reader.goNextSection).not.toHaveBeenCalled();
+  });
+});
+
 describe('ReaderView Escape key', () => {
   it('returns to the book detail page', async () => {
     mount();
@@ -785,6 +818,17 @@ describe('ReaderView Escape key', () => {
     const event = press('Escape');
 
     expect(event.defaultPrevented).toBe(false);
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('closes open reader controls before leaving (standalone: %s)', async (standalone) => {
+    runtime.reader = standalone;
+    reader.closeControls.mockReturnValue(true);
+    mount();
+    await flush();
+
+    expect(press('Escape').defaultPrevented).toBe(true);
     expect(router.replace).not.toHaveBeenCalled();
     expect(router.back).not.toHaveBeenCalled();
   });

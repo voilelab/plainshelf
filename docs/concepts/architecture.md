@@ -50,6 +50,12 @@ full API over HTTP. Like the desktop app, Android can explicitly open a
 separate read-only LAN share for selected local shelves; see
 [Android app](../android-app.md).
 
+**Only real HTTP clients get compressed text.** `App.Handler()` answers
+`Accept-Encoding: gzip` for text responses while they are being written; nothing
+is compressed at build time. The desktop and Android apps drop that header
+before calling the handler in-process, because the bytes never leave the machine
+and nothing on that path decodes them.
+
 ### The security boundary
 
 Mutating requests cross the `local_token` boundary. The token is generated at

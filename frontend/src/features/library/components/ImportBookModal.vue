@@ -21,6 +21,9 @@
       </header>
 
       <p class="meta">{{ t('libraryForms.importBook.description') }}</p>
+      <p v-if="selectedShelf" class="meta" data-testid="import-target-shelf">
+        {{ t('libraryForms.importBook.targetShelf', { name: selectedShelf.name }) }}
+      </p>
 
       <div v-if="success" class="success">{{ success }}</div>
       <div v-if="error" class="error">{{ error }}</div>
@@ -110,13 +113,13 @@
           >
             {{ cancelRequested ? t('libraryForms.importBook.aborting') : t('libraryForms.importBook.abort') }}
           </button>
-          <button v-if="completed" class="button primary" type="button" @click="onClose">
+          <button v-if="completed || nothingToRetry" class="button primary" type="button" @click="onClose">
             {{ t('libraryForms.importBook.done') }}
           </button>
           <template v-else>
             <button class="button" type="button" :disabled="submitting" @click="onClose">{{ t('common.cancel') }}</button>
             <button class="button primary" type="submit" :disabled="submitting || files.length === 0">
-              {{ submitting ? t('libraryForms.importBook.submitting') : t('libraryForms.importBook.submit') }}
+              {{ submitLabel }}
             </button>
           </template>
         </div>
@@ -132,6 +135,7 @@ import ProgressBar from '@/components/ProgressBar.vue';
 import { useImportBook, type ImportSubmitResult } from '@/features/library/composables/useImportBook';
 import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
+import { useShelvesStore } from '@/composables/useShelvesStore';
 import { hasFileTransfer, readDroppedFiles, readSelectedFiles } from '@/utils/file';
 import { getEpubImportStrategySetting } from '@/api/settings';
 import type { EpubImportPreset } from '@/types/book';
@@ -183,12 +187,16 @@ const {
   setBookFiles,
   submitFiles,
   submitLocalPaths,
+  canRetry,
+  nothingToRetry,
+  retry,
   clearImportSelection,
   abort,
   reset
 } = useImportBook();
 const { fetchBooks } = useBookStore();
 const { fetchFolders } = useFolderStore();
+const { selectedShelf } = useShelvesStore();
 
 const bookInput = ref<HTMLInputElement | null>(null);
 const isDropTarget = ref(false);
@@ -246,6 +254,13 @@ const hasEpub = computed(() => groups.value.some((group) => group.format === 'ep
 
 const showProgress = computed(() => submitting.value && progress.value.total > 1);
 const completed = computed(() => Boolean(success.value) && files.value.length === 0 && !submitting.value);
+
+const submitLabel = computed(() => {
+  if (submitting.value) {
+    return t('libraryForms.importBook.submitting');
+  }
+  return canRetry.value ? t('libraryForms.importBook.retry') : t('libraryForms.importBook.submit');
+});
 
 const progressText = computed(() =>
   t('libraryForms.importBook.progress', {
@@ -363,7 +378,10 @@ function clearImportedFiles(): void {
 }
 
 async function onSubmit(): Promise<void> {
-  await finishImport(await submitFiles(props.currentFolderPath));
+  if (nothingToRetry.value) {
+    return;
+  }
+  await finishImport(await (canRetry.value ? retry() : submitFiles(props.currentFolderPath)));
 }
 
 async function runLocalPathsImport(): Promise<void> {
@@ -527,10 +545,14 @@ watch(
 }
 
 .actions {
+  background: var(--surface);
+  bottom: -16px;
   display: flex;
   gap: 8px;
   justify-content: flex-end;
-  margin-top: 4px;
+  margin-bottom: -16px;
+  padding: 10px 0 16px;
+  position: sticky;
 }
 
 .import-progress {
@@ -610,6 +632,7 @@ watch(
 }
 
 .file-item {
+  overflow-wrap: anywhere;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -671,6 +694,12 @@ watch(
     width: 100%;
     max-height: calc(100vh / var(--app-zoom, 1) - 20px);
     padding: 14px;
+  }
+
+  .actions {
+    bottom: -14px;
+    margin-bottom: -14px;
+    padding-bottom: 14px;
   }
 }
 </style>

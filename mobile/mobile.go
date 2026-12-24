@@ -243,6 +243,7 @@ func Handle(method, url, headerJSON, bodyPath, outPath string) (res *Response, e
 	for k, v := range hdrs {
 		req.Header.Set(k, v)
 	}
+	req.Header.Del("Accept-Encoding")
 	w := &fileResponseWriter{header: http.Header{}, out: bufio.NewWriter(out)}
 
 	if err := rt.rlockRunning(); err != nil {

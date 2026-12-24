@@ -298,9 +298,9 @@ const en = {
     empty: {
       title: 'Your shelf is empty',
       description:
-        'PlainShelf reads books straight from your shelf folder. Add files to that folder, or import them here, to get started.',
+        'Import your first book to get started. PlainShelf keeps it in your shelf folder.',
       readOnlyDescription:
-        'This shelf has no books yet. Anything added to the shelf folder will show up here.',
+        'This shelf has no books yet.',
       import: 'Import books',
       docs: 'Read the getting started guide',
       pathLabel: 'Shelf folder:',
@@ -1438,6 +1438,12 @@ const en = {
       loadFailed: 'Failed to load reader data',
       unknown: 'Unknown error'
     },
+    controls: 'Reading controls',
+    controlsHint: 'Click the center for controls, or press Tab, then Enter',
+    pagedControlsHint: 'Click the center for controls, or press Tab, then Enter · Click the sides to turn pages',
+    chapterNavigation: 'Chapter navigation',
+    previousChapter: 'Prev',
+    nextChapter: 'Next',
     actionsLabel: 'Reader actions',
     decreaseFontSize: 'Decrease font size',
     increaseFontSize: 'Increase font size',
@@ -1844,7 +1850,9 @@ const en = {
       includeDescription: 'Put the book description at the start of the text',
       selectedFiles: 'Selected Files',
       fileStatus: 'Status:',
+      targetShelf: 'Books are added to the shelf “{name}”.',
       submit: 'Import',
+      retry: 'Retry unfinished files',
       submitting: 'Importing...',
       progress: 'Importing {current} of {total}: {filename}',
       abort: 'Abort',

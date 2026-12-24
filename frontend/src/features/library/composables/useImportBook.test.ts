@@ -129,6 +129,57 @@ describe('useImportBook', () => {
     expect(book.error.value).toBe('libraryForms.importBook.errors.someFailed');
   });
 
+  it('retries only the files that did not import', async () => {
+    mocks.importBook
+      .mockResolvedValueOnce({ id: 'id-a' })
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValueOnce({ id: 'id-b' });
+
+    const book = useImportBook();
+    book.setBookFiles([bookFile('a.txt'), bookFile('b.txt')]);
+    expect(book.canRetry.value).toBe(false);
+    await book.submitFiles('/');
+    expect(book.canRetry.value).toBe(true);
+
+    const result = await book.retry();
+
+    expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['a.txt', 'b.txt', 'b.txt']);
+    expect(result).toMatchObject({ total: 2, successCount: 2, failedCount: 0, firstImportedId: 'id-a' });
+    expect(book.error.value).toBe('');
+    expect(book.canRetry.value).toBe(false);
+  });
+
+  it('retries failed desktop paths in the same folder', async () => {
+    mocks.importBookFromLocalPath
+      .mockResolvedValueOnce({ id: 'id-a' })
+      .mockResolvedValueOnce({ error: 'boom' })
+      .mockResolvedValueOnce({ id: 'id-b' });
+
+    const book = useImportBook();
+    await book.submitLocalPaths(['/tmp/a.txt', '/tmp/b.txt'], '/novels');
+    const result = await book.retry();
+
+    expect(mocks.importBookFromLocalPath.mock.calls.map(([path]) => path)).toEqual([
+      '/tmp/a.txt',
+      '/tmp/b.txt',
+      '/tmp/b.txt'
+    ]);
+    expect(mocks.importBookFromLocalPath.mock.lastCall?.[1]).toBe(mocks.importBookFromLocalPath.mock.calls[0][1]);
+    expect(result?.successCount).toBe(2);
+  });
+
+  it('forgets the failed batch once other files are chosen', async () => {
+    mocks.importBook.mockRejectedValueOnce(new Error('boom'));
+    const book = useImportBook();
+    book.setBookFiles([bookFile('a.txt')]);
+    await book.submitFiles('/');
+
+    book.setBookFiles([bookFile('b.txt')]);
+
+    expect(book.canRetry.value).toBe(false);
+    await expect(book.retry()).resolves.toBeNull();
+  });
+
   it('leaves single-file import wording unchanged', async () => {
     mocks.importBook.mockResolvedValue({ id: 'id-a' });
 

@@ -1,10 +1,8 @@
 <template>
   <TooltipProvider :delay-duration="300">
     <ToolbarRoot
-      orientation="vertical"
       as="div"
-      class="reader-side-actions"
-      :class="{ 'reader-side-actions-writable': writesEnabled }"
+      class="reader-actions"
       :aria-label="t('reader.actionsLabel')"
     >
       <TooltipRoot>
@@ -19,7 +17,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
             {{ t('reader.decreaseFontSize') }}
           </TooltipContent>
         </TooltipPortal>
@@ -37,7 +35,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
             {{ t('reader.increaseFontSize') }}
           </TooltipContent>
         </TooltipPortal>
@@ -54,7 +52,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
             {{ t('reader.chooseFont') }}
           </TooltipContent>
         </TooltipPortal>
@@ -72,7 +70,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
             {{ t('reader.showChapters') }}
           </TooltipContent>
         </TooltipPortal>
@@ -90,7 +88,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
             {{ t('reader.search.open') }}
           </TooltipContent>
         </TooltipPortal>
@@ -107,7 +105,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
             {{ t('reader.showBookDetail') }}
           </TooltipContent>
         </TooltipPortal>
@@ -128,7 +126,6 @@ import {
   TooltipTrigger
 } from 'reka-ui';
 import Icon from '@/components/Icon.vue';
-import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useI18n } from '@/i18n';
 
 defineProps<{
@@ -148,8 +145,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { writesEnabled } = useWriteAccess();
 </script>
 
 <style scoped src="../styles/reader-layout.css"></style>
-<style scoped src="../styles/reader-content.css"></style>

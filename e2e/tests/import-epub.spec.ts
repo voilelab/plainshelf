@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { startServer } from './support/server';
-import { openReaderTab } from './support/reader';
+import { openReaderTab, showReaderControls } from './support/reader';
 import {
   epubFixtureChapters,
   epubFixtureDescription,
@@ -86,7 +86,8 @@ test('should import an EPUB and name its sections after the table of contents', 
     await expect(page.getByText('1 book', { exact: true })).toBeVisible();
     const readerPage = await openImportedBookInReader(page);
 
-    const reader = readerPage.getByRole('article');
+    await showReaderControls(readerPage);
+    const reader = readerPage.locator('.reader-stage');
 
     await expect(reader.getByText('1 / 3')).toBeVisible();
     await expect(reader.getByText(epubFixtureDescription)).toBeVisible();
@@ -124,7 +125,8 @@ test('reopens an illustrated EPUB after its figure, then downloads its kept orig
     const afterRange = [percent(content.indexOf(after.trim())), percent(content.indexOf(closing.trim()))];
 
     const paragraph = reader.locator('.reader-text-block', { hasText: 'After the figure.' });
-    await reader.getByRole('article').getByRole('button', { name: 'Next' }).click();
+    await showReaderControls(reader);
+    await reader.getByRole('button', { name: 'Next' }).click();
     await expect(reader.locator('img.reader-md-image')).toBeVisible();
     await paragraph.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 

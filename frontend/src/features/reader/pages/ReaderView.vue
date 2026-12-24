@@ -287,7 +287,10 @@ const isLastSection = computed(() => sections.value.length > 0 && currentSection
 const seriesEnd = computed(() => (isLastSection.value || isPagedFormat(bookFormat.value) ? seriesPosition.value : null));
 const { downloading, actionError: downloadError, downloadBook } = useBookActions();
 const comicView = ref<InstanceType<typeof ComicReaderView> | null>(null);
-const textView = ref<{ turnScreen: (direction: ScreenPageDirection) => void } | null>(null);
+const textView = ref<{
+  turnScreen: (direction: ScreenPageDirection) => void;
+  closeControls?: () => boolean;
+} | null>(null);
 const { readingMode } = usePageTurnPreference();
 
 async function continueSeries(): Promise<void> {
@@ -405,6 +408,7 @@ function closeSearchDialog(): void {
 
 function chooseSearchHit(index: number): void {
   isSearchOpen.value = false;
+  textView.value?.closeControls?.();
   selectSearchHit(index);
 }
 
@@ -468,20 +472,24 @@ function isJumpHistoryKey(event: KeyboardEvent): boolean {
 }
 
 function onDocumentKeydown(event: KeyboardEvent): void {
-  if (isChapterModalOpen.value || isFontModalOpen.value) return;
+  if (event.defaultPrevented || isChapterModalOpen.value || isFontModalOpen.value || isSearchOpen.value) return;
   if (canSearch.value && isFindShortcut(event)) {
     event.preventDefault();
     openSearch();
     return;
   }
-  if (isSearchOpen.value || isTextEntryFocused()) return;
-  if (event.key === 'Escape' && searchHit.value !== null && !event.defaultPrevented) {
-    event.preventDefault();
-    closeSearch();
-    return;
-  }
+  if (isTextEntryFocused()) return;
   if (event.key === 'Escape') {
-    if (!showBackNavigation || event.defaultPrevented) {
+    if (textView.value?.closeControls?.()) {
+      event.preventDefault();
+      return;
+    }
+    if (searchHit.value !== null) {
+      event.preventDefault();
+      closeSearch();
+      return;
+    }
+    if (!showBackNavigation) {
       return;
     }
     event.preventDefault();

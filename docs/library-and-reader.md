@@ -77,7 +77,7 @@ place in the series and the next book by series number. **Continue reading**
 marks the current book as read to 100% and opens the next one in its place, so
 back leaves the series however many books you read. In the main window it
 returns to the page you opened the first book from; in a reader opened in its
-own tab or window, it opens the details of the book you are reading. In the desktop reader the **Next**
+own tab or window, it opens the details of the book you are reading. In the desktop reader's controls the **Next**
 button becomes **Next book** on the last chapter. Pressing → there, or swiping
 left on a phone, scrolls to the end of the book instead of opening the next one.
 A comic shows the same card one page past its last page. The last book in a
@@ -120,12 +120,28 @@ the original look and leaves the font, font size and theme alone.
 The choices are saved on the device, and the PlainShelf desktop app and the
 standalone reader share them. Comics and PDFs are unaffected.
 
+## Reading on a computer
+
+A text or Markdown book fills the window, with the chapter title and your
+progress in the bottom corners. Click the center of the page to show or hide the
+controls: back, font size, **Aa**, chapters, search, book details, the progress
+bar, and the previous and next chapter. They float over the text, so the page does not
+move, and they stay until you hide them. A reminder appears the first time you
+open a book.
+
+From the keyboard, Tab reaches a **Reading controls** button first; Enter shows
+or hides the controls. In the row of tool buttons, ← and → move between them.
+Esc hides open controls, and with the controls hidden it leaves the reader.
+
+Clicking a link or an image, or selecting text, does not show the controls. They
+always show while a book is loading or could not be opened.
+
 ## Moving around in a book
 
-Text and Markdown books have a progress bar for the whole book. In the desktop
-layout it is above the text; on a phone it appears with the controls when you
-tap the center of the page. Marks on the bar show where chapters of a Markdown
-book begin; when chapters are very close together, some marks are left out.
+Text and Markdown books have a progress bar for the whole book. It appears with
+the controls when you click or tap the center of the page. Marks on the bar show
+where chapters of a Markdown book begin; when chapters are very close together,
+some marks are left out.
 
 Drag along the bar to preview the chapter and the percentage, and release to go
 there. Press Esc while dragging to stay where you are. With the bar focused, the
@@ -190,8 +206,8 @@ of the screen starts the next page.
 
 - Tap or click the right quarter of the page for the next page and the left
   quarter for the previous one. The blank area below a short chapter counts too.
-  On a phone, swiping left or right also turns the page, and tapping the center
-  still shows the controls.
+  On a phone, swiping left or right also turns the page. The center still shows
+  the controls.
 - Page Down, Space, → and ↓ turn forward; Page Up, Shift+Space, ← and ↑ turn
   back.
 - Turning forward from the last page of a chapter opens the next chapter, and

@@ -284,7 +284,7 @@ func (app *App) Handler() http.Handler {
 		mux.ServeHTTP(w, r)
 	})
 
-	return app.requests.wrap(app.security.Middleware(loggerHandler))
+	return app.requests.wrap(compressResponses(app.security.Middleware(loggerHandler)))
 }
 
 func (app *App) ImportFromLocalPath(shelfID string, localPath string, folderParts shelf.FolderPath, strategy string) (*shelf.Book, error) {
