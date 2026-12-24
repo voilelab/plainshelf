@@ -11,6 +11,10 @@ vi.mock('@/providers', () => ({ bookshelfWriter: () => mocks }));
 vi.mock('@/api/settings', () => ({ getEpubImportStrategySetting: mocks.getEpubImportStrategySetting }));
 vi.mock('@/composables/useBookStore', () => ({ useBookStore: () => ({ fetchBooks: vi.fn() }) }));
 vi.mock('@/composables/useFolderStore', () => ({ useFolderStore: () => ({ fetchFolders: vi.fn() }) }));
+vi.mock('@/composables/useShelvesStore', async () => {
+  const { ref } = await import('vue');
+  return { useShelvesStore: () => ({ selectedShelf: ref({ id: 'novels', name: 'My novels' }) }) };
+});
 vi.mock('@/components/BaseDialog.vue', async () => {
   const { defineComponent, h: render } = await import('vue');
   return {
@@ -104,5 +108,26 @@ describe('ImportBookModal format groups', () => {
     host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
     await flush();
     expect(mocks.importBook).toHaveBeenCalledWith(expect.objectContaining({ strategy: undefined }));
+  });
+});
+
+describe('ImportBookModal submit', () => {
+  it('names the shelf the books go to', async () => {
+    const host = await mount([file('a.txt')]);
+    expect(host.querySelector('[data-testid="import-target-shelf"]')?.textContent).toContain('My novels');
+  });
+
+  it('offers a retry that skips the imported files', async () => {
+    const host = await mount([file('a.txt'), file('b.mobi')]);
+    const submit = () => host.querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(submit()?.textContent?.trim()).toBe('Import');
+
+    submit()?.click();
+    await flush();
+    expect(submit()?.textContent?.trim()).toBe('Retry unfinished files');
+
+    submit()?.click();
+    await flush();
+    expect(mocks.importBook).toHaveBeenCalledTimes(1);
   });
 });

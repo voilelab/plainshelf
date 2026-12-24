@@ -67,6 +67,11 @@ export function useImportBook() {
   let defaultEpubStrategy: EpubImportStrategy = { ...DEFAULT_EPUB_IMPORT_STRATEGY };
 
   let controller: AbortController | null = null;
+  let rerunUnfinished: (() => Promise<ImportSubmitResult | null>) | null = null;
+
+  const canRetry = computed(
+    () => !submitting.value && files.value.some(({ status }) => status === 'failed' || status === 'cancelled')
+  );
 
   const progress = computed<ImportProgress>(() => {
     const total = files.value.length;
@@ -125,6 +130,7 @@ export function useImportBook() {
   function clearImportSelection(): void {
     bookFiles.value = [];
     files.value = [];
+    rerunUnfinished = null;
     submitting.value = false;
     cancelRequested.value = false;
   }
@@ -252,24 +258,38 @@ export function useImportBook() {
     }
 
     files.value = toImportFileStates(units);
+    return runUnfinished(units, executor);
+  }
+
+  async function retry(): Promise<ImportSubmitResult | null> {
+    return canRetry.value && rerunUnfinished ? rerunUnfinished() : null;
+  }
+
+  async function runUnfinished<T extends ImportUnit>(
+    units: T[],
+    executor: ImportExecutor<T>
+  ): Promise<ImportSubmitResult> {
+    rerunUnfinished = () => runUnfinished(units, executor);
+    error.value = '';
+    success.value = '';
+    const pendingIndexes = units.map((_, index) => index).filter((index) => files.value[index].status !== 'success');
+    files.value = files.value.map((item) =>
+      item.status === 'success' ? item : { ...item, status: 'pending', error: '' }
+    );
     controller = new AbortController();
     const signal = controller.signal;
     cancelRequested.value = false;
     submitting.value = true;
 
-    let successCount = 0;
     let failedCount = 0;
     let cancelledCount = 0;
-    let firstImportedId: string | undefined;
 
     try {
-      for (let index = 0; index < units.length; index += 1) {
+      for (const index of pendingIndexes) {
         if (signal.aborted) {
-          for (let rest = index; rest < files.value.length; rest += 1) {
-            files.value[rest] = { ...files.value[rest], status: 'cancelled', error: '' };
-            cancelledCount += 1;
-          }
-          break;
+          files.value[index] = { ...files.value[index], status: 'cancelled', error: '' };
+          cancelledCount += 1;
+          continue;
         }
 
         files.value[index] = { ...files.value[index], status: 'importing', error: '' };
@@ -282,10 +302,6 @@ export function useImportBook() {
             error: '',
             createdId: id
           };
-          successCount += 1;
-          if (!firstImportedId) {
-            firstImportedId = id;
-          }
         } catch (err) {
           if (signal.aborted) {
             files.value[index] = { ...files.value[index], status: 'cancelled', error: '' };
@@ -301,13 +317,15 @@ export function useImportBook() {
         }
       }
 
+      const imported = files.value.filter(({ status }) => status === 'success');
+      const successCount = imported.length;
       const result: ImportSubmitResult = {
         total: files.value.length,
         successCount,
         failedCount,
         cancelledCount,
         cancelled: cancelledCount > 0,
-        firstImportedId
+        firstImportedId: imported[0]?.createdId
       };
       applyResultMessages(result);
       if (result.total > 1 && !result.cancelled) {
@@ -346,6 +364,8 @@ export function useImportBook() {
     files,
     submitting,
     cancelRequested,
+    canRetry,
+    retry,
     success,
     error,
     epubStrategy,

@@ -58,7 +58,7 @@ describe('EmptyShelf', () => {
     expect(importLink).not.toBeNull();
     expect(importLink?.getAttribute('data-to')).toContain('import');
     expect(host.querySelector('.empty-shelf-description')?.textContent).toContain(
-      'import them here'
+      'Import your first book'
     );
   });
 

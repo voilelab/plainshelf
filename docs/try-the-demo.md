@@ -107,9 +107,9 @@ The zip may be at most 512 MiB.
 
 ## Add more shelves
 
-**Settings → Shelves → Add a shelf** adds shelves beside **Demo Shelf**. Switch
-between them with the shelf menu at the top of the sidebar. Choose where the new
-shelf lives:
+**Settings → Shelves → Add a shelf** adds shelves beside **Demo Shelf** and
+switches to the new one. Change shelves with the menu at the top of the sidebar.
+Choose where the new shelf lives:
 
 - **In this browser** keeps it in the browser's storage, like Demo Shelf, with
   the [same limits](#where-your-library-is-kept).

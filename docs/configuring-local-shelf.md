@@ -53,7 +53,7 @@ shelf in its own data directory, under `shelves/<shelf id>` — beside the
 | Windows | `%AppData%\PlainShelf\shelves\<shelf id>` |
 
 The dialog shows the exact path before you create the shelf, and that path is
-what is recorded. To put the shelf somewhere else, such as an external drive or
+what is recorded. The app switches to the shelf once it is added. To put the shelf somewhere else, such as an external drive or
 a directory you back up separately, choose **Existing folder** and
 type the **Folder path** in or pick it with **Browse**; a directory you chose is
 kept even if you then change the name.
