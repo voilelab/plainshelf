@@ -2,8 +2,8 @@ cask "bookpkg-reader" do
   # Experimental. version and sha256 are pinned by scripts/update-cask.sh <tag>,
   # which updates this cask and plainshelf.rb together so the dependency pair
   # stays in sync; each stable release opens a PR that runs it.
-  version "0.16.2"
-  sha256 "e7f5987848305c61e25c54c5bcf04d71b06bf81e2bfb9f646ba5b7986d3170cc"
+  version "0.17.0"
+  sha256 "614ce60a9ea1b48abbe621e848628893b96b6c7944086b24f251d362a383c833"
 
   url "https://github.com/voilelab/plainshelf/releases/download/v#{version}/bookpkg-reader_v#{version}_darwin_arm64.zip"
   name "PlainShelf Reader"
