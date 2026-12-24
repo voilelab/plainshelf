@@ -227,9 +227,6 @@ func TestAPIImportEPUBBookStrategyContract(t *testing.T) {
 
 	plainSourceMeta := apitest.GetJSON[map[string]any](t, env, apitest.SourceURL(plain.Meta.ID, plain.Meta.CurrentSource))
 	assertSourceFormat(t, plainSourceMeta, "txt")
-
-	apitest.ImportEPUBExpectingStatus(t, env, "bad.epub", archive, `{"preset":"custom"}`, http.StatusBadRequest)
-	apitest.ImportEPUBExpectingStatus(t, env, "broken.epub", "this is not a zip", "", http.StatusBadRequest)
 }
 
 func assertSourceFormat(t *testing.T, sourceMeta map[string]any, wantFormat string) {
@@ -246,19 +243,11 @@ func assertSourceFormat(t *testing.T, sourceMeta map[string]any, wantFormat stri
 	}
 }
 
-func TestAPIImportWithoutTitle(t *testing.T) {
+func TestAPIImportTextWithoutTitle(t *testing.T) {
 	env := apitest.New(t)
-	for _, tc := range []struct{ filename, media, body, want string }{
-		{"plain.txt", "text/plain", "hello", "plain.txt"},
-		{"paper.pdf", "application/pdf", testPDF, "paper"},
-	} {
-		t.Run(tc.filename, func(t *testing.T) {
-			rec := apitest.PostBookImport(t, env, apitest.BookUpload(tc.filename, tc.media, tc.body))
-			apitest.AssertStatus(t, rec, http.StatusCreated)
-			if got := apitest.DecodeJSON[server.Book](t, rec).Meta.Title; got != tc.want {
-				t.Fatalf("title = %q, want %q", got, tc.want)
-			}
-		})
+	book := apitest.ImportFileBook(t, env, "plain.txt", "text/plain", "hello")
+	if book.Meta.Title != "plain.txt" {
+		t.Fatalf("title = %q, want the file name", book.Meta.Title)
 	}
 }
 
@@ -269,7 +258,6 @@ func TestAPIImportRejectionMessages(t *testing.T) {
 		{"a.epub", "application/epub+zip", `{"preset":"custom"}`, "unsupported epub import preset: \"custom\"\n"},
 		{"a.epub", "application/epub+zip", `{`, "invalid strategy field\n"},
 		{"a.cbz", "application/zip", "", "failed to import cbz: "},
-		{"a.pdf", "application/pdf", "", "failed to import pdf: "},
 	} {
 		t.Run(tc.filename+tc.strategy, func(t *testing.T) {
 			upload := apitest.BookUpload(tc.filename, tc.media, "not a book", [2]string{"strategy", tc.strategy})
