@@ -403,6 +403,7 @@ const en = {
       noneShared: 'No shelf is ticked, so nothing is shared yet.',
       urlLabel: 'Address',
       tokenLabel: 'Token',
+      revealToken: 'Show token',
       qrAlt: 'QR code with the address and token',
       rotate: 'Replace token',
       copy: 'Copy share text',
