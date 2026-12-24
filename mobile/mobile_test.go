@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -477,5 +478,22 @@ func TestHandleStreamsBodiesThroughFiles(t *testing.T) {
 	}
 	if res.Header["Content-Type"] == "" {
 		t.Fatalf("GET content: no Content-Type in %v", res.Header)
+	}
+}
+
+func TestHandleBodiesAreNeverCompressed(t *testing.T) {
+	startT(t, t.TempDir())
+	shelfID := createShelf(t, "Local")
+	for i := range 8 {
+		createBook(t, shelfID, fmt.Sprintf("Book %d", i))
+	}
+
+	res := handleFile(t, http.MethodGet, "/api/shelves/"+shelfID+"/books",
+		`{"Accept-Encoding":"gzip"}`, "", filepath.Join(t.TempDir(), "out"))
+	if got := res.Header["Content-Encoding"]; got != "" {
+		t.Fatalf("Content-Encoding = %q, but nothing between Handle and the WebView decodes it", got)
+	}
+	if len(res.Body) < 1<<10 || !strings.Contains(string(res.Body), "Book 7") {
+		t.Fatalf("book list is not plain JSON: %.80q", res.Body)
 	}
 }

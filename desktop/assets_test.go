@@ -62,3 +62,17 @@ func TestAssetMiddlewareRoutes(t *testing.T) {
 		}
 	}
 }
+
+func TestAPIRequestsAskForPlainBodies(t *testing.T) {
+	var got []string
+	api := http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = r.Header.Values("Accept-Encoding") })
+	handler := assetMiddleware(fstest.MapFS{}, func() http.Handler { return api })(http.NotFoundHandler())
+
+	req := httptest.NewRequest(http.MethodGet, "/api/shelves", nil)
+	req.Header.Set("Accept-Encoding", "gzip, br")
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	if len(got) != 0 {
+		t.Fatalf("API handler saw Accept-Encoding %q; the webview shares the machine and may not decode it", got)
+	}
+}
