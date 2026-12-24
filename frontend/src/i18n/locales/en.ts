@@ -448,7 +448,7 @@ const en = {
       title: 'PDF files',
       label: 'How to open PDFs',
       description:
-        'What pressing Read does for a PDF. The default program opens a copy, and reading progress there is not recorded in PlainShelf. This preference is stored only on this device.',
+        'What pressing Read does for a PDF. The default program opens the PDF in your shelf, so changes saved there change it; a read-only shelf opens a copy. Reading progress there is not recorded in PlainShelf. This preference is stored only on this device.',
       builtIn: 'Built-in reader',
       defaultApp: 'Default program'
     },
@@ -985,11 +985,17 @@ const en = {
   },
   externalOpen: {
     openEpub: 'Open original EPUB',
-    opening: 'Opening a copy in the default program. Reading progress there is not recorded in PlainShelf.',
-    progressNote: 'Files opened in another program are copies. Reading progress and edits made there are not saved to PlainShelf.',
+    opening: 'Opening in the default program. Reading progress there is not recorded in PlainShelf.',
+    openedCopy: 'Opened a read-only copy, because this shelf cannot be changed. Edits made there are not saved back.',
+    epubNote:
+      'Open original EPUB opens the file in this shelf, so changes saved in the other program change it. Read shows them only after you convert the original again. Reading progress there is not recorded.',
+    pdfNote:
+      'Read opens the PDF in this shelf in the default program, so changes saved there change it. Reading progress there is not recorded.',
+    copyNote:
+      'This shelf cannot be changed, so other programs open a read-only copy. Reading progress and edits made there are not saved back.',
     noApp: 'No program on this computer is set to open this file. Install one, or download the file instead.',
     launchFailed: 'The default program could not be started. You can download the file instead.',
-    copyFailed: 'Could not prepare the file to open: {reason}',
+    openFailed: 'Could not open the file: {reason}',
     download: 'Download instead'
   },
   bookDetail: {

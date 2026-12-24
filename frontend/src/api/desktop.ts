@@ -11,6 +11,7 @@ interface DesktopImportBookResult {
 
 interface DesktopExternalOpenResult {
   code?: string;
+  read_only_copy?: boolean;
 }
 
 export interface DesktopShelfDetails {

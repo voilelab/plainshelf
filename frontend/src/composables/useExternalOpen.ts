@@ -48,10 +48,13 @@ export function useExternalOpen() {
       if (result.code) {
         dismissToast(progressToast);
         reportFailure(failureMessage(result), bookId, sourceId);
+      } else if (result.read_only_copy) {
+        dismissToast(progressToast);
+        showToast(t('externalOpen.openedCopy'));
       }
     } catch (err) {
       dismissToast(progressToast);
-      reportFailure(t('externalOpen.copyFailed', { reason: errorText(err) }), bookId, sourceId);
+      reportFailure(t('externalOpen.openFailed', { reason: errorText(err) }), bookId, sourceId);
     } finally {
       openingSources.value = new Set([...openingSources.value].filter((other) => other !== key));
     }

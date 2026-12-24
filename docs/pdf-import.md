@@ -51,7 +51,9 @@ A damaged or password-protected PDF does not open. The reader says so and
 offers **Download original**, which saves the file as the book page's button
 does.
 
-The original file cannot be edited or replaced. The sources editor shows a PDF
+The original file cannot be edited or replaced in PlainShelf, but
+[another program](library-and-reader.md#opening-a-file-in-another-program) the
+desktop app opens it in can change it. The sources editor shows a PDF
 source without an editor, and it cannot be converted to text.
 
 ## Limits

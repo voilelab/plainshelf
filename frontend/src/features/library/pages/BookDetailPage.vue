@@ -142,8 +142,8 @@
               <p class="progress-device-note" data-testid="progress-device-note">
                 {{ t('bookDetail.progress.deviceOnly') }}
               </p>
-              <p v-if="epubOriginal || readsExternally" class="progress-device-note" data-testid="external-open-note">
-                {{ t('externalOpen.progressNote') }}
+              <p v-if="externalOpenNote" class="progress-device-note" data-testid="external-open-note">
+                {{ externalOpenNote }}
               </p>
 
               <div class="primary-actions">
@@ -419,6 +419,11 @@ const epubOriginal = computed(() =>
     : undefined
 );
 const readsExternally = computed(() => opensPdfExternally.value && book.value?.format === 'pdf');
+const externalOpenNote = computed(() => {
+  if (!epubOriginal.value && !readsExternally.value) return '';
+  if (readOnly.value) return t('externalOpen.copyNote');
+  return readsExternally.value ? t('externalOpen.pdfNote') : t('externalOpen.epubNote');
+});
 
 const { transferDestinationShelves, ensureShelvesLoaded } = useShelvesStore();
 const hasTransferDestinations = computed(() => transferDestinationShelves.value.length > 0);

@@ -6,7 +6,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -21,7 +20,8 @@ const (
 )
 
 type ExternalOpenResult struct {
-	Code string `json:"code,omitempty"`
+	Code         string `json:"code,omitempty"`
+	ReadOnlyCopy bool   `json:"read_only_copy,omitzero"`
 }
 
 var errNoDefaultApp = errors.New("no program is set to open this kind of file")
@@ -38,29 +38,81 @@ func defaultOpenedCopiesDir() string {
 }
 
 func (a *DesktopApp) OpenSourceExternally(shelfID, bookID, sourceID string) (ExternalOpenResult, error) {
-	copyPath, err := a.copySourceForOpening(shelfID, bookID, sourceID)
+	if a.app == nil {
+		return ExternalOpenResult{}, util.NewError("desktop backend app instance is nil")
+	}
+	relPath, editable, err := a.app.EditableOriginalPath(shelfID, bookID, sourceID)
+	if err != nil {
+		return ExternalOpenResult{}, util.Errorf("%w", err)
+	}
+	if editable {
+		originalPath, err := a.shelfOriginalPath(shelfID, relPath)
+		if err != nil {
+			return ExternalOpenResult{}, err
+		}
+		return ExternalOpenResult{Code: launchResultCode(openWithDefaultApp(originalPath))}, nil
+	}
+
+	copyPath, err := a.readOnlyCopy(shelfID, bookID, sourceID)
 	if err != nil {
 		return ExternalOpenResult{}, err
 	}
-	err = openWithDefaultApp(copyPath)
-	if err == nil {
-		return ExternalOpenResult{}, nil
+	code := launchResultCode(openWithDefaultApp(copyPath))
+	if code != "" {
+		if err := os.RemoveAll(filepath.Dir(copyPath)); err != nil {
+			log.Println("Failed to remove an unopened copy:", err)
+		}
 	}
-
-	log.Println("Failed to open a book file in its default program:", err)
-	if removeErr := os.RemoveAll(filepath.Dir(copyPath)); removeErr != nil {
-		log.Println("Failed to remove an unopened copy:", removeErr)
-	}
-	if errors.Is(err, errNoDefaultApp) {
-		return ExternalOpenResult{Code: ExternalOpenNoApp}, nil
-	}
-	return ExternalOpenResult{Code: ExternalOpenLaunchFailed}, nil
+	return ExternalOpenResult{Code: code, ReadOnlyCopy: true}, nil
 }
 
-func (a *DesktopApp) copySourceForOpening(shelfID, bookID, sourceID string) (string, error) {
-	if a.app == nil {
-		return "", util.NewError("desktop backend app instance is nil")
+func launchResultCode(err error) string {
+	if err == nil {
+		return ""
 	}
+	log.Println("Failed to open a book file in its default program:", err)
+	if errors.Is(err, errNoDefaultApp) {
+		return ExternalOpenNoApp
+	}
+	return ExternalOpenLaunchFailed
+}
+
+func checkOpenableExt(name string) error {
+	ext := strings.ToLower(filepath.Ext(name))
+	if ext != ".epub" && ext != ".pdf" {
+		return util.Errorf("%s files are not opened in other programs", strings.TrimPrefix(ext, "."))
+	}
+	return nil
+}
+
+func (a *DesktopApp) shelfOriginalPath(shelfID, relPath string) (string, error) {
+	if err := checkOpenableExt(relPath); err != nil {
+		return "", err
+	}
+	libRoot, err := a.shelfLibRoot(shelfID)
+	if err != nil {
+		return "", err
+	}
+	root, err := normalizeDesktopShelfDirectory(libRoot)
+	if err != nil {
+		return "", util.Errorf("%w", err)
+	}
+	localPath := filepath.FromSlash(relPath)
+	if !filepath.IsLocal(localPath) {
+		return "", util.NewError("invalid book path")
+	}
+	originalPath := filepath.Join(root, localPath)
+	info, err := os.Lstat(originalPath)
+	if err != nil {
+		return "", util.Errorf("the original file is unavailable: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return "", util.NewError("the original is not a regular file")
+	}
+	return originalPath, nil
+}
+
+func (a *DesktopApp) readOnlyCopy(shelfID, bookID, sourceID string) (string, error) {
 	if a.openedCopiesDir == "" {
 		return "", util.NewError("no cache directory is available for the copy")
 	}
@@ -70,13 +122,12 @@ func (a *DesktopApp) copySourceForOpening(shelfID, bookID, sourceID string) (str
 	}
 	defer download.Close()
 
-	ext := filepath.Ext(download.Name)
-	if !slices.Contains([]string{".epub", ".pdf"}, ext) {
-		return "", util.Errorf("%s files are not opened in other programs", strings.TrimPrefix(ext, "."))
+	if err := checkOpenableExt(download.Name); err != nil {
+		return "", err
 	}
 	name := download.Name
 	if !filepath.IsLocal(name) {
-		name = "book" + ext
+		name = "book" + filepath.Ext(name)
 	}
 
 	if err := os.MkdirAll(a.openedCopiesDir, 0o700); err != nil {
@@ -89,6 +140,9 @@ func (a *DesktopApp) copySourceForOpening(shelfID, bookID, sourceID string) (str
 	copyPath := filepath.Join(dir, name)
 	if err := writeDownloadFile(copyPath, download); err != nil {
 		return "", errors.Join(err, os.RemoveAll(dir))
+	}
+	if err := os.Chmod(copyPath, 0o400); err != nil {
+		return "", errors.Join(util.Errorf("creating the copy: %w", err), os.RemoveAll(dir))
 	}
 	return copyPath, nil
 }

@@ -21,6 +21,7 @@ export interface StorageEstimateResult {
 
 export interface ExternalOpenResult {
   code?: string;
+  read_only_copy?: boolean;
 }
 
 export interface PlatformCapabilities {

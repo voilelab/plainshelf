@@ -594,11 +594,22 @@ describe('BookDetailPage opening originals in another program', () => {
     openEpubButton(host)?.click();
     await flush();
     expect(openSourceExternally).toHaveBeenCalledWith('book-1', 'new-epub');
-    expect(externalNote(host)).not.toBeNull();
+    expect(externalNote(host)?.textContent).toContain('convert the original again');
 
     host.querySelector<HTMLButtonElement>('.read-button')?.click();
     expect(mocks.goRead).toHaveBeenCalledWith('book-1');
     expect(openSourceExternally).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that a read-only shelf opens a copy', async () => {
+    mocks.platform = { openSourceExternally: vi.fn() };
+    mocks.sources.value = sources;
+    mocks.writesEnabled.value = false;
+    const host = mountPage();
+    await flush();
+
+    expect(openEpubButton(host)).not.toBeNull();
+    expect(externalNote(host)?.textContent).toContain('read-only copy');
   });
 
   it('offers nothing where the platform cannot open files', async () => {

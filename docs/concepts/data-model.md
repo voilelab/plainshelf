@@ -596,10 +596,16 @@ sources/{source-id}/
    └─ field-notes.pdf
 ```
 
-The file is the bytes that were imported, unchanged. Its name is the imported
+PlainShelf stores the bytes that were imported, unchanged. Its name is the imported
 file name when that is portable across file systems, otherwise `book.pdf`. A
 `.pdf` asset is valid only in a `pdf` source; `epub` and `cbz` sources hold their
 `.epub` and `.cbz` file the same way.
+
+A program the desktop app
+[opens the file in](../library-and-reader.md#opening-a-file-in-another-program)
+can change it afterwards. The reader and **Download** use the changed file, but
+`md5_hash` covers only `source.txt`, so a book downloaded for offline reading is
+not reported as out of date.
 
 PlainShelf never rewrites the file or `source.txt` after import: editing the
 content, uploading or deleting a `.pdf` asset, and creating a `pdf` source

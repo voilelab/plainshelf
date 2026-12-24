@@ -51,7 +51,7 @@ describe('useExternalOpen', () => {
   it.each([
     ['no program', () => Promise.resolve({ code: 'NO_APP' }), 'No program on this computer'],
     ['a failed launch', () => Promise.resolve({ code: 'LAUNCH_FAILED' }), 'could not be started'],
-    ['a failed copy', () => Promise.reject(new Error('source offline')), 'source offline']
+    ['a failed read', () => Promise.reject(new Error('source offline')), 'source offline']
   ])('explains %s and offers the download', async (_name, open, message) => {
     const saveSourceToFile = vi.fn().mockResolvedValue(undefined);
     usePlatform({ openSourceExternally: open, saveSourceToFile });
@@ -62,6 +62,14 @@ describe('useExternalOpen', () => {
     expect(toasts.value[0]).toMatchObject({ variant: 'danger', message: expect.stringContaining(message) });
     toasts.value[0].action?.run();
     expect(saveSourceToFile).toHaveBeenCalledWith('book-1', 'src');
+  });
+
+  it('says when a read-only copy was opened', async () => {
+    usePlatform({ openSourceExternally: vi.fn().mockResolvedValue({ read_only_copy: true }) });
+
+    await useExternalOpen().openExternally('book-1', 'src');
+
+    expect(toasts.value.map((toast) => toast.message)).toEqual([expect.stringContaining('read-only copy')]);
   });
 
   it('ignores a second press while the copy is being prepared', async () => {

@@ -47,7 +47,7 @@ The implemented migration from the optional methods formerly on `BookshelfProvid
 | `openDesktopReader` | desktop | Platform interface |
 | `saveBookContentToFile` | desktop, mobile | Platform interface |
 | `previewDesktopShelfID`, `addDesktopShelf`, `getDesktopShelfDetails`, `modifyDesktopShelf`, `removeDesktopShelf` | desktop | Platform interface as `previewShelfID`, `addShelf`, `getShelfDetails`, `modifyShelf`, `removeShelf` |
-| *(new)* `openSourceExternally` | desktop | Platform interface: opens a copy of an EPUB or PDF source in the system's default program |
+| *(new)* `openSourceExternally` | desktop | Platform interface: opens an EPUB or PDF source in the system's default program: the shelf's own file on a writable local shelf, otherwise a read-only copy |
 | *(new)* `openExternalUrl` | — | Platform interface: opens the system browser for pCloud authorization |
 
 No method is left unassigned. "Mobile" here is `MobileBookshelfProvider`, the

@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"errors"
 	"os"
 	"path/filepath"
@@ -29,18 +28,30 @@ func addFileSource(t *testing.T, book *shelf.Book, format string, body []byte) s
 	return source.ID()
 }
 
-func bookWithOriginal(t *testing.T, title, format string, body []byte) (a *DesktopApp, bookID, sourceID string) {
+func bookWithOriginal(t *testing.T, format string, body []byte) (a *DesktopApp, bookID, sourceID string) {
 	t.Helper()
-	a = startedDesktopAppWithShelf(t, "alpha")
+	a = desktopAppWithSecrets(t, newFakeSecrets())
 	a.openedCopiesDir = filepath.Join(t.TempDir(), "opened")
-	book, err := mustShelf(t, a, "alpha").NewBook(nil, title)
+	shelfData := mustShelf(t, a, "local")
+	if err := shelfData.WaitReady(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	book, err := shelfData.NewBook(nil, "A/B: Notes")
 	if err != nil {
 		t.Fatal(err)
 	}
 	return a, book.ID(), addFileSource(t, book, format, body)
 }
 
-func shelfOriginalHash(t *testing.T, a *DesktopApp, shelfID, bookID, sourceID string) [sha256.Size]byte {
+func setShelfReadOnly(t *testing.T, a *DesktopApp, shelfID string) {
+	t.Helper()
+	if err := a.ModifyShelf(ModifyShelfParams{ShelfID: shelfID, Name: "Local", ReadOnly: true}); err != nil {
+		t.Fatal(err)
+	}
+	assertShelfReadOnly(t, a, shelfID, true)
+}
+
+func shelfOriginal(t *testing.T, a *DesktopApp, shelfID, bookID, sourceID string) string {
 	t.Helper()
 	download, err := a.app.OpenSourceDownload(shelfID, bookID, sourceID)
 	if err != nil {
@@ -51,7 +62,7 @@ func shelfOriginalHash(t *testing.T, a *DesktopApp, shelfID, bookID, sourceID st
 	if err := download.Write(&buf); err != nil {
 		t.Fatal(err)
 	}
-	return sha256.Sum256(buf.Bytes())
+	return buf.String()
 }
 
 func openedCopies(t *testing.T, a *DesktopApp) []os.DirEntry {
@@ -63,38 +74,63 @@ func openedCopies(t *testing.T, a *DesktopApp) []os.DirEntry {
 	return entries
 }
 
-func TestOpenExternallyKeepsOriginal(t *testing.T) {
-	bodies := map[string][]byte{
-		shelf.BookFormatEPUB: []byte("PK\x03\x04 epub bytes"),
-		shelf.BookFormatPDF:  []byte("%PDF-1.7\n\xff\xfe\x00"),
+func TestOpenExternallyEditsShelfFile(t *testing.T) {
+	saves := map[string]func(path string) error{
+		"in place": func(path string) error { return os.WriteFile(path, []byte("edited elsewhere"), 0o600) },
+		"by rename": func(path string) error {
+			if err := os.WriteFile(path+".tmp", []byte("edited elsewhere"), 0o600); err != nil {
+				return err
+			}
+			return os.Rename(path+".tmp", path)
+		},
 	}
-	for format, body := range bodies {
-		t.Run(format, func(t *testing.T) {
-			a, bookID, sourceID := bookWithOriginal(t, "A/B: Notes", format, body)
-			before := shelfOriginalHash(t, a, "alpha", bookID, sourceID)
-			var opened string
-			stubDefaultApp(t, func(path string) error {
-				opened = path
-				if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, body) {
-					t.Errorf("copy = %q (%v), want the original bytes", got, err)
-				}
-				return os.WriteFile(path, []byte("edited elsewhere"), 0o600)
-			})
+	for _, format := range []string{shelf.BookFormatEPUB, shelf.BookFormatPDF} {
+		for name, save := range saves {
+			t.Run(format+" "+name, func(t *testing.T) {
+				a, bookID, sourceID := bookWithOriginal(t, format, []byte("%PDF-1.7 original"))
+				stubDefaultApp(t, save)
 
-			result, err := a.OpenSourceExternally("alpha", bookID, sourceID)
-			if err != nil || result.Code != "" {
-				t.Fatalf("OpenSourceExternally = %+v, %v; want success", result, err)
-			}
-			if got, want := filepath.Base(opened), "A-B- Notes."+format; got != want {
-				t.Errorf("copy name = %q, want %q", got, want)
-			}
-			if got, err := os.ReadFile(opened); err != nil || string(got) != "edited elsewhere" {
-				t.Errorf("copy after the edit = %q (%v), want it left in place", got, err)
-			}
-			if shelfOriginalHash(t, a, "alpha", bookID, sourceID) != before {
-				t.Error("editing the opened copy changed the original in the shelf")
-			}
-		})
+				result, err := a.OpenSourceExternally("local", bookID, sourceID)
+				if err != nil || result != (ExternalOpenResult{}) {
+					t.Fatalf("OpenSourceExternally = %+v, %v; want the shelf file opened", result, err)
+				}
+				if got := shelfOriginal(t, a, "local", bookID, sourceID); got != "edited elsewhere" {
+					t.Errorf("shelf file = %q, want the external edit", got)
+				}
+				if copies := openedCopies(t, a); len(copies) != 0 {
+					t.Errorf("copies = %v, want none for a writable shelf", copies)
+				}
+			})
+		}
+	}
+}
+
+func TestOpenExternallyReadOnlyShelf(t *testing.T) {
+	a, bookID, sourceID := bookWithOriginal(t, shelf.BookFormatPDF, []byte("%PDF-1.7 original"))
+	setShelfReadOnly(t, a, "local")
+	stubDefaultApp(t, func(path string) error {
+		if got, want := filepath.Base(path), "A-B- Notes.pdf"; got != want {
+			t.Errorf("copy name = %q, want %q", got, want)
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			return err
+		}
+		if info.Mode().Perm()&0o222 != 0 {
+			t.Errorf("copy mode = %v, want it read-only", info.Mode())
+		}
+		if err := os.Remove(path); err != nil {
+			return err
+		}
+		return os.WriteFile(path, []byte("edited elsewhere"), 0o600)
+	})
+
+	result, err := a.OpenSourceExternally("local", bookID, sourceID)
+	if err != nil || result != (ExternalOpenResult{ReadOnlyCopy: true}) {
+		t.Fatalf("OpenSourceExternally = %+v, %v; want a read-only copy opened", result, err)
+	}
+	if got := shelfOriginal(t, a, "local", bookID, sourceID); got != "%PDF-1.7 original" {
+		t.Errorf("shelf file = %q, want it untouched", got)
 	}
 }
 
@@ -136,8 +172,8 @@ func TestOpenExternallyVirtualShelf(t *testing.T) {
 	})
 
 	result, err := a.OpenSourceExternally("living-room", book.ID(), sourceID)
-	if err != nil || result.Code != "" {
-		t.Fatalf("OpenSourceExternally = %+v, %v; want success", result, err)
+	if err != nil || result != (ExternalOpenResult{ReadOnlyCopy: true}) {
+		t.Fatalf("OpenSourceExternally = %+v, %v; want a read-only copy opened", result, err)
 	}
 	if !bytes.Equal(got, body) {
 		t.Fatalf("opened %q, want the remote original", got)
@@ -145,34 +181,58 @@ func TestOpenExternallyVirtualShelf(t *testing.T) {
 }
 
 func TestOpenExternallyLaunchErrors(t *testing.T) {
-	a, bookID, sourceID := bookWithOriginal(t, "Paper", shelf.BookFormatPDF, []byte("%PDF-1.7\n"))
-	cases := map[string]error{
-		ExternalOpenNoApp:        util.Errorf("wrapped: %w", errNoDefaultApp),
-		ExternalOpenLaunchFailed: errors.New("exit status 4"),
-	}
-	for code, launchErr := range cases {
-		stubDefaultApp(t, func(string) error { return launchErr })
-		result, err := a.OpenSourceExternally("alpha", bookID, sourceID)
-		if err != nil || result.Code != code {
-			t.Errorf("after %v: %+v, %v; want code %s", launchErr, result, err, code)
+	for _, readOnly := range []bool{false, true} {
+		a, bookID, sourceID := bookWithOriginal(t, shelf.BookFormatPDF, []byte("%PDF-1.7 original"))
+		if readOnly {
+			setShelfReadOnly(t, a, "local")
 		}
-	}
-	if left := openedCopies(t, a); len(left) != 0 {
-		t.Errorf("copies left after failed launches: %v", left)
+		cases := map[string]error{
+			ExternalOpenNoApp:        util.Errorf("wrapped: %w", errNoDefaultApp),
+			ExternalOpenLaunchFailed: errors.New("exit status 4"),
+		}
+		for code, launchErr := range cases {
+			stubDefaultApp(t, func(string) error { return launchErr })
+			result, err := a.OpenSourceExternally("local", bookID, sourceID)
+			if err != nil || result.Code != code {
+				t.Errorf("after %v: %+v, %v; want code %s", launchErr, result, err, code)
+			}
+		}
+		if left := openedCopies(t, a); len(left) != 0 {
+			t.Errorf("copies left after failed launches: %v", left)
+		}
+		if got := shelfOriginal(t, a, "local", bookID, sourceID); got != "%PDF-1.7 original" {
+			t.Errorf("shelf file after failed launches = %q, want it untouched", got)
+		}
 	}
 }
 
 func TestOpenExternallyOnlyEPUBAndPDF(t *testing.T) {
-	a, bookID, sourceID := bookWithOriginal(t, "Comic", shelf.BookFormatCBZ, []byte("PK\x03\x04 cbz"))
-	stubDefaultApp(t, func(path string) error {
-		t.Errorf("launched %q", path)
-		return nil
-	})
-	if _, err := a.OpenSourceExternally("alpha", bookID, sourceID); err == nil {
-		t.Error("a CBZ was accepted, want an error")
+	for _, readOnly := range []bool{false, true} {
+		a, bookID, sourceID := bookWithOriginal(t, shelf.BookFormatCBZ, []byte("PK\x03\x04 cbz"))
+		if readOnly {
+			setShelfReadOnly(t, a, "local")
+		}
+		stubDefaultApp(t, func(path string) error {
+			t.Errorf("launched %q", path)
+			return nil
+		})
+		if _, err := a.OpenSourceExternally("local", bookID, sourceID); err == nil {
+			t.Errorf("a CBZ was accepted (read-only %t), want an error", readOnly)
+		}
 	}
-	if left := openedCopies(t, a); len(left) != 0 {
-		t.Errorf("copies left after a refused format: %v", left)
+}
+
+func TestOpenExternallyRefusesSymlink(t *testing.T) {
+	a, bookID, sourceID := bookWithOriginal(t, shelf.BookFormatPDF, []byte("%PDF-1.7 original"))
+	stubDefaultApp(t, func(path string) error {
+		target := filepath.Join(t.TempDir(), "elsewhere.pdf")
+		return errors.Join(os.Rename(path, target), os.Symlink(target, path))
+	})
+	if _, err := a.OpenSourceExternally("local", bookID, sourceID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.OpenSourceExternally("local", bookID, sourceID); err == nil {
+		t.Error("a symlink in place of the original was opened, want an error")
 	}
 }
 
