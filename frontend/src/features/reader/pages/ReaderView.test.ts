@@ -12,6 +12,8 @@ const reader = vi.hoisted(() => {
     goPrevSection: vi.fn(),
     goNextSection: vi.fn(),
     syncCurrentScroll: vi.fn(),
+    jumpBack: vi.fn(),
+    jumpForward: vi.fn(),
     markFinished: vi.fn(),
     comicTurn: vi.fn(),
     textTurn: vi.fn()
@@ -48,6 +50,10 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       sections: reader.sections,
       currentSectionIndex: reader.currentSectionIndex,
       currentSection: makeRef(null),
+      currentOffset: makeRef(0),
+      totalOffset: makeRef(0),
+      canJumpBack: makeRef(false),
+      canJumpForward: makeRef(false),
       progress: makeRef(null),
       loading: makeRef(false),
       error: makeRef(''),
@@ -59,6 +65,10 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       goNextSection: reader.goNextSection,
       goPrevSectionEnd: vi.fn(),
       goToSection: vi.fn().mockResolvedValue(undefined),
+      jumpToOffset: vi.fn(),
+      jumpToSection: vi.fn(),
+      jumpBack: reader.jumpBack,
+      jumpForward: reader.jumpForward,
       syncCurrentScroll: reader.syncCurrentScroll,
       markFinished: reader.markFinished,
       flushReadingProgress: vi.fn().mockResolvedValue(undefined),
@@ -261,6 +271,8 @@ beforeEach(() => {
   router.replace.mockReset();
   reader.goPrevSection.mockReset();
   reader.goNextSection.mockReset();
+  reader.jumpBack.mockReset();
+  reader.jumpForward.mockReset();
   reader.syncCurrentScroll.mockReset().mockResolvedValue(undefined);
   reader.markFinished.mockReset().mockResolvedValue(undefined);
   reader.comicTurn.mockReset();
@@ -341,6 +353,28 @@ describe('ReaderView navigation chrome', () => {
     await flush();
     expect(view.style.getPropertyValue('--reader-line-height')).toBe('1.9');
   });
+
+  it.each(['scroll', 'pages'] as const)(
+    'walks the jump history with Alt and the arrow keys in %s mode, leaving the browser and chapters alone',
+    async (mode) => {
+      setReadingMode(mode);
+      mount();
+      await flush();
+
+      const events = ['ArrowLeft', 'ArrowRight'].map((key) => {
+        const event = new KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true });
+        document.dispatchEvent(event);
+        return event;
+      });
+
+      expect(events.map((event) => event.defaultPrevented)).toEqual([true, true]);
+      expect(reader.jumpBack).toHaveBeenCalledTimes(1);
+      expect(reader.jumpForward).toHaveBeenCalledTimes(1);
+      expect(reader.goPrevSection).not.toHaveBeenCalled();
+      expect(reader.goNextSection).not.toHaveBeenCalled();
+      expect(reader.textTurn).not.toHaveBeenCalled();
+    }
+  );
 
   it('changes chapters without navigating browser history', async () => {
     const host = mount();
@@ -597,7 +631,9 @@ describe('ReaderView keyboard page turns', () => {
     mount();
     await flush();
 
-    expect(key({ key: 'ArrowRight', altKey: true }).defaultPrevented).toBe(false);
+    expect(key({ key: 'ArrowRight', ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(key({ key: 'ArrowRight', altKey: true, shiftKey: true }).defaultPrevented).toBe(false);
+    expect(reader.jumpForward).not.toHaveBeenCalled();
     expect(reader.textTurn).not.toHaveBeenCalled();
   });
 

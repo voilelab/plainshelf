@@ -48,6 +48,10 @@ function mount(currentSectionIndex = 0, showBackNavigation = false): HTMLElement
         currentSectionIndex,
         currentSection: sections[currentSectionIndex],
         progressPercent: 0,
+        progressOffset: 0,
+        totalOffset: 2,
+        canJumpBack: false,
+        canJumpForward: false,
         loading: false,
         error: '',
         saveError: '',
@@ -229,6 +233,23 @@ describe('MobileReaderView chrome', () => {
     expect(visibleToolbar(root)).toBeNull();
 
     await openChrome(root);
+    expect(visibleToolbar(root)).not.toBeNull();
+  });
+
+  it('shows the progress bar with the chrome and does not turn the page when it is dragged', async () => {
+    window.localStorage.setItem(HINT_KEY, '1');
+    const root = mount();
+    await nextTick();
+    expect(root.querySelector('[role="slider"]')).toBeNull();
+
+    await openChrome(root);
+    const bar = root.querySelector<HTMLElement>('[role="slider"]')!;
+    bar.setPointerCapture = vi.fn();
+    bar.dispatchEvent(pointerEvent('pointerdown', 300));
+    bar.dispatchEvent(pointerEvent('pointerup', 180));
+    await nextTick();
+
+    expect(emitted).toEqual([]);
     expect(visibleToolbar(root)).not.toBeNull();
   });
 

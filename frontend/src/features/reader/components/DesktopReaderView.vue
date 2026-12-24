@@ -73,6 +73,19 @@
               </button>
             </div>
 
+            <ReaderProgressBar
+              v-if="totalOffset > 0"
+              class="reader-seek-row"
+              :sections="sections"
+              :offset="progressOffset"
+              :total="totalOffset"
+              :can-jump-back="canJumpBack"
+              :can-jump-forward="canJumpForward"
+              @jump="(offset, byKeyboard) => emit('jump', offset, byKeyboard)"
+              @jump-back="emit('jumpBack')"
+              @jump-forward="emit('jumpForward')"
+            />
+
             <p v-if="saveError" class="reader-split-warning" role="status">
               {{ t('reader.autosaveFailed') }}
             </p>
@@ -98,6 +111,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import ReaderContent from '@/features/reader/components/ReaderContent.vue';
+import ReaderProgressBar from '@/features/reader/components/ReaderProgressBar.vue';
 import ReaderSideActions from '@/features/reader/components/ReaderSideActions.vue';
 import { readerTapZone, isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
 import { turnScreenPage, type ScreenPageDirection } from '@/features/reader/utils/screenPage';
@@ -115,6 +129,10 @@ const props = defineProps<{
   currentSectionIndex: number;
   currentSection: ReaderSection | null;
   progressPercent: number;
+  progressOffset: number;
+  totalOffset: number;
+  canJumpBack: boolean;
+  canJumpForward: boolean;
   loading: boolean;
   error: string;
   saveError: string;
@@ -137,6 +155,9 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  jump: [offset: number, byKeyboard: boolean];
+  jumpBack: [];
+  jumpForward: [];
   openBookDetail: [];
 }>();
 

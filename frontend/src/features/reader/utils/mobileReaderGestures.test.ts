@@ -83,6 +83,11 @@ describe('mobile reader gestures', () => {
     expect(isReaderInteractiveTarget(new TestElement(null) as unknown as EventTarget)).toBe(false);
   });
 
+  it('leaves a drag on a slider to the slider', () => {
+    Object.defineProperty(globalThis, 'Element', { configurable: true, value: TestElement });
+    expect(isReaderInteractiveTarget(new TestElement('[role="slider"]') as unknown as EventTarget)).toBe(true);
+  });
+
   it('treats a target that is not an element as non-interactive', () => {
     Object.defineProperty(globalThis, 'Element', { configurable: true, value: TestElement });
 

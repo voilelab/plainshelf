@@ -119,6 +119,24 @@ the original look and leaves the font, font size and theme alone.
 The choices are saved on the device, and the PlainShelf desktop app and the
 standalone reader share them. Comics and PDFs are unaffected.
 
+## Moving around in a book
+
+Text and Markdown books have a progress bar for the whole book. In the desktop
+layout it is above the text; on a phone it appears with the controls when you
+tap the center of the page. Marks on the bar show where chapters of a Markdown
+book begin; when chapters are very close together, some marks are left out.
+
+Drag along the bar to preview the chapter and the percentage, and release to go
+there. Press Esc while dragging to stay where you are. With the bar focused, the
+arrow keys move by 1%, Page Up and Page Down by 10%, and Home and End go to the
+start and end.
+
+After a jump from the bar or the chapter list, the arrow buttons beside the bar,
+or Alt+← and Alt+→, take you back to the passage you left and forward again.
+Scrolling, turning pages and moving to the next or previous chapter are not
+recorded. The list of jumps is forgotten when you open another book or close the
+reader.
+
 ## Reading on a phone or narrow screen
 
 On the Android app and narrow browser screens, the reader uses an immersive

@@ -1441,6 +1441,11 @@ const en = {
     actionsLabel: 'Reader actions',
     decreaseFontSize: 'Decrease font size',
     increaseFontSize: 'Increase font size',
+    seek: {
+      label: 'Position in the book',
+      back: 'Return to where you were',
+      forward: 'Forward again'
+    },
     chooseFont: 'Choose reading font, theme and layout',
     fontDialog: {
       title: 'Reading font, theme and layout',
