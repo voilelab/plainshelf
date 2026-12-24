@@ -392,6 +392,12 @@ describe('renderMarkdownBlocks source spans', () => {
     ]);
   });
 
+  it.each(['https://a.test/a.png', 'assets/a.png'])('keeps an image of %s inside multi-line inline code', (src) => {
+    const [block] = renderMarkdownBlocks(`Use \`start\n![a <b>](${src})\nend\` here`);
+    expect(block.images).toEqual([]);
+    expect(block.html).toContain(`>start ![a &lt;b&gt;](${src}) end</code>`);
+  });
+
   it('spans an external image from its line to the next text', () => {
     const source = 'Before.\r\n\r\n![fig](https://a.test/a.png)\r\n\r\nAfter.';
     const [block] = renderMarkdownBlocks(source);
