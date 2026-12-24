@@ -9,13 +9,17 @@ available, use that instead ([android.md](../../android.md)).
 
 Run on 2026-12-24 in a cloud container, with wasmdroid commit `16fe705` (its
 v0.0.1 downloads), headless Chromium with software WebGL2, and the debug APK of
-commit `1cbff45`. The image had Android 17 and WebView 158.
+commit `1cbff45`. The image had Android 17 and WebView 158. The export rows are
+from a second run that day, with wasmdroid commit `fbafdc7` and the APK of
+commit `1e7b393`.
 
 | Tried | Result |
 |---|---|
 | App start, settings, back button | Works |
 | Connect to a `plainshelf-srv` running inside the phone, list and open a book | Works |
 | Download a book, stop the server, read the book | Works |
+| Export a comic, a PDF, an illustrated Markdown book, and kept CBZ and EPUB originals | Works; each file in `Documents/PlainShelf/` has the SHA-256 of the server's download |
+| Export a downloaded PDF with the server stopped, then export it again over the first file | Works |
 | Open an external link | Opens the phone's browser as a Custom Tab; the target page was not checked |
 | Create a local shelf | Works; importing into it was not tried |
 | adb | Not possible: this version's local page has no **Allow adb** setting |
@@ -34,7 +38,7 @@ Most app screens settled within ten seconds.
 ## Before starting
 
 - It is young third-party code. Read `local/run.mjs` and
-  `local/serve-local.mjs` again when the commit differs from the one above.
+  `local/serve-local.mjs` again when the commit differs from the ones above.
 - Use the local run, not wasmdroid.dev, and never enter real tokens, accounts or
   books in the phone. Use a throwaway shelf and server.
 - If the session's permission settings refuse a step, stop and tell the user
@@ -103,7 +107,7 @@ the phone instead:
 ## 5. Check and report
 
 Drive the app with Playwright's mouse on the phone's canvas and take a
-screenshot for each result; the canvas has no DOM to query. Three things look
+screenshot for each result; the canvas has no DOM to query. Four things look
 like app bugs and are not:
 
 - `keyboard.type` loses Shift inside the phone, so `:` arrives as `;`. Hold
@@ -111,6 +115,9 @@ like app bugs and are not:
 - The reader leaves only on two back presses within two seconds.
 - The Terminal takes the keyboard focus once clicked. Click the app before
   typing into it.
+- Deleting an exported file from the Terminal leaves its MediaStore row behind,
+  and the next export to that name fails with "An unknown error occurred".
+  Leave exported files in place, or export under another title.
 
 When the change should have no visible effect, compare with the APK from `main`.
 
