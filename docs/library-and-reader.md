@@ -69,6 +69,25 @@ get the same name, the source that is not current has its ID added.
 The desktop app asks where to save the file. On Android the button is called
 **Export file**; see [Android app](android-app.md).
 
+## Opening a file in another program
+
+The desktop app can open an EPUB or PDF in the program your computer uses for
+that kind of file. A book with a kept EPUB original has **Open original EPUB**
+on its page; **Read** still opens the converted text. For PDFs, choose
+**Settings → Reading → How to open PDFs → Default program**, and **Read** opens
+them there instead of in the built-in reader, which stays the default. The
+choice is saved on the device.
+
+The program gets a copy, on every kind of shelf. Changes you save in it do not
+reach the shelf, and reading progress there is not recorded in PlainShelf. To
+keep an edited copy, save it somewhere else from that program: PlainShelf
+deletes a copy when it starts and the copy has not changed for a week. Copies
+are kept in `PlainShelf/opened` in your user cache folder
+(`~/Library/Caches` on macOS).
+
+If no program can open the file, or it does not start, the app says so and
+offers **Download instead**.
+
 ## Continuing a series
 
 When a book belongs to a series, the end of its last chapter shows the book's

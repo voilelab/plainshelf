@@ -427,6 +427,14 @@ const zhHant = {
       newReader: '開新 reader',
       inWindow: '在目前視窗開'
     },
+    pdfOpen: {
+      title: 'PDF 檔案',
+      label: 'PDF 開啟方式',
+      description:
+        '決定對 PDF 按下「閱讀」時如何開啟。系統預設程式開啟的是副本，在該程式的閱讀進度不會記錄到 PlainShelf。此偏好只保存在這台裝置。',
+      builtIn: '內建閱讀器',
+      defaultApp: '系統預設程式'
+    },
     language: {
       title: '語言',
       label: '介面語言',
@@ -926,6 +934,15 @@ const zhHant = {
     busy: '準備中...',
     current: '目前版本：{name}',
     original: '原檔：{name}'
+  },
+  externalOpen: {
+    openEpub: '開啟 EPUB 原檔',
+    opening: '正在用系統預設程式開啟副本。在該程式的閱讀進度不會記錄到 PlainShelf。',
+    progressNote: '用其他程式開啟的是副本，在該程式的閱讀進度與修改不會存回 PlainShelf。',
+    noApp: '這台電腦沒有可開啟此檔案的程式。請先安裝，或改用下載。',
+    launchFailed: '無法啟動系統預設程式，可以改用下載。',
+    copyFailed: '無法準備要開啟的檔案：{reason}',
+    download: '改用下載'
   },
   bookDetail: {
     documentTitle: '書籍',

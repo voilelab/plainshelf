@@ -44,6 +44,7 @@
           :disabled="loading || saving"
           @change="onReaderLaunchModeChange"
         />
+        <PdfOpenPanel v-if="pdfOpenAvailable" />
         <PageTurnPanel />
         <ReadHistoryPanel
           :value="readHistoryLimit"
@@ -102,6 +103,7 @@ import LanguagePanel from '@/features/settings/components/LanguagePanel.vue';
 import LogRetentionPanel from '@/features/settings/components/LogRetentionPanel.vue';
 import NsfwPanel from '@/features/settings/components/NsfwPanel.vue';
 import PageTurnPanel from '@/features/settings/components/PageTurnPanel.vue';
+import PdfOpenPanel from '@/features/settings/components/PdfOpenPanel.vue';
 import ReadHistoryPanel from '@/features/settings/components/ReadHistoryPanel.vue';
 import ReaderLaunchPanel from '@/features/settings/components/ReaderLaunchPanel.vue';
 import ShelvesPanel from '@/features/settings/components/ShelvesPanel.vue';
@@ -124,6 +126,7 @@ const wasmDemo = isWasmDemo();
 const lanShareAvailable = hasDesktopLANShareBinding();
 const ignoredDirsAvailable = computed(() => serverSettingsEditable.value && !isMobileRuntime());
 const importNotificationsAvailable = getPlatformCapabilities().notifyImportFinished !== undefined;
+const pdfOpenAvailable = getPlatformCapabilities().openSourceExternally !== undefined;
 const { activeSettingsTab } = useSettingsTabs(serverSettingsEditable);
 provide(spoilerScopeKey, activeSettingsTab);
 const { showNsfw: showNsfwOnDevice, setShowNsfw: setShowNsfwOnDevice } = useDeviceNsfwPreference();

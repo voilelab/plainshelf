@@ -444,6 +444,14 @@ const en = {
       newReader: 'Open a new reader',
       inWindow: 'Open in this window'
     },
+    pdfOpen: {
+      title: 'PDF files',
+      label: 'How to open PDFs',
+      description:
+        'What pressing Read does for a PDF. The default program opens a copy, and reading progress there is not recorded in PlainShelf. This preference is stored only on this device.',
+      builtIn: 'Built-in reader',
+      defaultApp: 'Default program'
+    },
     language: {
       title: 'Language',
       label: 'Display language',
@@ -974,6 +982,15 @@ const en = {
     busy: 'Preparing...',
     current: 'Current version: {name}',
     original: 'Original file: {name}'
+  },
+  externalOpen: {
+    openEpub: 'Open original EPUB',
+    opening: 'Opening a copy in the default program. Reading progress there is not recorded in PlainShelf.',
+    progressNote: 'Files opened in another program are copies. Reading progress and edits made there are not saved to PlainShelf.',
+    noApp: 'No program on this computer is set to open this file. Install one, or download the file instead.',
+    launchFailed: 'The default program could not be started. You can download the file instead.',
+    copyFailed: 'Could not prepare the file to open: {reason}',
+    download: 'Download instead'
   },
   bookDetail: {
     documentTitle: 'Book',

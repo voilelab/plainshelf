@@ -7,6 +7,7 @@ require (
 	github.com/voilelab/plainshelf v0.0.0
 	github.com/wailsapp/wails/v3 v3.1.0
 	github.com/zalando/go-keyring v0.2.6
+	golang.org/x/sys v0.51.0
 )
 
 tool github.com/wailsapp/wails/v3/cmd/wails3
@@ -143,7 +144,6 @@ require (
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.35.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/tools v0.53.0 // indirect

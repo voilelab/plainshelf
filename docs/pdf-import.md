@@ -18,6 +18,10 @@ book.
 **Download** on the book page saves the original file (see
 [Downloading a book's files](library-and-reader.md#downloading-a-books-files)).
 
+The desktop app can open PDFs in
+[another program](library-and-reader.md#opening-a-file-in-another-program)
+instead of the reader described here.
+
 The reader shows a PDF one page at a time, or
 [two pages](cbz-import.md#two-pages) side by side, and turns pages the way the
 [comic reader](cbz-import.md#reading-comics) does: edge taps, arrow keys,

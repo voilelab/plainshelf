@@ -26,6 +26,7 @@ vi.mock('@/features/settings/components/LanguagePanel.vue', () => stubPanel('lan
 vi.mock('@/features/settings/components/LogRetentionPanel.vue', () => stubPanel('logs'));
 vi.mock('@/features/settings/components/NsfwPanel.vue', () => stubPanel('nsfw'));
 vi.mock('@/features/settings/components/PageTurnPanel.vue', () => stubPanel('page-turn'));
+vi.mock('@/features/settings/components/PdfOpenPanel.vue', () => stubPanel('pdf-open'));
 vi.mock('@/features/settings/components/ReadHistoryPanel.vue', () => stubPanel('read-history'));
 vi.mock('@/features/settings/components/ReaderLaunchPanel.vue', () => stubPanel('reader-launch'));
 vi.mock('@/features/settings/components/ShelvesPanel.vue', async () => {
@@ -41,6 +42,9 @@ vi.mock('@/features/settings/components/ShelvesPanel.vue', async () => {
   };
 });
 vi.mock('@/features/settings/components/ThemePanel.vue', () => stubPanel('theme'));
+
+const host = vi.hoisted(() => ({ platform: {} as Record<string, unknown> }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => host.platform }));
 
 vi.mock('@/composables/useWriteAccess', async () => {
   const { ref: r } = await import('vue');
@@ -135,6 +139,7 @@ afterEach(() => {
   active = null;
   delete window.plainshelfDemo;
   form.loadFailed = false;
+  host.platform = {};
   vi.clearAllMocks();
 });
 
@@ -143,6 +148,18 @@ function retryButton(host: HTMLElement): HTMLButtonElement | undefined {
     (button) => button.textContent?.trim() === 'Retry'
   );
 }
+
+describe('SettingsPage PDF choice', () => {
+  it.each([
+    ['shows', 'can', { openSourceExternally: vi.fn() }, true],
+    ['hides', 'cannot', {}, false]
+  ])('%s it where the platform %s open other programs', async (_verb, _can, platform, shown) => {
+    host.platform = platform;
+    const { host: page } = await mountSettings();
+
+    expect(page.querySelector('[data-panel="pdf-open"]') !== null).toBe(shown);
+  });
+});
 
 describe('SettingsPage retry', () => {
   it('hides Retry while the settings loaded', async () => {

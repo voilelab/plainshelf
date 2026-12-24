@@ -91,7 +91,9 @@ the book's current source. The `epub` source cannot be edited or made current,
 because nothing reads an EPUB directly.
 
 You can [download it](library-and-reader.md#downloading-a-books-files) unchanged
-at any time.
+at any time. In the desktop app, **Open original EPUB** on the book page
+[opens a copy](library-and-reader.md#opening-a-file-in-another-program) in your
+computer's EPUB program, with the publisher's layout.
 
 To convert the kept original again, to pick up improvements to the converter
 or to try another layout, open the book's sources editor and select the `epub`

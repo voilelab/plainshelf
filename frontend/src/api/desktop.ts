@@ -9,6 +9,10 @@ interface DesktopImportBookResult {
   error?: string;
 }
 
+interface DesktopExternalOpenResult {
+  code?: string;
+}
+
 export interface DesktopShelfDetails {
   id: string;
   name: string;
@@ -118,6 +122,7 @@ interface DesktopAppBinding {
   GetShelfDetails: (shelfID: string) => Promise<DesktopShelfDetails>;
   ModifyShelf: (params: DesktopModifyShelfParams) => Promise<void>;
   SaveSourceDownload: (shelfID: string, bookID: string, sourceID: string) => Promise<void>;
+  OpenSourceExternally: (shelfID: string, bookID: string, sourceID: string) => Promise<DesktopExternalOpenResult>;
   OpenExternalURL: (url: string) => Promise<void>;
   GetLANShare: () => Promise<DesktopLANShareStatus>;
   SetLANShare: (params: DesktopLANShareParams) => Promise<DesktopLANShareStatus>;
@@ -304,6 +309,13 @@ export async function saveDesktopSource(
   sourceID: string
 ): Promise<void> {
   await callDesktop('SaveSourceDownload', shelfID, bookID, sourceID);
+}
+
+export async function openDesktopSourceExternally(
+  bookID: string,
+  sourceID: string
+): Promise<DesktopExternalOpenResult> {
+  return callDesktop('OpenSourceExternally', getActiveShelfID(), bookID, sourceID);
 }
 
 function inWailsApp(): boolean {

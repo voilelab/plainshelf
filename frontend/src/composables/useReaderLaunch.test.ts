@@ -18,6 +18,9 @@ const mocks = vi.hoisted(() => ({
   showToast: vi.fn(),
   isWebRuntime: vi.fn(() => false),
   getReaderLaunchMode: vi.fn(() => 'new-reader' as 'new-reader' | 'in-window'),
+  opensPdfExternally: false,
+  openExternally: vi.fn(),
+  getBook: vi.fn(),
   openDesktopReader: undefined as undefined | ((bookId: string, section?: number) => Promise<void>)
 }));
 
@@ -26,13 +29,19 @@ vi.mock('vue-router', () => ({
 }));
 
 vi.mock('@/providers', () => ({
-  getBookshelfProvider: () =>
-    mocks.openDesktopReader ? { openDesktopReader: mocks.openDesktopReader } : {},
+  getBookshelfProvider: () => ({ getBook: mocks.getBook }),
   isWebRuntime: mocks.isWebRuntime
 }));
 
 vi.mock('@/composables/useReaderLaunchPreference', () => ({
   getReaderLaunchMode: mocks.getReaderLaunchMode
+}));
+
+vi.mock('@/composables/useExternalOpen', () => ({
+  useExternalOpen: () => ({
+    opensPdfExternally: { value: mocks.opensPdfExternally },
+    openExternally: mocks.openExternally
+  })
 }));
 
 vi.mock('@/composables/useToasts', () => ({
@@ -169,6 +178,49 @@ describe('useReaderLaunch launchReader', () => {
     expect(openReader).not.toHaveBeenCalled();
     expect(openSpy).not.toHaveBeenCalled();
     expect(mocks.showToast).not.toHaveBeenCalled();
+  });
+});
+
+describe('useReaderLaunch with PDFs set to the default program', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.isWebRuntime.mockReturnValue(false);
+    mocks.getReaderLaunchMode.mockReturnValue('in-window');
+    mocks.openDesktopReader = undefined;
+    mocks.opensPdfExternally = true;
+  });
+
+  afterEach(() => {
+    mocks.opensPdfExternally = false;
+  });
+
+  it('opens the current source of a PDF there', async () => {
+    mocks.getBook.mockResolvedValue({ id: 'book-1', format: 'pdf', current_source: 'src' });
+    useReaderLaunch().launchReader('book-1');
+
+    await vi.waitFor(() => expect(mocks.openExternally).toHaveBeenCalledWith('book-1', 'src'));
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an EPUB conversion', () => Promise.resolve({ id: 'book-1', format: 'md', current_source: 'src' })],
+    ['a book that cannot be looked up', () => Promise.reject(new Error('offline'))]
+  ])('keeps %s in the built-in reader', async (_name, lookup) => {
+    mocks.getBook.mockImplementation(lookup);
+    useReaderLaunch().launchReader('book-1', 2);
+
+    await vi.waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith({ path: '/reader/book-1', query: { section: '2' } })
+    );
+    expect(mocks.openExternally).not.toHaveBeenCalled();
+  });
+
+  it('does not look the book up when PDFs use the built-in reader', () => {
+    mocks.opensPdfExternally = false;
+    useReaderLaunch().launchReader('book-1');
+
+    expect(mocks.push).toHaveBeenCalledWith({ path: '/reader/book-1' });
+    expect(mocks.getBook).not.toHaveBeenCalled();
   });
 });
 
