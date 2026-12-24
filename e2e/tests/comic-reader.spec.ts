@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { useServer } from './support/server';
 import { tinyPngBase64 } from './support/books';
 
@@ -19,11 +19,11 @@ function portraitPng(): Buffer {
   };
   const header = Buffer.alloc(13);
   header.writeUInt32BE(1, 0);
-  header.writeUInt32BE(2, 4);
+  header.writeUInt32BE(3, 4);
   header.set([8, 0, 0, 0, 0], 8);
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.from([0, 255, 0, 128]))), chunk('IEND', Buffer.alloc(0))
+    chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.from([0, 255, 0, 128, 0, 255]))), chunk('IEND', Buffer.alloc(0))
   ]);
 }
 
@@ -43,6 +43,36 @@ async function writeComic(shelfDir: string, id: string, direction: string, liste
     await fs.writeFile(path.join(sourceDir, 'assets', name), image);
   }
   return bookDir;
+}
+
+function comicLayout(page: Page) {
+  return page.locator('.comic-reader').evaluate((reader) => {
+    const viewport = reader.querySelector('.comic-viewport')!;
+    const image = [...reader.querySelectorAll('.comic-page-image img')].find((img) => img.getClientRects().length > 0)!;
+    const { width, height } = image.getBoundingClientRect();
+    return { reader: reader.clientHeight, viewport: viewport.clientHeight, top: viewport.scrollTop, left: viewport.scrollLeft, width, height };
+  });
+}
+
+async function toggleControlsWithoutReflow(page: Page): Promise<void> {
+  const toolbar = page.locator('.comic-toolbar');
+  const navigation = page.locator('.comic-navigation');
+  const viewport = page.locator('.comic-viewport');
+  await expect(toolbar).toBeHidden();
+  await expect(navigation).toBeHidden();
+  const before = await comicLayout(page);
+  expect(before.viewport).toBe(before.reader);
+  await viewport.click();
+  await expect(toolbar).toBeVisible();
+  await expect(navigation).toBeVisible();
+  expect(await comicLayout(page)).toEqual(before);
+  for (const bar of [toolbar, navigation]) {
+    expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await viewport.click();
+  await expect(toolbar).toBeHidden();
+  await viewport.click();
+  await expect(toolbar).toBeVisible();
 }
 
 test('reads ltr and rtl comics, restores page progress, sizes pages, edits pages touching only source.txt and one image, and copies a page into the cover', { tag: '@smoke' }, async ({ page }) => {
@@ -69,6 +99,7 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, edits pages
     await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     const imageBox = await image.boundingBox();
     expect(imageBox!.height).toBeLessThan(direction === 'ltr' ? 720 : 844);
+    if (direction === 'rtl') await toggleControlsWithoutReflow(page);
     const viewport = page.locator('.comic-viewport');
     const box = await viewport.boundingBox();
     await viewport.click({ position: { x: box!.width * (direction === 'ltr' ? 0.9 : 0.1), y: box!.height / 2 } });
@@ -78,6 +109,10 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, edits pages
     await expect(counter).toHaveText('3 / 3');
     await expect(image).toHaveAttribute('alt', 'Page 3');
     await expect(page.locator('.comic-progress')).toContainText('100%');
+    if (direction === 'rtl') {
+      await expect(page.locator('.comic-toolbar')).toBeHidden();
+      await viewport.click();
+    }
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.goto(`${baseUrl}/books/comic${direction}`);
     await expect(page.locator('.progress-percent')).toHaveText('100%');
@@ -108,6 +143,7 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, edits pages
       await expect(page.locator('.comic-zoom')).toHaveText('100%');
       await page.getByRole('combobox', { name: 'Page size' }).selectOption('fit-width');
     }
+    if (size.width === 390) await toggleControlsWithoutReflow(page);
     await expect(page.getByRole('combobox', { name: 'Page size' })).toHaveValue('fit-width');
     await expect.poll(async () => Math.round((await fitImage.boundingBox())!.width)).toBe((await scroll()).width);
     const start = await scroll();

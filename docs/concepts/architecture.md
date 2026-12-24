@@ -303,8 +303,9 @@ the desktop too, by `frontend/src/storage/shelfBackdrops.ts`, and images are
 capped at 8 MB. Nothing is written to the shelf, so it does not follow the shelf
 to another device; the Android shell offers no control for it.
 
-The mobile reader's one-time gesture hint (`reader-mobile-gesture-hint-seen`)
-is not a preference and stays in `localStorage`.
+The one-time gesture hints of the mobile text and comic readers
+(`reader-mobile-gesture-hint-seen`, `reader-comic-gesture-hint-seen`) are not
+preferences and stay in `localStorage`.
 
 ---
 

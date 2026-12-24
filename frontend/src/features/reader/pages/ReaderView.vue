@@ -7,7 +7,7 @@
     :pages="pages" :index="currentSectionIndex" :direction="pageDirection"
     :percent="progress?.percent ?? 0" :loading="loading" :error="error" :save-error="saveError"
     :show-back-navigation="showBackNavigation"
-    :pdf-document="pdfDocument"
+    :pdf-document="pdfDocument" :immersive="isMobileReader"
     :can-set-cover="writesEnabled && bookFormat === 'images'" :setting-cover="settingCover" :cover-status="coverStatus"
     @back="goBack" @open-book-detail="openBookDetail" @retry="loadBookAndApplySectionDeepLink"
     @previous="goPrevSection" @next="goNextSection" @select="goToSection"

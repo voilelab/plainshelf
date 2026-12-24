@@ -42,6 +42,13 @@ time. Tap the left or right edge, use the arrow
 keys, or swipe horizontally to turn pages. The bottom controls also let you
 choose a page.
 
+On the Android app and narrow browser screens the page fills the screen and the
+controls stay hidden. Tap the center of the page to show or hide them; showing
+them does not resize or move the page. Turning a page with a tap or swipe hides
+them again, while the page slider and the buttons keep them open. A reminder of
+these gestures appears the first time you open a comic, and the **?** button in
+the controls brings it back.
+
 For left-to-right books, tap right, press Right Arrow, or swipe left for the
 next page. For right-to-left books, tap left, press Left Arrow, or swipe right.
 
@@ -53,8 +60,8 @@ by dragging, and scrolling past its end does not turn the page. Each new page
 starts at its top corner on the reading side. Horizontal swipes pan instead of
 turning while the page is wider than the screen, and tapping or swiping does not
 turn pages while the browser itself is pinch-zoomed; use the buttons or arrow
-keys then. The size and zoom are saved on the device for every comic, not in the
-shelf.
+keys then. On a phone, tapping the center still shows the buttons. The size and
+zoom are saved on the device for every comic, not in the shelf.
 
 Turning one page slides the new page in from the reading side; jumping with the
 page slider does not animate. **Settings → Reading → Page turns** turns the
