@@ -205,6 +205,7 @@ describe('useBookActions download', () => {
 
   it('hands the current source to the browser as a link', async () => {
     mocks.sourceDownloadLink.mockResolvedValue('/api/download');
+    mocks.provider.listSources.mockResolvedValue([{ id: 'src', format: 'txt' }, { id: 'newer', format: 'md' }]);
 
     await useBookActions().downloadBook(book({ current_source: 'src' }));
 
@@ -223,14 +224,14 @@ describe('useBookActions download', () => {
     expect(clicked).toEqual([{ href: 'blob:file', name: 'Field Notes.epub' }]);
   });
 
-  it('downloads the newest readable source of a book that names none', async () => {
+  it.each(['', 'gone'])('downloads the newest readable source when the current one is "%s"', async (current) => {
     const saveSourceToFile = vi.fn();
     mocks.platform = { saveSourceToFile };
     mocks.provider.listSources.mockResolvedValue([
       { id: 'old', format: 'txt' }, { id: 'new', format: 'md' }, { id: 'kept', format: 'epub' }
     ]);
 
-    await useBookActions().downloadBook(book({ current_source: '' }));
+    await useBookActions().downloadBook(book({ current_source: current }));
 
     expect(saveSourceToFile).toHaveBeenCalledWith('book-1', 'new');
     expect(clicked).toEqual([]);

@@ -45,11 +45,11 @@ async function saveInBrowser(bookId: string, sourceId: string, byLink: boolean):
 }
 
 async function readableSourceId(book: Book): Promise<string> {
-  if (book.current_source) return book.current_source;
-  const readable = (await getBookshelfProvider().listSources(book.id)).filter((source) => !isArchiveFormat(source.format));
-  const newest = readable.at(-1);
-  if (!newest) throw new Error(t('bookDetail.errors.downloadFailed'));
-  return newest.id;
+  const sources = await getBookshelfProvider().listSources(book.id);
+  const current = sources.find((source) => source.id === book.current_source);
+  const chosen = current ?? sources.filter((source) => !isArchiveFormat(source.format)).at(-1) ?? sources.at(-1);
+  if (!chosen) throw new Error(t('bookDetail.errors.downloadFailed'));
+  return chosen.id;
 }
 
 export function useBookActions(options: UseBookActionsOptions = {}) {
