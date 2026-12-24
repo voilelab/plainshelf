@@ -165,6 +165,7 @@ import {
   MOBILE_DEFAULT_FONT_SIZE,
   useReaderSettings
 } from '@/features/reader/composables/useReaderSettings';
+import { readerTypographyStyle, useReaderTypography } from '@/features/reader/composables/useReaderTypography';
 import { useReaderBackButton } from '@/features/reader/composables/useReaderBackButton';
 import { useReadingHeartbeat } from '@/features/reader/composables/useReadingHeartbeat';
 import { useSeriesContinuation } from '@/features/reader/composables/useSeriesContinuation';
@@ -253,6 +254,7 @@ const {
   setFontFamily,
   setTheme
 } = useReaderSettings(defaultFontSize);
+const { typography } = useReaderTypography();
 const { t } = useI18n();
 const readingHeartbeat = useReadingHeartbeat(() => id.value);
 const { writesEnabled } = useWriteAccess();
@@ -278,8 +280,11 @@ async function setCurrentPageAsCover(index: number): Promise<void> {
 
 const readerStyleVars = computed(() => ({
   '--reader-font-size': `${fontSize.value}px`,
-  '--reader-font-family': getReaderFontFamily(fontFamily.value)
+  '--reader-font-family': getReaderFontFamily(fontFamily.value),
+  ...readerTypographyStyle(typography.value)
 }));
+
+watch(typography, () => void syncCurrentScroll());
 
 useDocumentTitle(() => [t('reader.title'), title.value, t('app.name')]);
 

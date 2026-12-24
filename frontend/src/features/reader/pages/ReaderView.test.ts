@@ -11,6 +11,7 @@ const reader = vi.hoisted(() => {
     sections: undefined as unknown as Ref<unknown[]>,
     goPrevSection: vi.fn(),
     goNextSection: vi.fn(),
+    syncCurrentScroll: vi.fn(),
     markFinished: vi.fn(),
     comicTurn: vi.fn(),
     textTurn: vi.fn()
@@ -58,7 +59,7 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       goNextSection: reader.goNextSection,
       goPrevSectionEnd: vi.fn(),
       goToSection: vi.fn().mockResolvedValue(undefined),
-      syncCurrentScroll: vi.fn().mockResolvedValue(undefined),
+      syncCurrentScroll: reader.syncCurrentScroll,
       markFinished: reader.markFinished,
       flushReadingProgress: vi.fn().mockResolvedValue(undefined),
       startProgressAutosave: vi.fn(),
@@ -143,7 +144,6 @@ vi.mock('vue-router', () => ({
 }));
 
 const READER_PROPS = vi.hoisted(() => [
-  'style',
   'bookId',
   'title',
   'bookFormat',
@@ -228,6 +228,7 @@ vi.mock('@/features/reader/components/FontSelectionModal.vue', () => ({
 }));
 
 import ReaderView from './ReaderView.vue';
+import { useReaderTypography } from '@/features/reader/composables/useReaderTypography';
 import { setReadingMode } from '@/composables/usePageTurnPreference';
 
 let mounted: { app: App; host: HTMLElement } | null = null;
@@ -260,6 +261,7 @@ beforeEach(() => {
   router.replace.mockReset();
   reader.goPrevSection.mockReset();
   reader.goNextSection.mockReset();
+  reader.syncCurrentScroll.mockReset().mockResolvedValue(undefined);
   reader.markFinished.mockReset().mockResolvedValue(undefined);
   reader.comicTurn.mockReset();
   reader.textTurn.mockReset();
@@ -316,6 +318,28 @@ describe('ReaderView navigation chrome', () => {
     host.querySelector<HTMLButtonElement>('.open-book-detail')?.click();
 
     expect(router.push).toHaveBeenCalledWith('/books/book-1');
+  });
+
+  it.each([
+    ['desktop', false],
+    ['mobile', true]
+  ])('applies a layout change to the %s reader and returns to the reading position', async (_, mobile) => {
+    runtime.mobilePresentation = mobile;
+    const host = mount();
+    await flush();
+    const view = host.querySelector<HTMLElement>(mobile ? '.mobile-reader' : '.desktop-reader')!;
+    expect(view.style.getPropertyValue('--reader-line-height')).toBe('1.9');
+    expect(reader.syncCurrentScroll).not.toHaveBeenCalled();
+
+    const { setTypography, resetTypography } = useReaderTypography();
+    setTypography('lineSpacing', 'relaxed');
+    await flush();
+    expect(view.style.getPropertyValue('--reader-line-height')).toBe('2.2');
+    expect(reader.syncCurrentScroll).toHaveBeenCalledTimes(1);
+
+    resetTypography();
+    await flush();
+    expect(view.style.getPropertyValue('--reader-line-height')).toBe('1.9');
   });
 
   it('changes chapters without navigating browser history', async () => {

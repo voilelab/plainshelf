@@ -73,6 +73,28 @@ panel has a **Series** field: **Present** lists books with any series,
 **Unset** lists books without one, and picking a name lists that series. To
 find books that still need a series, choose **Unset**.
 
+## Fonts, theme and layout
+
+The reader's **Aa** button sets the reading font, the theme and the page layout
+for text and Markdown books. Under **Layout**, choose the line spacing,
+paragraph spacing, first-line indent, page margins and alignment. A sample below
+the choices shows the result, the open book follows at once, and the reader
+stays at the passage you were reading. **Reset layout** returns those five to
+the original look and leaves the font, font size and theme alone.
+
+- First-line indent applies to ordinary paragraphs only. Headings, lists,
+  quotes, code and tables are not indented, and neither is a paragraph that the
+  book already indents with full-width spaces. In a plain text file the reader
+  cannot tell a chapter title from a paragraph, so titles are indented too.
+- In a plain text file whose lines are paragraphs, each line is indented. When
+  the line breaks fall in the middle of sentences, only the first line of the
+  paragraph is.
+- Paragraph spacing changes the gap where the text has a blank line. Lines that
+  follow each other without one stay together.
+
+The choices are saved on the device, and the PlainShelf desktop app and the
+standalone reader share them. Comics and PDFs are unaffected.
+
 ## Reading on a phone or narrow screen
 
 On the Android app and narrow browser screens, the reader uses an immersive

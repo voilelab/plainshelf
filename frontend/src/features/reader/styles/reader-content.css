@@ -73,7 +73,7 @@
      or the overflow: hidden reader layout clips the bottom at zoom > 1. */
   max-height: min(calc(72vh / var(--app-zoom, 1)), calc(100vh / var(--app-zoom, 1) - 224px));
   overflow-y: auto;
-  padding: 18px 26px;
+  padding: 18px calc(26px * var(--reader-page-margin-scale, 1));
   scrollbar-gutter: stable both-edges;
   outline: none;
 }
@@ -97,14 +97,23 @@
   color: var(--reader-ink);
   font-family: var(--reader-font-family, Georgia, 'Times New Roman', 'Noto Serif TC', 'Songti TC', serif);
   font-size: var(--reader-font-size, 20px);
-  line-height: 1.9;
+  line-height: var(--reader-line-height, 1.9);
+  text-align: var(--reader-text-align, start);
   letter-spacing: 0.01em;
   transition: font-size 140ms ease-out;
 }
 
 .reader-text-block {
-  margin: 0 0 calc(var(--reader-font-size, 20px) * 0.92);
+  margin: 0 0 calc(var(--reader-font-size, 20px) * var(--reader-paragraph-gap, 0.92));
   white-space: pre-wrap;
+}
+
+.reader-text-line {
+  display: block;
+}
+
+.reader-text-line--indented {
+  text-indent: var(--reader-first-line-indent, 0);
 }
 
 /* Blocks are wrapped per item for virtualization, so each block is the last
@@ -139,11 +148,21 @@
 
 .reader-safe-html :deep(.reader-asset-slot) {
   display: block;
+  text-indent: 0;
 }
 
 .reader-safe-html :deep(.reader-text-block),
 .reader-safe-html :deep(p) {
-  margin: 0 0 calc(var(--reader-font-size, 20px) * 0.92);
+  margin: 0 0 calc(var(--reader-font-size, 20px) * var(--reader-paragraph-gap, 0.92));
+}
+
+.reader-safe-html :deep(p) {
+  text-indent: var(--reader-first-line-indent, 0);
+}
+
+.reader-safe-html :deep(.reader-paragraph--source-indented),
+.reader-safe-html :deep(:is(blockquote, li, dd, table) p) {
+  text-indent: 0;
 }
 
 .reader-text :deep(.reader-block-window-item:last-child .reader-safe-html .reader-text-block:last-child),
@@ -327,7 +346,7 @@
     max-height: none;
     flex: 1;
     min-height: 0;
-    padding: 12px 8px 16px;
+    padding: 12px calc(8px * var(--reader-page-margin-scale, 1)) 16px;
   }
 
   .reader-content--paged {

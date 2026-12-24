@@ -104,4 +104,13 @@ describe('ReaderSafeHtml', () => {
     expect(images).toHaveLength(1);
     expect(images[0].getAttribute('data-name')).toBe('cover.jpg');
   });
+
+  it('marks only paragraphs the source already indents', async () => {
+    const { host } = await mount('　　已縮排\n\n未縮排\n\n<p>&emsp;&emsp;HTML 縮排</p>\n\n<p>\n  HTML 換行</p>');
+
+    const marked = [...host.querySelectorAll('p')].map((p) =>
+      p.classList.contains('reader-paragraph--source-indented')
+    );
+    expect(marked).toEqual([true, false, true, false]);
+  });
 });

@@ -455,9 +455,9 @@ onBeforeUnmount(() => {
   max-height: none;
   padding:
     max(24px, env(safe-area-inset-top))
-    max(20px, env(safe-area-inset-right))
+    max(calc(20px * var(--reader-page-margin-scale, 1)), env(safe-area-inset-right))
     max(28px, env(safe-area-inset-bottom))
-    max(20px, env(safe-area-inset-left));
+    max(calc(20px * var(--reader-page-margin-scale, 1)), env(safe-area-inset-left));
   scrollbar-gutter: auto;
   overscroll-behavior-y: contain;
   touch-action: pan-y pinch-zoom;

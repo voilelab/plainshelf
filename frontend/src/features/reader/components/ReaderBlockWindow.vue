@@ -120,6 +120,16 @@ function disconnect(): void {
 
 reset();
 
+watch(
+  () => props.estimate,
+  (next, previous) => {
+    if (!next || !previous) return;
+    props.items.forEach((item, index) => {
+      if (!active.value[index]) heights.value[index] *= next(item, index) / previous(item, index);
+    });
+  }
+);
+
 defineExpose({ heights: readonly(heights) });
 
 onMounted(connect);
