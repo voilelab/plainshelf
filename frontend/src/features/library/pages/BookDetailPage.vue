@@ -142,6 +142,9 @@
               <p class="progress-device-note" data-testid="progress-device-note">
                 {{ t('bookDetail.progress.deviceOnly') }}
               </p>
+              <p v-if="externalOpenNote" class="progress-device-note" data-testid="external-open-note">
+                {{ externalOpenNote }}
+              </p>
 
               <div class="primary-actions">
                 <button
@@ -151,6 +154,16 @@
                   @click="onReadClick"
                 >
                   {{ readingActionLabel }}
+                </button>
+                <button
+                  v-if="epubOriginal"
+                  class="button"
+                  type="button"
+                  data-testid="open-epub-original"
+                  :disabled="isOpeningExternally(id, epubOriginal.id)"
+                  @click="openExternally(id, epubOriginal.id)"
+                >
+                  {{ t('externalOpen.openEpub') }}
                 </button>
                 <BookDownloadMenu
                   :sources="sources"
@@ -274,6 +287,7 @@ import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
 import TransferBookModal from '@/features/library/components/TransferBookModal.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useBookActions } from '@/composables/useBookActions';
+import { useExternalOpen } from '@/composables/useExternalOpen';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useBookDetail } from '@/features/library/composables/useBookDetail';
 import { getReadingAction, resolveReadingPercent } from '@/features/library/utils/bookDetail';
@@ -395,6 +409,22 @@ const {
   }
 });
 
+const { canOpenExternally, opensPdfExternally, openExternally, isOpeningExternally } = useExternalOpen();
+const epubOriginal = computed(() =>
+  canOpenExternally.value
+    ? sources.value
+        .filter((source) => source.format === 'epub')
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .at(0)
+    : undefined
+);
+const readsExternally = computed(() => opensPdfExternally.value && book.value?.format === 'pdf');
+const externalOpenNote = computed(() => {
+  if (!epubOriginal.value && !readsExternally.value) return '';
+  if (readOnly.value) return t('externalOpen.copyNote');
+  return readsExternally.value ? t('externalOpen.pdfNote') : t('externalOpen.epubNote');
+});
+
 const { transferDestinationShelves, ensureShelvesLoaded } = useShelvesStore();
 const hasTransferDestinations = computed(() => transferDestinationShelves.value.length > 0);
 
@@ -423,7 +453,7 @@ async function onReadClick(): Promise<void> {
     return;
   }
 
-  if (readingAction.value !== 'reread') {
+  if (readingAction.value !== 'reread' || readsExternally.value) {
     goRead(id.value);
     return;
   }

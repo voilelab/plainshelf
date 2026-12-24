@@ -12,6 +12,10 @@ describe('getPlatformCapabilities in a browser', () => {
     expect(getPlatformCapabilities().openExternalUrl).toBeTypeOf('function');
   });
 
+  it('cannot open files in other programs', () => {
+    expect(getPlatformCapabilities().openSourceExternally).toBeUndefined();
+  });
+
   it('takes shelf management from the wasm demo host page', () => {
     const chooseShelfDirectory = async () => 'My Books';
     const shelves = { browserStorage: true } as NonNullable<Window['plainshelfDemoPlatform']>['shelves'];

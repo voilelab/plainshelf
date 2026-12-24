@@ -38,6 +38,20 @@ describe('WailsPlatform.openReader', () => {
   });
 });
 
+it('hands the outcome of opening a file in the default program back', async () => {
+  try {
+    const OpenSourceExternally = vi.fn().mockResolvedValue({ code: 'NO_APP' });
+    bindWails({ DesktopApp: { OpenSourceExternally } });
+    vi.stubGlobal('window', { __PLAINSHELF_DESKTOP__: true });
+
+    await expect(createWailsPlatform().openSourceExternally!('book-1', 'src')).resolves.toEqual({ code: 'NO_APP' });
+    expect(OpenSourceExternally).toHaveBeenCalledWith(expect.anything(), 'book-1', 'src');
+  } finally {
+    vi.unstubAllGlobals();
+    unbindWails();
+  }
+});
+
 it('exposes virtual-shelf management only when the native bindings exist', async () => {
   try {
     vi.stubGlobal('window', { location: { search: '?desktop-shell-preview=1' } });

@@ -12,12 +12,15 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
 - Comic archives other than CBZ, DRM, OCR, multi-user accounts, cloud sync,
   public sharing, and plugins are outside the current scope unless the user
   changes it.
-- PDF is kept as its original file in a `pdf` source and read from it; do not
-  convert, OCR, or edit it.
+- PDF is kept as its original file in a `pdf` source and read from it; PlainShelf
+  does not convert, OCR, or edit it.
 - EPUB is converted at import to text/Markdown, or to an `images` source when
   the user picks comic pages, which is what the reader reads; the original file
   is also kept unchanged in an `epub` source that never becomes the current
   source. Do not add EPUB rendering.
+- The desktop app opens a PDF or EPUB original of a writable local shelf in the
+  system's default program in place, so that program's edits reach the shelf.
+  Any other shelf opens a read-only copy.
 - CBZ is unpacked into an `images` source, which is what the reader reads, and
   the archive is also kept unchanged in a `cbz` source that never becomes the
   current source. Pages keep their original image type; do not transcode them.

@@ -19,6 +19,11 @@ export interface StorageEstimateResult {
   quota?: number;
 }
 
+export interface ExternalOpenResult {
+  code?: string;
+  read_only_copy?: boolean;
+}
+
 export interface PlatformCapabilities {
   shelves?: {
     browserStorage?: boolean;
@@ -45,6 +50,7 @@ export interface PlatformCapabilities {
   openShelfFolder?(id: string): Promise<void>;
   chooseShelfDirectory?(): Promise<string | null>;
   saveSourceToFile?(bookId: string, sourceId: string): Promise<string | void>;
+  openSourceExternally?(bookId: string, sourceId: string): Promise<ExternalOpenResult>;
   downloadsByLink?: boolean;
   openReader?(id: string, section?: number): Promise<void>;
   openExternalUrl?(url: string): Promise<void>;

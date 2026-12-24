@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/internal/preferences"
@@ -31,6 +32,7 @@ type DesktopApp struct {
 	readHistoryPath     string
 	readingProgressPath string
 	readingStatsPath    string
+	openedCopiesDir     string
 	readingProgressSync *readingprogress.Store
 	preferences         *preferences.Store
 	startupErr          error
@@ -53,7 +55,11 @@ func (a *DesktopApp) secretStore() secretStore {
 var openFinder = util.OpenFinder
 
 func NewDesktopApp(native nativeUI) *DesktopApp {
-	return &DesktopApp{native: native, preferences: newPreferencesStore(preferences.AppDesktop)}
+	return &DesktopApp{
+		native:          native,
+		preferences:     newPreferencesStore(preferences.AppDesktop),
+		openedCopiesDir: defaultOpenedCopiesDir(),
+	}
 }
 
 func newPreferencesStore(app string) *preferences.Store {
@@ -80,6 +86,7 @@ func (a *DesktopApp) Startup(context.Context) {
 		return
 	}
 	a.apiHandler = a.app.Handler()
+	removeStaleCopies(a.openedCopiesDir, time.Now())
 }
 
 func (a *DesktopApp) DomReady(context.Context) {

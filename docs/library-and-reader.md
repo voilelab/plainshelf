@@ -59,7 +59,7 @@ edits first. **Download** in a card's context menu saves the current version.
 | Text | `.txt` |
 | Markdown | `.md`, or a `.zip` with the text and its `assets/` folder when it has illustrations |
 | Images | `.cbz` with the pages numbered in reading order; the images are not converted |
-| PDF, EPUB, CBZ | The original file, unchanged |
+| PDF, EPUB, CBZ | The original file as it is in the shelf |
 
 A page whose image is missing is left out of the `.cbz`, and its number is
 skipped. The reading direction is not part of the file.
@@ -69,6 +69,36 @@ get the same name, the source that is not current has its ID added.
 
 The desktop app asks where to save the file. On Android the button is called
 **Export file**; see [Android app](android-app.md).
+
+## Opening a file in another program
+
+The desktop app can open an EPUB or PDF in the program your computer uses for
+that kind of file. A book with a kept EPUB original has **Open original EPUB**
+on its page; **Read** still opens the converted text. For PDFs, choose
+**Settings → Reading → How to open PDFs → Default program**, and **Read** opens
+them there instead of in the built-in reader, which stays the default. The
+choice is saved on the device.
+
+What the program opens depends on the shelf:
+
+- **A shelf on this computer or a network folder that you can change:** the file
+  in the shelf itself. Changes you save there change the book's original file,
+  and PlainShelf keeps no earlier version, so back up a file you want to keep.
+- **A read-only shelf, or one read from WebDAV or another PlainShelf:** a
+  read-only copy. Changes do not reach the shelf.
+
+An EPUB you edited this way does not change what **Read** shows until you
+[convert the original again](epub-import.md#the-original-file). A program that
+imports files into its own library, as Apple Books does with an EPUB, edits its
+own copy rather than the file in the shelf. Reading progress in another program
+is not recorded in PlainShelf.
+
+Copies are kept in `PlainShelf/opened` in your user cache folder
+(`~/Library/Caches` on macOS). When the app starts, it deletes those that have
+not changed for a week.
+
+If no program can open the file, or it does not start, the app says so and
+offers **Download instead**.
 
 ## Continuing a series
 

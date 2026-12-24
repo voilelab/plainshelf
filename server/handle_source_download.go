@@ -82,23 +82,50 @@ func safeFileTitle(title string) string {
 	return cleaned
 }
 
-func (h *sourceHandlers) openDownload(shelfID, bookID, sourceID string) (*SourceDownload, error) {
+func (h *sourceHandlers) visibleSource(shelfID, bookID, sourceID string) (*shelf.ShelfData, *shelf.Book, *shelf.Source, error) {
 	shelfData, ok := h.shelves.GetShelf(shelfID)
 	if !ok {
-		return nil, util.Errorf("shelf with ID %q not found", shelfID)
+		return nil, nil, nil, util.Errorf("shelf with ID %q not found", shelfID)
 	}
 	listing, err := shelfData.GetBookListing(bookID)
 	if err != nil {
-		return nil, util.Errorf("%w", err)
+		return nil, nil, nil, util.Errorf("%w", err)
 	}
 	if !h.visibility(shelfData).allowsListing(listing) {
-		return nil, util.Errorf("%w", shelf.ErrBookNotFound)
+		return nil, nil, nil, util.Errorf("%w", shelf.ErrBookNotFound)
 	}
 	source, err := listing.Book.GetSource(sourceID)
 	if err != nil {
-		return nil, util.Errorf("%w", err)
+		return nil, nil, nil, util.Errorf("%w", err)
 	}
-	return newSourceDownload(listing.Book, source)
+	return shelfData, listing.Book, source, nil
+}
+
+func (h *sourceHandlers) openDownload(shelfID, bookID, sourceID string) (*SourceDownload, error) {
+	_, book, source, err := h.visibleSource(shelfID, bookID, sourceID)
+	if err != nil {
+		return nil, err
+	}
+	return newSourceDownload(book, source)
+}
+
+func (h *sourceHandlers) editableOriginalPath(shelfID, bookID, sourceID string) (relPath string, editable bool, err error) {
+	shelfData, _, source, err := h.visibleSource(shelfID, bookID, sourceID)
+	if err != nil {
+		return "", false, err
+	}
+	if _, local := shelfData.LocalFiles(); !local || shelfData.ReadOnly() {
+		return "", false, nil
+	}
+	name, err := source.OriginalFileName()
+	if err != nil {
+		return "", false, util.Errorf("%w", err)
+	}
+	relPath, err = source.AssetPath(name)
+	if err != nil {
+		return "", false, util.Errorf("%w", err)
+	}
+	return relPath, true, nil
 }
 
 func (h *sourceHandlers) downloadSource(w http.ResponseWriter, r *http.Request) {

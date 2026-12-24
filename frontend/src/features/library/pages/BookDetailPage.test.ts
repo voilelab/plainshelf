@@ -20,6 +20,11 @@ const mocks = vi.hoisted(() => ({
   detailBook: null as any,
   savedBook: null as any,
   currentSource: null as any,
+  sources: null as any,
+  progress: null as any,
+  goRead: vi.fn(),
+  saveReadProgress: vi.fn(),
+  platform: {} as Record<string, unknown>,
   guardDirty: null as any,
   guardConfirmation: null as any
 }));
@@ -61,13 +66,15 @@ vi.mock('@/features/library/composables/useBookDetail', async () => {
   const { ref } = await import('vue');
   mocks.detailBook = ref<Book | null>(null);
   mocks.currentSource = ref(null);
+  mocks.sources = ref([]);
+  mocks.progress = ref({ char_offset: 25, percent: 25 });
   return {
     useBookDetail: () => ({
       book: mocks.detailBook,
-      progress: ref({ char_offset: 25, percent: 25 }),
+      progress: mocks.progress,
       progressContentLength: ref(null),
       currentSource: mocks.currentSource,
-      sources: ref([]),
+      sources: mocks.sources,
       chapters: ref([{ index: 0, title: 'One' }]),
       loading: ref(false),
       error: ref(''),
@@ -134,7 +141,7 @@ vi.mock('@/composables/useBookActions', async () => {
       cancelTransfer: empty,
       submitTransfer: empty,
       canOpenBookFolder: ref(false),
-      goRead: empty,
+      goRead: mocks.goRead,
       openBookFolder: empty,
       downloadBook: empty,
       downloadSource: empty,
@@ -181,8 +188,9 @@ vi.mock('@/composables/useOfflineDownload', async () => {
 });
 
 vi.mock('@/composables/useDocumentTitle', () => ({ useDocumentTitle: vi.fn() }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks.platform }));
 vi.mock('@/providers', () => ({
-  getBookshelfProvider: () => ({ saveReadProgress: vi.fn() }),
+  getBookshelfProvider: () => ({ saveReadProgress: mocks.saveReadProgress }),
   bookshelfWriter: () => ({
     refreshSourceMeta: vi.fn(),
     deleteSourceComment: mocks.deleteSourceComment
@@ -284,6 +292,7 @@ vi.mock('@/components/ProgressBar.vue', async () => {
   return { default: defineComponent({ setup: () => () => h('div') }) };
 });
 
+import { usePdfOpenPreference } from '@/composables/usePdfOpenPreference';
 import { setLocale } from '@/i18n';
 import BookDetailPage from './BookDetailPage.vue';
 
@@ -352,6 +361,12 @@ beforeEach(() => {
     folders: ['fiction']
   } satisfies Book;
   mocks.currentSource.value = null;
+  mocks.sources.value = [];
+  mocks.progress.value = { char_offset: 25, percent: 25 };
+  mocks.goRead.mockReset();
+  mocks.saveReadProgress.mockReset().mockResolvedValue(undefined);
+  mocks.platform = {};
+  usePdfOpenPreference().setPdfOpenMode('built-in');
   mocks.deleteSourceComment.mockReset().mockResolvedValue(undefined);
 });
 
@@ -556,5 +571,82 @@ describe('BookDetailPage reading progress', () => {
     expect(host.querySelector('[data-testid="progress-device-note"]')?.textContent?.trim()).toBe(
       'Progress is saved on this device only; other devices and browsers keep their own.'
     );
+  });
+});
+
+describe('BookDetailPage opening originals in another program', () => {
+  const sources = [
+    { id: 'text', format: 'md', created_at: '2026-12-03' },
+    { id: 'old-epub', format: 'epub', created_at: '2026-12-01' },
+    { id: 'new-epub', format: 'epub', created_at: '2026-12-02' }
+  ];
+  const openEpubButton = (host: HTMLElement) =>
+    host.querySelector<HTMLButtonElement>('[data-testid="open-epub-original"]');
+  const externalNote = (host: HTMLElement) => host.querySelector('[data-testid="external-open-note"]');
+
+  it('opens the newest EPUB original while Read keeps the conversion', async () => {
+    const openSourceExternally = vi.fn().mockResolvedValue({});
+    mocks.platform = { openSourceExternally };
+    mocks.sources.value = sources;
+    const host = mountPage();
+    await flush();
+
+    openEpubButton(host)?.click();
+    await flush();
+    expect(openSourceExternally).toHaveBeenCalledWith('book-1', 'new-epub');
+    expect(externalNote(host)?.textContent).toContain('convert the original again');
+
+    host.querySelector<HTMLButtonElement>('.read-button')?.click();
+    expect(mocks.goRead).toHaveBeenCalledWith('book-1');
+    expect(openSourceExternally).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that a read-only shelf opens a copy', async () => {
+    mocks.platform = { openSourceExternally: vi.fn() };
+    mocks.sources.value = sources;
+    mocks.writesEnabled.value = false;
+    const host = mountPage();
+    await flush();
+
+    expect(openEpubButton(host)).not.toBeNull();
+    expect(externalNote(host)?.textContent).toContain('read-only copy');
+  });
+
+  it('offers nothing where the platform cannot open files', async () => {
+    mocks.sources.value = sources;
+    const host = mountPage();
+    await flush();
+
+    expect(openEpubButton(host)).toBeNull();
+    expect(externalNote(host)).toBeNull();
+  });
+
+  it('offers nothing for a book without an EPUB original', async () => {
+    mocks.platform = { openSourceExternally: vi.fn() };
+    mocks.sources.value = sources.slice(0, 1);
+    const host = mountPage();
+    await flush();
+
+    expect(openEpubButton(host)).toBeNull();
+  });
+
+  it.each([
+    ['built-in', 1],
+    ['default-app', 0]
+  ] as const)('restarts a finished PDF with the %s reader, resetting progress %i times', async (mode, resets) => {
+    mocks.platform = { openSourceExternally: vi.fn() };
+    usePdfOpenPreference().setPdfOpenMode(mode);
+    mocks.detailBook.value = { ...originalBook(), format: 'pdf' };
+    mocks.progress.value = { char_offset: 9, percent: 100 };
+    const host = mountPage();
+    await flush();
+
+    host.querySelector<HTMLButtonElement>('.read-button')?.click();
+    await flush();
+    await flush();
+
+    expect(mocks.saveReadProgress).toHaveBeenCalledTimes(resets);
+    expect(mocks.goRead).toHaveBeenCalledWith('book-1');
+    expect(externalNote(host) !== null).toBe(mode === 'default-app');
   });
 });

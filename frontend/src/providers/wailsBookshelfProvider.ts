@@ -17,6 +17,7 @@ import {
   openDesktopReader,
   openDesktopShelfDirectory,
   openDesktopShelfFolder,
+  openDesktopSourceExternally,
   previewDesktopShelfID,
   removeDesktopShelf,
   saveDesktopSource
@@ -123,6 +124,7 @@ export function createWailsPlatform(): PlatformCapabilities {
     chooseShelfDirectory: host.openDesktopShelfDirectory.bind(host),
     openShelfFolder: host.openDesktopShelfFolder.bind(host),
     saveSourceToFile: host.saveSourceToFile.bind(host),
+    openSourceExternally: openDesktopSourceExternally,
     openExternalUrl: openDesktopExternalURL
   };
 }
