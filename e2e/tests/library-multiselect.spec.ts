@@ -57,6 +57,11 @@ test('moves the selected books from the toolbar in card view and the right-click
 
     await hello.click({ button: 'right' });
     await expect(page.getByRole('menuitem')).toHaveText(['Move', 'Move to trash']);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menuitem')).toHaveCount(0);
+    await expect(selectionToolbar.getByText('2 selected')).toBeVisible();
+
+    await hello.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Move', exact: true }).click();
     await moveDialog.getByLabel('Destination').selectOption(target);
     await moveDialog.getByRole('button', { name: 'Move 2 books', exact: true }).click();
