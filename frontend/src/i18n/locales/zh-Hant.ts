@@ -1348,6 +1348,8 @@ const zhHant = {
       zoomIn: '放大',
       zoomOut: '縮小',
       resetZoom: '縮放 {zoom}%，重設為 100%',
+      twoPages: '雙頁',
+      firstPageAlone: '第一頁單獨',
       setCover: '設為封面',
       coverSet: '已將第 {page} 頁設為封面。',
     },

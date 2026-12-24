@@ -38,8 +38,8 @@ Malformed ComicInfo XML fails the import.
 ## Reading comics
 
 The web, desktop, standalone reader, and Android clients display one page at a
-time. Tap the left or right edge, use the arrow
-keys, or swipe horizontally to turn pages. The bottom controls also let you
+time unless you turn on [two pages](#two-pages). Tap the left or right edge, use
+the arrow keys, or swipe horizontally to turn pages. The bottom controls also let you
 choose a page.
 
 On the Android app and narrow browser screens the page fills the screen and the
@@ -80,6 +80,27 @@ listed images through asset bundles and cache the parsed page list. A failed
 download of an available page does not mark the book as downloaded. pCloud
 shelves remain read-only; their embedded Go backend downloads the whole book
 package. Both paths preserve page order and reading direction offline.
+
+### Two pages
+
+When the window is wider than it is tall, the reader toolbar offers **Two
+pages**, which shows facing pages side by side. The earlier page is on the left
+in a left-to-right book and on the right in a right-to-left book. Turning moves
+to the next pair, and the page count shows a range such as `3–4 / 20`.
+
+**First page alone**, on by default, gives the cover its own screen so the pages
+after it pair up as they do in print. Turn it off when pairs come out one page
+off. A last page without a partner is shown alone, and a missing page keeps its
+half of the pair.
+
+Both choices are saved on the device, not in the shelf. In a window that is
+taller than it is wide the reader goes back to one page. Progress still saves
+one page: the earlier page of the pair, or the last page once it is on screen.
+Switching modes stays at that page. **Set as cover** uses the earlier page of
+the pair, or the other one when the earlier page is missing.
+
+A single image that already contains two facing pages is treated as one page
+and is still paired; turn **Two pages** off to see it at full width.
 
 ## Editing pages
 

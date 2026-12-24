@@ -1412,6 +1412,8 @@ const en = {
       zoomIn: 'Zoom in',
       zoomOut: 'Zoom out',
       resetZoom: 'Zoom {zoom}%, reset to 100%',
+      twoPages: 'Two pages',
+      firstPageAlone: 'First page alone',
       setCover: 'Set as cover',
       coverSet: 'Page {page} is now the cover.',
     },
