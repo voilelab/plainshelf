@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
-import { exportMobileBookContent } from '@/providers/mobileBookExport';
+import { exportMobileFile } from '@/providers/mobileBookExport';
 import { getBookshelfProvider } from '@/providers';
 import { createBrowserPlatform, type PlatformCapabilities } from '@/providers/platformCapabilities';
 
@@ -20,9 +20,8 @@ export function createMobilePlatform(): PlatformCapabilities {
       }
     },
     ...(Capacitor.isNativePlatform() ? {
-      async saveBookContentToFile(id: string, name: string) {
-        const blob = await getBookshelfProvider().downloadBookContent(id);
-        return exportMobileBookContent(blob, name);
+      async saveSourceToFile(bookId: string, sourceId: string) {
+        return exportMobileFile(await getBookshelfProvider().downloadSource(bookId, sourceId));
       }
     } : {})
   };

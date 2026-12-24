@@ -920,6 +920,13 @@ const zhHant = {
     requestTimeout: '請求逾時——書架可能較慢或無法連線。',
     shelfNotReady: '書架仍在啟動中，尚未就緒。'
   },
+  fileDownload: {
+    download: '下載',
+    export: '匯出檔案',
+    busy: '準備中...',
+    current: '目前版本：{name}',
+    original: '原檔：{name}'
+  },
   bookDetail: {
     documentTitle: '書籍',
     loading: '載入書籍詳情中...',
@@ -974,9 +981,6 @@ const zhHant = {
       startReading: '開始閱讀',
       continueReading: '繼續閱讀 · {percent}%',
       reread: '重新閱讀',
-      export: '匯出檔案',
-      downloadPdf: '下載 PDF',
-      exporting: '匯出中...',
       more: '更多',
       edit: '編輯',
       editSources: '編輯內文',
@@ -1764,7 +1768,7 @@ const zhHant = {
     },
     fileSource: {
       readOnly: '保留匯入時的原檔',
-      notice: '這份內容保留匯入時的原檔，無法在這裡編輯或轉換；請到書籍頁面下載。',
+      notice: '這份內容保留匯入時的原檔，無法在這裡編輯或轉換。',
       archiveNotice: '這份內容保留匯入時的 EPUB 或 CBZ 原檔。閱讀時使用由它產生的版本，所以無法編輯，也不能設為目前版本。'
     },
     editor: {

@@ -51,7 +51,7 @@
 <script setup lang="ts">
 import type { SourceMeta } from '@/types/source';
 import { useI18n } from '@/i18n';
-import { sourceCreatedLabel, sourceLabel } from '@/features/sources/utils/sourceLabel';
+import { sourceCreatedLabel, sourceLabel } from '@/utils/sourceLabel';
 
 const { t } = useI18n();
 

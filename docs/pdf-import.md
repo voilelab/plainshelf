@@ -15,8 +15,8 @@ book.
 
 ## Downloading and reading
 
-The book page offers **Download PDF**, which saves the original file. The
-desktop app asks where to save it.
+**Download** on the book page saves the original file (see
+[Downloading a book's files](library-and-reader.md#downloading-a-books-files)).
 
 The reader shows a PDF one page at a time and turns pages the way the
 [comic reader](cbz-import.md#reading-comics) does: edge taps, arrow keys,

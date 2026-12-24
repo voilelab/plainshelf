@@ -82,6 +82,18 @@
 
       <div class="topbar-spacer"></div>
 
+      <p v-if="downloadError" class="topbar-message download-error" role="alert">{{ downloadError }}</p>
+      <button
+        v-if="activeSourceId"
+        class="button"
+        type="button"
+        data-testid="source-download"
+        :disabled="downloading || isDirty"
+        @click="downloadSource(bookId, activeSourceId)"
+      >
+        {{ downloading ? t('fileDownload.busy') : downloadLabel }}
+      </button>
+
       <p v-if="isFileSource" class="topbar-message">{{ t('sources.fileSource.readOnly') }}</p>
       <template v-else-if="!isImagesSource">
         <p v-if="saveSuccess" class="topbar-message success" role="status">{{ saveSuccess }}</p>
@@ -249,7 +261,9 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
 import ConfirmModal from '@/components/ConfirmModal.vue';
+import { useBookActions } from '@/composables/useBookActions';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
+import { useDownloadLabel } from '@/composables/useDownloadLabel';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import { useWriteAccess } from '@/composables/useWriteAccess';
@@ -282,7 +296,7 @@ import {
 import { useI18n } from '@/i18n';
 import { isArchiveFormat, isFileFormat, type DeriveSourceOptions } from '@/types/source';
 import { countTextChapters } from '@/features/sources/utils/sourceConversions';
-import { sourceLabel } from '@/features/sources/utils/sourceLabel';
+import { sourceLabel } from '@/utils/sourceLabel';
 
 const { t } = useI18n();
 
@@ -331,6 +345,9 @@ const {
   createDerivedSource,
   deleteSource
 } = session;
+
+const { downloading, actionError: downloadError, downloadSource } = useBookActions();
+const { downloadLabel } = useDownloadLabel();
 
 const editorRef = ref<SourceEditorHandle | null>(null);
 const {
@@ -661,6 +678,10 @@ watch(
 
 .topbar-message.dirty {
   color: var(--warning-text);
+}
+
+.topbar-message.download-error {
+  color: var(--danger-text);
 }
 
 .topbar-message.success {

@@ -117,7 +117,7 @@ interface DesktopAppBinding {
   RetryShelf: (shelfID: string) => Promise<void>;
   GetShelfDetails: (shelfID: string) => Promise<DesktopShelfDetails>;
   ModifyShelf: (params: DesktopModifyShelfParams) => Promise<void>;
-  SaveBookContent: (shelfID: string, bookID: string, suggestedName: string) => Promise<void>;
+  SaveSourceDownload: (shelfID: string, bookID: string, sourceID: string) => Promise<void>;
   OpenExternalURL: (url: string) => Promise<void>;
   GetLANShare: () => Promise<DesktopLANShareStatus>;
   SetLANShare: (params: DesktopLANShareParams) => Promise<DesktopLANShareStatus>;
@@ -298,12 +298,12 @@ export async function importDesktopBookFromLocalPath(
   );
 }
 
-export async function saveDesktopBookContent(
+export async function saveDesktopSource(
   shelfID: string,
   bookID: string,
-  suggestedName: string
+  sourceID: string
 ): Promise<void> {
-  await callDesktop('SaveBookContent', shelfID, bookID, suggestedName);
+  await callDesktop('SaveSourceDownload', shelfID, bookID, sourceID);
 }
 
 function inWailsApp(): boolean {

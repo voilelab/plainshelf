@@ -67,6 +67,7 @@ vi.mock('@/features/library/composables/useBookDetail', async () => {
       progress: ref({ char_offset: 25, percent: 25 }),
       progressContentLength: ref(null),
       currentSource: mocks.currentSource,
+      sources: ref([]),
       chapters: ref([{ index: 0, title: 'One' }]),
       loading: ref(false),
       error: ref(''),
@@ -136,6 +137,7 @@ vi.mock('@/composables/useBookActions', async () => {
       goRead: empty,
       openBookFolder: empty,
       downloadBook: empty,
+      downloadSource: empty,
       requestMove: empty,
       cancelMove: empty,
       submitMove: empty,
@@ -157,6 +159,7 @@ vi.mock('@/composables/useShelvesStore', async () => {
     useShelvesStore: () => ({
       shelves: ref([]),
       selectedShelfID: ref('shelf-1'),
+      selectedShelf: ref(null),
       transferDestinationShelves: mocks.transferDestinations,
       ensureShelvesLoaded: mocks.ensureShelvesLoaded
     })

@@ -7,12 +7,16 @@ inside the app. Downloaded books, covers, illustrations,
 reading progress, read history, and reading time are stored locally in the app's
 private storage
 (`Directory.Data`, no runtime permission required) and never leave the device.
-The one exception is **Export file** on a book's page: it writes a copy of the
-book's text into the shared `Documents/PlainShelf/` folder so it can be opened
+The one exception is **Export file** on a book's page: it writes the chosen
+[version of the book](library-and-reader.md#downloading-a-books-files) into the shared `Documents/PlainShelf/` folder so it can be opened
 from the Files app or handed to another app. On Android 11+ the Filesystem
 plugin reaches its own files in Documents with no permission; on Android 10 and
 below it needs both `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`
 (declared with `maxSdkVersion="29"`).
+
+Exporting from a server shelf needs the server. While it is unreachable, a
+downloaded book still exports as text, as Markdown without illustrations, or as
+its original PDF; other versions report an error.
 
 On a server or pCloud shelf the app is **read-only**: it browses, reads, and
 downloads books for offline use, but it never modifies the library and issues

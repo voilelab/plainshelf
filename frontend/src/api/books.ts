@@ -435,15 +435,6 @@ export async function getBookContent(id: string): Promise<BookContent> {
   return { content: text };
 }
 
-export async function downloadBookContent(id: string): Promise<Blob> {
-  if (isMockApiMode()) {
-    const { content } = mockGetBookContent(id);
-    return delay(new Blob([content], { type: 'text/plain;charset=utf-8' }));
-  }
-
-  return await fetchBlob(buildShelfApiPath(`/books/${encodeURIComponent(id)}/content`));
-}
-
 export async function importBook(payload: BookCreateRequest): Promise<Book> {
   if (isMockApiMode()) {
     return delay(mockImportBook(payload));

@@ -9,8 +9,9 @@ import { useToasts } from '@/composables/useToasts';
 import { useReaderLaunch } from '@/composables/useReaderLaunch';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import type { BookTransferMode } from '@/api/books';
+import { sourceDownloadLink } from '@/api/sources';
 import type { Book } from '@/types/book';
-import { isFileFormat } from '@/types/source';
+import { isArchiveFormat } from '@/types/source';
 import type { TaskStatus } from '@/types/task';
 import { getFolderPath, folderPathEquals } from '@/utils/folders';
 import { t } from '@/i18n';
@@ -22,11 +23,33 @@ interface UseBookActionsOptions {
   onTransferred?: (book: Book, mode: BookTransferMode, status: TaskStatus) => void;
 }
 
-function sanitizeDownloadName(name: string): string {
-  return name
-    .replace(/[\\/:*?"<>|]+/g, '-')
-    .replace(/\s+/g, ' ')
-    .trim() || 'book';
+function clickDownload(href: string, name: string): void {
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+async function saveInBrowser(bookId: string, sourceId: string, byLink: boolean): Promise<void> {
+  const direct = byLink ? await sourceDownloadLink(bookId, sourceId) : null;
+  if (direct) {
+    clickDownload(direct, '');
+    return;
+  }
+  const { blob, name } = await getBookshelfProvider().downloadSource(bookId, sourceId);
+  const url = URL.createObjectURL(blob);
+  clickDownload(url, name);
+  window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+async function readableSourceId(book: Book): Promise<string> {
+  if (book.current_source) return book.current_source;
+  const readable = (await getBookshelfProvider().listSources(book.id)).filter((source) => !isArchiveFormat(source.format));
+  const newest = readable.at(-1);
+  if (!newest) throw new Error(t('bookDetail.errors.downloadFailed'));
+  return newest.id;
 }
 
 export function useBookActions(options: UseBookActionsOptions = {}) {
@@ -100,13 +123,7 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
     }
   }
 
-  function formatDownloadFilename(book: Book, sourceFormat?: string): string {
-    const format = sourceFormat ?? book.format;
-    const ext = format === 'md' || isFileFormat(format) ? format : 'txt';
-    return `${sanitizeDownloadName(book.title || book.id)}.${ext}`;
-  }
-
-  async function downloadBook(book: Book): Promise<void> {
+  async function runDownload(bookId: string, resolveSourceId: () => string | Promise<string>): Promise<void> {
     if (downloading.value) {
       return;
     }
@@ -115,37 +132,29 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
     actionError.value = '';
 
     try {
-      const provider = getBookshelfProvider();
-      const sourceFormat = book.current_source
-        ? await provider.getSource(book.id, book.current_source).then((source) => source.format).catch(() => undefined)
-        : undefined;
-
+      const sourceId = await resolveSourceId();
       const platform = getPlatformCapabilities();
-      if (platform.saveBookContentToFile) {
-        const location = await platform.saveBookContentToFile(
-          book.id,
-          formatDownloadFilename(book, sourceFormat)
-        );
+      if (platform.saveSourceToFile) {
+        const location = await platform.saveSourceToFile(bookId, sourceId);
         if (typeof location === 'string' && location) {
           showToast(t('bookDetail.messages.exported', { location }));
         }
       } else {
-        const blob = await provider.downloadBookContent(book.id);
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = formatDownloadFilename(book, sourceFormat);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+        await saveInBrowser(bookId, sourceId, platform.downloadsByLink === true);
       }
-      actionError.value = '';
     } catch (err) {
       actionError.value = err instanceof Error ? err.message : t('bookDetail.errors.downloadFailed');
     } finally {
       downloading.value = false;
     }
+  }
+
+  function downloadBook(book: Book): Promise<void> {
+    return runDownload(book.id, () => readableSourceId(book));
+  }
+
+  function downloadSource(bookId: string, sourceId: string): Promise<void> {
+    return runDownload(bookId, () => sourceId);
   }
 
   function requestMove(book: Book): void {
@@ -312,6 +321,7 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
     openDetail,
     openBookFolder,
     downloadBook,
+    downloadSource,
     requestMove,
     cancelMove,
     submitMove,

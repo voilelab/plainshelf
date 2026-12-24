@@ -14,6 +14,7 @@ type (
 	NewSourceOptions = bookpkg.NewSourceOptions
 	PageList         = bookpkg.PageList
 	Page             = bookpkg.Page
+	SourceDownload   = bookpkg.SourceDownload
 )
 
 const (
@@ -64,5 +65,7 @@ var IsSupportedImageExt = bookpkg.IsSupportedImageExt
 var IsFileFormat = bookpkg.IsFileFormat
 
 var FormatHoldsText = shelfutil.FormatHoldsText
+
+var NominalDownloadExt = bookpkg.NominalDownloadExt
 
 var MetaRevision = bookpkg.MetaRevision

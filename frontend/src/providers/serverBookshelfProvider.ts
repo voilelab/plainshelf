@@ -3,7 +3,6 @@ import {
   deleteBook,
   deleteBookCover,
   deleteTrashedBook,
-  downloadBookContent,
   emptyTrash,
   getBook,
   getBookContent,
@@ -33,6 +32,7 @@ import {
   deleteSourceComment,
   deleteSourcePage,
   getSource,
+  downloadSource,
   getSourceAsset,
   getSourceAssetsBundle,
   getSourceContent,
@@ -70,7 +70,7 @@ import type {
   TrashedBookListing
 } from '@/types/book';
 import type { BookTransferMode, ComicOverlapReport, FingerprintStatus, SimilarBookPair } from '@/api/books';
-import type { CreateSourceOptions, DeriveSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
+import type { CreateSourceOptions, DeriveSourceOptions, DownloadedFile, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
 import type { BookBatchRequest, TaskChain } from '@/types/task';
 import type {
   BookshelfReader,
@@ -136,10 +136,6 @@ export class ServerBookshelfProvider implements BookshelfReader, BookshelfWriter
 
   getBookContent(bookId: string): Promise<BookContent> {
     return getBookContent(bookId);
-  }
-
-  downloadBookContent(bookId: string): Promise<Blob> {
-    return downloadBookContent(bookId);
   }
 
   getReadProgress(bookId: string): Promise<ReadingProgress> {
@@ -260,6 +256,10 @@ export class ServerBookshelfProvider implements BookshelfReader, BookshelfWriter
 
   getSourceContent(bookId: string, sourceId: string): Promise<string> {
     return getSourceContent(bookId, sourceId);
+  }
+
+  downloadSource(bookId: string, sourceId: string): Promise<DownloadedFile> {
+    return downloadSource(bookId, sourceId);
   }
 
   getSourceAsset(bookId: string, sourceId: string, name: string): Promise<Blob> {

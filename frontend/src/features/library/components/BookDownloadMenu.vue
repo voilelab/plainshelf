@@ -1,0 +1,92 @@
+<template>
+  <button
+    v-if="sources.length < 2"
+    class="button"
+    type="button"
+    :disabled="downloading"
+    data-testid="book-download"
+    @click="emit('downloadCurrent')"
+  >
+    {{ downloading ? t('fileDownload.busy') : downloadLabel }}
+  </button>
+  <DropdownMenuRoot v-else>
+    <DropdownMenuTrigger class="button download-trigger" type="button" :disabled="downloading" data-testid="book-download">
+      {{ downloading ? t('fileDownload.busy') : downloadLabel }}
+      <span aria-hidden="true">▾</span>
+    </DropdownMenuTrigger>
+    <DropdownMenuPortal>
+      <DropdownMenuContent class="reka-menu" align="start" :side-offset="6">
+        <DropdownMenuItem
+          v-for="item in items"
+          :key="item.id"
+          class="reka-menu-item"
+          @select="emit('downloadSource', item.id)"
+        >
+          {{ item.label }}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenuPortal>
+  </DropdownMenuRoot>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import {
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuTrigger
+} from 'reka-ui';
+import { useDownloadLabel } from '@/composables/useDownloadLabel';
+import { useI18n } from '@/i18n';
+import { isFileFormat, type SourceMeta } from '@/types/source';
+import { sourceFormatLabel, sourceLabel } from '@/utils/sourceLabel';
+
+const props = defineProps<{
+  sources: SourceMeta[];
+  currentSourceId: string;
+  downloading: boolean;
+}>();
+
+const emit = defineEmits<{
+  (event: 'downloadCurrent'): void;
+  (event: 'downloadSource', sourceId: string): void;
+}>();
+
+const { t } = useI18n();
+const { downloadLabel } = useDownloadLabel();
+
+function rank(source: SourceMeta): number {
+  if (source.id === props.currentSourceId) return 0;
+  return isFileFormat(source.format) ? 1 : 2;
+}
+
+function originalName(source: SourceMeta): string {
+  const sameFormat = props.sources.filter((other) => rank(other) === 1 && other.format === source.format);
+  return sameFormat.length > 1 ? sourceLabel(source, source.id) : sourceFormatLabel(source);
+}
+
+function label(source: SourceMeta): string {
+  switch (rank(source)) {
+    case 0:
+      return t('fileDownload.current', { name: sourceFormatLabel(source) });
+    case 1:
+      return t('fileDownload.original', { name: originalName(source) });
+    default:
+      return sourceLabel(source, source.id);
+  }
+}
+
+const items = computed(() =>
+  [...props.sources]
+    .sort((a, b) => rank(a) - rank(b) || b.created_at.localeCompare(a.created_at))
+    .map((source) => ({ id: source.id, label: label(source) }))
+);
+</script>
+
+<style scoped>
+.download-trigger {
+  gap: 6px;
+}
+</style>

@@ -968,6 +968,13 @@ const en = {
     requestTimeout: 'Request timed out — the shelf may be slow or unavailable.',
     shelfNotReady: 'The shelf is still starting up and did not become ready.'
   },
+  fileDownload: {
+    download: 'Download',
+    export: 'Export file',
+    busy: 'Preparing...',
+    current: 'Current version: {name}',
+    original: 'Original file: {name}'
+  },
   bookDetail: {
     documentTitle: 'Book',
     loading: 'Loading book details...',
@@ -1022,9 +1029,6 @@ const en = {
       startReading: 'Start reading',
       continueReading: 'Continue reading · {percent}%',
       reread: 'Read again',
-      export: 'Export file',
-      downloadPdf: 'Download PDF',
-      exporting: 'Exporting...',
       more: 'More',
       edit: 'Edit',
       editSources: 'Edit content',
@@ -1854,7 +1858,7 @@ const en = {
     },
     fileSource: {
       readOnly: 'Original file kept as imported',
-      notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here; download it from the book page.',
+      notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here.',
       archiveNotice: 'This source keeps the original EPUB or CBZ file as it was imported. The book is read from a source made from it, so this one cannot be edited or made current.'
     },
     editor: {

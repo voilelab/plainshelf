@@ -19,7 +19,7 @@ import {
   openDesktopShelfFolder,
   previewDesktopShelfID,
   removeDesktopShelf,
-  saveDesktopBookContent
+  saveDesktopSource
 } from '@/api/desktop';
 import type {
   DesktopAddShelfParams,
@@ -93,8 +93,8 @@ class WailsPlatform {
     return modifyDesktopShelf(params);
   }
 
-  saveBookContentToFile(bookId: string, suggestedName: string): Promise<void> {
-    return saveDesktopBookContent(getActiveShelfID(), bookId, suggestedName);
+  saveSourceToFile(bookId: string, sourceId: string): Promise<void> {
+    return saveDesktopSource(getActiveShelfID(), bookId, sourceId);
   }
 }
 
@@ -122,7 +122,7 @@ export function createWailsPlatform(): PlatformCapabilities {
     openReader: host.openDesktopReader.bind(host),
     chooseShelfDirectory: host.openDesktopShelfDirectory.bind(host),
     openShelfFolder: host.openDesktopShelfFolder.bind(host),
-    saveBookContentToFile: host.saveBookContentToFile.bind(host),
+    saveSourceToFile: host.saveSourceToFile.bind(host),
     openExternalUrl: openDesktopExternalURL
   };
 }

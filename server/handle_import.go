@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/shelf"
@@ -191,17 +190,6 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.writeJSON(w, http.StatusCreated, newBookResponse(shelfData, book.GetMeta(), folderParts))
-}
-
-func (h *importHandlers) restartWriteTimeout(w http.ResponseWriter, r *http.Request) {
-	srv, ok := r.Context().Value(http.ServerContextKey).(*http.Server)
-	if !ok || srv.WriteTimeout <= 0 {
-		return
-	}
-	err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(srv.WriteTimeout))
-	if err != nil && !errors.Is(err, http.ErrNotSupported) {
-		h.Warn("failed to restart the import response deadline", "error", err)
-	}
 }
 
 func (h *importHandlers) writeImportError(w http.ResponseWriter, r *http.Request, err error, label string) {

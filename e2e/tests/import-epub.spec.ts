@@ -50,6 +50,12 @@ async function runImport(dialog: Locator): Promise<void> {
   await expect(dialog).not.toBeVisible();
 }
 
+async function expectOriginalDownload(page: Page, trigger: Locator): Promise<void> {
+  const [download] = await Promise.all([page.waitForEvent('download'), trigger.click()]);
+  expect(download.suggestedFilename()).toBe(`${illustratedEpubTitle}.epub`);
+  expect(fs.readFileSync(await download.path()).equals(fs.readFileSync(illustratedEpubPath))).toBe(true);
+}
+
 async function openImportedBookInReader(page: Page, title = epubFixtureTitle): Promise<Page> {
   const bookTitle = page
     .locator('.book-card-view')
@@ -102,7 +108,7 @@ test('should import an EPUB and name its sections after the table of contents', 
   }
 });
 
-test('reopens an illustrated EPUB after its figure, then reads its kept original as plain text', async ({ page }) => {
+test('reopens an illustrated EPUB after its figure, then downloads its kept original and reads it as plain text', async ({ page }) => {
   const server = await startServer();
   const [, after, closing] = illustratedEpubParagraphs;
 
@@ -139,9 +145,15 @@ test('reopens an illustrated EPUB after its figure, then reads its kept original
     }).toBeLessThan(60);
     await reader.close();
 
+    await page.goto(`${server.baseUrl}/books/${bookID}`);
+    await page.getByTestId('book-download').click();
+    await expectOriginalDownload(page, page.getByRole('menuitem', { name: 'Original file: EPUB' }));
+
     await page.goto(`${server.baseUrl}/books/${bookID}/sources`);
     await expect(page.getByText('2 total')).toBeVisible();
     await page.getByRole('button').filter({ hasText: 'EPUB' }).first().click();
+    await expect(page.getByTestId('file-source-notice')).toBeVisible();
+    await expectOriginalDownload(page, page.getByTestId('source-download'));
     const form = page.getByTestId('archive-derive');
     await form.getByLabel('Convert to').selectOption('plain');
     await form.getByRole('button', { name: 'Convert the original' }).click();

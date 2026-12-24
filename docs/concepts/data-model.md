@@ -489,6 +489,13 @@ what its text references. Like every asset read it is a plain `GET`, gated only
 when the server sets `protect_read`; online reading still fetches each
 illustration lazily and is unchanged by it.
 
+`GET …/sources/{source_id}/download` returns a source as one file to keep, with
+its name in `Content-Disposition`. The server picks the file type, so clients do
+not branch on the format; see
+[Downloading a book's files](../library-and-reader.md#downloading-a-books-files).
+A failure after the response has started closes the connection, so a cut-off file
+is not mistaken for a complete one.
+
 Uploading and deleting an illustration are ordinary writes: they need the same
 access a metadata edit does, and a read-only server refuses them. Deleting one
 leaves the text alone — a link to a removed file renders as its alt text rather

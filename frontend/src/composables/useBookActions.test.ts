@@ -14,7 +14,9 @@ const mocks = vi.hoisted(() => ({
   fetchBooks: vi.fn(),
   fetchFolders: vi.fn(),
   folders: ['', 'fiction', 'notes'],
-  provider: { getSource: vi.fn(), downloadBookContent: vi.fn() }
+  sourceDownloadLink: vi.fn(),
+  platform: { downloadsByLink: true } as Record<string, unknown>,
+  provider: { listSources: vi.fn(), downloadSource: vi.fn() }
 }));
 
 vi.mock('vue-router', () => ({
@@ -29,6 +31,10 @@ vi.mock('@/providers', () => ({
   bookshelfWriter: () => mocks,
   getBookshelfProvider: () => mocks.provider
 }));
+
+vi.mock('@/api/sources', () => ({ sourceDownloadLink: mocks.sourceDownloadLink }));
+
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks.platform }));
 
 vi.mock('@/composables/useFolderStore', () => ({
   useFolderStore: () => ({
@@ -178,24 +184,66 @@ describe('useBookActions transfer', () => {
 });
 
 describe('useBookActions download', () => {
+  const clicked: { href: string; name: string }[] = [];
+
+  beforeEach(() => {
+    clicked.length = 0;
+    mocks.platform = { downloadsByLink: true };
+    mocks.provider.downloadSource.mockReset();
+    mocks.provider.listSources.mockReset();
+    mocks.sourceDownloadLink.mockReset();
+    URL.createObjectURL = vi.fn(() => 'blob:file');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push({ href: this.getAttribute('href') ?? '', name: this.download });
+    });
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('saves a pdf book under a .pdf name, not as text', async () => {
-    mocks.provider.getSource.mockResolvedValue({ id: 'src', format: 'pdf' });
-    mocks.provider.downloadBookContent.mockResolvedValue(new Blob(['%PDF-'], { type: 'application/pdf' }));
-    URL.createObjectURL = vi.fn(() => 'blob:pdf');
-    URL.revokeObjectURL = vi.fn();
-    const names: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      names.push(this.download);
-    });
+  it('hands the current source to the browser as a link', async () => {
+    mocks.sourceDownloadLink.mockResolvedValue('/api/download');
+
+    await useBookActions().downloadBook(book({ current_source: 'src' }));
+
+    expect(mocks.sourceDownloadLink).toHaveBeenCalledWith('book-1', 'src');
+    expect(clicked).toEqual([{ href: '/api/download', name: '' }]);
+    expect(mocks.provider.downloadSource).not.toHaveBeenCalled();
+  });
+
+  it('fetches under the server file name when a link needs a token', async () => {
+    mocks.sourceDownloadLink.mockResolvedValue(null);
+    mocks.provider.downloadSource.mockResolvedValue({ blob: new Blob(['x']), name: 'Field Notes.epub' });
+
+    await useBookActions().downloadSource('book-1', 'original');
+
+    expect(mocks.provider.downloadSource).toHaveBeenCalledWith('book-1', 'original');
+    expect(clicked).toEqual([{ href: 'blob:file', name: 'Field Notes.epub' }]);
+  });
+
+  it('downloads the newest readable source of a book that names none', async () => {
+    const saveSourceToFile = vi.fn();
+    mocks.platform = { saveSourceToFile };
+    mocks.provider.listSources.mockResolvedValue([
+      { id: 'old', format: 'txt' }, { id: 'new', format: 'md' }, { id: 'kept', format: 'epub' }
+    ]);
+
+    await useBookActions().downloadBook(book({ current_source: '' }));
+
+    expect(saveSourceToFile).toHaveBeenCalledWith('book-1', 'new');
+    expect(clicked).toEqual([]);
+  });
+
+  it('reports a failed download', async () => {
+    mocks.sourceDownloadLink.mockResolvedValue(null);
+    mocks.provider.downloadSource.mockRejectedValue(new Error('gone'));
 
     const actions = useBookActions();
-    await actions.downloadBook(book({ title: 'Field Notes', format: 'pdf', current_source: 'src' }));
+    await actions.downloadSource('book-1', 'src');
 
-    expect(names).toEqual(['Field Notes.pdf']);
-    expect(actions.actionError.value).toBe('');
+    expect(actions.actionError.value).toBe('gone');
+    expect(actions.downloading.value).toBe(false);
   });
 });
