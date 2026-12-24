@@ -124,9 +124,8 @@ func (h *folderHandlers) renameFolder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	folderParts, err := readFolderParts(r)
-	if err != nil || len(folderParts) == 0 || strings.Join(folderParts, "") == "" {
-		http.Error(w, "invalid folder path", http.StatusBadRequest)
+	folderParts, ok := resolveNonRootFolder(w, r)
+	if !ok {
 		return
 	}
 
@@ -282,9 +281,8 @@ func (h *folderHandlers) setFolderMeta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	folderParts, err := readFolderParts(r)
-	if err != nil || len(folderParts) == 0 || strings.Join(folderParts, "") == "" {
-		http.Error(w, "invalid folder path", http.StatusBadRequest)
+	folderParts, ok := resolveNonRootFolder(w, r)
+	if !ok {
 		return
 	}
 

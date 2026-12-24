@@ -108,7 +108,7 @@ func (h *sourceHandlers) resolveBundleAssetNames(w http.ResponseWriter, source *
 }
 
 func (h *sourceHandlers) updateAsset(w http.ResponseWriter, r *http.Request) {
-	_, book, source, ok := h.loadBookSource(w, r)
+	source, ok := h.loadWritableSource(w, r, "failed to store source asset")
 	if !ok {
 		return
 	}
@@ -118,20 +118,8 @@ func (h *sourceHandlers) updateAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := book.EnsureWritable(); err != nil {
-		h.writeErr(w, r, err, "failed to store source asset")
-		return
-	}
-
-	r.Body = http.MaxBytesReader(w, r.Body, maxAssetBodySize)
-	data, err := io.ReadAll(r.Body)
-	if err != nil {
-		if isRequestBodyTooLarge(err) {
-			http.Error(w, "request body too large (max 20 MB)", http.StatusRequestEntityTooLarge)
-			return
-		}
-		h.Error("failed to read request body", "error", err)
-		http.Error(w, "failed to read request body", http.StatusInternalServerError)
+	data, ok := h.readLimitedBody(w, r, maxAssetBodySize)
+	if !ok {
 		return
 	}
 
@@ -144,18 +132,13 @@ func (h *sourceHandlers) updateAsset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *sourceHandlers) deleteAsset(w http.ResponseWriter, r *http.Request) {
-	_, book, source, ok := h.loadBookSource(w, r)
+	source, ok := h.loadWritableSource(w, r, "failed to delete source asset")
 	if !ok {
 		return
 	}
 
 	assetName, ok := resolveAssetName(w, r)
 	if !ok {
-		return
-	}
-
-	if err := book.EnsureWritable(); err != nil {
-		h.writeErr(w, r, err, "failed to delete source asset")
 		return
 	}
 

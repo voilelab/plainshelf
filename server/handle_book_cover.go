@@ -3,7 +3,6 @@ package server
 import (
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 
 	"github.com/voilelab/plainshelf/internal/imgutil"
@@ -62,19 +61,13 @@ func (h *bookHandlers) updateCover(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxCoverBodySize)
-	data, err := io.ReadAll(r.Body)
-	if err != nil {
-		if isRequestBodyTooLarge(err) {
-			http.Error(w, "request body too large (max 20 MB)", http.StatusRequestEntityTooLarge)
-			return
-		}
-		h.Error("failed to read request body", "error", err)
-		http.Error(w, "failed to read request body", http.StatusInternalServerError)
+	data, ok := h.readLimitedBody(w, r, maxCoverBodySize)
+	if !ok {
 		return
 	}
 
 	if coverToJPG {
+		var err error
 		data, err = imgutil.AnyToJPG(data)
 		if errors.Is(err, imgutil.ErrTooManyPixels) {
 			http.Error(w, fmt.Sprintf("image too large (max %d megapixels)", imgutil.MaxPixels/1_000_000), http.StatusRequestEntityTooLarge)
@@ -88,8 +81,7 @@ func (h *bookHandlers) updateCover(w http.ResponseWriter, r *http.Request) {
 		ext = ".jpg"
 	}
 
-	err = book.SetCover(data, ext)
-	if err != nil {
+	if err := book.SetCover(data, ext); err != nil {
 		h.writeErr(w, r, err, "failed to update book cover")
 		return
 	}
