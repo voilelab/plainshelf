@@ -7,6 +7,7 @@
           <button v-if="showBackNavigation" class="button" type="button" @click="emit('openBookDetail')">{{ t('reader.showBookDetail') }}</button>
           <strong>{{ title }}</strong>
           <span class="comic-count" :aria-live="immersive ? undefined : 'polite'">{{ pageCount }}</span>
+          <button v-if="immersive" class="button comic-help" type="button" :aria-label="t('reader.mobile.showGestureHint')" @click="showHint">?</button>
           <div class="comic-size" role="group" :aria-label="t('reader.comic.pageSize')">
             <select class="input comic-fit" :value="fit" :aria-label="t('reader.comic.pageSize')" @change="setFit(($event.target as HTMLSelectElement).value)">
               <option v-for="option in fitOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
@@ -24,7 +25,6 @@
           >
             {{ settingCover ? t('bookDetail.cover.uploading') : t('reader.comic.setCover') }}
           </button>
-          <button v-if="immersive" class="button comic-help" type="button" :aria-label="t('reader.mobile.showGestureHint')" @click="showHint">?</button>
         </header>
       </Transition>
       <p v-if="saveError" class="comic-message" role="status">{{ t('reader.autosaveFailed') }}</p>
