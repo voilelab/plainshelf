@@ -5,11 +5,15 @@ import {
   type MarkdownFenceState
 } from './markdownLineSyntax';
 import {
-  rewriteMarkdownAssetImages,
+  assetImageFromMarkdownLine,
+  rewriteImageLines,
   type MarkdownAssetImage
 } from './markdownAssetImages';
+import { externalImageAlt } from './markdownExternalImage';
 
-export type ReaderMarkdownAsset = MarkdownAssetImage & {
+type ReaderImage = (MarkdownAssetImage & { kind: 'asset' }) | { kind: 'external'; alt: string };
+
+export type ReaderMarkdownAsset = ReaderImage & {
   token: string;
   startOffset: number;
   endOffset: number;
@@ -40,6 +44,7 @@ interface ReaderMarkdownEnvironment {
   [key: symbol]: unknown;
   assetTokenPrefix: string;
   images: ReaderMarkdownAsset[];
+  imageSources: string[];
 }
 
 function readerEnvironment(env: unknown): ReaderMarkdownEnvironment {
@@ -47,11 +52,20 @@ function readerEnvironment(env: unknown): ReaderMarkdownEnvironment {
     env &&
     typeof env === 'object' &&
     typeof Reflect.get(env, 'assetTokenPrefix') === 'string' &&
-    Array.isArray(Reflect.get(env, 'images'))
+    Array.isArray(Reflect.get(env, 'images')) &&
+    Array.isArray(Reflect.get(env, 'imageSources'))
   ) {
     return env as ReaderMarkdownEnvironment;
   }
-  return { assetTokenPrefix: '', images: [] };
+  return { assetTokenPrefix: '', images: [], imageSources: [] };
+}
+
+function restoreImageSources(text: string, env: ReaderMarkdownEnvironment): string {
+  if (!env.assetTokenPrefix || !text.includes(env.assetTokenPrefix)) return text;
+  return env.imageSources.reduceRight(
+    (restored, source, index) => restored.replace(`![](${env.assetTokenPrefix}${index})`, () => source),
+    text
+  );
 }
 
 function assetFromToken(
@@ -120,8 +134,10 @@ markdown.renderer.rules.fence = (tokens, index) => {
 
 markdown.renderer.rules.code_block = markdown.renderer.rules.fence;
 
-markdown.renderer.rules.code_inline = (tokens, index) =>
-  `<code class="reader-md-inline-code">${markdown.utils.escapeHtml(tokens[index].content)}</code>`;
+markdown.renderer.rules.code_inline = (tokens, index, _options, env) => {
+  const content = restoreImageSources(tokens[index].content, readerEnvironment(env));
+  return `<code class="reader-md-inline-code">${markdown.utils.escapeHtml(content)}</code>`;
+};
 
 markdown.renderer.rules.hr = () => '<hr class="reader-md-hr">\n';
 
@@ -137,6 +153,13 @@ markdown.renderer.rules.image = (tokens, index, _options, rawEnv) => {
 
   return markdown.utils.escapeHtml(`![${token.content}](${src})`);
 };
+
+function readerImageFromLine(rawLine: string): ReaderImage | null {
+  const asset = assetImageFromMarkdownLine(rawLine);
+  if (asset) return { kind: 'asset', ...asset };
+  const alt = externalImageAlt(rawLine);
+  return alt === null ? null : { kind: 'external', alt };
+}
 
 const PLOT_MARKER_LINE_RE = /^\s*<\/?plot(?:\s[^>]*)?>\s*$/i;
 
@@ -239,7 +262,7 @@ export function renderMarkdownBlocks(source: string): ReaderMarkdownBlock[] {
   const lineStart = (line: number): number => lineStarts[Math.min(line, lineStarts.length - 1)];
   const imageLines: number[] = [];
   const assetTokenPrefix = nextAssetTokenPrefix();
-  const rewritten = rewriteMarkdownAssetImages(source, (_image, index, rawLine, lineIndex) => {
+  const rewritten = rewriteImageLines(source, readerImageFromLine, (_image, index, rawLine, lineIndex) => {
     imageLines[index] = lineIndex;
     const indent = rawLine.match(/^[ \t]*/)?.[0] ?? '';
     return `${indent}![](${assetTokenPrefix}${index})`;
@@ -254,13 +277,14 @@ export function renderMarkdownBlocks(source: string): ReaderMarkdownBlock[] {
       endOffset: nextContentOffset(source, lineEnd)
     };
   });
-  const env: ReaderMarkdownEnvironment = { assetTokenPrefix, images };
+  const imageSources = imageLines.map((line) => sourceLines[line].trim());
+  const env: ReaderMarkdownEnvironment = { assetTokenPrefix, images, imageSources };
   const prepared = removePlotMarkers(rewritten.text);
 
   const rendered: Array<Pick<ReaderMarkdownHtmlBlock, 'html' | 'images'> & { startOffset: number }> = [];
   for (const chunk of splitSourceIntoRenderChunks(prepared, env)) {
     // markdown-it 15.0.2 mutates env.references while parsing reference definitions.
-    const block = renderHtmlBlock(chunk.text, { assetTokenPrefix, images });
+    const block = renderHtmlBlock(chunk.text, { assetTokenPrefix, images, imageSources });
     if (block) {
       rendered.push({ ...block, startOffset: rendered.length === 0 ? 0 : lineStart(chunk.startLine) });
     }

@@ -95,7 +95,7 @@
 }
 
 .reader-topbar,
-.reader-nav {
+.reader-bottombar {
   position: absolute;
   z-index: 40;
   left: 12px;
@@ -103,9 +103,6 @@
   max-width: 980px;
   margin-inline: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
-  align-items: center;
-  gap: 18px;
   padding: 8px 12px;
   border: 1px solid rgb(var(--reader-line-rgb) / 0.18);
   border-radius: 14px;
@@ -117,11 +114,21 @@
 .reader-topbar {
   top: 10px;
   grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.reader-bottombar {
+  bottom: 40px;
+  gap: 6px;
+  max-width: 640px;
 }
 
 .reader-nav {
-  bottom: 40px;
-  max-width: 640px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
 }
 
 .reader-back {

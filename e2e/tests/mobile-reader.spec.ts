@@ -192,22 +192,24 @@ test('drives the mobile reader with real touch gestures and layout settings', as
   await pick('Alignment', 'Justified');
   await dialog.getByRole('button', { name: 'Done' }).click();
 
-  const layout = () => content.locator('.reader-text-line').first().evaluate((line) => {
+  const layout = () => content.evaluate((element) => {
+    const line = element.querySelector('.reader-text-line');
+    if (!line) return null;
     const style = getComputedStyle(line);
     const size = parseFloat(style.fontSize);
     return {
       lineHeight: parseFloat(style.lineHeight) / size,
       indent: parseFloat(style.textIndent) / size,
       align: style.textAlign,
-      margin: getComputedStyle(line.closest('.reader-content')!).paddingLeft
+      margin: getComputedStyle(element).paddingLeft
     };
   });
   const chosen = { lineHeight: expect.closeTo(2.2, 2), indent: 2, align: 'justify', margin: '40px' };
-  expect(await layout()).toEqual(chosen);
+  await expect.poll(layout).toEqual(chosen);
   await expect.poll(async () => Math.abs(await firstVisibleParagraph(content) - readingAt)).toBeLessThanOrEqual(1);
 
   await textReader.reload();
   await expect(content.locator('.reader-text-line').first()).toBeAttached();
-  expect(await layout()).toEqual(chosen);
+  await expect.poll(layout).toEqual(chosen);
   await expect.poll(async () => Math.abs(await firstVisibleParagraph(content) - readingAt)).toBeLessThanOrEqual(1);
 });

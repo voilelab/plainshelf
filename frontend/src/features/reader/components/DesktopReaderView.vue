@@ -35,37 +35,50 @@
             />
           </header>
 
-          <nav v-if="!pinned && sections.length > 0" class="reader-nav" :aria-label="t('reader.chapterNavigation')">
-            <button
-              class="button reader-nav-button"
-              type="button"
-              :disabled="currentSectionIndex <= 0"
-              @click="emit('previousSection')"
-            >
-              {{ t('common.prev') }}
-            </button>
-            <div class="reader-nav-center">
-              <strong>{{ currentSectionIndex + 1 }} / {{ sections.length }}</strong>
-              <span class="reader-nav-title">{{ currentSection?.title }}</span>
-            </div>
-            <button
-              v-if="hasNextBook && currentSectionIndex >= sections.length - 1"
-              class="button reader-nav-button"
-              type="button"
-              @click="emit('nextBook')"
-            >
-              {{ t('reader.nextBook') }}
-            </button>
-            <button
-              v-else
-              class="button reader-nav-button"
-              type="button"
-              :disabled="currentSectionIndex >= sections.length - 1"
-              @click="emit('nextSection')"
-            >
-              {{ t('common.next') }}
-            </button>
-          </nav>
+          <div v-if="!pinned && sections.length > 0" class="reader-bottombar">
+            <ReaderProgressBar
+              v-if="totalOffset > 0"
+              :sections="sections"
+              :offset="progressOffset"
+              :total="totalOffset"
+              :can-jump-back="canJumpBack"
+              :can-jump-forward="canJumpForward"
+              @jump="(offset, byKeyboard) => emit('jump', offset, byKeyboard)"
+              @jump-back="emit('jumpBack')"
+              @jump-forward="emit('jumpForward')"
+            />
+            <nav class="reader-nav" :aria-label="t('reader.chapterNavigation')">
+              <button
+                class="button reader-nav-button"
+                type="button"
+                :disabled="currentSectionIndex <= 0"
+                @click="emit('previousSection')"
+              >
+                {{ t('common.prev') }}
+              </button>
+              <div class="reader-nav-center">
+                <strong>{{ currentSectionIndex + 1 }} / {{ sections.length }}</strong>
+                <span class="reader-nav-title">{{ currentSection?.title }}</span>
+              </div>
+              <button
+                v-if="hasNextBook && currentSectionIndex >= sections.length - 1"
+                class="button reader-nav-button"
+                type="button"
+                @click="emit('nextBook')"
+              >
+                {{ t('reader.nextBook') }}
+              </button>
+              <button
+                v-else
+                class="button reader-nav-button"
+                type="button"
+                :disabled="currentSectionIndex >= sections.length - 1"
+                @click="emit('nextSection')"
+              >
+                {{ t('common.next') }}
+              </button>
+            </nav>
+          </div>
         </div>
       </Transition>
 
@@ -108,6 +121,7 @@
 import { computed, ref, useId, watch } from 'vue';
 import ReaderActions from '@/features/reader/components/ReaderActions.vue';
 import ReaderContent from '@/features/reader/components/ReaderContent.vue';
+import ReaderProgressBar from '@/features/reader/components/ReaderProgressBar.vue';
 import { readerTapZone, isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
 import { turnScreenPage, type ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
@@ -127,6 +141,10 @@ const props = defineProps<{
   currentSectionIndex: number;
   currentSection: ReaderSection | null;
   progressPercent: number;
+  progressOffset: number;
+  totalOffset: number;
+  canJumpBack: boolean;
+  canJumpForward: boolean;
   loading: boolean;
   error: string;
   saveError: string;
@@ -149,6 +167,9 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  jump: [offset: number, byKeyboard: boolean];
+  jumpBack: [];
+  jumpForward: [];
   openBookDetail: [];
 }>();
 

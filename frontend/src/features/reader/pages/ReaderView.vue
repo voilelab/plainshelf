@@ -49,6 +49,10 @@
     :sections="sections"
     :current-section-index="currentSectionIndex"
     :current-section="currentSection"
+    :progress-offset="currentOffset"
+    :total-offset="totalOffset"
+    :can-jump-back="canJumpBack"
+    :can-jump-forward="canJumpForward"
     :progress-percent="progress?.percent ?? 0"
     :loading="loading"
     :error="error"
@@ -69,6 +73,9 @@
     @increase-font-size="increaseFontSize"
     @open-font-modal="openFontModal"
     @open-chapter-modal="openChapterModal"
+    @jump="jumpToOffset"
+    @jump-back="jumpBack"
+    @jump-forward="jumpForward"
     @open-book-detail="openBookDetail"
   >
     <template v-if="seriesEnd" #end>
@@ -94,6 +101,10 @@
     :sections="sections"
     :current-section-index="currentSectionIndex"
     :current-section="currentSection"
+    :progress-offset="currentOffset"
+    :total-offset="totalOffset"
+    :can-jump-back="canJumpBack"
+    :can-jump-forward="canJumpForward"
     :progress-percent="progress?.percent ?? 0"
     :loading="loading"
     :error="error"
@@ -112,6 +123,9 @@
     @increase-font-size="increaseFontSize"
     @open-font-modal="openFontModal"
     @open-chapter-modal="openChapterModal"
+    @jump="jumpToOffset"
+    @jump-back="jumpBack"
+    @jump-forward="jumpForward"
     @open-book-detail="openBookDetail"
   >
     <template v-if="seriesEnd" #end>
@@ -200,6 +214,10 @@ const {
   sections,
   currentSectionIndex,
   currentSection,
+  currentOffset,
+  totalOffset,
+  canJumpBack,
+  canJumpForward,
   progress,
   loading,
   error,
@@ -211,6 +229,10 @@ const {
   goNextSection,
   goPrevSectionEnd,
   goToSection,
+  jumpToOffset,
+  jumpToSection,
+  jumpBack,
+  jumpForward,
   syncCurrentScroll,
   markFinished,
   flushReadingProgress,
@@ -356,6 +378,11 @@ function screenPageKeyDirection(event: KeyboardEvent): ScreenPageDirection | nul
   }
 }
 
+function isJumpHistoryKey(event: KeyboardEvent): boolean {
+  return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+    (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
+}
+
 function onDocumentKeydown(event: KeyboardEvent): void {
   if (event.defaultPrevented || isChapterModalOpen.value || isFontModalOpen.value || isTextEntryFocused()) {
     return;
@@ -373,6 +400,11 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     return;
   }
   const paged = isPagedFormat(bookFormat.value);
+  if (!paged && sections.value.length > 0 && isJumpHistoryKey(event)) {
+    event.preventDefault();
+    void (event.key === 'ArrowLeft' ? jumpBack() : jumpForward());
+    return;
+  }
   if (!paged && readingMode.value === 'pages') {
     const direction = screenPageKeyDirection(event);
     if (!direction) return;
@@ -412,7 +444,7 @@ async function loadBookAndApplySectionDeepLink(): Promise<void> {
 }
 
 async function selectSectionFromChapterModal(index: number): Promise<void> {
-  await goToSection(index);
+  await jumpToSection(index);
   isChapterModalOpen.value = false;
 }
 

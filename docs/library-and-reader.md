@@ -123,9 +123,10 @@ standalone reader share them. Comics and PDFs are unaffected.
 
 A text or Markdown book fills the window, with the chapter title and your
 progress in the bottom corners. Click the center of the page to show or hide the
-controls: back, font size, **Aa**, chapters, book details, and the previous and
-next chapter. They float over the text, so the page does not move, and they stay
-until you hide them. A reminder appears the first time you open a book.
+controls: back, font size, **Aa**, chapters, book details, the progress bar, and
+the previous and next chapter. They float over the text, so the page does not
+move, and they stay until you hide them. A reminder appears the first time you
+open a book.
 
 From the keyboard, Tab reaches a **Reading controls** button first; Enter shows
 or hides the controls. In the row of tool buttons, ← and → move between them.
@@ -133,6 +134,24 @@ Esc hides open controls, and with the controls hidden it leaves the reader.
 
 Clicking a link or an image, or selecting text, does not show the controls. They
 always show while a book is loading or could not be opened.
+
+## Moving around in a book
+
+Text and Markdown books have a progress bar for the whole book. It appears with
+the controls when you click or tap the center of the page. Marks on the bar show
+where chapters of a Markdown book begin; when chapters are very close together,
+some marks are left out.
+
+Drag along the bar to preview the chapter and the percentage, and release to go
+there. Press Esc while dragging to stay where you are. With the bar focused, the
+arrow keys move by 1%, Page Up and Page Down by 10%, and Home and End go to the
+start and end.
+
+After a jump from the bar or the chapter list, the arrow buttons beside the bar,
+or Alt+← and Alt+→, take you back to the passage you left and forward again.
+Scrolling, turning pages and moving to the next or previous chapter are not
+recorded. The list of jumps is forgotten when you open another book or close the
+reader.
 
 ## Reading on a phone or narrow screen
 
@@ -181,10 +200,11 @@ one refresh.
 ## Keeping external images with a book
 
 A Markdown file often links to images on other websites. The reader never
-contacts those sites, so the images are missing until you store them in the
-book. Open **More → Edit content** on the book detail page. When the source has
-`http` or `https` images, its toolbar shows an **External images** button with
-their number.
+contacts those sites. An image on its own line shows a placeholder until you
+store it in the book, and the placeholder's **Download external images** link
+opens the page for that. You can also open **More → Edit content** on the book
+detail page. When the source has `http` or `https` images, its toolbar shows an
+**External images** button with their number.
 
 1. The button lists the sites the images come from. Nothing is downloaded until
    you press **Download**. Those sites then see the IP address of the computer

@@ -7,7 +7,7 @@ import {
   referencedAssetNames,
   updateMarkdownFenceState
 } from './markdownLineSyntax';
-import { rewriteMarkdownAssetImages } from './markdownAssetImages';
+import { rewriteImageLines } from './markdownAssetImages';
 
 describe('assetNameFromSrc', () => {
   it('accepts a single file inside assets/', () => {
@@ -226,18 +226,19 @@ describe('updateMarkdownFenceState', () => {
   });
 });
 
-describe('rewriteMarkdownAssetImages', () => {
+describe('rewriteImageLines', () => {
   it('returns the text unchanged when no rewrite is given', () => {
     const text = '![a](assets/b.png)\n\nprose\n\n![c](assets/d.jpg)';
-    expect(rewriteMarkdownAssetImages(text)).toEqual({
+    expect(rewriteImageLines(text, assetImageFromMarkdownLine)).toEqual({
       text,
       images: [{ name: 'b.png', alt: 'a' }, { name: 'd.jpg', alt: 'c' }]
     });
   });
 
   it('replaces only the image lines and keeps their order', () => {
-    const result = rewriteMarkdownAssetImages(
+    const result = rewriteImageLines(
       'before\n\n![a](assets/b.png)\n\n![ext](https://example.com/x.png)',
+      assetImageFromMarkdownLine,
       (image, index) => `<slot ${index} ${image.name}>`
     );
     expect(result.text).toBe('before\n\n<slot 0 b.png>\n\n![ext](https://example.com/x.png)');

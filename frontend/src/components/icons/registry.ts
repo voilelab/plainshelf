@@ -7,6 +7,8 @@ import IconFolderPlus from '~icons/tabler/folder-plus';
 import IconQrcode from '~icons/tabler/qrcode';
 import IconServer from '~icons/tabler/server';
 import IconArrowLeft from '~icons/tabler/arrow-left';
+import IconArrowBackUp from '~icons/tabler/arrow-back-up';
+import IconArrowForwardUp from '~icons/tabler/arrow-forward-up';
 import IconBaselineDensityMedium from '~icons/tabler/baseline-density-medium';
 import IconBooks from '~icons/tabler/books';
 import IconCopy from '~icons/tabler/copy';
@@ -42,6 +44,8 @@ export const ICONS = {
   menu: IconMenu2,
   info: IconInfoCircle,
   back: IconArrowLeft,
+  'jump-back': IconArrowBackUp,
+  'jump-forward': IconArrowForwardUp,
   check: IconCheck,
   'chevron-right': IconChevronRight,
   cloud: IconCloud,

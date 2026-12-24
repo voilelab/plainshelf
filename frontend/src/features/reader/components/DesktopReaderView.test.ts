@@ -12,10 +12,11 @@ const sections = ['One', 'Two', 'Three'].map((title, index) => ({
 }));
 
 function mountReader(overrides: { loading?: boolean; error?: string; saveError?: string } = {}) {
-  const listeners = { onNextSection: vi.fn(), onPreviousSectionEnd: vi.fn(), onBack: vi.fn() };
+  const listeners = { onNextSection: vi.fn(), onPreviousSectionEnd: vi.fn(), onBack: vi.fn(), onJumpBack: vi.fn() };
   const props = reactive({
     bookId: 'book', title: 'Book', bookFormat: 'txt', sourceId: 'source', sections,
-    currentSectionIndex: 1, currentSection: sections[1], progressPercent: 42, loading: false,
+    currentSectionIndex: 1, currentSection: sections[1], progressPercent: 42, progressOffset: 13,
+    totalOffset: 30, canJumpBack: true, canJumpForward: false, loading: false,
     error: '', saveError: '', showBackNavigation: true, isAtMinFontSize: false, isAtMaxFontSize: false,
     ...overrides
   });
@@ -149,6 +150,14 @@ describe('DesktopReaderView controls', () => {
     expect(onBack).toHaveBeenCalledOnce();
     expect(onNextSection).toHaveBeenCalledOnce();
     await expectExpanded(toggle, true);
+  });
+
+  it('keeps the progress bar with the controls', () => {
+    const { host, controls, onJumpBack } = mountReader();
+    expect(controls.contains(host.querySelector('[role="slider"]'))).toBe(true);
+    host.querySelector<HTMLButtonElement>('.reader-seek-button')!.click();
+
+    expect(onJumpBack).toHaveBeenCalledOnce();
   });
 
   it('closes on request and hands focus back to the keyboard button', async () => {

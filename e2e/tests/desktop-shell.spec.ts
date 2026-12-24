@@ -69,7 +69,7 @@ test('desktop shell stays engaged across in-app navigation, and its reader fills
       await page.mouse.click(contentBox.left + contentBox.width / 2, blankY);
       await expect(controls).toBeVisible();
       expect(await layout()).toEqual(closedLayout);
-      for (const bar of ['.reader-topbar', '.reader-nav']) {
+      for (const bar of ['.reader-topbar', '.reader-bottombar']) {
         const box = (await page.locator(bar).boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));

@@ -58,6 +58,21 @@
     </Transition>
 
     <Transition name="reader-chrome">
+      <ReaderProgressBar
+        v-if="chromeVisible && !loading && !error && totalOffset > 0"
+        class="mobile-reader-seek"
+        :sections="sections"
+        :offset="progressOffset"
+        :total="totalOffset"
+        :can-jump-back="canJumpBack"
+        :can-jump-forward="canJumpForward"
+        @jump="(offset, byKeyboard) => emit('jump', offset, byKeyboard)"
+        @jump-back="emit('jumpBack')"
+        @jump-forward="emit('jumpForward')"
+      />
+    </Transition>
+
+    <Transition name="reader-chrome">
       <div
         v-if="chromeVisible"
         class="mobile-reader-toolbar"
@@ -140,6 +155,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from '@/components/Icon.vue';
 import ReaderContent from '@/features/reader/components/ReaderContent.vue';
+import ReaderProgressBar from '@/features/reader/components/ReaderProgressBar.vue';
 import {
   classifyReaderGesture,
   isReaderInteractiveTarget,
@@ -165,6 +181,10 @@ const props = defineProps<{
   currentSectionIndex: number;
   currentSection: ReaderSection | null;
   progressPercent: number;
+  progressOffset: number;
+  totalOffset: number;
+  canJumpBack: boolean;
+  canJumpForward: boolean;
   loading: boolean;
   error: string;
   saveError: string;
@@ -185,6 +205,9 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  jump: [offset: number, byKeyboard: boolean];
+  jumpBack: [];
+  jumpForward: [];
   openBookDetail: [];
 }>();
 
@@ -485,6 +508,7 @@ onBeforeUnmount(() => {
 }
 
 .mobile-reader-topbar,
+.mobile-reader-seek,
 .mobile-reader-toolbar {
   position: absolute;
   z-index: 40;
@@ -558,6 +582,20 @@ onBeforeUnmount(() => {
   border-radius: 14px;
 }
 
+.mobile-reader-seek {
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  padding: 6px 8px;
+  border-radius: 14px;
+}
+
+.mobile-reader-seek :deep(.reader-seek-button),
+.mobile-reader-seek :deep(.reader-seek-bar) {
+  height: 44px;
+  min-height: 44px;
+}
+
 .mobile-reader-tool {
   display: flex;
   flex: 1 1 0;
@@ -611,10 +649,10 @@ onBeforeUnmount(() => {
   bottom: calc(28px + env(safe-area-inset-bottom));
 }
 
-/* The toolbar occupies the bottom 70px once the chrome is up; a hint recalled
+/* The toolbar and progress bar occupy the bottom 138px once the chrome is up; a hint recalled
    from it would otherwise land underneath its own button. */
 .mobile-reader-hint-above-chrome {
-  bottom: calc(82px + env(safe-area-inset-bottom));
+  bottom: calc(148px + env(safe-area-inset-bottom));
 }
 
 .mobile-reader-boundary {
