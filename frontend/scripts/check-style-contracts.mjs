@@ -22,6 +22,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { rules, styleSource } from './css-rules.mjs';
+import { findRawMotion, findReducedMotionGaps } from './motion-tokens.mjs';
 import { findRawColors, findThemeViolations, findUndefinedTokens } from './theme-colors.mjs';
 
 export { rules, styleSource };
@@ -267,6 +268,26 @@ async function main() {
     );
   }
 
+  const rawMotion = await findRawMotion();
+  if (rawMotion.length > 0) {
+    failed = true;
+    console.error('Style contract broken: durations and easings come from motion tokens\n');
+    for (const violation of rawMotion) {
+      console.error(`  ${violation}`);
+    }
+    console.error('\nUse a --motion-* and an --ease-* token from src/styles.css.\n');
+  }
+
+  const reducedMotionGaps = await findReducedMotionGaps();
+  if (reducedMotionGaps.length > 0) {
+    failed = true;
+    console.error('Style contract broken: reduced motion turns every duration token off\n');
+    for (const violation of reducedMotionGaps) {
+      console.error(`  ${violation}`);
+    }
+    console.error('');
+  }
+
   const undefinedTokens = await findUndefinedTokens();
   if (undefinedTokens.length > 0) {
     failed = true;
@@ -291,7 +312,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`Style contracts OK (${CONTRACTS.length} contracts, theme colors).`);
+  console.log(`Style contracts OK (${CONTRACTS.length} contracts, theme colors, motion tokens).`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -42,7 +42,7 @@
     transparent 100%
   );
   transform: translateX(-100%);
-  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  animation: skeleton-shimmer var(--motion-loop) var(--ease-loop) infinite;
 }
 
 .skeleton-recent {
@@ -65,12 +65,6 @@
 @keyframes skeleton-shimmer {
   100% {
     transform: translateX(100%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-cell::after {
-    animation: none;
   }
 }
 

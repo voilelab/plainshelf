@@ -637,7 +637,9 @@ onBeforeUnmount(() => {
 .reader-chrome-leave-active,
 .reader-message-enter-active,
 .reader-message-leave-active {
-  transition: opacity 140ms ease, transform 140ms ease;
+  transition:
+    opacity var(--motion-medium) var(--ease-standard),
+    transform var(--motion-medium) var(--ease-standard);
 }
 
 .reader-chrome-enter-from,
@@ -645,14 +647,5 @@ onBeforeUnmount(() => {
 .reader-message-enter-from,
 .reader-message-leave-to {
   opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reader-chrome-enter-active,
-  .reader-chrome-leave-active,
-  .reader-message-enter-active,
-  .reader-message-leave-active {
-    transition: none;
-  }
 }
 </style>

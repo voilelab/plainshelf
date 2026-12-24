@@ -81,7 +81,10 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   letter-spacing: 0.01em;
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition:
+    background-color var(--motion-slow) var(--ease-standard),
+    border-color var(--motion-slow) var(--ease-standard),
+    color var(--motion-slow) var(--ease-standard);
 }
 
 .breadcrumb-item:hover {

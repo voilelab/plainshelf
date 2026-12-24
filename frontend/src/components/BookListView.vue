@@ -142,7 +142,10 @@ function primaryDateLabel(book: Book): string {
   gap: 14px;
   grid-template-columns: 54px minmax(0, 1fr);
   padding: 10px 12px;
-  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    background var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .book-list-row.is-selected {

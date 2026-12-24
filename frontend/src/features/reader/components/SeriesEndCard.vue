@@ -87,7 +87,9 @@ const { t } = useI18n();
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition:
+    background-color var(--motion-medium) var(--ease-standard),
+    border-color var(--motion-medium) var(--ease-standard);
 }
 
 .series-end-next:hover {
@@ -116,7 +118,9 @@ const { t } = useI18n();
 .series-end-arrow {
   font-size: 1.25rem;
   opacity: 0.6;
-  transition: transform 0.15s, opacity 0.15s;
+  transition:
+    transform var(--motion-medium) var(--ease-standard),
+    opacity var(--motion-medium) var(--ease-standard);
 }
 
 .series-end-next:hover .series-end-arrow {
@@ -146,12 +150,5 @@ const { t } = useI18n();
 .series-end-link:hover {
   opacity: 1;
   text-decoration-color: currentColor;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .series-end-next,
-  .series-end-arrow {
-    transition: none;
-  }
 }
 </style>

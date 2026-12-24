@@ -70,7 +70,7 @@ const READER_CONTRAST_PAIRS = ['--reader-ink', '--reader-heading', '--reader-ink
 const LITERAL_COLOR =
   /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl)a?\(\s*[\d.]|\b(?:white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|brown)\b/;
 
-async function styleFiles(base, dir = 'src', extensions = /\.(css|vue)$/) {
+export async function styleFiles(base, dir = 'src', extensions = /\.(css|vue)$/) {
   const found = [];
   for (const entry of await readdir(join(base, dir), { withFileTypes: true })) {
     const path = join(dir, entry.name);

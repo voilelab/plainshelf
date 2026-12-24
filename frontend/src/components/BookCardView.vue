@@ -148,7 +148,10 @@ function primaryDateLabel(book: Book): string {
   grid-template-rows: var(--book-card-cover-height) minmax(0, 1fr);
   min-height: 100%;
   overflow: hidden;
-  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .book-card-view.is-selected {
@@ -166,7 +169,9 @@ function primaryDateLabel(book: Book): string {
   opacity: 0.35;
   transform: scale(0.92);
   transform-origin: center;
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition:
+    opacity var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .book-card-cover {

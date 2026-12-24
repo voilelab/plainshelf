@@ -100,7 +100,7 @@
   line-height: var(--reader-line-height, 1.9);
   text-align: var(--reader-text-align, start);
   letter-spacing: 0.01em;
-  transition: font-size 140ms ease-out;
+  transition: font-size var(--motion-medium) var(--ease-enter);
 }
 
 .reader-text-block {
