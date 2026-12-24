@@ -22,9 +22,14 @@
       <div class="metadata-editor-body">
         <div v-if="conflict" class="metadata-editor-conflict" role="alert">
           <p>{{ t('libraryForms.editBook.conflict') }}</p>
-          <button class="button" type="button" @click="loadCurrentBook">
-            {{ t('libraryForms.editBook.conflictReload') }}
-          </button>
+          <div class="metadata-editor-conflict-actions">
+            <button class="button metadata-editor-keep" type="button" :disabled="saving" @click="keepChanges">
+              {{ t('libraryForms.editBook.conflictKeep') }}
+            </button>
+            <button class="button metadata-editor-reload" type="button" :disabled="saving" @click="loadCurrentBook">
+              {{ t('libraryForms.editBook.conflictReload') }}
+            </button>
+          </div>
         </div>
         <div v-if="loading" class="metadata-editor-status" role="status">
           {{ t('libraryForms.editBook.loading') }}
@@ -37,6 +42,7 @@
         </div>
         <EditBook
           v-else-if="book"
+          ref="form"
           :book="book"
           :saving="saving"
           :error="saveError"
@@ -58,6 +64,33 @@
     @cancel="showDiscardConfirmation = false"
     @confirm="discardAndClose"
   />
+
+  <ConfirmModal
+    :open="overwrite !== null"
+    :title="t('libraryForms.editBook.overwrite.title')"
+    :confirm-text="t('libraryForms.editBook.overwrite.confirm')"
+    :cancel-text="t('common.cancel')"
+    @cancel="overwrite = null"
+    @confirm="confirmOverwrite"
+  >
+    <p>{{ t('libraryForms.editBook.overwrite.message') }}</p>
+    <dl class="metadata-overwrite-list">
+      <div
+        v-for="field in overwrite?.fields ?? []"
+        :key="field"
+        class="metadata-overwrite-field"
+        :data-field="field"
+      >
+        <dt>{{ t(`libraryForms.editBook.overwrite.fields.${field}`) }}</dt>
+        <dd class="metadata-overwrite-theirs">
+          {{ t('libraryForms.editBook.overwrite.theirs', { value: describeField(field, overwrite!.theirs) }) }}
+        </dd>
+        <dd class="metadata-overwrite-mine">
+          {{ t('libraryForms.editBook.overwrite.mine', { value: describeField(field, overwrite!.mine) }) }}
+        </dd>
+      </div>
+    </dl>
+  </ConfirmModal>
 </template>
 
 <script setup lang="ts">
@@ -67,7 +100,14 @@ import ConfirmModal from '@/components/ConfirmModal.vue';
 import EditBook from '@/features/library/components/EditBook.vue';
 import { ApiError } from '@/api/client';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
+import {
+  bookFormFields,
+  changedBookFields,
+  type BookFormField,
+  type BookFormFields
+} from '@/features/library/utils/bookFormFields';
 import type { Book, BookUpdateRequest } from '@/types/book';
+import { formatLanguage } from '@/utils/language';
 import { useI18n } from '@/i18n';
 
 const props = defineProps<{
@@ -84,6 +124,14 @@ const emit = defineEmits<{
 
 const BOOK_META_CONFLICT = 'BOOK_META_CONFLICT';
 
+interface PendingOverwrite {
+  fields: BookFormField[];
+  mine: BookFormFields;
+  theirs: BookFormFields;
+  payload: BookUpdateRequest;
+  revision?: string;
+}
+
 const { t } = useI18n();
 const book = ref<Book | null>(null);
 const loading = ref(false);
@@ -93,6 +141,8 @@ const saveError = ref('');
 const conflict = ref(false);
 const dirty = ref(false);
 const showDiscardConfirmation = ref(false);
+const form = ref<InstanceType<typeof EditBook> | null>(null);
+const overwrite = ref<PendingOverwrite | null>(null);
 let session = 0;
 
 function setDirty(value: boolean): void {
@@ -109,6 +159,7 @@ watch(
     saving.value = false;
     saveError.value = '';
     conflict.value = false;
+    overwrite.value = null;
 
     if (!open) {
       loading.value = false;
@@ -131,6 +182,7 @@ async function loadCurrentBook(): Promise<void> {
   loadError.value = '';
   saveError.value = '';
   conflict.value = false;
+  overwrite.value = null;
 
   if (!bookId) {
     loading.value = false;
@@ -176,29 +228,68 @@ function discardAndClose(): void {
 }
 
 async function saveBook(payload: BookUpdateRequest): Promise<void> {
+  if (saving.value) {
+    return;
+  }
+  conflict.value = false;
+  await runSave((currentBook, isCurrent) => sendUpdate(currentBook, isCurrent, payload, currentBook.revision));
+}
+
+async function keepChanges(): Promise<void> {
+  const changes = form.value?.readChanges();
+  if (!changes) {
+    return;
+  }
+  if (Object.keys(changes).length === 0) {
+    await loadCurrentBook();
+    return;
+  }
+
+  await runSave(async (currentBook, isCurrent) => {
+    const latestBook = await getBookshelfProvider().getBook(currentBook.id);
+    if (!isCurrent()) {
+      return;
+    }
+
+    const opened = bookFormFields(currentBook);
+    const theirs = bookFormFields(latestBook);
+    const mine = { ...opened, ...changes };
+    const changedElsewhere = changedBookFields(opened, theirs);
+    const fields = changedBookFields(theirs, mine).filter(
+      (field) => field in changes && changedElsewhere.includes(field)
+    );
+    if (fields.length > 0) {
+      overwrite.value = { fields, mine, theirs, payload: changes, revision: latestBook.revision };
+      return;
+    }
+    await sendUpdate(currentBook, isCurrent, changes, latestBook.revision);
+  });
+}
+
+async function confirmOverwrite(): Promise<void> {
+  const confirmed = overwrite.value;
+  overwrite.value = null;
+  if (confirmed) {
+    await runSave((currentBook, isCurrent) => sendUpdate(currentBook, isCurrent, confirmed.payload, confirmed.revision));
+  }
+}
+
+async function runSave(
+  save: (currentBook: Book, isCurrent: () => boolean) => Promise<void>
+): Promise<void> {
   const currentBook = book.value;
   if (!currentBook || saving.value) {
     return;
   }
 
   const request = session;
+  const isCurrent = () => request === session && props.open && props.bookId === currentBook.id;
   saving.value = true;
   saveError.value = '';
-  conflict.value = false;
-  emit('submit', payload);
-
-  const guardedPayload = currentBook.revision ? { ...payload, revision: currentBook.revision } : payload;
   try {
-    const updatedBook = await bookshelfWriter().updateBook(currentBook.id, guardedPayload);
-    if (request !== session || !props.open || props.bookId !== currentBook.id) {
-      return;
-    }
-    book.value = updatedBook;
-    setDirty(false);
-    emit('saved', updatedBook);
-    emit('close');
+    await save(currentBook, isCurrent);
   } catch (error) {
-    if (request !== session || !props.open || props.bookId !== currentBook.id) {
+    if (!isCurrent()) {
       return;
     }
     if (error instanceof ApiError && error.code === BOOK_META_CONFLICT) {
@@ -212,6 +303,53 @@ async function saveBook(payload: BookUpdateRequest): Promise<void> {
     if (request === session) {
       saving.value = false;
     }
+  }
+}
+
+async function sendUpdate(
+  currentBook: Book,
+  isCurrent: () => boolean,
+  payload: BookUpdateRequest,
+  revision?: string
+): Promise<void> {
+  emit('submit', payload);
+  const updatedBook = await bookshelfWriter().updateBook(
+    currentBook.id,
+    revision ? { ...payload, revision } : payload
+  );
+  if (!isCurrent()) {
+    return;
+  }
+  book.value = updatedBook;
+  setDirty(false);
+  emit('saved', updatedBook);
+  emit('close');
+}
+
+function describeField(field: BookFormField, values: BookFormFields): string {
+  return fieldText(field, values) || t('libraryForms.editBook.overwrite.empty');
+}
+
+function fieldText(field: BookFormField, values: BookFormFields): string {
+  switch (field) {
+    case 'authors':
+    case 'tags':
+      return values[field].join(', ');
+    case 'language':
+      return values.language && formatLanguage(values.language);
+    case 'star':
+      if (values.star === 0) return '';
+      return values.star === 1
+        ? t('libraryForms.editBook.starValueOne')
+        : t('libraryForms.editBook.starValueMany', { count: values.star });
+    case 'nsfw':
+      return t(`libraryForms.editBook.overwrite.${values.nsfw ? 'marked' : 'notMarked'}`);
+    case 'identifiers':
+      return Object.entries(values.identifiers).map(([key, value]) => `${key}: ${value}`).join(', ');
+    case 'series':
+      return values.series ? `${values.series.name} #${values.series.index}` : '';
+    default:
+      return values[field];
   }
 }
 </script>
@@ -305,6 +443,30 @@ async function saveBook(payload: BookUpdateRequest): Promise<void> {
 
 .metadata-editor-conflict p {
   margin: 0;
+}
+
+.metadata-editor-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.metadata-overwrite-list {
+  display: grid;
+  gap: 10px;
+  max-height: calc(50vh / var(--app-zoom, 1));
+  margin: 12px 0 0;
+  overflow-y: auto;
+}
+
+.metadata-overwrite-field dt {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.metadata-overwrite-field dd {
+  margin: 0;
+  white-space: pre-wrap;
 }
 
 .metadata-editor-load-error .button {

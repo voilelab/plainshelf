@@ -1634,8 +1634,31 @@ const zhHant = {
       loading: '載入書籍中繼資料中...',
       loadFailed: '載入中繼資料失敗',
       saveFailed: '儲存中繼資料失敗',
-      conflict: '這本書已在別處被修改，這次沒有儲存。你輸入的內容仍保留在表單中；重新載入會顯示最新資料並取代這些輸入。',
-      conflictReload: '重新載入最新資料'
+      conflict: '這本書已在別處被修改，這次沒有儲存。你輸入的內容仍保留在表單中：可以保留修改，只把你改過的欄位存到最新資料上；或重新載入，以最新資料取代這些輸入。',
+      conflictKeep: '保留我的修改並重新存檔',
+      conflictReload: '重新載入最新資料',
+      overwrite: {
+        title: '要取代另一邊的修改嗎？',
+        message: '以下欄位在別處也被修改過。存檔會以你的值取代那些內容。',
+        confirm: '以我的值存檔',
+        theirs: '別處存下的值：{value}',
+        mine: '你的值：{value}',
+        empty: '（空白）',
+        marked: '已標記',
+        notMarked: '未標記',
+        fields: {
+          title: '書名',
+          authors: '作者',
+          published_at: '出版日期',
+          series: '系列',
+          nsfw: '成人內容',
+          star: '星等',
+          language: '語言',
+          tags: '標籤',
+          comment: '備註',
+          identifiers: '識別碼'
+        }
+      }
     },
     newBook: {
       title: '新增空白書籍',

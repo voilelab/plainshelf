@@ -192,6 +192,14 @@ import IdentifierRows, { type IdentifierRow } from '@/features/library/component
 import StarRatingInput from '@/features/library/components/StarRatingInput.vue';
 import TagInput from '@/features/library/components/TagInput.vue';
 import { useBookStore } from '@/composables/useBookStore';
+import {
+  bookFormFields,
+  changedBookFields,
+  normalizeStar,
+  toFormDateValue,
+  trimIdentifierKeys,
+  type BookFormFields
+} from '@/features/library/utils/bookFormFields';
 import type { Book, BookSeries, BookUpdateRequest } from '@/types/book';
 import {
   CUSTOM_LANGUAGE_VALUE,
@@ -349,13 +357,6 @@ function onLanguageSelect(value: AcceptableValue): void {
   }
 }
 
-function buildIdentifiersPayload(): Record<string, string> {
-  const entries = identifierRows.value
-    .map((row) => [row.key.trim(), row.value] as const)
-    .filter(([key]) => key.length > 0);
-  return Object.fromEntries(entries);
-}
-
 function serializeDraft(): string {
   return JSON.stringify({
     title: title.value,
@@ -388,55 +389,63 @@ function readSeriesDraft(): SeriesDraft {
   return { series: { name, index } };
 }
 
-function sameSeries(a: BookSeries | undefined, b: BookSeries | null): boolean {
-  if (!a || !b) {
-    return !a && !b;
-  }
-  return a.name === b.name && a.index === b.index;
-}
-
-function onSubmit(): void {
+function readForm(): BookFormFields | null {
   const rawLanguage = languagePreset.value === CUSTOM_LANGUAGE_VALUE ? customLanguage.value : languagePreset.value;
   if (languagePreset.value === CUSTOM_LANGUAGE_VALUE && !isValidLanguageTag(rawLanguage)) {
     languageTagInvalid.value = true;
-    return;
+    return null;
   }
 
   const seriesDraft = readSeriesDraft();
   if ('problem' in seriesDraft) {
     seriesProblem.value = seriesDraft.problem;
+    return null;
+  }
+
+  return {
+    title: title.value.trim(),
+    authors: commaStringToList(authorsInput.value),
+    tags: [...tags.value],
+    language: normalizeLanguage(rawLanguage),
+    comment: comment.value.trim(),
+    published_at: publishedAtInput.value,
+    star: star.value,
+    nsfw: nsfw.value,
+    identifiers: trimIdentifierKeys(identifierRows.value.map(({ key, value }) => [key, value])),
+    series: seriesDraft.series
+  };
+}
+
+function toPayload(form: BookFormFields): BookUpdateRequest {
+  return { ...form, published_at: form.published_at || undefined };
+}
+
+function onSubmit(): void {
+  const form = readForm();
+  if (!form) {
     return;
   }
 
-  const normalizedLanguage = normalizeLanguage(rawLanguage);
-
-  emit('submit', {
-    title: title.value.trim(),
-    authors: commaStringToList(authorsInput.value),
-    tags: tags.value,
-    language: normalizedLanguage || '',
-    comment: comment.value.trim(),
-    published_at: publishedAtInput.value || undefined,
-    star: star.value,
-    nsfw: nsfw.value,
-    identifiers: buildIdentifiersPayload(),
-    ...(sameSeries(props.book.series, seriesDraft.series) ? {} : { series: seriesDraft.series })
-  });
+  const { series, ...payload } = toPayload(form);
+  const seriesChanged = changedBookFields(bookFormFields(props.book), form).includes('series');
+  emit('submit', seriesChanged ? { ...payload, series } : payload);
 }
 
-function normalizeStar(rawValue: unknown): number {
-  if (typeof rawValue !== 'number' || !Number.isFinite(rawValue)) {
-    return 0;
+function readChanges(): BookUpdateRequest | null {
+  const form = readForm();
+  if (!form) {
+    return null;
   }
-  return Math.min(5, Math.max(0, Math.trunc(rawValue)));
+
+  const payload = toPayload(form);
+  return Object.fromEntries(
+    changedBookFields(bookFormFields(props.book), form)
+      .filter((field) => payload[field] !== undefined)
+      .map((field) => [field, payload[field]])
+  );
 }
 
-function toFormDateValue(rawValue?: string): string {
-  if (!rawValue) {
-    return '';
-  }
-  return rawValue.slice(0, 10);
-}
+defineExpose({ readChanges });
 </script>
 
 <style scoped>
