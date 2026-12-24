@@ -7,21 +7,48 @@
   const channel = new BroadcastChannel('plainshelf-demo');
   const tabId = crypto.randomUUID();
 
-  const started = new Promise((resolve) => { window.plainshelfReady = resolve; });
+  let worker = null;
+  const calls = new Map();
+  let nextCall = 0;
 
-  window.plainshelfFlush = () => window.plainshelfStorage?.flush() ?? Promise.resolve();
+  const callWorker = (message, transfer = []) => new Promise((resolve, reject) => {
+    const id = nextCall++;
+    calls.set(id, { resolve, reject });
+    worker.postMessage({ ...message, id }, transfer);
+  });
+  const callLocal = (r) => callWorker({ type: 'request', r }, r.body ? [r.body.buffer] : []);
 
-  const callLocal = (r) => {
-    if (r.url === '/_demo/storage') {
-      return Promise.resolve({
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-        body: new TextEncoder().encode(JSON.stringify({ persistent: window.plainshelfStorage?.persistent === true })),
+  window.plainshelfFlush = () => (worker ? callWorker({ type: 'flush' }) : Promise.resolve());
+
+  function startWorker() {
+    return new Promise((resolve, reject) => {
+      worker = new Worker(base + 'server-worker.js');
+      worker.onmessage = ({ data }) => {
+        if (data.type === 'ready') {
+          resolve();
+          return;
+        }
+        if (data.type === 'failed') {
+          reject(new Error(data.error));
+          return;
+        }
+        const waiting = calls.get(data.id);
+        calls.delete(data.id);
+        if (data.error === undefined) waiting?.resolve(data.result);
+        else waiting?.reject(new Error(data.error));
+      };
+      worker.onerror = (event) => {
+        const err = new Error(event.message || 'the server worker failed');
+        reject(err);
+        for (const waiting of calls.values()) waiting.reject(err);
+        calls.clear();
+      };
+      addEventListener('pagehide', window.plainshelfFlush);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') window.plainshelfFlush();
       });
-    }
-    if (window.plainshelfDemoShelves?.matches(r.url)) return window.plainshelfDemoShelves.handle(r);
-    return window.plainshelfFetch(r.method, r.url, r.headers, r.body);
-  };
+    });
+  }
 
   let serving = null;
   const pending = new Map();
@@ -96,15 +123,9 @@
   };
 
   async function runServer() {
-    const go = new Go();
-    const wasm = fetch(base + 'plainshelf.wasm');
-
-    await window.plainshelfStorage?.load().catch((err) => console.error('plainshelf: restore failed', err));
-    const { instance } = await WebAssembly.instantiate(await (await wasm).arrayBuffer(), go.importObject);
-    go.run(instance);
-    await started;
-    await window.plainshelfDemoShelves?.start();
+    await startWorker();
     await window.plainshelfSeed?.(asFetch(callLocal));
+    window.plainshelfServing = true;
   }
 
   function takeServerRole() {
