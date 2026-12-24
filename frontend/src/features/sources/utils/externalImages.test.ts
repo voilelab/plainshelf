@@ -27,6 +27,8 @@ describe('findExternalImages', () => {
     ['indented code', `text\n\n    ![a](${A})`],
     ['inline code', `use \`![a](${A})\` here`],
     ['a code span over two lines', `use \`\`one\n![a](${A})\`\` here`],
+    ['an HTML attribute', `before <span title="![a](${A})">x</span>`],
+    ['an inline HTML comment', `before <!-- ![a](${A}) --> after`],
     ['an escaped mark', `\\![a](${A})`],
     ['a plain link', `[a](${A})`],
     ['a local image', '![a](assets/a.png)'],
@@ -40,6 +42,10 @@ describe('findExternalImages', () => {
 });
 
 describe('linkDownloadedImages', () => {
+  it('replaces an image between HTML tags and after a bare angle bracket', () => {
+    expect(link(`1 < 2 <b>![a](${A})</b>`)).toBe('1 < 2 <b>\n![a](assets/web-a.png)\n</b>');
+  });
+
   it('replaces an image that already has its own line', () => {
     expect(link(`before\n\n![a](${A} "title")\n\nafter\n`)).toBe('before\n\n![a](assets/web-a.png)\n\nafter\n');
   });

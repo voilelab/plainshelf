@@ -24,6 +24,9 @@ const HAS_EXTERNAL_IMAGE_RE = /\]\([ \t]*<?https?:\/\//i;
 const CONTAINER_PREFIX_RE = /^[ \t]*(?:(?:>|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*/;
 const HEADING_PREFIX_RE = /^[ \t]*(?:(?:>|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*#{1,6}[ \t]+/;
 
+const HTML_INLINE_RE =
+  /<(?:!--[\s\S]*?-->|\/?[a-z][a-z0-9-]*(?:\s+[a-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*\s*\/?>)/iy;
+
 const analyzer = new MarkdownIt({ html: true, linkify: false, typographer: false });
 
 function hostOf(rawUrl: string): string | null {
@@ -48,6 +51,12 @@ function scanImages(text: string, start: number, end: number): ImageMatch[] {
       while (text[runEnd] === '`') runEnd += 1;
       const close = closingBackticks(text, runEnd, end, runEnd - index);
       index = close ?? runEnd;
+      continue;
+    }
+    if (char === '<') {
+      HTML_INLINE_RE.lastIndex = index;
+      const htmlEnd = HTML_INLINE_RE.test(text) ? HTML_INLINE_RE.lastIndex : index + 1;
+      index = htmlEnd <= end ? htmlEnd : index + 1;
       continue;
     }
     if (char === '!' && text[index + 1] === '[') {
