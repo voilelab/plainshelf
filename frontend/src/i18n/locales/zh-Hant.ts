@@ -1377,6 +1377,11 @@ const zhHant = {
     actionsLabel: '閱讀器操作',
     decreaseFontSize: '縮小字體',
     increaseFontSize: '放大字體',
+    seek: {
+      label: '全書位置',
+      back: '返回剛才的位置',
+      forward: '再次前進'
+    },
     chooseFont: '選擇閱讀字型、主題與排版',
     fontDialog: {
       title: '閱讀字型、主題與排版',

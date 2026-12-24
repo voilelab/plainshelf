@@ -8,6 +8,8 @@ import { buildMarkdownH2Sections } from '@/utils/markdownChapters';
 import type { SourcePage } from '@/types/source';
 import { comicReadingPercent } from '@/utils/comicProgress';
 import { rememberPdfPageCount } from '@/utils/pdfPageCounts';
+import { useReadingJumps } from '@/features/reader/composables/useReadingJumps';
+import { findSectionIndexByOffset } from '@/features/reader/utils/readerSections';
 import { openPdfDocument, type PDFDocumentProxy } from '@/features/reader/utils/pdfDocument';
 import {
   measureReadingBlocks,
@@ -39,7 +41,7 @@ function buildSingleSection(content: string): ReaderSection[] {
   ];
 }
 
-const SCROLL_SETTLE_PASSES = 3;
+const SCROLL_SETTLE_PASSES = 8;
 
 function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
@@ -91,22 +93,6 @@ function pdfPages(count: number): SourcePage[] {
   return Array.from({ length: count }, (_, index) => ({ name: String(index + 1), missing: false }));
 }
 
-function findSectionIndexByOffset(sections: ReaderSection[], offset: number): number {
-  if (sections.length === 0) {
-    return 0;
-  }
-
-  for (let i = 0; i < sections.length; i += 1) {
-    const section = sections[i];
-    const isLast = i === sections.length - 1;
-    if (offset >= section.startOffset && (offset < section.endOffset || (isLast && offset <= section.endOffset))) {
-      return i;
-    }
-  }
-
-  return sections.length - 1;
-}
-
 export function useReader(bookID: () => string) {
   const book = ref<Book | null>(null);
   const title = ref('');
@@ -131,6 +117,7 @@ export function useReader(bookID: () => string) {
   const error = ref('');
   const currentOffset = ref(0);
   const readerRef = ref<HTMLDivElement | null>(null);
+  const jumps = useReadingJumps();
   let fetchGeneration = 0;
   let scrollSyncGeneration = 0;
   let syncingScroll = false;
@@ -216,12 +203,15 @@ export function useReader(bookID: () => string) {
 
     syncingScroll = true;
     let scrolledElsewhere = false;
+    let previousHeight = -1;
     try {
       for (let pass = 0; pass < SCROLL_SETTLE_PASSES; pass += 1) {
         const layout = readBlockLayout(el, sectionLength);
         if (!layout) break;
         const target = Math.min(el.scrollHeight - el.clientHeight, scrollAtOffset(layout, localOffset));
-        if (pass > 0 && Math.abs(target - el.scrollTop) <= 1) break;
+        const height = el.scrollHeight;
+        if (height === previousHeight && Math.abs(target - el.scrollTop) <= 1) break;
+        previousHeight = height;
         el.scrollTop = target;
         const settledTop = el.scrollTop;
         await nextLayout();
@@ -253,6 +243,7 @@ export function useReader(bookID: () => string) {
     book.value = null;
     title.value = '';
     releasePdfDocument();
+    jumps.clear();
     let restoredOffset: number | null = null;
 
     try {
@@ -399,6 +390,50 @@ export function useReader(bookID: () => string) {
     readerRef.value?.focus();
   }
 
+  function visibleOffset(): number {
+    const el = readerRef.value;
+    const section = currentSection.value;
+    if (!el || !section || syncingScroll) return currentOffset.value;
+    const layout = readBlockLayout(el, section.endOffset - section.startOffset);
+    if (!layout) return currentOffset.value;
+    const expected = Math.min(
+      el.scrollHeight - el.clientHeight,
+      scrollAtOffset(layout, currentOffset.value - section.startOffset)
+    );
+    if (Math.abs(expected - el.scrollTop) <= 1) return currentOffset.value;
+    return section.startOffset + offsetAtScroll(layout, el.scrollTop);
+  }
+
+  async function moveToOffset(offset: number): Promise<void> {
+    const moved = syncSectionAndScrollByOffset(offset);
+    void flushReadingProgress();
+    await moved;
+  }
+
+  async function jumpToOffset(offset: number, byKeyboard = false): Promise<void> {
+    const target = clampOffset(offset, totalOffset.value);
+    jumps.record(visibleOffset(), target, byKeyboard);
+    await moveToOffset(target);
+    if (!byKeyboard) readerRef.value?.focus();
+  }
+
+  async function jumpToSection(index: number): Promise<void> {
+    const section = sections.value[index];
+    if (!section) return;
+    jumps.record(visibleOffset(), section.startOffset);
+    await goToSection(index);
+  }
+
+  async function jumpBack(): Promise<void> {
+    const target = jumps.back(visibleOffset());
+    if (target !== null) await moveToOffset(target);
+  }
+
+  async function jumpForward(): Promise<void> {
+    const target = jumps.forward(visibleOffset());
+    if (target !== null) await moveToOffset(target);
+  }
+
   async function markFinished(): Promise<void> {
     updateProgressByOffset(totalOffset.value);
     await flushReadingProgress();
@@ -412,6 +447,10 @@ export function useReader(bookID: () => string) {
     if (event.target instanceof HTMLImageElement && !scrolledSinceSync) void syncCurrentScroll();
   }
 
+  const contentResize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+    if (!syncingScroll && !scrolledSinceSync) void syncCurrentScroll();
+  });
+
   function releasePdfDocument(): void {
     void pdfDocument.value?.loadingTask.destroy();
     pdfDocument.value = null;
@@ -419,12 +458,15 @@ export function useReader(bookID: () => string) {
 
   onScopeDispose(() => {
     fetchGeneration += 1;
+    contentResize?.disconnect();
     releasePdfDocument();
   });
 
   watch(readerRef, (el, previous) => {
     previous?.removeEventListener('load', onImageLoad, true);
     el?.addEventListener('load', onImageLoad, true);
+    contentResize?.disconnect();
+    for (const child of el?.children ?? []) contentResize?.observe(child);
   });
 
   return {
@@ -439,6 +481,10 @@ export function useReader(bookID: () => string) {
     sections,
     currentSectionIndex,
     currentSection,
+    currentOffset,
+    totalOffset,
+    canJumpBack: jumps.canJumpBack,
+    canJumpForward: jumps.canJumpForward,
     progress,
     loading,
     error,
@@ -450,6 +496,10 @@ export function useReader(bookID: () => string) {
     goNextSection,
     goPrevSectionEnd,
     goToSection,
+    jumpToOffset,
+    jumpToSection,
+    jumpBack,
+    jumpForward,
     syncCurrentScroll,
     markFinished,
     flushReadingProgress,
