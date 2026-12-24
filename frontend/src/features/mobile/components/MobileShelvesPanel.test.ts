@@ -31,6 +31,7 @@ vi.mock('@/providers/mobileConfig', () => ({
   dismissRestorePrompt: mocks.dismissRestorePrompt,
   newShelfEntry: () => ({ id: 'new-entry', type: 'local', name: '', localShelfId: '' }),
   setActiveShelfEntry: mocks.setActiveShelfEntry,
+  isPairableEntry: () => false,
   shelfEntryDisplayName: (entry: { name: string }) => entry.name,
   SOURCE_TYPE_LABEL_KEYS: { dav: 'mobileShelfForm.modeWebDav', server: 'mobileShelfForm.modeServer', pcloud: 'mobileShelfForm.modePCloud', local: 'mobileShelfForm.modeLocal' }
 }));

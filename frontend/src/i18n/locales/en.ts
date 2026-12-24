@@ -15,7 +15,21 @@ const en = {
     pairNotWaiting: 'No code is waiting at that address. It may have expired, been used, or been voided. Press Pair a new device on the computer for a new one.',
     pairUnreachable: 'Could not reach the share at that address. Check that both devices are on the same network.',
     pairAddressInvalid: "Enter the share's IP address, such as 192.168.1.20:20001.",
-    pairCodeInvalid: 'The pairing code is 6 digits.'
+    pairCodeInvalid: 'The pairing code is 6 digits.',
+    previewHelp: 'Confirm to add the new shelves as read-only sources. Shelves already on this device keep their name and downloads and get the new token. Each shelf is checked first; one that fails is left as it was.',
+    willAdd: 'New',
+    willReplaceToken: 'Replaces the token',
+    tokenReplaced: 'Token updated'
+  },
+  mobileReconnect: {
+    title: 'Reconnect “{name}”',
+    help: 'If the sharing computer was reinstalled or its token was replaced, get the new token here. The name and downloaded books are kept.',
+    previewHelp: 'These shelves on this device get the new token. Each one is checked first; one that fails keeps its old token.',
+    confirm: 'Update token',
+    open: 'Open shelf',
+    manual: 'Enter the token by hand',
+    moved: 'This share is at a different address from the saved shelf. If it is the same computer, edit the shelf and change its URL first.',
+    notShared: 'This share does not include the shelf. Check that you chose the right computer and that the shelf is ticked in Share on local network.'
   },
   mobileLanFinder: {
     title: 'Shares on this network',
@@ -254,7 +268,9 @@ const en = {
       unavailableDescription: 'Configure at least one shelf to browse and read books.',
       unusableDescription: 'The shelf in use is missing its settings or its token. Fix it to keep reading.',
       manage: 'Manage shelves',
-      fix: 'Fix this shelf'
+      fix: 'Fix this shelf',
+      credentialRefused: 'The device this shelf lives on refused the saved token. Reconnect to update it.',
+      reconnect: 'Reconnect'
     },
     dashboard: 'Home',
     library: 'Library',

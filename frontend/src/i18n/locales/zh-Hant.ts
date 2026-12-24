@@ -15,7 +15,21 @@ const zhHant = {
     pairNotWaiting: '這個位址沒有等待中的配對碼，可能已過期、用過或作廢。請在電腦上按「配對新裝置」取得新碼。',
     pairUnreachable: '連不到這個位址的分享端。請確認兩台裝置在同一個網路。',
     pairAddressInvalid: '請輸入分享端的 IP 位址，例如 192.168.1.20:20001。',
-    pairCodeInvalid: '配對碼是 6 位數字。'
+    pairCodeInvalid: '配對碼是 6 位數字。',
+    previewHelp: '確認後會把新書架加為唯讀來源。這台裝置上已有的書架會保留名稱和下載的書，只換成新 token。每個書架都會先檢查，失敗的保持原樣。',
+    willAdd: '新增',
+    willReplaceToken: '更換 token',
+    tokenReplaced: '已更新 token'
+  },
+  mobileReconnect: {
+    title: '重新連線「{name}」',
+    help: '分享端電腦重裝過或換過 token 時，在這裡取得新 token。書架名稱和下載的書都會保留。',
+    previewHelp: '這台裝置上的這些書架會換成新 token。每個書架都會先檢查，失敗的保留舊 token。',
+    confirm: '更新 token',
+    open: '開啟書架',
+    manual: '手動輸入 token',
+    moved: '這個分享的位址和已儲存的書架不同。如果是同一台電腦，請先編輯書架，改成新的網址。',
+    notShared: '這個分享不包含這個書架。請確認選對電腦，並且已在「分享到區網」勾選這個書架。'
   },
   mobileLanFinder: {
     title: '這個網路上的分享',
@@ -245,7 +259,9 @@ const zhHant = {
       unavailableDescription: '請先設定至少一個書架，才能瀏覽與閱讀書籍。',
       unusableDescription: '目前使用的書架缺少設定或 token，修正後才能繼續閱讀。',
       manage: '管理書架',
-      fix: '修正這個書架'
+      fix: '修正這個書架',
+      credentialRefused: '書架所在的裝置拒絕了已儲存的 token，請重新連線來更新。',
+      reconnect: '重新連線'
     },
     dashboard: '首頁',
     library: '書庫',

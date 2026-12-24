@@ -23,6 +23,7 @@ const DownloadsPage = () => import('@/features/mobile/pages/DownloadsPage.vue');
 const AdminLogsPage = () => import('@/features/settings/pages/AdminLogsPage.vue');
 const SettingsPage = () => import('@/features/settings/pages/SettingsPage.vue');
 const MobileShelfEditPage = () => import('@/features/mobile/pages/MobileShelfEditPage.vue');
+const MobileShelfReconnectPage = () => import('@/features/mobile/pages/MobileShelfReconnectPage.vue');
 const ReaderPage = () => import('@/features/reader/pages/ReaderView.vue');
 const EditBookSourcesPage = () => import('@/features/sources/pages/EditBookSourcesPage.vue');
 const NotFoundPage = () => import('@/pages/NotFoundPage.vue');
@@ -157,6 +158,12 @@ const router = createRouter({
           path: 'settings/shelves/:entryId',
           name: 'mobile-shelf-edit',
           component: MobileShelfEditPage,
+          meta: { shelfOptional: true, backTo: MANAGE_SHELVES_BACK }
+        },
+        {
+          path: 'settings/shelves/:entryId/reconnect',
+          name: 'mobile-shelf-reconnect',
+          component: MobileShelfReconnectPage,
           meta: { shelfOptional: true, backTo: MANAGE_SHELVES_BACK }
         },
         {

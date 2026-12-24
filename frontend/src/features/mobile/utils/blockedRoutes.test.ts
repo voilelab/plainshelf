@@ -24,6 +24,7 @@ describe('MOBILE_BLOCKED_ROUTES', () => {
     'mobile-shelves',
     'mobile-shelf-add',
     'mobile-shelf-edit',
+    'mobile-shelf-reconnect',
     'maintenance-missing-author',
     'maintenance-missing-cover',
     'maintenance-missing-language'

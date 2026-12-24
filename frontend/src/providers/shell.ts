@@ -20,6 +20,7 @@ export interface RuntimeShell {
 
   activeShelfInfo?(): ShelfInfo | null;
   shelfUnavailable?(): ShelfUnavailable | null;
+  shelfReconnectTo?(): RouteLocationRaw | null;
   loadActiveShelfInfo?(shelf: ShelfInfo): Promise<ShelfInfo>;
 
   createShelfPicker?(): ShelfPicker;

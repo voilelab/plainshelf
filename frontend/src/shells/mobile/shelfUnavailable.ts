@@ -1,7 +1,24 @@
+import type { RouteLocationRaw } from 'vue-router';
 import type { ShelfUnavailable } from '@/providers/shell';
-import { getActiveShelfEntry, isActiveShelfEntryUsable } from '@/providers/mobileConfig';
+import {
+  getActiveShelfEntry,
+  isActiveShelfEntryUsable,
+  isPairableEntry,
+  isShelfEntryConfigured,
+  type ShelfEntry
+} from '@/providers/mobileConfig';
 
 export const MANAGE_SHELVES_ROUTE = { path: '/settings', query: { tab: 'shelves' } };
+
+function credentialRoute(entry: ShelfEntry): RouteLocationRaw {
+  const name = isPairableEntry(entry) && isShelfEntryConfigured(entry) ? 'mobile-shelf-reconnect' : 'mobile-shelf-edit';
+  return { name, params: { entryId: entry.id } };
+}
+
+export function mobileShelfReconnectTo(): RouteLocationRaw | null {
+  const entry = getActiveShelfEntry();
+  return entry?.type === 'dav' ? credentialRoute(entry) : null;
+}
 
 export function mobileShelfUnavailable(): ShelfUnavailable | null {
   const entry = getActiveShelfEntry();
@@ -18,6 +35,6 @@ export function mobileShelfUnavailable(): ShelfUnavailable | null {
   return {
     messageKey: 'layout.shelf.unusableDescription',
     actionKey: 'layout.shelf.fix',
-    fixTo: { name: 'mobile-shelf-edit', params: { entryId: entry.id } }
+    fixTo: credentialRoute(entry)
   };
 }
