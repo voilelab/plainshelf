@@ -1852,6 +1852,56 @@ const en = {
       splitPages: 'Split the pages again',
       busy: 'Converting...'
     },
+    externalImages: {
+      button: 'External images {count}',
+      title: 'External images',
+      intro: {
+        one: 'This source shows {count} image from another website. Download it to keep it with the book.',
+        other: 'This source shows {count} images from other websites. Download them to keep them with the book.'
+      },
+      ipNotice: 'Downloading connects to the sites above, and they will see your IP address.',
+      siteCount: {
+        one: '{count} image',
+        other: '{count} images'
+      },
+      download: {
+        one: 'Download {count} image',
+        other: 'Download {count} images'
+      },
+      progress: '{done} of {total} processed',
+      currentSite: 'Downloading from {host}',
+      cancelDownload: 'Cancel download',
+      downloaded: {
+        one: '{count} image downloaded. Apply to store it in this book.',
+        other: '{count} images downloaded. Apply to store them in this book.'
+      },
+      noneDownloaded: 'No image could be downloaded.',
+      failed: {
+        one: '{count} image was not downloaded. Its original link is kept.',
+        other: '{count} images were not downloaded. Their original links are kept.'
+      },
+      notAppliedYet: 'The book does not change until you apply.',
+      close: 'Close',
+      apply: 'Apply',
+      applying: 'Saving...',
+      reasons: {
+        EXTERNAL_IMAGE_NOT_IN_SOURCE: 'This source no longer contains the link',
+        EXTERNAL_IMAGE_INVALID_URL: 'The link does not lead to a web address',
+        EXTERNAL_IMAGE_BLOCKED: 'The address is on a private network, so PlainShelf does not connect to it',
+        EXTERNAL_IMAGE_NOT_FOUND: 'The image no longer exists (404)',
+        EXTERNAL_IMAGE_REFUSED: 'The site refused to send the image',
+        EXTERNAL_IMAGE_TIMEOUT: 'The site took too long to respond',
+        EXTERNAL_IMAGE_UNREACHABLE: 'The site cannot be reached',
+        EXTERNAL_IMAGE_TOO_LARGE: 'The image is larger than 20 MB',
+        EXTERNAL_IMAGE_UNSUPPORTED_TYPE: 'Not a JPG, PNG, WebP or GIF image',
+        unknown: 'The download failed'
+      },
+      errors: {
+        changed: 'This source was changed elsewhere, so nothing was saved. Reload the page and download again.',
+        apply: 'The images could not be saved. The book text is unchanged.',
+        unconfirmed: 'The connection dropped while saving. Reload the page to see whether the images were stored.'
+      }
+    },
     fileSource: {
       readOnly: 'Original file kept as imported',
       notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here; download it from the book page.',
@@ -2014,7 +2064,8 @@ const en = {
       messages: {
         sourceSaved: 'Source saved.',
         currentUpdated: 'Current source updated.',
-        derivedCreated: 'Derived source created.'
+        derivedCreated: 'Derived source created.',
+        imagesSaved: 'Images stored in this book.'
       },
       errors: {
         loadSources: 'Failed to load sources',

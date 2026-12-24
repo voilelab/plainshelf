@@ -342,6 +342,31 @@ file path, the listen address, the server's private LAN addresses and the
 origin list behind **Settings → Shelves → Network access**. None of that is
 shelf content, and it never includes the token.
 
+## Requests to other websites
+
+Reading a book never makes PlainShelf contact a website, whatever the text links
+to. The server fetches an address found in a book in one case only: you press
+**Download** under [External
+images](library-and-reader.md#keeping-external-images-with-a-book) in the source
+editor. The page cannot fetch the images itself, because its content security
+policy limits it to its own server.
+
+A book's text is not trusted, and a link in it could point at your router or
+another service on your network. The request is limited to prevent that:
+
+- It is a write, so it needs the token and is refused in read-only mode.
+- The address must appear as an image in that Markdown source. The API is not a
+  general proxy.
+- Loopback, private, link-local and other reserved addresses are refused. The
+  check runs on the address actually connected to, for the first request and for
+  every redirect, so a host name that resolves to a private address is refused
+  as well.
+- The transfer has a time limit and a 20 MB limit, and the file's own bytes must
+  be a JPG, PNG, WebP or GIF. The `Content-Type` a site declares is ignored.
+
+The check needs to see the real address, so proxy settings in the environment
+are not used for these downloads.
+
 ## Where credentials live
 
 PlainShelf operates no hosted service that holds your accounts, library,

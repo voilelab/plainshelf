@@ -7,6 +7,7 @@ import (
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
 	"github.com/voilelab/plainshelf/internal/logutil"
+	"github.com/voilelab/plainshelf/internal/remoteimage"
 	"github.com/voilelab/plainshelf/internal/taskutil"
 	"github.com/voilelab/plainshelf/shelf"
 )
@@ -262,6 +263,51 @@ var apiErrorTable = []struct {
 		code:    codeMalformedMetadata,
 		status:  http.StatusConflict,
 		message: "a metadata file on the shelf is not valid JSON; repair the file and try again",
+	}},
+	{errImageNotInSource, apiError{
+		code:    "EXTERNAL_IMAGE_NOT_IN_SOURCE",
+		status:  http.StatusBadRequest,
+		message: "the image url does not appear in this source",
+	}},
+	{remoteimage.ErrInvalidURL, apiError{
+		code:    "EXTERNAL_IMAGE_INVALID_URL",
+		status:  http.StatusUnprocessableEntity,
+		message: "only http and https image urls can be downloaded",
+	}},
+	{remoteimage.ErrBlockedAddress, apiError{
+		code:    "EXTERNAL_IMAGE_BLOCKED",
+		status:  http.StatusUnprocessableEntity,
+		message: "the image is on a private or reserved network address",
+	}},
+	{remoteimage.ErrNotFound, apiError{
+		code:    "EXTERNAL_IMAGE_NOT_FOUND",
+		status:  http.StatusUnprocessableEntity,
+		message: "the image no longer exists on that site",
+	}},
+	{remoteimage.ErrRefused, apiError{
+		code:    "EXTERNAL_IMAGE_REFUSED",
+		status:  http.StatusUnprocessableEntity,
+		message: "the site refused to send the image",
+	}},
+	{remoteimage.ErrTimeout, apiError{
+		code:    "EXTERNAL_IMAGE_TIMEOUT",
+		status:  http.StatusUnprocessableEntity,
+		message: "the site took too long to respond",
+	}},
+	{remoteimage.ErrUnreachable, apiError{
+		code:    "EXTERNAL_IMAGE_UNREACHABLE",
+		status:  http.StatusUnprocessableEntity,
+		message: "the site cannot be reached",
+	}},
+	{remoteimage.ErrTooLarge, apiError{
+		code:    "EXTERNAL_IMAGE_TOO_LARGE",
+		status:  http.StatusUnprocessableEntity,
+		message: "the image is larger than 20 MB",
+	}},
+	{remoteimage.ErrUnsupportedType, apiError{
+		code:    "EXTERNAL_IMAGE_UNSUPPORTED_TYPE",
+		status:  http.StatusUnprocessableEntity,
+		message: "the file is not a JPG, PNG, WebP or GIF image",
 	}},
 	{taskutil.ErrWorkerBusy, apiError{
 		code:       "WORKER_BUSY",

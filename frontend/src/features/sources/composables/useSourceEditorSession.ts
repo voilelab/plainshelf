@@ -233,6 +233,16 @@ export function useSourceEditorSession(
     }
   }
 
+  async function reloadAfterImages(): Promise<void> {
+    const generation = sessionGeneration;
+    const requestedBookId = bookId();
+    const sourceId = activeSourceId.value;
+    await loadSourceForSession(sourceId, generation, requestedBookId);
+    if (!isActiveSource(generation, requestedBookId, sourceId) || editorError.value) return;
+    saveSuccessKey.value = 'sources.page.messages.imagesSaved';
+    await reloadSourceMeta(generation, requestedBookId).catch(() => undefined);
+  }
+
   async function setCurrentSource(): Promise<void> {
     const sourceId = activeSourceId.value;
     if (!writesEnabled() || !sourceId || settingCurrent.value) return;
@@ -408,6 +418,7 @@ export function useSourceEditorSession(
     sources,
     activeSourceId,
     content,
+    savedContent: initialContent,
     initialLoading,
     listLoading,
     contentLoading,
@@ -428,6 +439,7 @@ export function useSourceEditorSession(
     fetchInitial,
     loadSource,
     reloadSourceMeta: () => reloadSourceMeta(),
+    reloadAfterImages,
     save,
     setCurrentSource,
     createSource,

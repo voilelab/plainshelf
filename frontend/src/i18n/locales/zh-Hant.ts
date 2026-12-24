@@ -1762,6 +1762,51 @@ const zhHant = {
       splitPages: '重新拆頁',
       busy: '轉換中...'
     },
+    externalImages: {
+      button: '外部圖片 {count}',
+      title: '外部圖片',
+      intro: {
+        other: '這份內容有 {count} 張圖片放在別的網站上。下載後會和書存在一起。'
+      },
+      ipNotice: '下載時會連到以上網站，對方會看到你的 IP 位址。',
+      siteCount: {
+        other: '{count} 張'
+      },
+      download: {
+        other: '下載 {count} 張'
+      },
+      progress: '已處理 {done} / {total}',
+      currentSite: '正在從 {host} 下載',
+      cancelDownload: '取消下載',
+      downloaded: {
+        other: '已下載 {count} 張，套用後存進這本書。'
+      },
+      noneDownloaded: '沒有下載到任何圖片。',
+      failed: {
+        other: '{count} 張沒有下載成功，會保留原本的連結。'
+      },
+      notAppliedYet: '按下套用前，書的內容不會改變。',
+      close: '關閉',
+      apply: '套用',
+      applying: '儲存中...',
+      reasons: {
+        EXTERNAL_IMAGE_NOT_IN_SOURCE: '這份內容裡已經沒有這個連結',
+        EXTERNAL_IMAGE_INVALID_URL: '連結不是有效的網址',
+        EXTERNAL_IMAGE_BLOCKED: '位址在私人網路內，PlainShelf 不會連線',
+        EXTERNAL_IMAGE_NOT_FOUND: '圖片已不存在（404）',
+        EXTERNAL_IMAGE_REFUSED: '網站拒絕提供圖片',
+        EXTERNAL_IMAGE_TIMEOUT: '網站太久沒有回應',
+        EXTERNAL_IMAGE_UNREACHABLE: '連不上網站',
+        EXTERNAL_IMAGE_TOO_LARGE: '圖片超過 20 MB',
+        EXTERNAL_IMAGE_UNSUPPORTED_TYPE: '不是 JPG、PNG、WebP 或 GIF 圖片',
+        unknown: '下載失敗'
+      },
+      errors: {
+        changed: '這份內容已在別處修改，所以沒有儲存。請重新整理頁面後再下載一次。',
+        apply: '圖片無法儲存，書的文字沒有改變。',
+        unconfirmed: '儲存時連線中斷。請重新整理頁面，確認圖片是否已存入。'
+      }
+    },
     fileSource: {
       readOnly: '保留匯入時的原檔',
       notice: '這份內容保留匯入時的原檔，無法在這裡編輯或轉換；請到書籍頁面下載。',
@@ -1919,7 +1964,8 @@ const zhHant = {
       messages: {
         sourceSaved: '內容已儲存。',
         currentUpdated: '已更新使用中的內容。',
-        derivedCreated: '已建立衍生內容。'
+        derivedCreated: '已建立衍生內容。',
+        imagesSaved: '圖片已存進這本書。'
       },
       errors: {
         loadSources: '載入內容失敗',
