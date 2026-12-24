@@ -10,7 +10,7 @@
     :pdf-document="pdfDocument" :immersive="isMobileReader"
     :can-set-cover="writesEnabled && bookFormat === 'images'" :setting-cover="settingCover" :cover-status="coverStatus"
     @back="goBack" @open-book-detail="openBookDetail" @retry="loadBookAndApplySectionDeepLink"
-    @previous="goPrevSection" @next="goNextSection" @select="goToSection"
+    @previous="goPrevSection" @next="goNextSection" @select="goToSection" @reach="reachPage"
     @set-cover="setCurrentPageAsCover"
   >
     <template v-if="bookFormat === 'pdf'" #error-actions>
@@ -269,6 +269,7 @@ const {
   goNextSection,
   goPrevSectionEnd,
   goToSection,
+  reachPage,
   jumpToOffset,
   jumpToSection,
   jumpToSearchHit,

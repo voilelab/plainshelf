@@ -457,13 +457,25 @@ describe('useReader comics', () => {
     mocks.saveReadProgress.mockResolvedValue(undefined);
   });
 
-  it('reads a ttb comic page by page left to right', async () => {
+  it('keeps the ttb direction of a comic', async () => {
     mocks.getSource.mockResolvedValue({ id: 'pages', format: 'images', page_direction: 'ttb' });
     const reader = useReader(() => 'comic');
     await reader.fetchReaderData();
     expect(reader.error.value).toBeFalsy();
-    expect(reader.pageDirection.value).toBe('ltr');
-    expect(reader.sections.value).toHaveLength(3);
+    expect(reader.pageDirection.value).toBe('ttb');
+    expect(reader.currentSectionIndex.value).toBe(1);
+  });
+
+  it('records a page reached by scrolling and leaves the save to the next flush', async () => {
+    const reader = useReader(() => 'comic');
+    await reader.fetchReaderData();
+    reader.reachPage(2);
+    expect(reader.currentSectionIndex.value).toBe(2);
+    expect(reader.progress.value).toEqual({ char_offset: 2, percent: 100 });
+    await Promise.resolve();
+    expect(mocks.saveReadProgress).not.toHaveBeenCalled();
+    await reader.flushReadingProgress();
+    expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('comic', expect.objectContaining({ char_offset: 2 }));
   });
 
   it('restores and saves page indices, includes missing pages and reaches 100% on the last page', async () => {
