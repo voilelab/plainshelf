@@ -115,6 +115,16 @@ export const CONTRACTS = [
     why: 'Five controls share a 320px-wide toolbar; the floor is what stops them being squeezed under a thumb.'
   },
   {
+    name: 'dashboard cards fit a phone screen',
+    file: 'src/features/dashboard/pages/DashboardPage.vue',
+    selector: '.dashboard-grid',
+    property: 'grid-template-columns',
+    must: /^minmax\(0,\s*1fr\)$/,
+    why:
+      'A bare 1fr track cannot shrink below its content, so the horizontal book lists widen every ' +
+      'card past the screen edge instead of scrolling.'
+  },
+  {
     name: 'library search has one clear button',
     file: 'src/features/library/pages/LibraryPage.vue',
     selector: '.search-input::-webkit-search-cancel-button',

@@ -16,6 +16,7 @@ const SETTINGS_PAGE = 'src/features/settings/pages/SettingsPage.vue';
 const READER_CSS = 'src/features/reader/styles/reader-content.css';
 const MOBILE_READER = 'src/features/reader/components/MobileReaderView.vue';
 const COMIC_READER = 'src/features/reader/components/ComicReaderView.vue';
+const DASHBOARD_PAGE = 'src/features/dashboard/pages/DashboardPage.vue';
 const LIBRARY_PAGE = 'src/features/library/pages/LibraryPage.vue';
 const BOOK_DETAIL = 'src/features/library/components/BookDetail.vue';
 const BOOK_CARD = 'src/components/BookCardView.vue';
@@ -58,6 +59,10 @@ function healthyTree() {
 .mobile-reader-page :deep(.reader-md-code) {
   touch-action: pan-x pan-y pinch-zoom;
 }
+</style>
+`,
+    [DASHBOARD_PAGE]: `<style scoped>
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 </style>
 `,
     [LIBRARY_PAGE]: `<style scoped>
@@ -153,6 +158,15 @@ describe('findViolations', () => {
 
   it('reports nothing when every contract is honoured', async () => {
     expect(Object.values(await check()).flat()).toEqual([]);
+  });
+
+  it('catches a dashboard column that grows with its content', async () => {
+    const found = await check({
+      [DASHBOARD_PAGE]: '<style scoped>\n.dashboard-grid { grid-template-columns: 1fr; }\n</style>\n'
+    });
+    expect(found['dashboard cards fit a phone screen']).toEqual([
+      `${DASHBOARD_PAGE}: .dashboard-grid grid-template-columns is "1fr", want /^minmax\\(0,\\s*1fr\\)$/`
+    ]);
   });
 
   it('catches the native search clear button returning', async () => {
