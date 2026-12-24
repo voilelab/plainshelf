@@ -71,14 +71,14 @@ describe('renderMarkdownBlocks', () => {
     const blocks = renderMarkdownBlocks([
       'before',
       '![local](assets/cover.png)',
-      '![external](https://example.com/x.png)',
+      '![invalid](data:image/png;base64,AAAA)',
       'after'
     ].join('\n'));
 
     expect(blocks).toHaveLength(1);
     expect(blocks[0].images).toMatchObject([{ name: 'cover.png', alt: 'local' }]);
     expect(blocks[0].html).toContain('class="reader-asset-slot"');
-    expect(blocks[0].html).toContain('![external](https://example.com/x.png)');
+    expect(blocks[0].html).toContain('![invalid](data:image/png;base64,AAAA)');
     expect(blocks[0].html).not.toContain('<img');
   });
 
@@ -203,9 +203,33 @@ describe('renderMarkdownBlocks', () => {
   });
 
   it('keeps the paragraph around an image the reader does not load', () => {
-    const [block] = renderMarkdownBlocks('![external](https://example.com/x.png)');
+    const [block] = renderMarkdownBlocks('![inline](data:image/png;base64,AAAA)');
     expect(block.html)
-      .toBe('<p class="reader-text-block">![external](https://example.com/x.png)</p>\n');
+      .toBe('<p class="reader-text-block">![inline](data:image/png;base64,AAAA)</p>\n');
+  });
+
+  it.each([
+    ['plain', '![A lake](https://example.com/x.png)', 'A lake'],
+    ['titled', '![A lake](http://example.com/x_(1).png "Lake")', 'A lake'],
+    ['bracketed', '![](<https://example.com/a b.png>)', '']
+  ])('turns a %s external image line into a slot without its address', (_name, line, alt) => {
+    const [block] = renderMarkdownBlocks(line);
+    expect(block.images).toMatchObject([{ kind: 'external', alt }]);
+    expect(block.html).toBe(`<span class="reader-asset-slot" title="${block.images[0].token}"></span>`);
+  });
+
+  it.each([
+    'See ![a](https://example.com/x.png) here',
+    '![a](data:image/png;base64,AAAA)',
+    '![a](//example.com/x.png)',
+    '![a](https://)',
+    '![a](assets/../x.png)',
+    '`![a](https://example.com/x.png)`'
+  ])('gives %s no slot', (line) => {
+    const [block] = renderMarkdownBlocks(line);
+    expect(block.images).toEqual([]);
+    expect(block.html).toContain('![a](');
+    expect(block.html).not.toContain('<img');
   });
 
   it('keeps the paragraph when a caption follows the illustration', () => {
@@ -327,8 +351,8 @@ describe('renderMarkdownBlocks section chunking', () => {
     const blocks = renderMarkdownBlocks(source);
 
     expect(blocks.length).toBeGreaterThan(1);
-    const withA = blocks.filter((block) => block.images.some((image) => image.name === 'a.png'));
-    const withB = blocks.filter((block) => block.images.some((image) => image.name === 'b.png'));
+    const withA = blocks.filter((block) => block.images.some((image) => image.alt === 'first'));
+    const withB = blocks.filter((block) => block.images.some((image) => image.alt === 'second'));
     expect(withA).toHaveLength(1);
     expect(withB).toHaveLength(1);
     expect(withA[0]).not.toBe(withB[0]);
@@ -365,6 +389,15 @@ describe('renderMarkdownBlocks source spans', () => {
 
     expect(block.images).toMatchObject([
       { name: 'a.png', startOffset: source.indexOf('  ![fig]'), endOffset: source.indexOf('After.') }
+    ]);
+  });
+
+  it('spans an external image from its line to the next text', () => {
+    const source = 'Before.\r\n\r\n![fig](https://a.test/a.png)\r\n\r\nAfter.';
+    const [block] = renderMarkdownBlocks(source);
+
+    expect(block.images).toMatchObject([
+      { kind: 'external', startOffset: source.indexOf('![fig]'), endOffset: source.indexOf('After.') }
     ]);
   });
 });

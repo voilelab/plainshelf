@@ -5,11 +5,15 @@ import {
   type MarkdownFenceState
 } from './markdownLineSyntax';
 import {
-  rewriteMarkdownAssetImages,
+  assetImageFromMarkdownLine,
+  rewriteImageLines,
   type MarkdownAssetImage
 } from './markdownAssetImages';
+import { externalImageAlt } from './markdownExternalImage';
 
-export type ReaderMarkdownAsset = MarkdownAssetImage & {
+type ReaderImage = (MarkdownAssetImage & { kind: 'asset' }) | { kind: 'external'; alt: string };
+
+export type ReaderMarkdownAsset = ReaderImage & {
   token: string;
   startOffset: number;
   endOffset: number;
@@ -138,6 +142,13 @@ markdown.renderer.rules.image = (tokens, index, _options, rawEnv) => {
   return markdown.utils.escapeHtml(`![${token.content}](${src})`);
 };
 
+function readerImageFromLine(rawLine: string): ReaderImage | null {
+  const asset = assetImageFromMarkdownLine(rawLine);
+  if (asset) return { kind: 'asset', ...asset };
+  const alt = externalImageAlt(rawLine);
+  return alt === null ? null : { kind: 'external', alt };
+}
+
 const PLOT_MARKER_LINE_RE = /^\s*<\/?plot(?:\s[^>]*)?>\s*$/i;
 
 function renderHtmlBlock(
@@ -239,7 +250,7 @@ export function renderMarkdownBlocks(source: string): ReaderMarkdownBlock[] {
   const lineStart = (line: number): number => lineStarts[Math.min(line, lineStarts.length - 1)];
   const imageLines: number[] = [];
   const assetTokenPrefix = nextAssetTokenPrefix();
-  const rewritten = rewriteMarkdownAssetImages(source, (_image, index, rawLine, lineIndex) => {
+  const rewritten = rewriteImageLines(source, readerImageFromLine, (_image, index, rawLine, lineIndex) => {
     imageLines[index] = lineIndex;
     const indent = rawLine.match(/^[ \t]*/)?.[0] ?? '';
     return `${indent}![](${assetTokenPrefix}${index})`;

@@ -1510,6 +1510,10 @@ const en = {
       singleSectionTitle: 'Part 1'
     },
     imageUnavailable: 'Illustration unavailable',
+    externalImage: {
+      notDownloaded: 'This image is on the web and has not been downloaded.',
+      download: 'Download external images'
+    },
     autosaveFailed: 'Reading progress could not be saved. PlainShelf will retry automatically.',
     mobile: {
       gestureHint: 'Tap the center for controls · Swipe left or right to change chapters',

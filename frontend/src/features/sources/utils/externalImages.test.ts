@@ -11,7 +11,7 @@ function link(text: string): string {
 }
 
 function renderedAssets(text: string): string[] {
-  return renderMarkdownBlocks(text).flatMap((block) => (block.type === 'html' ? block.images.map(({ name }) => name) : []));
+  return renderMarkdownBlocks(text).flatMap((block) => (block.type === 'html' ? block.images.flatMap((image) => (image.kind === 'asset' ? [image.name] : [])) : []));
 }
 
 describe('findExternalImages', () => {

@@ -460,10 +460,13 @@ never shown.
 
 Only a line that is nothing but an image becomes an illustration; an `![]()`
 inside a sentence stays as text. The link target must be a single file directly
-inside `assets/` — external URLs, `data:` targets, and paths that climb out of
-the directory are left as text rather than fetched, so a book's own text cannot
-make the reader reach out to the network. An image that cannot be loaded is
-replaced by its alt text instead of leaving a gap.
+inside `assets/`. `data:` targets and paths that climb out of the directory are
+left as text. An `http` or `https` image is never fetched, so a book's own text
+cannot make the reader reach out to the network; the reader shows a placeholder
+with its alt text instead, linking to where it can be
+[downloaded into the book](../library-and-reader.md#keeping-external-images-with-a-book).
+An image that cannot be loaded is replaced by its alt text instead of leaving a
+gap.
 
 A file name containing spaces can be written plainly, in angle brackets, or
 percent-encoded; all three name the same file:

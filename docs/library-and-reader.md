@@ -165,10 +165,11 @@ one refresh.
 ## Keeping external images with a book
 
 A Markdown file often links to images on other websites. The reader never
-contacts those sites, so the images are missing until you store them in the
-book. Open **More → Edit content** on the book detail page. When the source has
-`http` or `https` images, its toolbar shows an **External images** button with
-their number.
+contacts those sites. An image on its own line shows a placeholder until you
+store it in the book, and the placeholder's **Download external images** link
+opens the page for that. You can also open **More → Edit content** on the book
+detail page. When the source has `http` or `https` images, its toolbar shows an
+**External images** button with their number.
 
 1. The button lists the sites the images come from. Nothing is downloaded until
    you press **Download**. Those sites then see the IP address of the computer
