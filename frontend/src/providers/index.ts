@@ -52,6 +52,6 @@ export type {
   BookshelfWriter,
   WritableBookshelfProvider
 } from './bookshelfProvider';
-export { isMobileRuntime, isMobileShellPreview, isReaderRuntime, isWailsRuntime, isWebRuntime } from './runtime';
+export { isDesignCatalog, isMobileRuntime, isMobileShellPreview, isReaderRuntime, isWailsRuntime, isWebRuntime } from './runtime';
 export type { RuntimeShell } from './shell';
 export { getShell, registerShell } from './shell';
