@@ -52,13 +52,30 @@ move a library between it and a real install.
 
 ## Install
 
-On Apple Silicon macOS:
+On Apple Silicon macOS, install the desktop app with Homebrew:
 
 ```bash
 brew install --cask voilelab/plainshelf/plainshelf
 ```
 
-Prebuilt server archives and Docker images are also available. See the
+See [the macOS section](docs/installation.md#option-1--homebrew-desktop-app-macos-apple-silicon)
+of the installation guide for requirements and upgrades.
+
+On other platforms, download the file for yours from the
+[latest release](https://github.com/voilelab/plainshelf/releases/latest):
+
+| Platform | File |
+|---|---|
+| Linux, Intel or AMD (x86-64) | `plainshelf_v<version>_linux_amd64.tar.gz` |
+| Linux, 64-bit ARM | `plainshelf_v<version>_linux_arm64.tar.gz` |
+| Android, 64-bit ARM (experimental) | `plainshelf-android_v<version>_arm64.apk` |
+
+The Linux files are the server version: it has no window of its own. Start it,
+then open the address it prints, <http://127.0.0.1:20000> by default, in your
+browser. [Prebuilt server binary](docs/installation.md#option-2--prebuilt-server-binary)
+has the commands.
+
+A Docker image is also available. See the
 [installation guide](docs/installation.md), then follow
 [Getting started](docs/getting-started.md).
 
