@@ -18,7 +18,7 @@ stop recommending this workflow.
 | Does the image have a working Android System WebView? | The whole app is a WebView; without one nothing else can be tested |
 | Does it start in headless Chromium with software WebGL2? | It requires WebGL2 and JSPI, and cloud containers have no GPU |
 | Is it fast enough? | A press report calls the local run very slow on a desktop i9 |
-| Does the relay accept the locally served page for adb? | The documented adb setup uses the hosted page |
+| Does adb work from the locally served page through the relay's link? | The source supports it, but the documented setup uses the hosted page |
 | Does `adb reverse` work? | It is the planned route from the app to a test server |
 
 ## What it can and cannot check
@@ -66,17 +66,23 @@ cd wasmdroid && node local/run.mjs
 
 Run the second command as a tracked background task so that it can be stopped by
 its id. The first run downloads about 1.3 GB and checks each file's SHA-256. It
-serves `http://127.0.0.1:8497`. Open that page in the preinstalled Chromium
-through Playwright, start the phone and wait for the home screen.
+serves `http://127.0.0.1:8497`.
+
+For adb, also build the relay with `go build` in `relay/`, and run it as a
+second background task with `-origin http://127.0.0.1:8497`, because it accepts
+one page origin only. Then open the page through the relay's link,
+`http://127.0.0.1:8497/?wisp=ws://127.0.0.1:6001/`. The plain address keeps the
+page on the local server, which has no adb endpoint, so adb never gets a port.
+
+Open the page in the preinstalled Chromium through Playwright, start the phone
+and wait for the home screen.
 
 ## 3. Install the app
 
 Give the APK to the page's file picker, or use adb:
 
-1. Build the relay with `go build` in `relay/`, and start it with
-   `-origin http://127.0.0.1:8497`, because it accepts one page origin only.
-2. Turn on **Allow adb** in the page's Debug panel and keep the tab open.
-3. With Android platform-tools, run `adb connect 127.0.0.1:15555`, then
+1. Turn on **Allow adb** in the page's Debug panel and keep the tab open.
+2. With Android platform-tools, run `adb connect 127.0.0.1:15555`, then
    `adb install <apk>`.
 
 The app id is `lab.voile.plainshelf`. Before any other check, confirm that the
