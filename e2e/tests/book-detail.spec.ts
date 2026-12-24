@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { useServer } from './support/server';
 import { chaptersMarkdownFixturePath, helloFixturePath, importBookAs, importBookFromPath } from './support/books';
-import { openReaderTab } from './support/reader';
+import { openReaderTab, showReaderControls } from './support/reader';
 
 const getServer = useServer();
 
@@ -80,6 +80,7 @@ test('opens the reader from the detail page after resetting a completed bookmark
   );
   await expect(chapterReader.locator('.reader-text')).toContainText('Text of the second chapter.');
 
+  await showReaderControls(chapterReader);
   await chapterReader.getByRole('button', { name: 'Show chapters' }).click();
   await expect(chapterReader.locator('.chapter-modal-item.active')).toContainText('Second Wind');
 });

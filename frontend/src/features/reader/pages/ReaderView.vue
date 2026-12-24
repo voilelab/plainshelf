@@ -223,7 +223,10 @@ const isLastSection = computed(() => sections.value.length > 0 && currentSection
 const seriesEnd = computed(() => (isLastSection.value || isPagedFormat(bookFormat.value) ? seriesPosition.value : null));
 const { downloading, actionError: downloadError, downloadBook } = useBookActions();
 const comicView = ref<InstanceType<typeof ComicReaderView> | null>(null);
-const textView = ref<{ turnScreen: (direction: ScreenPageDirection) => void } | null>(null);
+const textView = ref<{
+  turnScreen: (direction: ScreenPageDirection) => void;
+  closeControls?: () => boolean;
+} | null>(null);
 const { readingMode } = usePageTurnPreference();
 
 async function continueSeries(): Promise<void> {
@@ -354,11 +357,15 @@ function screenPageKeyDirection(event: KeyboardEvent): ScreenPageDirection | nul
 }
 
 function onDocumentKeydown(event: KeyboardEvent): void {
-  if (isChapterModalOpen.value || isFontModalOpen.value || isTextEntryFocused()) {
+  if (event.defaultPrevented || isChapterModalOpen.value || isFontModalOpen.value || isTextEntryFocused()) {
     return;
   }
   if (event.key === 'Escape') {
-    if (!showBackNavigation || event.defaultPrevented) {
+    if (textView.value?.closeControls?.()) {
+      event.preventDefault();
+      return;
+    }
+    if (!showBackNavigation) {
       return;
     }
     event.preventDefault();

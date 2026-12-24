@@ -5,7 +5,7 @@ import { expectDesktopShellEngaged, openDesktopAt } from './support/desktop';
 
 const getServer = useServer();
 
-test('desktop shell stays engaged across in-app navigation, and its reader fills the window and turns pages from the blank area', async ({ page }) => {
+test('desktop shell stays engaged across in-app navigation, and its reader fills the window and keeps its text still while the controls toggle', async ({ page }) => {
   const { baseUrl } = getServer();
 
   await openDesktopAt(page, baseUrl, '/books');
@@ -58,7 +58,30 @@ test('desktop shell stays engaged across in-app navigation, and its reader fills
 
       await page.mouse.click(contentBox.right - contentBox.width / 8, blankY);
       await expect(position).toHaveText('2 / 4');
+
+      const controls = page.locator('.reader-topbar');
+      const toggle = page.getByRole('button', { name: 'Reading controls' });
+      const layout = () => content.evaluate((el) => {
+        return { box: el.getBoundingClientRect().toJSON(), scrollTop: el.scrollTop, scrollHeight: el.scrollHeight };
+      });
+      const closedLayout = await layout();
+      await expect(controls).toBeHidden();
       await page.mouse.click(contentBox.left + contentBox.width / 2, blankY);
+      await expect(controls).toBeVisible();
+      expect(await layout()).toEqual(closedLayout);
+      for (const bar of ['.reader-topbar', '.reader-nav']) {
+        const box = (await page.locator(bar).boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+      }
+      await page.keyboard.press('Escape');
+      await expect(controls).toBeHidden();
+      expect(await layout()).toEqual(closedLayout);
+      await toggle.press('Enter');
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(toggle).toBeFocused();
       await expect(position).toHaveText('2 / 4');
       await page.mouse.click(contentBox.left + contentBox.width / 8, blankY);
       await expect(position).toHaveText('1 / 4');

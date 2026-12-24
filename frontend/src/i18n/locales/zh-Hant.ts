@@ -1374,6 +1374,10 @@ const zhHant = {
       loadFailed: '載入閱讀器資料失敗',
       unknown: '未知錯誤'
     },
+    controls: '閱讀操作列',
+    controlsHint: '點一下中央叫出操作列，或按 Tab 再按 Enter',
+    pagedControlsHint: '點一下中央叫出操作列，或按 Tab 再按 Enter · 點兩側翻頁',
+    chapterNavigation: '章節導覽',
     actionsLabel: '閱讀器操作',
     decreaseFontSize: '縮小字體',
     increaseFontSize: '放大字體',
