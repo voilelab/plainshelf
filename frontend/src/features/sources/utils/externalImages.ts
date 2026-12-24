@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it';
+import { EXTERNAL_IMAGE_RE, externalImageHost } from '@/utils/markdownExternalImage';
 
 interface ImageLink {
   url: string;
@@ -22,8 +23,7 @@ interface SourceLine {
   images: ImageMatch[];
 }
 
-const IMAGE_RE =
-  /!\[((?:\\.|[^[\]\\\n\r]|\[[^[\]\n\r]*\])*)\]\([ \t]*(?:<(https?:\/\/[^<>\n\r]+)>|(https?:\/\/(?:\\.|[^\s()\\]|\((?:\\.|[^\s()\\])*\))+))(?:[ \t]+(?:"[^"\n\r]*"|'[^'\n\r]*'|\([^()\n\r]*\)))?[ \t]*\)/iy;
+const IMAGE_RE = new RegExp(EXTERNAL_IMAGE_RE.source, 'iy');
 const HAS_EXTERNAL_IMAGE_RE = /\]\([ \t]*<?https?:\/\//i;
 const CONTAINER_PREFIX_RE = /^[ \t]*(?:(?:>|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*/;
 const HEADING_PREFIX_RE = /^[ \t]*(?:(?:>|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*#{1,6}[ \t]+/;
@@ -32,14 +32,6 @@ const HTML_INLINE_RE =
   /<(?:!--[\s\S]*?-->|\/?[a-z][a-z0-9-]*(?:\s+[a-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*\s*\/?>)/iy;
 
 const analyzer = new MarkdownIt({ html: true, linkify: false, typographer: false });
-
-function hostOf(rawUrl: string): string | null {
-  try {
-    return new URL(rawUrl).host || null;
-  } catch {
-    return null;
-  }
-}
 
 function scanImages(text: string, start: number, end: number): ImageMatch[] {
   const images: ImageMatch[] = [];
@@ -67,7 +59,7 @@ function scanImages(text: string, start: number, end: number): ImageMatch[] {
       IMAGE_RE.lastIndex = index;
       const match = IMAGE_RE.exec(text);
       const url = match?.[2] ?? match?.[3];
-      const host = url ? hostOf(url) : null;
+      const host = url ? externalImageHost(url) : null;
       if (match && url && host && IMAGE_RE.lastIndex <= end) {
         images.push({ url, host, alt: match[1], start: index, end: IMAGE_RE.lastIndex });
         index = IMAGE_RE.lastIndex;

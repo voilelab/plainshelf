@@ -230,12 +230,12 @@ test('should store external images, delete a missing one and show the rest in th
   await openSourceEditor(page, baseUrl, 'srceditor-images', helloMarkdownFixturePath);
   await setEditorText(
     page,
-    'See ![Map](https://images.test/map.png) here.\n\n![Lost](https://gone.test/lost.png)\n\n```\n![Map](https://images.test/map.png)\n```\n'
+    'See ![Map](https://images.test/map.png) here.\n\n![Lost](https://gone.test/lost.png)\n\n![Later](https://gone.test/later.png)\n\n```\n![Map](https://images.test/map.png)\n```\n'
   );
   const imagesButton = page.getByRole('button', { name: 'External images' });
   await expect(imagesButton).toBeHidden();
   await page.getByRole('button', { name: 'Save*' }).click();
-  await expect(imagesButton).toHaveText('External images 2');
+  await expect(imagesButton).toHaveText('External images 3');
 
   await imagesButton.click();
   const dialog = page.getByRole('dialog', { name: 'External images' });
@@ -243,17 +243,17 @@ test('should store external images, delete a missing one and show the rest in th
   await expect(dialog).toContainText('they will see your IP address');
   expect(fetched).toEqual([]);
 
-  await dialog.getByRole('button', { name: 'Download 2 images' }).click();
+  await dialog.getByRole('button', { name: 'Download 3 images' }).click();
   await expect(dialog).toContainText('1 image downloaded');
   await expect(dialog).toContainText('The image no longer exists (404)');
-  expect(fetched).toEqual(['https://images.test/map.png', 'https://gone.test/lost.png']);
+  expect(fetched).toEqual(['https://images.test/map.png', 'https://gone.test/lost.png', 'https://gone.test/later.png']);
 
   await dialog.getByRole('group', { name: 'Lost' }).getByLabel('Delete').check();
   await dialog.getByRole('button', { name: 'Apply: store 1, delete 1' }).click();
   await expect(page.getByText('External images updated.')).toBeVisible();
-  await expect(imagesButton).toBeHidden();
+  await expect(imagesButton).toHaveText('External images 1');
   expect(await editorText(page)).toMatch(
-    /^See\n!\[Map\]\(assets\/web-[0-9a-f]{16}\.png\)\nhere\.\n\n```\n!\[Map\]\(https:\/\/images\.test\/map\.png\)\n```\n$/
+    /^See\n!\[Map\]\(assets\/web-[0-9a-f]{16}\.png\)\nhere\.\n\n!\[Later\]\(https:\/\/gone\.test\/later\.png\)\n\n```\n!\[Map\]\(https:\/\/images\.test\/map\.png\)\n```\n$/
   );
 
   await page.getByRole('button', { name: 'Back' }).click();
@@ -263,5 +263,9 @@ test('should store external images, delete a missing one and show the rest in th
   const map = reader.getByRole('img', { name: 'Map' });
   await expect(map).toBeVisible();
   await expect.poll(() => map.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
+
+  await expect(reader.getByText('Later', { exact: true })).toBeVisible();
+  await reader.getByRole('link', { name: 'Download external images' }).click();
+  await expect(reader.getByRole('button', { name: 'External images' })).toHaveText('External images 1');
 });
 

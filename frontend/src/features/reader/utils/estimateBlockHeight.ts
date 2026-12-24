@@ -7,6 +7,7 @@ const CODE_LINE_PX = 26;
 const CODE_PADDING_PX = 24;
 const CHARS_PER_LINE = 40;
 export const IMAGE_RESERVE_PX = 320;
+const EXTERNAL_IMAGE_RESERVE_PX = 170;
 
 const CODE_BLOCK_RE = /<pre class="reader-md-code"><code>([\s\S]*?)<\/code><\/pre>/g;
 
@@ -20,7 +21,10 @@ export function estimateMarkdownBlockHeight(
   block: Pick<ReaderMarkdownBlock, 'type' | 'html' | 'images'>,
   spacing: ReaderSpacing
 ): number {
-  let height = block.images.length * IMAGE_RESERVE_PX;
+  let height = block.images.reduce(
+    (sum, { kind }) => sum + (kind === 'external' ? EXTERNAL_IMAGE_RESERVE_PX : IMAGE_RESERVE_PX),
+    0
+  );
 
   const withoutCode = block.html.replace(CODE_BLOCK_RE, (_match, code: string) => {
     height += code.split('\n').length * CODE_LINE_PX + CODE_PADDING_PX;

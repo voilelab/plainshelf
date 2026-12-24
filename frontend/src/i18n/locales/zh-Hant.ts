@@ -1446,6 +1446,10 @@ const zhHant = {
       singleSectionTitle: '全文'
     },
     imageUnavailable: '插圖無法載入',
+    externalImage: {
+      notDownloaded: '圖片在網路上，尚未下載',
+      download: '下載外部圖片'
+    },
     autosaveFailed: '閱讀進度無法儲存，PlainShelf 將自動重試。',
     mobile: {
       gestureHint: '點按中央顯示工具列 · 左右滑動切換章節',

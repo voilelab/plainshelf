@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createApp, h, nextTick, ref, type App } from 'vue';
+import { createApp, h, nextTick, ref, type App, type VNode } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/features/reader/components/ReaderAssetImage.vue', () => ({
@@ -7,6 +7,22 @@ vi.mock('@/features/reader/components/ReaderAssetImage.vue', () => ({
     props: ['bookId', 'sourceId', 'name', 'alt'],
     setup: (props: Record<string, string>) => () =>
       h('img', { 'data-name': props.name, alt: props.alt })
+  }
+}));
+
+const access = vi.hoisted(() => ({ writes: true, browserStorage: false }));
+vi.mock('@/composables/useWriteAccess', async () => {
+  const { ref: vueRef } = await import('vue');
+  return { useWriteAccess: () => ({ writesEnabled: vueRef(access.writes) }) };
+});
+vi.mock('@/providers/platformCapabilities', () => ({
+  getPlatformCapabilities: () => ({ shelves: { browserStorage: access.browserStorage } })
+}));
+vi.mock('vue-router', () => ({
+  RouterLink: {
+    props: ['to'],
+    setup: (props: { to: unknown }, { slots }: { slots: { default?: () => VNode[] } }) => () =>
+      h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.())
   }
 }));
 
@@ -60,6 +76,8 @@ afterEach(() => {
   mounted?.app.unmount();
   mounted?.host.remove();
   mounted = null;
+  access.writes = true;
+  access.browserStorage = false;
 });
 
 describe('ReaderSafeHtml', () => {
@@ -90,6 +108,29 @@ describe('ReaderSafeHtml', () => {
 
     expect(slot?.dataset.readingStart).toBe(String(source.indexOf('![A map]')));
     expect(slot?.dataset.readingEnd).toBe(String(source.indexOf('After')));
+  });
+
+  it('shows an external image as a placeholder that requests nothing', async () => {
+    const { host } = await mount('Before\n\n![A lake](https://a.test/lake.png)\n\n![](https://a.test/b.png)');
+    const placeholders = [...host.querySelectorAll('.reader-external-image')];
+
+    expect(placeholders.map((item) => item.querySelector('strong')?.textContent)).toEqual(['A lake', undefined]);
+    expect(placeholders[1].textContent).toContain('has not been downloaded');
+    expect(host.querySelector('img')).toBeNull();
+    expect(host.innerHTML).not.toContain('a.test');
+    expect(placeholders[0].querySelector('a')?.dataset.to).toBe(
+      JSON.stringify({ name: 'book-sources-edit', params: { bookId: 'book-1' } })
+    );
+  });
+
+  it.each([
+    ['a read-only shelf', { writes: false }],
+    ['the browser demo', { browserStorage: true }]
+  ])('offers no download on %s', async (_name, state) => {
+    Object.assign(access, state);
+    const { host } = await mount('![A lake](https://a.test/lake.png)');
+    expect(host.querySelector('.reader-external-image')?.textContent).toContain('A lake');
+    expect(host.querySelector('a')).toBeNull();
   });
 
   it('re-resolves its slots when the block changes', async () => {

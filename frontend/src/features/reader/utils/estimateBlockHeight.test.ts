@@ -9,7 +9,7 @@ import type { ReaderMarkdownAsset } from '@/utils/renderMarkdownBlocks';
 const standard = { lineHeight: 1.9, paragraphGapEm: 0.92 };
 
 function asset(token: string): ReaderMarkdownAsset {
-  return { token, name: 'x.png', alt: '', src: 'assets/x.png' } as unknown as ReaderMarkdownAsset;
+  return { kind: 'asset', token, name: 'x.png', alt: '', src: 'assets/x.png' } as unknown as ReaderMarkdownAsset;
 }
 
 describe('estimateMarkdownBlockHeight', () => {
@@ -33,6 +33,14 @@ describe('estimateMarkdownBlockHeight', () => {
       images: [asset('a'), asset('b')]
     }, standard);
     expect(two - one).toBe(IMAGE_RESERVE_PX);
+  });
+
+  it('reserves less for an external image than for an illustration', () => {
+    const height = (image: ReaderMarkdownAsset) =>
+      estimateMarkdownBlockHeight({ type: 'html', html: '', images: [image] }, standard);
+    const external = height({ ...asset('a'), kind: 'external' });
+    expect(external).toBeGreaterThan(estimateMarkdownBlockHeight({ type: 'html', html: '', images: [] }, standard));
+    expect(external).toBeLessThan(height(asset('a')));
   });
 
   it('does not treat a long single code line as wrapped prose', () => {
