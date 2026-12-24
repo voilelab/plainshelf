@@ -1,13 +1,21 @@
 .reader-page {
   background: var(--reader-backdrop);
   width: 100%;
-  min-height: calc(100vh / var(--app-zoom, 1));
-  padding: 28px 18px 56px;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 18px;
 }
 
 .reader-shell {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   max-width: 980px;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .reader-toolbar {
@@ -67,14 +75,19 @@
 }
 
 .reader-layout {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
-  align-items: start;
+  grid-template-rows: minmax(0, 1fr);
   gap: 16px;
 }
 
 .reader-main {
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .reader-progress {
@@ -84,8 +97,7 @@
 }
 
 .reader-side-actions {
-  position: sticky;
-  top: 14px;
+  align-self: start;
   display: grid;
   justify-items: center;
   gap: 11px;
@@ -123,25 +135,8 @@
 }
 
 @media (max-width: 720px) {
-  /* Fill the fixed-height ReaderLayout viewport exactly with a flex column
-     chain down to .reader-content, so the scroll area gets the true
-     remaining space instead of a guessed 100vh-minus-px budget (which
-     overflowed into the layout's overflow: hidden and clipped the last
-     lines of text). */
   .reader-page {
-    height: 100%;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
     padding: 18px 12px 94px;
-  }
-
-  .reader-shell {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
   }
 
   .reader-toolbar {
@@ -157,16 +152,7 @@
   }
 
   .reader-layout {
-    flex: 1;
-    min-height: 0;
     grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-  }
-
-  .reader-main {
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
   }
 
   .reader-side-actions {
@@ -174,7 +160,6 @@
     left: 10px;
     right: 10px;
     bottom: calc(10px + env(safe-area-inset-bottom));
-    top: auto;
     z-index: 40;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;

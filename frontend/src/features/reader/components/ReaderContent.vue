@@ -139,6 +139,7 @@ watch(() => props.paged, async (paged) => {
   if (typeof ResizeObserver === 'undefined' || !textRef.value) return;
   pageClipObserver = new ResizeObserver(() => clipCutLine(el));
   pageClipObserver.observe(textRef.value);
+  pageClipObserver.observe(el);
 }, { immediate: true });
 
 onMounted(() => emit('ready', contentRef.value));

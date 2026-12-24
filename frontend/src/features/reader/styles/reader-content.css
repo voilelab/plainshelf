@@ -1,6 +1,7 @@
 .reader-status {
   margin: 0 auto;
   max-width: 760px;
+  width: 100%;
 }
 
 .reader-error {
@@ -17,6 +18,10 @@
 }
 
 .reader-document {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   background: var(--reader-paper-gradient);
   border-radius: 18px;
   box-shadow:
@@ -72,10 +77,8 @@
 }
 
 .reader-content {
-  /* Also cap to the window minus the toolbar/nav chrome and page padding
-     (~268px, scales with zoom; same idea as the 240px mobile rule below),
-     or the overflow: hidden reader layout clips the bottom at zoom > 1. */
-  max-height: min(calc(72vh / var(--app-zoom, 1)), calc(100vh / var(--app-zoom, 1) - 268px));
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 18px calc(26px * var(--reader-page-margin-scale, 1));
   scrollbar-gutter: stable both-edges;
@@ -326,10 +329,6 @@
 
 @media (max-width: 720px) {
   .reader-document {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
     border-radius: 14px;
     padding: 12px;
   }
@@ -345,11 +344,6 @@
   }
 
   .reader-content {
-    /* Height comes from the flex chain (ReaderLayout viewport minus real
-       chrome), not a fixed estimate. */
-    max-height: none;
-    flex: 1;
-    min-height: 0;
     padding: 12px calc(8px * var(--reader-page-margin-scale, 1)) 16px;
   }
 

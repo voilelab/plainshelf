@@ -218,3 +218,30 @@ describe('choosing a source', () => {
     expect(host.querySelector('.shelf-source-tile')).not.toBeNull();
   });
 });
+
+describe('MobileShelfForm name field', () => {
+  function nameLabel(host: HTMLElement): string {
+    return host.querySelector('.mobile-shelf-form-label')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  }
+
+  it('requires a name for a local shelf', async () => {
+    const host = mountForm();
+    selectMode(host, 'Local shelf');
+    await flush();
+
+    expect(nameLabel(host)).toBe('Name');
+    expect(button(host, 'Add shelf').disabled).toBe(true);
+
+    type(host.querySelector('input[type="text"]') as HTMLInputElement, 'Novels');
+    await flush();
+    expect(button(host, 'Add shelf').disabled).toBe(false);
+  });
+
+  it('keeps the name optional for a server shelf', async () => {
+    const host = mountForm();
+    selectMode(host, 'PlainShelf server');
+    await flush();
+
+    expect(nameLabel(host)).toBe('Name (optional)');
+  });
+});
