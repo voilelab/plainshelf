@@ -1903,12 +1903,18 @@ const en = {
       },
       noneDownloaded: 'No image could be downloaded.',
       failed: {
-        one: '{count} image was not downloaded. Its original link is kept.',
-        other: '{count} images were not downloaded. Their original links are kept.'
+        one: '{count} image was not downloaded. Choose what happens to its link.',
+        other: '{count} images were not downloaded. Choose what happens to their links.'
       },
+      places: '{chapter}, used {count} times in this source',
+      keep: 'Keep link',
+      delete: 'Delete',
+      keepAll: 'Keep all',
+      deleteAll: 'Delete all',
+      retry: 'Try again',
       notAppliedYet: 'The book does not change until you apply.',
       close: 'Close',
-      apply: 'Apply',
+      apply: 'Apply: store {stored}, delete {deleted}',
       applying: 'Saving...',
       reasons: {
         EXTERNAL_IMAGE_NOT_IN_SOURCE: 'This source no longer contains the link',
@@ -1925,7 +1931,7 @@ const en = {
       errors: {
         changed: 'This source was changed elsewhere, so nothing was saved. Reload the page and download again.',
         apply: 'The images could not be saved. The book text is unchanged.',
-        unconfirmed: 'The connection dropped while saving. Reload the page to see whether the images were stored.'
+        unconfirmed: 'The connection dropped while saving. Reload the page to see whether the changes were saved.'
       }
     },
     fileSource: {
@@ -2091,7 +2097,7 @@ const en = {
         sourceSaved: 'Source saved.',
         currentUpdated: 'Current source updated.',
         derivedCreated: 'Derived source created.',
-        imagesSaved: 'Images stored in this book.'
+        imagesSaved: 'External images updated.'
       },
       errors: {
         loadSources: 'Failed to load sources',

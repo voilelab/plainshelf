@@ -197,7 +197,7 @@ test('should read a new current source, then the imported one after deleting it'
   await expect(importedReader.getByText('Hello from PlainShelf E2E.')).toBeVisible();
 });
 
-test('should store external images in the book and show them in the reader', async ({ page }) => {
+test('should store external images, delete a missing one and show the rest in the reader', async ({ page }) => {
   const { baseUrl } = getServer();
 
   const fetched: string[] = [];
@@ -235,11 +235,12 @@ test('should store external images in the book and show them in the reader', asy
   await expect(dialog).toContainText('The image no longer exists (404)');
   expect(fetched).toEqual(['https://images.test/map.png', 'https://gone.test/lost.png']);
 
-  await dialog.getByRole('button', { name: 'Apply' }).click();
-  await expect(page.getByText('Images stored in this book.')).toBeVisible();
-  await expect(imagesButton).toHaveText('External images 1');
+  await dialog.getByRole('group', { name: 'Lost' }).getByLabel('Delete').check();
+  await dialog.getByRole('button', { name: 'Apply: store 1, delete 1' }).click();
+  await expect(page.getByText('External images updated.')).toBeVisible();
+  await expect(imagesButton).toBeHidden();
   expect(await editorText(page)).toMatch(
-    /^See\n!\[Map\]\(assets\/web-[0-9a-f]{16}\.png\)\nhere\.\n\n!\[Lost\]\(https:\/\/gone\.test\/lost\.png\)\n\n```\n!\[Map\]\(https:\/\/images\.test\/map\.png\)\n```\n$/
+    /^See\n!\[Map\]\(assets\/web-[0-9a-f]{16}\.png\)\nhere\.\n\n```\n!\[Map\]\(https:\/\/images\.test\/map\.png\)\n```\n$/
   );
 
   await page.getByRole('button', { name: 'Back' }).click();

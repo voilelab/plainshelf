@@ -3,8 +3,10 @@ import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import {
   findExternalImages,
   linkDownloadedImages,
+  removeExternalImages,
   type ExternalImage
 } from '@/features/sources/utils/externalImages';
+import { buildMarkdownEditorSections, findMarkdownEditorSection } from '@/utils/markdownChapters';
 
 type ExternalImagesStep = 'closed' | 'confirm' | 'downloading' | 'result';
 type ApplyError = 'changed' | 'apply' | 'unconfirmed' | null;
@@ -15,7 +17,12 @@ interface DownloadedImage {
   blob: Blob;
 }
 
-interface FailedImage extends ExternalImage {
+interface FailedImage {
+  url: string;
+  alt: string;
+  host: string;
+  chapter: string;
+  places: number;
   code: string;
 }
 
@@ -61,15 +68,18 @@ export function useExternalImages(onApplied: () => void) {
   const step = ref<ExternalImagesStep>('closed');
   const images = shallowRef<ExternalImage[]>([]);
   const processed = ref(0);
+  const queued = ref(0);
   const currentHost = ref('');
   const failures = shallowRef<FailedImage[]>([]);
   const downloadedCount = ref(0);
+  const deletions = shallowRef<ReadonlySet<string>>(new Set());
   const applying = ref(false);
   const applyError = ref<ApplyError>(null);
 
   let target: ExternalImagesTarget | null = null;
   let downloaded = new Map<string, DownloadedImage>();
   let abort: AbortController | null = null;
+  let retrying = false;
 
   const sites = computed(() => {
     const counts = new Map<string, number>();
@@ -90,25 +100,64 @@ export function useExternalImages(onApplied: () => void) {
     downloaded = new Map();
     downloadedCount.value = 0;
     processed.value = 0;
+    queued.value = 0;
     failures.value = [];
+    deletions.value = new Set();
+    retrying = false;
     currentHost.value = '';
     applyError.value = null;
   }
 
   function close(): void {
     if (applying.value) return;
+    if (retrying) {
+      abort?.abort();
+      retrying = false;
+      step.value = 'result';
+      return;
+    }
     resetDownloads();
     step.value = 'closed';
   }
 
-  async function download(): Promise<void> {
-    if (!target || step.value !== 'confirm') return;
+  function chooseDeletion(url: string, remove: boolean): void {
+    const next = new Set(deletions.value);
+    if (remove) next.add(url);
+    else next.delete(url);
+    deletions.value = next;
+  }
+
+  function chooseDeletionForAll(remove: boolean): void {
+    deletions.value = new Set(remove ? failures.value.map(({ url }) => url) : []);
+  }
+
+  function setFailure(image: ExternalImage, code: string): void {
+    const sections = buildMarkdownEditorSections(target?.content ?? '');
+    const failure: FailedImage = {
+      url: image.url,
+      alt: image.alt,
+      host: image.host,
+      chapter: findMarkdownEditorSection(sections, image.offsets[0], 'forward')?.title ?? '',
+      places: image.offsets.length,
+      code
+    };
+    const known = failures.value.some(({ url }) => url === image.url);
+    failures.value = known
+      ? failures.value.map((item) => (item.url === image.url ? failure : item))
+      : [...failures.value, failure];
+  }
+
+  async function fetchImages(queue: ExternalImage[]): Promise<void> {
+    if (!target) return;
     const { bookId, sourceId } = target;
     const run = new AbortController();
     abort = run;
+    processed.value = 0;
+    queued.value = queue.length;
+    applyError.value = null;
     step.value = 'downloading';
 
-    for (const image of images.value) {
+    for (const image of queue) {
       currentHost.value = image.host;
       try {
         const blob = await bookshelfWriter().fetchExternalImage(bookId, sourceId, image.url, run.signal);
@@ -117,17 +166,33 @@ export function useExternalImages(onApplied: () => void) {
         if (!extension) throw Object.assign(new Error(blob.type), { code: 'EXTERNAL_IMAGE_UNSUPPORTED_TYPE' });
         downloaded.set(image.url, { name: newAssetName(extension), blob });
         downloadedCount.value = downloaded.size;
+        failures.value = failures.value.filter(({ url }) => url !== image.url);
+        chooseDeletion(image.url, false);
       } catch (error) {
         if (run.signal.aborted) return;
-        failures.value = [...failures.value, { ...image, code: failureCode(error) }];
+        setFailure(image, failureCode(error));
       }
       processed.value += 1;
     }
-    step.value = 'result';
+    retrying = false;
+    if (failures.value.length === 0) await apply();
+    if (step.value === 'downloading') step.value = 'result';
+  }
+
+  async function download(): Promise<void> {
+    if (step.value === 'confirm') await fetchImages(images.value);
+  }
+
+  async function retry(): Promise<void> {
+    if (step.value !== 'result' || applying.value) return;
+    const failed = new Set(failures.value.map(({ url }) => url));
+    if (failed.size === 0) return;
+    retrying = true;
+    await fetchImages(images.value.filter(({ url }) => failed.has(url)));
   }
 
   async function apply(): Promise<void> {
-    if (!target || step.value !== 'result' || downloaded.size === 0 || applying.value) return;
+    if (!target || applying.value || downloaded.size + deletions.value.size === 0) return;
     const { bookId, sourceId, content } = target;
     const stored: string[] = [];
     applying.value = true;
@@ -143,7 +208,10 @@ export function useExternalImages(onApplied: () => void) {
         await bookshelfWriter().putSourceAsset(bookId, sourceId, name, blob);
       }
       const names = new Map([...downloaded].map(([url, { name }]) => [url, name]));
-      const outcome = await storeContent(target, linkDownloadedImages(content, names));
+      const outcome = await storeContent(
+        target,
+        linkDownloadedImages(removeExternalImages(content, deletions.value), names)
+      );
       if (outcome === 'unconfirmed') applyError.value = 'unconfirmed';
       if (outcome === 'refused') throw new Error('source content was not stored');
     } catch {
@@ -165,14 +233,19 @@ export function useExternalImages(onApplied: () => void) {
     images,
     sites,
     processed,
+    queued,
     currentHost,
     failures,
     downloadedCount,
+    deletions,
     applying,
     applyError,
     open,
     close,
     download,
+    retry,
+    chooseDeletion,
+    chooseDeletionForAll,
     apply
   };
 }

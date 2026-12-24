@@ -19,15 +19,16 @@ import { useExternalImages } from './useExternalImages';
 
 const A = 'https://a.test/a.png';
 const B = 'https://b.test/b.jpg';
+const C = 'https://c.test/c.png';
 const content = `one ![a](${A})\n\n![b](${B})\n\n![a again](${A})\n`;
 const png = new Blob(['png'], { type: 'image/png' });
 
-function openedDialog() {
+function openedDialog(text = content) {
   const applied = vi.fn();
   const scope = effectScope();
   const dialog = scope.run(() => useExternalImages(applied));
   if (!dialog) throw new Error('no dialog');
-  dialog.open({ bookId: 'book', sourceId: 'src', content });
+  dialog.open({ bookId: 'book', sourceId: 'src', content: text });
   return { dialog, applied, scope };
 }
 
@@ -132,5 +133,86 @@ describe('useExternalImages', () => {
 
     expect(dialog.applyError.value).toBe('unconfirmed');
     expect(mocks.deleteSourceAsset).not.toHaveBeenCalled();
+  });
+
+  it('names the first chapter and counts the places of a failure', async () => {
+    const { dialog } = openedDialog(`## One\n\n![b](${B})\n\n## Two\n\n![b](${B})\n`);
+    await dialog.download();
+    expect(dialog.failures.value).toMatchObject([{ chapter: 'One', places: 2 }]);
+  });
+
+  it('applies at once when every image was downloaded', async () => {
+    mocks.fetchExternalImage.mockResolvedValue(png);
+    const { dialog, applied } = await downloadedDialog();
+    expect(mocks.putSourceAsset).toHaveBeenCalledTimes(2);
+    expect(dialog.step.value).toBe('closed');
+    expect(applied).toHaveBeenCalledOnce();
+  });
+
+  it('shows the error when applying at once fails', async () => {
+    mocks.fetchExternalImage.mockResolvedValue(png);
+    mocks.putSourceAsset.mockRejectedValue(new Error('full'));
+    const { dialog } = await downloadedDialog();
+    expect(dialog.step.value).toBe('result');
+    expect(dialog.applyError.value).toBe('apply');
+  });
+
+  it('deletes the chosen images and stores the downloaded ones', async () => {
+    const { dialog } = await downloadedDialog();
+    dialog.chooseDeletion(B, true);
+    await dialog.apply();
+    const name = mocks.putSourceAsset.mock.calls[0][2] as string;
+    expect(mocks.updateSourceContent).toHaveBeenCalledWith(
+      'book', 'src', `one\n![a](assets/${name})\n\n![a again](assets/${name})\n`
+    );
+  });
+
+  it('deletes images when nothing was downloaded', async () => {
+    mocks.fetchExternalImage.mockRejectedValue(new Error('offline'));
+    const { dialog } = await downloadedDialog();
+    await dialog.apply();
+    expect(mocks.updateSourceContent).not.toHaveBeenCalled();
+
+    dialog.chooseDeletionForAll(true);
+    await dialog.apply();
+    expect(mocks.putSourceAsset).not.toHaveBeenCalled();
+    expect(mocks.updateSourceContent).toHaveBeenCalledWith('book', 'src', 'one\n');
+  });
+
+  it('retries only the failures and keeps the choices', async () => {
+    mocks.fetchExternalImage.mockImplementation(async (_book: string, _source: string, url: string) => {
+      if (url === C) return png;
+      throw new Error('offline');
+    });
+    const { dialog } = openedDialog(`${content}\n![c](${C})\n`);
+    await dialog.download();
+    dialog.chooseDeletionForAll(true);
+
+    mocks.fetchExternalImage.mockClear();
+    mocks.fetchExternalImage.mockImplementation(async (_book: string, _source: string, url: string) => {
+      if (url === B) throw new ApiError('gone', { status: 422, code: 'EXTERNAL_IMAGE_NOT_FOUND' });
+      return png;
+    });
+    await dialog.retry();
+
+    expect(mocks.fetchExternalImage.mock.calls.map((call) => call[2])).toEqual([A, B]);
+    expect(dialog.downloadedCount.value).toBe(2);
+    expect(dialog.failures.value).toMatchObject([{ url: B, code: 'EXTERNAL_IMAGE_NOT_FOUND' }]);
+    expect([...dialog.deletions.value]).toEqual([B]);
+  });
+
+  it('returns to the choices when a retry is cancelled', async () => {
+    const { dialog } = await downloadedDialog();
+    dialog.chooseDeletion(B, true);
+    let finish: (blob: Blob) => void = () => undefined;
+    mocks.fetchExternalImage.mockImplementation(() => new Promise<Blob>((resolve) => { finish = resolve; }));
+    const running = dialog.retry();
+    dialog.close();
+    finish(png);
+    await running;
+
+    expect(dialog.step.value).toBe('result');
+    expect(dialog.downloadedCount.value).toBe(1);
+    expect([...dialog.deletions.value]).toEqual([B]);
   });
 });

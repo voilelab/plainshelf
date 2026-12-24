@@ -149,13 +149,21 @@ their number.
 1. The button lists the sites the images come from. Nothing is downloaded until
    you press **Download**. Those sites then see the IP address of the computer
    that runs PlainShelf.
-2. When the download ends, each image that failed is listed with the reason,
-   such as a page that no longer exists. Its original link stays in the text.
+2. When every image arrives, they are stored in the book right away. Otherwise
+   the images that failed are listed with their address, chapter and reason, such
+   as a page that no longer exists. For each one, or for all at once, choose
+   **Keep link** (the default) or **Delete**. **Try again** downloads only the
+   failed ones and keeps your choices for those that still fail.
 3. **Apply** stores the downloaded images in the source's
-   [`assets/` directory](concepts/data-model.md#source-assets) and points the
-   text at them. An image in the middle of a sentence moves to its own line,
-   because the reader shows only those. Cancelling before this step changes
-   nothing.
+   [`assets/` directory](concepts/data-model.md#source-assets), points the text
+   at them, and removes the images you chose to delete. An image used in several
+   places is removed from all of them. The button says how many images it stores
+   and deletes. Cancelling before this step changes nothing.
+
+An image in the middle of a sentence moves to its own line when it is stored,
+because the reader shows only those. Deleting an image leaves the text around it
+as it was; a heading that was only an image keeps the image's description as its
+title. A kept link still counts on the button, so you can try it again later.
 
 JPG, PNG, WebP and GIF images up to 20 MB are supported. Images in code blocks,
 tables, HTML `<img>` tags and reference-style links are left alone. The button

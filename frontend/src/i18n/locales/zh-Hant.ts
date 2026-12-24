@@ -1809,11 +1809,17 @@ const zhHant = {
       },
       noneDownloaded: '沒有下載到任何圖片。',
       failed: {
-        other: '{count} 張沒有下載成功，會保留原本的連結。'
+        other: '{count} 張沒有下載成功，請選擇要保留連結或刪除。'
       },
+      places: '{chapter}，這份內容共用到 {count} 次',
+      keep: '保留連結',
+      delete: '刪除',
+      keepAll: '全部保留',
+      deleteAll: '全部刪除',
+      retry: '重試',
       notAppliedYet: '按下套用前，書的內容不會改變。',
       close: '關閉',
-      apply: '套用',
+      apply: '套用：存入 {stored} 張、刪除 {deleted} 張',
       applying: '儲存中...',
       reasons: {
         EXTERNAL_IMAGE_NOT_IN_SOURCE: '這份內容裡已經沒有這個連結',
@@ -1830,7 +1836,7 @@ const zhHant = {
       errors: {
         changed: '這份內容已在別處修改，所以沒有儲存。請重新整理頁面後再下載一次。',
         apply: '圖片無法儲存，書的文字沒有改變。',
-        unconfirmed: '儲存時連線中斷。請重新整理頁面，確認圖片是否已存入。'
+        unconfirmed: '儲存時連線中斷。請重新整理頁面，確認變更是否已儲存。'
       }
     },
     fileSource: {
@@ -1991,7 +1997,7 @@ const zhHant = {
         sourceSaved: '內容已儲存。',
         currentUpdated: '已更新使用中的內容。',
         derivedCreated: '已建立衍生內容。',
-        imagesSaved: '圖片已存進這本書。'
+        imagesSaved: '外部圖片已更新。'
       },
       errors: {
         loadSources: '載入內容失敗',

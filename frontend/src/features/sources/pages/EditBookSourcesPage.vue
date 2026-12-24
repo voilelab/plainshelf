@@ -47,13 +47,18 @@
       :image-count="externalImages.images.value.length"
       :sites="externalImages.sites.value"
       :processed="externalImages.processed.value"
+      :queued="externalImages.queued.value"
       :current-host="externalImages.currentHost.value"
       :downloaded-count="externalImages.downloadedCount.value"
       :failures="externalImages.failures.value"
+      :deletions="externalImages.deletions.value"
       :applying="externalImages.applying.value"
       :apply-error="externalImages.applyError.value"
       @close="externalImages.close"
       @download="externalImages.download"
+      @retry="externalImages.retry"
+      @choose="externalImages.chooseDeletion"
+      @choose-all="externalImages.chooseDeletionForAll"
       @apply="externalImages.apply"
     />
     <ConfirmModal
