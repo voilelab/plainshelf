@@ -264,13 +264,22 @@ const seenA = await titles(tabA);
 const seenB = await titles(tabB);
 check('both tabs see both writes', fromA.status === 201 && fromB.status === 201 &&
   JSON.stringify(seenA) === JSON.stringify(seenB) && seenA.length === 3, seenB.join(','));
+const serverFrozen = tabA.evaluate(() => {
+  const end = performance.now() + 2500;
+  while (performance.now() < end);
+});
+await tabB.waitForTimeout(200);
+const whileFrozen = await callIn(tabB, 'POST', '/api/shelves/demo/books', { title: '伺服分頁凍結時的書', folder: [] });
+await serverFrozen;
+const copies = (await titles(tabB)).filter((title) => title === '伺服分頁凍結時的書').length;
+check('a write resent to a frozen server applies once', whileFrozen.status === 201 && copies === 1, `${copies} copies`);
 await settleWriteBehind(tabA);
 await tabA.close();
 await tabB.waitForFunction(() => typeof window.plainshelfFetch === 'function', null, { timeout: 30000 });
 check('the other tab takes over when it closes', true);
 const fromB2 = await callIn(tabB, 'POST', '/api/shelves/demo/books', { title: '接手後的書', folder: [] });
 const afterTakeover = await titles(tabB);
-persisted('takeover keeps every write', fromB2.status === 201 && afterTakeover.length === 4, afterTakeover.join(','));
+persisted('takeover keeps every write', fromB2.status === 201 && afterTakeover.length === 5, afterTakeover.join(','));
 await tabB.evaluate(() => window.plainshelfFlush());
 await tabB.reload();
 await tabB.waitForFunction(() => document.getElementById('status').textContent === 'ready', null, { timeout: 60000 });

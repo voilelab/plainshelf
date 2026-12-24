@@ -58,8 +58,9 @@ restore the book from OPFS: the same book ID, no second seed, the cover still
 rendered, one book cache. It then saves a setting, moves and trashes books
 through the API page, and checks that all three survive another reload with no
 stale directories left. Last,
-two tabs write at once: only one runs the server, both see both writes, the
-other takes over when it closes, a forwarding tab still shows covers, and
+two tabs write at once: only one runs the server, both see both writes, a write
+resent while the serving tab is frozen applies once, the other takes over when
+it closes, a forwarding tab still shows covers, and
 nothing is lost across the handover or a reload. Then the forwarding tab
 exports through the Demo bar, adds a book, imports the export, and every tab
 reloads onto the exported shelf; a file that is not a shelf zip is refused.
@@ -114,9 +115,10 @@ Last, a link straight to a route opens it.
   it, so there is one writer and every tab sees the same data. When that tab
   closes, the next waiting tab takes the lock and restores from OPFS, so a
   handover loses whatever the closed tab had not yet written (its last 200 ms).
-  Forwarded requests are resent until a serving tab acknowledges them; one the
-  old tab acknowledged but never answered is sent again to the new one, so a
-  write can apply twice if the old tab died between applying and answering.
+  Forwarded requests are resent until a serving tab acknowledges them, and a
+  serving tab applies each request ID once, so resends that queue up while it is
+  busy do not repeat a write. One the old tab acknowledged but never answered is
+  sent again to the new one, so a write can apply twice if the old tab died between applying and answering.
 - Persistence needs OPFS and a worker; without them the demo falls back to
   memory and logs a warning. `smoke.mjs` runs in chromium on every pull request
   and in firefox and webkit nightly (`SMOKE_BROWSER`). Playwright's Linux

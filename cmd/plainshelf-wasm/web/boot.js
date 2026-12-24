@@ -25,6 +25,7 @@
 
   let serving = null;
   const pending = new Map();
+  const receivedIds = new Set();
   let nextId = 0;
 
   function call(r) {
@@ -65,6 +66,8 @@
     if (data.type === 'request') {
       if (!serving) return;
       channel.postMessage({ type: 'ack', id: data.id });
+      if (receivedIds.has(data.id)) return;
+      receivedIds.add(data.id);
       let res;
       try {
         await serving;
