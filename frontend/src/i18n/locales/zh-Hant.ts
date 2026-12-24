@@ -1660,7 +1660,6 @@ const zhHant = {
         '純文字沒有章節導覽，也不支援 Markdown 圖片。日後仍可另外建立分章的 Markdown 內容，不會動到這份 TXT。',
       includeDescription: '正文開頭放入書籍簡介',
       selectedFiles: '已選檔案',
-      fileTitle: '書名：{title}',
       fileStatus: '狀態：',
       submit: '匯入',
       submitting: '匯入中...',
