@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useServer } from './support/server';
-import { importBookAs, helloFixturePath } from './support/books';
+import { importBookAs, helloFixturePath, helloMarkdownFixturePath, tinyPngBase64 } from './support/books';
 import { openReaderTab } from './support/reader';
 import {
   hasMarkdownStyling,
@@ -41,9 +41,14 @@ async function expectSourceEditorFitsViewport(page: Page): Promise<void> {
   expect(metrics.surface.bottom).toBeLessThanOrEqual(metrics.editor.bottom + 1);
 }
 
-async function openSourceEditor(page: Page, baseUrl: string, title: string): Promise<void> {
+async function openSourceEditor(
+  page: Page,
+  baseUrl: string,
+  title: string,
+  fixturePath = helloFixturePath
+): Promise<void> {
   await page.goto(`${baseUrl}/books`);
-  await importBookAs(page, helloFixturePath, title);
+  await importBookAs(page, fixturePath, title);
   await page.locator('.book-card-view').getByRole('heading', { name: title, exact: true }).click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
   await page.getByRole('button', { name: 'More' }).click();
@@ -125,12 +130,17 @@ test('should edit source content and see the change reflected in the reader', { 
   }).toPass();
 });
 
-test('should create a new source, set it as current, and see its content in the reader', { tag: '@smoke' }, async ({
+test('should read a new current source, then the imported one after deleting it', { tag: '@smoke' }, async ({
   page
 }) => {
   const { baseUrl } = getServer();
 
   await openSourceEditor(page, baseUrl, 'srceditor-newsource');
+
+  const sourceIds = () =>
+    page.locator('.source-item .source-item-top').evaluateAll((tops) => tops.map((top) => top.getAttribute('title') ?? ''));
+  const sourceItem = (id: string) => page.locator('.source-item', { has: page.locator(`.source-item-top[title="${id}"]`) });
+  const [importedId] = await sourceIds();
 
   const newBtn = page.getByRole('button', { name: 'New' });
   await newBtn.click();
@@ -163,32 +173,14 @@ test('should create a new source, set it as current, and see its content in the 
   );
 
   await expect(reader.getByText('This is the second source.')).toBeVisible();
-});
+  await reader.close();
 
-test('should keep the book readable after deleting its current source', async ({ page }) => {
-  const { baseUrl } = getServer();
-
-  await openSourceEditor(page, baseUrl, 'srceditor-delete');
-
-  const sourceIds = () =>
-    page.locator('.source-item .source-item-top').evaluateAll((tops) => tops.map((top) => top.getAttribute('title') ?? ''));
-  const sourceItem = (id: string) => page.locator('.source-item', { has: page.locator(`.source-item-top[title="${id}"]`) });
-
-  const [importedId] = await sourceIds();
-  const newBtn = page.getByRole('button', { name: 'New' });
-  await newBtn.click();
-  await expect(newBtn).toBeEnabled();
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Edit content' }).click();
   await expect(page.locator('.source-item')).toHaveCount(2);
-
   const doomedId = (await sourceIds()).find((id) => id !== importedId);
   if (!doomedId) {
     throw new Error(`Expected a second source alongside ${importedId}`);
-  }
-
-  const setCurrent = page.getByRole('button', { name: 'Set as current' });
-  if (await setCurrent.isVisible()) {
-    await setCurrent.click();
-    await expect(page.getByText('Current source updated.')).toBeVisible();
   }
   await expect(sourceItem(doomedId).getByText('Current')).toBeVisible();
 
@@ -199,9 +191,63 @@ test('should keep the book readable after deleting its current source', async ({
 
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
-  await expect(page.getByRole('heading', { name: 'srceditor-delete' })).toBeVisible();
+  const importedReader = await openReaderTab(page, () =>
+    page.getByRole('button', { name: /reading/i }).click()
+  );
+  await expect(importedReader.getByText('Hello from PlainShelf E2E.')).toBeVisible();
+});
+
+test('should store external images in the book and show them in the reader', async ({ page }) => {
+  const { baseUrl } = getServer();
+
+  const fetched: string[] = [];
+  await page.route('**/external-images', async (route) => {
+    const { url } = route.request().postDataJSON() as { url: string };
+    fetched.push(url);
+    if (url.includes('gone')) {
+      await route.fulfill({
+        status: 422,
+        json: { error: { code: 'EXTERNAL_IMAGE_NOT_FOUND', message: 'gone' } }
+      });
+      return;
+    }
+    await route.fulfill({ contentType: 'image/png', body: Buffer.from(tinyPngBase64, 'base64') });
+  });
+
+  await openSourceEditor(page, baseUrl, 'srceditor-images', helloMarkdownFixturePath);
+  await setEditorText(
+    page,
+    'See ![Map](https://images.test/map.png) here.\n\n![Lost](https://gone.test/lost.png)\n\n```\n![Map](https://images.test/map.png)\n```\n'
+  );
+  const imagesButton = page.getByRole('button', { name: 'External images' });
+  await expect(imagesButton).toBeHidden();
+  await page.getByRole('button', { name: 'Save*' }).click();
+  await expect(imagesButton).toHaveText('External images 2');
+
+  await imagesButton.click();
+  const dialog = page.getByRole('dialog', { name: 'External images' });
+  await expect(dialog).toContainText('images.test');
+  await expect(dialog).toContainText('they will see your IP address');
+  expect(fetched).toEqual([]);
+
+  await dialog.getByRole('button', { name: 'Download 2 images' }).click();
+  await expect(dialog).toContainText('1 image downloaded');
+  await expect(dialog).toContainText('The image no longer exists (404)');
+  expect(fetched).toEqual(['https://images.test/map.png', 'https://gone.test/lost.png']);
+
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByText('Images stored in this book.')).toBeVisible();
+  await expect(imagesButton).toHaveText('External images 1');
+  expect(await editorText(page)).toMatch(
+    /^See\n!\[Map\]\(assets\/web-[0-9a-f]{16}\.png\)\nhere\.\n\n!\[Lost\]\(https:\/\/gone\.test\/lost\.png\)\n\n```\n!\[Map\]\(https:\/\/images\.test\/map\.png\)\n```\n$/
+  );
+
+  await page.getByRole('button', { name: 'Back' }).click();
   const reader = await openReaderTab(page, () =>
     page.getByRole('button', { name: 'Start reading' }).click()
   );
-  await expect(reader.getByText('Hello from PlainShelf E2E.')).toBeVisible();
+  const map = reader.getByRole('img', { name: 'Map' });
+  await expect(map).toBeVisible();
+  await expect.poll(() => map.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
 });
+

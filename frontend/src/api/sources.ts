@@ -145,15 +145,62 @@ export async function getSourceContent(bookId: string, sourceId: string): Promis
   );
 }
 
+function sourceAssetPath(bookId: string, sourceId: string, name: string): string {
+  return buildShelfApiPath(
+    `/books/${encodeURIComponent(bookId)}/sources/${encodeURIComponent(sourceId)}/assets/${encodeURIComponent(name)}`
+  );
+}
+
 export async function getSourceAsset(bookId: string, sourceId: string, name: string): Promise<Blob> {
   if (isMockApiMode()) {
     throw new Error('Source assets are not served in mock API mode');
   }
 
+  return await fetchBlob(sourceAssetPath(bookId, sourceId, name));
+}
+
+export async function putSourceAsset(bookId: string, sourceId: string, name: string, image: Blob): Promise<void> {
+  if (isMockApiMode()) {
+    throw new Error('Source assets are not served in mock API mode');
+  }
+
+  await fetchJson<void>(sourceAssetPath(bookId, sourceId, name), {
+    method: 'PUT',
+    headers: { 'Content-Type': image.type || 'application/octet-stream' },
+    body: image
+  }, {
+    timeoutMs: SOURCE_UPLOAD_TIMEOUT_MS
+  });
+}
+
+export async function deleteSourceAsset(bookId: string, sourceId: string, name: string): Promise<void> {
+  if (isMockApiMode()) {
+    throw new Error('Source assets are not served in mock API mode');
+  }
+
+  await fetchJson<void>(sourceAssetPath(bookId, sourceId, name), { method: 'DELETE' });
+}
+
+export async function fetchExternalImage(
+  bookId: string,
+  sourceId: string,
+  url: string,
+  signal?: AbortSignal
+): Promise<Blob> {
+  if (isMockApiMode()) {
+    throw new Error('External images are not fetched in mock API mode');
+  }
+
   return await fetchBlob(
     buildShelfApiPath(
-      `/books/${encodeURIComponent(bookId)}/sources/${encodeURIComponent(sourceId)}/assets/${encodeURIComponent(name)}`
-    )
+      `/books/${encodeURIComponent(bookId)}/sources/${encodeURIComponent(sourceId)}/external-images`
+    ),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+      signal
+    }
   );
 }
 

@@ -285,10 +285,13 @@ async function fetchWithTimeout(
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const callerSignal = init?.signal;
+  if (callerSignal?.aborted) controller.abort();
+  callerSignal?.addEventListener('abort', () => controller.abort(), { once: true });
   try {
     return await fetcher(url, { ...init, signal: controller.signal });
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    if (!callerSignal?.aborted && err instanceof DOMException && err.name === 'AbortError') {
       throw new ApiError('Request timed out — the shelf may be slow or unavailable.', {
         isTimeout: true,
         cause: err

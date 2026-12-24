@@ -116,6 +116,34 @@ Comics already turn page by page and are unaffected. The choice is saved on the
 device. On e-ink, also turn off **Animate page turns** so each page appears in
 one refresh.
 
+## Keeping external images with a book
+
+A Markdown file often links to images on other websites. The reader never
+contacts those sites, so the images are missing until you store them in the
+book. Open **More → Edit content** on the book detail page. When the source has
+`http` or `https` images, its toolbar shows an **External images** button with
+their number.
+
+1. The button lists the sites the images come from. Nothing is downloaded until
+   you press **Download**. Those sites then see the IP address of the computer
+   that runs PlainShelf.
+2. When the download ends, each image that failed is listed with the reason,
+   such as a page that no longer exists. Its original link stays in the text.
+3. **Apply** stores the downloaded images in the source's
+   [`assets/` directory](concepts/data-model.md#source-assets) and points the
+   text at them. An image in the middle of a sentence moves to its own line,
+   because the reader shows only those. Cancelling before this step changes
+   nothing.
+
+JPG, PNG, WebP and GIF images up to 20 MB are supported. Images in code blocks,
+tables, HTML `<img>` tags and reference-style links are left alone. The button
+is disabled while the source has unsaved changes, and it does not appear on a
+read-only shelf or in the browser demo.
+
+PlainShelf connects to the sites directly and does not use a proxy from the
+environment, and it refuses addresses on a private network. See [Requests to
+other websites](deployment-and-threat-model.md#requests-to-other-websites).
+
 ## Importing several files on macOS
 
 In the macOS desktop app you can select or drop several files at once, and
