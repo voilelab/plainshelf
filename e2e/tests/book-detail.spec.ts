@@ -125,6 +125,7 @@ test('opens the reader from the detail page after resetting a completed bookmark
   await showReaderControls(longReader);
   await longReader.getByRole('button', { name: 'Show chapters' }).click();
   await longReader.locator('.chapter-modal-item').filter({ hasText: 'Chapter 4' }).click();
+  await expect(longReader.getByRole('dialog')).toHaveCount(0);
   await expect(longReader.getByText('Passage 4-0 ')).toBeInViewport();
   await longReader.keyboard.press('Alt+ArrowLeft');
   await expect(target).toBeInViewport();

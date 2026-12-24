@@ -201,7 +201,7 @@ test('drives the mobile reader with real touch gestures and layout settings', as
       lineHeight: parseFloat(style.lineHeight) / size,
       indent: parseFloat(style.textIndent) / size,
       align: style.textAlign,
-      margin: getComputedStyle(element).paddingLeft
+      margin: getComputedStyle(line.closest('.reader-content')!).paddingLeft
     };
   });
   const chosen = { lineHeight: expect.closeTo(2.2, 2), indent: 2, align: 'justify', margin: '40px' };
@@ -209,7 +209,6 @@ test('drives the mobile reader with real touch gestures and layout settings', as
   await expect.poll(async () => Math.abs(await firstVisibleParagraph(content) - readingAt)).toBeLessThanOrEqual(1);
 
   await textReader.reload();
-  await expect(content.locator('.reader-text-line').first()).toBeAttached();
   await expect.poll(layout).toEqual(chosen);
   await expect.poll(async () => Math.abs(await firstVisibleParagraph(content) - readingAt)).toBeLessThanOrEqual(1);
 });
