@@ -58,6 +58,28 @@ a directory you back up separately, choose **Existing folder** and
 type the **Folder path** in or pick it with **Browse**; a directory you chose is
 kept even if you then change the name.
 
+### On the server
+
+The server, Docker included, takes its shelves from the config file: its
+**Settings → Shelves** page lists them but has no **Add a shelf** button. To add
+one, append an entry to `app_conf.shelves` and keep the existing ones:
+
+```yaml
+app_conf:
+  shelves:
+    - id: default_shelf
+      name: Default Shelf
+      lib_root: ./shelf
+    - id: comics
+      name: Comics
+      lib_root: /srv/plainshelf/comics
+```
+
+Give each shelf its own `id` and `lib_root`. Then stop the server and start it
+again; it reads the config file only at startup. In Docker, edit the
+[mounted config file](development/docker.md#custom-configuration), use a path
+inside the container such as `/data/comics`, and start the container again.
+
 ## 2. Configure `lib_root`
 
 Edit your PlainShelf config file and set the shelf `lib_root` to the local

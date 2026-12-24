@@ -27,7 +27,8 @@ cp config.sample.yaml config.yaml
 ./plainshelf-srv -conf config.yaml
 ```
 
-Open <http://127.0.0.1:20000>. Relative paths in `config.yaml` are resolved from
+When it is ready, the server prints the address to open, by default
+<http://127.0.0.1:20000>. Relative paths in `config.yaml` are resolved from
 the directory where the server starts; use absolute paths for service installs.
 
 ### Docker
@@ -59,6 +60,10 @@ A server configuration needs two durable locations:
 
 - `app_conf.shelves[].lib_root` stores book packages and shelf runtime state.
 - `app_conf.store_path` stores server settings; reading progress, history, and time stay on each client device.
+
+To add another shelf to a server, add an entry to `app_conf.shelves` and restart
+it; see [On the server](configuring-local-shelf.md#on-the-server). Unlike the
+desktop app, the server has no **Add a shelf** button.
 
 The sample configuration works for local development. Before a long-running
 deployment, review [Local Shelf File Source](configuring-local-shelf.md).
