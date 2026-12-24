@@ -12,7 +12,7 @@
           v-if="markdownBlocks.length > 0"
           :key="blockWindowResetKey"
           :items="markdownBlocks"
-          :estimate="estimateMarkdownBlockHeight"
+          :estimate="estimateMarkdown"
           :weight="markdownBlockWeight"
         >
           <template #default="{ item }">
@@ -32,10 +32,10 @@
           v-if="sectionBlocks.length > 0"
           :key="blockWindowResetKey"
           :items="sectionBlocks"
-          :estimate="estimateTextBlockHeight"
+          :estimate="estimateText"
           :weight="textBlockWeight"
         >
-          <template #default="{ item }">
+          <template #default="{ item, index }">
             <component
               :is="item.type === 'quote' ? 'blockquote' : 'p'"
               class="reader-text-block"
@@ -43,7 +43,17 @@
                 'reader-text-quote': item.type === 'quote',
                 'reader-text-block--joined': item.spacedAfter === false
               }"
-            >{{ item.text }}</component>
+            >
+              <template v-if="item.type === 'paragraph' && indentedLines[index]">
+                <span
+                  v-for="(line, lineIndex) in indentedLines[index]"
+                  :key="lineIndex"
+                  class="reader-text-line"
+                  :class="{ 'reader-text-line--indented': line.indented }"
+                >{{ line.text }}</span>
+              </template>
+              <template v-else>{{ item.text }}</template>
+            </component>
           </template>
         </ReaderBlockWindow>
         <p v-else class="reader-text-block">{{ section?.text ?? '' }}</p>
@@ -65,7 +75,11 @@ import {
   markdownBlockWeight,
   textBlockWeight
 } from '@/features/reader/utils/estimateBlockHeight';
+import { indentTextBlocks } from '@/features/reader/utils/firstLineIndent';
 import { clearCutLineClip, clipCutLine } from '@/features/reader/utils/screenPage';
+import { readerSpacing, useReaderTypography } from '@/features/reader/composables/useReaderTypography';
+import type { ReaderTextBlock } from '@/features/reader/utils/parseReaderBlocks';
+import type { ReaderMarkdownBlock } from '@/utils/renderMarkdownBlocks';
 import type { ReaderSection } from '@/types/book';
 
 const props = defineProps<{
@@ -85,6 +99,19 @@ const contentRef = ref<HTMLDivElement | null>(null);
 const textRef = ref<HTMLDivElement | null>(null);
 let pageClipObserver: ResizeObserver | null = null;
 const sectionBlocks = computed(() => parseReaderBlocks(props.section?.text ?? ''));
+const { typography } = useReaderTypography();
+const indentedLines = computed(() =>
+  typography.value.firstLineIndent === 'none' ? [] : indentTextBlocks(sectionBlocks.value)
+);
+const spacing = computed(() => readerSpacing(typography.value));
+const estimateText = computed(() => {
+  const current = spacing.value;
+  return (block: ReaderTextBlock) => estimateTextBlockHeight(block, current);
+});
+const estimateMarkdown = computed(() => {
+  const current = spacing.value;
+  return (block: ReaderMarkdownBlock) => estimateMarkdownBlockHeight(block, current);
+});
 const markdownBlocks = computed(() => renderMarkdownBlocks(props.section?.text ?? ''));
 
 const blockWindowResetKey = computed(() => `${props.bookId}::${props.sourceId}::${props.section?.index ?? 0}`);

@@ -1371,9 +1371,9 @@ const zhHant = {
     actionsLabel: '閱讀器操作',
     decreaseFontSize: '縮小字體',
     increaseFontSize: '放大字體',
-    chooseFont: '選擇閱讀字型與主題',
+    chooseFont: '選擇閱讀字型、主題與排版',
     fontDialog: {
-      title: '閱讀字型與主題',
+      title: '閱讀字型、主題與排版',
       description: '選擇後會立即套用，並保存在這台裝置上。',
       optionsLabel: '可用閱讀字型',
       close: '關閉字型選擇',
@@ -1381,6 +1381,32 @@ const zhHant = {
       sample: '山海之間，靜靜讀一本好書。',
       themeHeading: '閱讀主題',
       themeOptionsLabel: '閱讀主題',
+      typography: {
+        heading: '排版',
+        reset: '還原預設排版',
+        sampleFirst: '山海之間，靜靜讀一本好書。窗邊留一盞燈，桌上放一壺茶，慢慢讀到夜深。',
+        sampleSecond: '窗外的雨聲，陪著每一頁翻過去。',
+        lineSpacing: {
+          label: '行距',
+          options: { compact: '緊密', standard: '標準', relaxed: '寬鬆' }
+        },
+        paragraphSpacing: {
+          label: '段距',
+          options: { none: '無', compact: '緊密', standard: '標準', relaxed: '寬鬆' }
+        },
+        firstLineIndent: {
+          label: '首行縮排',
+          options: { none: '無', 'two-characters': '兩字' }
+        },
+        pageMargin: {
+          label: '頁邊距',
+          options: { narrow: '窄', standard: '標準', wide: '寬' }
+        },
+        textAlign: {
+          label: '對齊',
+          options: { start: '靠左', justify: '左右對齊' }
+        }
+      },
       pageTurnHeading: '翻頁',
       pageTurnLabel: '翻頁動畫',
       pagedLabel: '以翻頁取代捲動',

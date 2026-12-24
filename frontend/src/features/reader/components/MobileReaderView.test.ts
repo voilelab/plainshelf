@@ -201,7 +201,7 @@ describe('MobileReaderView gesture hint', () => {
     expect(labels).toEqual([
       'Decrease font size',
       'Increase font size',
-      'Choose reading font and theme',
+      'Choose reading font, theme and layout',
       'Show chapters',
       'Show reading gestures'
     ]);

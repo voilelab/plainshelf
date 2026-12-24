@@ -1435,9 +1435,9 @@ const en = {
     actionsLabel: 'Reader actions',
     decreaseFontSize: 'Decrease font size',
     increaseFontSize: 'Increase font size',
-    chooseFont: 'Choose reading font and theme',
+    chooseFont: 'Choose reading font, theme and layout',
     fontDialog: {
-      title: 'Reading font and theme',
+      title: 'Reading font, theme and layout',
       description: 'Changes apply immediately and are saved on this device.',
       optionsLabel: 'Available reading fonts',
       close: 'Close font selection',
@@ -1445,6 +1445,32 @@ const en = {
       sample: 'A quiet place to read, between mountains and sea.',
       themeHeading: 'Reading theme',
       themeOptionsLabel: 'Reading themes',
+      typography: {
+        heading: 'Layout',
+        reset: 'Reset layout',
+        sampleFirst: 'A quiet place to read, between mountains and sea, with a lamp by the window and a pot of tea.',
+        sampleSecond: 'Outside, the rain kept time with every page.',
+        lineSpacing: {
+          label: 'Line spacing',
+          options: { compact: 'Compact', standard: 'Standard', relaxed: 'Relaxed' }
+        },
+        paragraphSpacing: {
+          label: 'Paragraph spacing',
+          options: { none: 'None', compact: 'Compact', standard: 'Standard', relaxed: 'Relaxed' }
+        },
+        firstLineIndent: {
+          label: 'First-line indent',
+          options: { none: 'None', 'two-characters': '2 characters' }
+        },
+        pageMargin: {
+          label: 'Page margins',
+          options: { narrow: 'Narrow', standard: 'Standard', wide: 'Wide' }
+        },
+        textAlign: {
+          label: 'Alignment',
+          options: { start: 'Left', justify: 'Justified' }
+        }
+      },
       pageTurnHeading: 'Page turns',
       pageTurnLabel: 'Animate page turns',
       pagedLabel: 'Turn pages instead of scrolling',

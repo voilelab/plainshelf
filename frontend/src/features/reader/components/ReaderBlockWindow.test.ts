@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createApp, h, nextTick, ref, type App } from 'vue';
+import { computed, createApp, h, nextTick, ref, type App } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
 import ReaderBlockWindow from './ReaderBlockWindow.vue';
 
@@ -61,23 +61,30 @@ let app: App | null = null;
 let handle: WindowHandle | null = null;
 let host: HTMLElement | null = null;
 
+const scale = ref(1);
+
 function mount(items: Item[]): HTMLElement {
   const list = ref(items);
   host = document.createElement('div');
   document.body.append(host);
   app = createApp({
-    setup: () => () =>
-      h(
+    setup: () => {
+      const estimate = computed(() => {
+        const factor = scale.value;
+        return (item: unknown) => (100 + (item as Item).label.length) * factor;
+      });
+      return () => h(
         ReaderBlockWindow,
         {
           items: list.value,
-          estimate: (item: unknown) => 100 + (item as Item).label.length,
+          estimate: estimate.value,
           ref: (instance: unknown) => {
             handle = instance as WindowHandle | null;
           }
         },
         { default: ({ item }: { item: Item }) => h('div', { class: 'content' }, item.label) }
-      )
+      );
+    }
   });
   app.mount(host);
   return host;
@@ -97,6 +104,7 @@ afterEach(() => {
   app = null;
   host = null;
   handle = null;
+  scale.value = 1;
   MockIntersectionObserver.instances.length = 0;
   MockResizeObserver.instances.length = 0;
   delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
@@ -177,5 +185,25 @@ describe('ReaderBlockWindow', () => {
     MockResizeObserver.instances[0].emit(third);
 
     expect(handle?.heights[2]).toBe(101);
+  });
+
+  it('rescales placeholders when the estimate changes', async () => {
+    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver =
+      MockIntersectionObserver;
+    const root = mount([{ label: 'A' }, { label: 'B' }, { label: 'C' }]);
+    const observer = MockIntersectionObserver.instances[0];
+    const [, second, third] = wrappers(root);
+    setOffsetHeight(second, 300);
+    observer.emit(second, true);
+    await nextTick();
+    observer.emit(second, false);
+    await nextTick();
+
+    scale.value = 2;
+    await nextTick();
+    await nextTick();
+
+    expect(second.style.minHeight, 'keeps its measured proportion').toBe('600px');
+    expect(third.style.minHeight).toBe('202px');
   });
 });
