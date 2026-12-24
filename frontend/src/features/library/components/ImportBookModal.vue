@@ -113,7 +113,7 @@
           >
             {{ cancelRequested ? t('libraryForms.importBook.aborting') : t('libraryForms.importBook.abort') }}
           </button>
-          <button v-if="completed" class="button primary" type="button" @click="onClose">
+          <button v-if="completed || nothingToRetry" class="button primary" type="button" @click="onClose">
             {{ t('libraryForms.importBook.done') }}
           </button>
           <template v-else>
@@ -188,6 +188,7 @@ const {
   submitFiles,
   submitLocalPaths,
   canRetry,
+  nothingToRetry,
   retry,
   clearImportSelection,
   abort,
@@ -377,6 +378,9 @@ function clearImportedFiles(): void {
 }
 
 async function onSubmit(): Promise<void> {
+  if (nothingToRetry.value) {
+    return;
+  }
   await finishImport(await (canRetry.value ? retry() : submitFiles(props.currentFolderPath)));
 }
 
@@ -541,10 +545,14 @@ watch(
 }
 
 .actions {
+  background: var(--surface);
+  bottom: -16px;
   display: flex;
   gap: 8px;
   justify-content: flex-end;
-  margin-top: 4px;
+  margin-bottom: -16px;
+  padding: 10px 0 16px;
+  position: sticky;
 }
 
 .import-progress {
@@ -624,6 +632,7 @@ watch(
 }
 
 .file-item {
+  overflow-wrap: anywhere;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -685,6 +694,12 @@ watch(
     width: 100%;
     max-height: calc(100vh / var(--app-zoom, 1) - 20px);
     padding: 14px;
+  }
+
+  .actions {
+    bottom: -14px;
+    margin-bottom: -14px;
+    padding-bottom: 14px;
   }
 }
 </style>

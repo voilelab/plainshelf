@@ -69,9 +69,15 @@ export function useImportBook() {
   let controller: AbortController | null = null;
   let rerunUnfinished: (() => Promise<ImportSubmitResult | null>) | null = null;
 
-  const canRetry = computed(
-    () => !submitting.value && files.value.some(({ status }) => status === 'failed' || status === 'cancelled')
+  const settled = computed(
+    () => !submitting.value && files.value.length > 0 && files.value.every(({ status }) => status !== 'pending')
   );
+  const canRetry = computed(
+    () =>
+      settled.value &&
+      files.value.some(({ status, filename }) => status !== 'success' && hasSupportedExtension(filename, bookExtPattern))
+  );
+  const nothingToRetry = computed(() => settled.value && !canRetry.value);
 
   const progress = computed<ImportProgress>(() => {
     const total = files.value.length;
@@ -365,6 +371,7 @@ export function useImportBook() {
     submitting,
     cancelRequested,
     canRetry,
+    nothingToRetry,
     retry,
     success,
     error,

@@ -66,7 +66,7 @@ deployment, review [Local Shelf File Source](configuring-local-shelf.md).
 ## 3. Add a book
 
 Open the library, choose **Import**, and select a `.txt`, `.md`, `.epub`, `.cbz` or `.pdf` file.
-The dialog names the shelf the book goes to. If some files fail, **Retry
+The dialog names the shelf the book goes to. If supported files fail, **Retry
 unfinished files** imports only those again.
 
 You can then edit its metadata, add a cover, place it in a folder, and open the

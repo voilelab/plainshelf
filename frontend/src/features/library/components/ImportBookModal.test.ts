@@ -118,7 +118,8 @@ describe('ImportBookModal submit', () => {
   });
 
   it('offers a retry that skips the imported files', async () => {
-    const host = await mount([file('a.txt'), file('b.mobi')]);
+    mocks.importBook.mockResolvedValueOnce({ id: 'a' }).mockRejectedValueOnce(new Error('boom'));
+    const host = await mount([file('a.txt'), file('b.txt')]);
     const submit = () => host.querySelector<HTMLButtonElement>('button[type="submit"]');
     expect(submit()?.textContent?.trim()).toBe('Import');
 
@@ -128,6 +129,21 @@ describe('ImportBookModal submit', () => {
 
     submit()?.click();
     await flush();
-    expect(mocks.importBook).toHaveBeenCalledTimes(1);
+    expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['a.txt', 'b.txt', 'b.txt']);
+  });
+
+  it.each([[['a.txt', 'b.mobi']], [['b.mobi']]])('offers only Done once %j leaves unsupported files', async (names) => {
+    const host = await mount(names.map(file));
+    const form = host.querySelector<HTMLFormElement>('form.import-form');
+    form?.requestSubmit();
+    await flush();
+
+    expect(host.querySelector('button[type="submit"]')).toBeNull();
+    expect(host.querySelector('.actions')?.textContent?.trim()).toBe('Done');
+    expect(host.querySelector('.file-error')).not.toBeNull();
+
+    form?.requestSubmit();
+    await flush();
+    expect(mocks.importBook).toHaveBeenCalledTimes(names.length - 1);
   });
 });
