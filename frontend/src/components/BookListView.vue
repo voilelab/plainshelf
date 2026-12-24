@@ -1,52 +1,69 @@
 <template>
   <div class="book-list-view">
-    <article
+    <BookContextMenu
       v-for="book in books"
       :key="book.id"
-      class="book-list-row panel"
-      :class="{ 'is-selected': selectedIds.has(book.id), 'is-dragging': interactions.draggingBookId.value === book.id }"
-      :draggable="selectable && !mobileSelection"
-      :aria-selected="selectedIds.has(book.id)"
-      @click="interactions.onClick($event, book.id)"
-      @pointerdown="interactions.onPointerDown($event, book.id)"
-      @pointermove="interactions.onPointerMove"
-      @pointerup="interactions.cancelLongPress"
-      @pointercancel="interactions.cancelLongPress"
-      @dragstart="interactions.onDragStart($event, book)"
-      @dragend="interactions.onDragEnd"
+      :book-id="book.id"
+      :selected-ids="selectedIds"
+      :can-open-book-folder="canOpenBookFolder"
+      :read-only="readOnly"
+      :disabled="mobileSelection"
+      @activate="emit('activate', $event)"
+      @batch-move="emit('batch-move')"
+      @batch-delete="emit('batch-delete')"
+      @edit="emit('edit', $event)"
+      @read="emit('read', $event)"
+      @open-book-folder="emit('open-book-folder', $event)"
+      @download="emit('download', $event)"
+      @delete="emit('delete', $event)"
     >
-      <BookSelectionCheckbox
-        v-if="selectable"
-        :selected="selectedIds.has(book.id)"
-        :label="t('bookCollection.selection.selectBook', { title: book.title })"
-        @toggle="emit('toggle-selection', book.id)"
-      />
-      <BookCoverImg :book-id="book.id" :cover-url="book.cover_url" :alt="book.title" class="book-list-cover" />
+      <article
+        class="book-list-row panel"
+        :class="{ 'is-selected': selectedIds.has(book.id), 'is-dragging': interactions.draggingBookId.value === book.id }"
+        :draggable="selectable && !mobileSelection"
+        :aria-selected="selectedIds.has(book.id)"
+        @click="interactions.onClick($event, book.id)"
+        @pointerdown="interactions.onPointerDown($event, book.id)"
+        @pointermove="interactions.onPointerMove"
+        @pointerup="interactions.cancelLongPress"
+        @pointercancel="interactions.cancelLongPress"
+        @dragstart="interactions.onDragStart($event, book)"
+        @dragend="interactions.onDragEnd"
+      >
+        <BookSelectionCheckbox
+          v-if="selectable"
+          :selected="selectedIds.has(book.id)"
+          :label="t('bookCollection.selection.selectBook', { title: book.title })"
+          @toggle="emit('toggle-selection', book.id)"
+        />
+        <BookCoverImg :book-id="book.id" :cover-url="book.cover_url" :alt="book.title" class="book-list-cover" />
 
-      <div class="book-list-main">
-        <div class="book-list-head">
-          <h3 class="book-list-title">{{ book.title }}</h3>
-          <div class="book-list-head-actions">
-            <BookSeriesBadge :book="book" />
-            <BookNsfwBadge :book="book" />
-            <BookDownloadBadge :state="book.download_state" />
-            <p class="book-list-folder">{{ folderLabel(book) }}</p>
+        <div class="book-list-main">
+          <div class="book-list-head">
+            <h3 class="book-list-title">{{ book.title }}</h3>
+            <div class="book-list-head-actions">
+              <BookSeriesBadge :book="book" />
+              <BookNsfwBadge :book="book" />
+              <BookDownloadBadge :state="book.download_state" />
+              <p class="book-list-folder">{{ folderLabel(book) }}</p>
+            </div>
           </div>
+
+          <p v-if="summaries.get(book.id)" class="book-list-comment">{{ summaries.get(book.id) }}</p>
+
+          <p class="book-list-meta">
+            <span v-if="book.authors?.length">{{ book.authors.join(', ') }}</span>
+            <span v-if="book.language">{{ book.language.toUpperCase() }}</span>
+            <span>{{ primaryDateLabel(book) }}</span>
+          </p>
         </div>
-
-        <p v-if="summaries.get(book.id)" class="book-list-comment">{{ summaries.get(book.id) }}</p>
-
-        <p class="book-list-meta">
-          <span v-if="book.authors?.length">{{ book.authors.join(', ') }}</span>
-          <span v-if="book.language">{{ book.language.toUpperCase() }}</span>
-          <span>{{ primaryDateLabel(book) }}</span>
-        </p>
-      </div>
-    </article>
+      </article>
+    </BookContextMenu>
   </div>
 </template>
 
 <script setup lang="ts">
+import BookContextMenu from './BookContextMenu.vue';
 import BookCoverImg from './BookCoverImg.vue';
 import BookDownloadBadge from './BookDownloadBadge.vue';
 import BookNsfwBadge from './BookNsfwBadge.vue';
@@ -62,10 +79,14 @@ import { useI18n } from '@/i18n';
 
 const props = withDefaults(defineProps<{
   books: Book[];
+  canOpenBookFolder?: boolean;
+  readOnly?: boolean;
   selectable?: boolean;
   mobileSelection?: boolean;
   selectedIds?: ReadonlySet<string>;
 }>(), {
+  canOpenBookFolder: false,
+  readOnly: false,
   selectable: false,
   mobileSelection: false,
   selectedIds: () => new Set<string>()
@@ -75,6 +96,13 @@ const emit = defineEmits<{
   (event: 'activate', payload: BookActivation): void;
   (event: 'toggle-selection', id: string): void;
   (event: 'long-press', id: string): void;
+  (event: 'batch-move'): void;
+  (event: 'batch-delete'): void;
+  (event: 'edit', id: string): void;
+  (event: 'read', id: string): void;
+  (event: 'open-book-folder', id: string): void;
+  (event: 'download', id: string): void;
+  (event: 'delete', id: string): void;
 }>();
 
 const { t } = useI18n();

@@ -1,101 +1,64 @@
 <template>
   <div class="book-card-grid">
-    <ContextMenuRoot v-for="book in books" :key="book.id">
-      <ContextMenuTrigger as-child>
-        <article
-          class="book-card-view panel"
-          :class="{ 'is-dragging': interactions.draggingBookId.value === book.id, 'is-selected': selectedIds.has(book.id) }"
-          :draggable="selectable && !mobileSelection"
-          :aria-selected="selectedIds.has(book.id)"
-          @click="interactions.onClick($event, book.id)"
-          @pointerdown="interactions.onPointerDown($event, book.id)"
-          @pointermove="interactions.onPointerMove"
-          @pointerup="interactions.cancelLongPress"
-          @pointercancel="interactions.cancelLongPress"
-          @dragstart="interactions.onDragStart($event, book)"
-          @dragend="interactions.onDragEnd"
-        >
-          <BookSelectionCheckbox
-            v-if="selectable"
-            :selected="selectedIds.has(book.id)"
-            :label="t('bookCollection.selection.selectBook', { title: book.title })"
-            @toggle="emit('toggle-selection', book.id)"
-          />
-          <BookCoverImg :book-id="book.id" :cover-url="book.cover_url" :alt="book.title" class="book-card-cover" />
-          <BookDownloadBadge :state="book.download_state" class="book-card-download" />
-          <BookSeriesBadge :book="book" class="book-card-series" />
+    <BookContextMenu
+      v-for="book in books"
+      :key="book.id"
+      :book-id="book.id"
+      :selected-ids="selectedIds"
+      :can-open-book-folder="canOpenBookFolder"
+      :read-only="readOnly"
+      @activate="emit('activate', $event)"
+      @batch-move="emit('batch-move')"
+      @batch-delete="emit('batch-delete')"
+      @edit="emit('edit', $event)"
+      @read="emit('read', $event)"
+      @open-book-folder="emit('open-book-folder', $event)"
+      @download="emit('download', $event)"
+      @delete="emit('delete', $event)"
+    >
+      <article
+        class="book-card-view panel"
+        :class="{ 'is-dragging': interactions.draggingBookId.value === book.id, 'is-selected': selectedIds.has(book.id) }"
+        :draggable="selectable && !mobileSelection"
+        :aria-selected="selectedIds.has(book.id)"
+        @click="interactions.onClick($event, book.id)"
+        @pointerdown="interactions.onPointerDown($event, book.id)"
+        @pointermove="interactions.onPointerMove"
+        @pointerup="interactions.cancelLongPress"
+        @pointercancel="interactions.cancelLongPress"
+        @dragstart="interactions.onDragStart($event, book)"
+        @dragend="interactions.onDragEnd"
+      >
+        <BookSelectionCheckbox
+          v-if="selectable"
+          :selected="selectedIds.has(book.id)"
+          :label="t('bookCollection.selection.selectBook', { title: book.title })"
+          @toggle="emit('toggle-selection', book.id)"
+        />
+        <BookCoverImg :book-id="book.id" :cover-url="book.cover_url" :alt="book.title" class="book-card-cover" />
+        <BookDownloadBadge :state="book.download_state" class="book-card-download" />
+        <BookSeriesBadge :book="book" class="book-card-series" />
 
-          <div class="book-card-body">
-            <div class="book-card-folder-row">
-              <p class="book-card-folder">{{ folderLabel(book) }}</p>
-              <BookNsfwBadge :book="book" />
-            </div>
-            <h3 class="book-card-title">{{ book.title }}</h3>
-            <p class="book-card-summary">{{ summaryText(book) }}</p>
-            <p class="book-card-meta">
-              <span v-if="book.authors?.length">{{ book.authors[0] }}</span>
-              <span v-if="book.language">{{ book.language.toUpperCase() }}</span>
-              <span>{{ primaryDateLabel(book) }}</span>
-            </p>
+        <div class="book-card-body">
+          <div class="book-card-folder-row">
+            <p class="book-card-folder">{{ folderLabel(book) }}</p>
+            <BookNsfwBadge :book="book" />
           </div>
-        </article>
-      </ContextMenuTrigger>
-      <ContextMenuPortal>
-        <ContextMenuContent class="reka-menu">
-          <template v-if="selectedIds.has(book.id) && selectedIds.size > 1">
-            <ContextMenuItem class="reka-menu-item" @select="emit('batch-move')">
-              {{ t('bookCollection.selection.move') }}
-            </ContextMenuItem>
-            <ContextMenuItem class="reka-menu-item danger" @select="emit('batch-delete')">
-              {{ t('bookCollection.selection.trash') }}
-            </ContextMenuItem>
-          </template>
-          <template v-else>
-            <ContextMenuItem class="reka-menu-item" @select="emit('read', book.id)">
-              {{ t('bookCollection.contextMenu.read') }}
-            </ContextMenuItem>
-            <ContextMenuItem class="reka-menu-item" @select="emit('activate', { id: book.id, metaKey: false, ctrlKey: false, shiftKey: false })">
-              {{ t('bookCollection.contextMenu.openDetail') }}
-            </ContextMenuItem>
-            <ContextMenuItem
-              v-if="canOpenBookFolder"
-              class="reka-menu-item"
-              @select="emit('open-book-folder', book.id)"
-            >
-              {{ t('bookCollection.contextMenu.openBookFolder') }}
-            </ContextMenuItem>
-            <ContextMenuItem class="reka-menu-item" @select="emit('download', book.id)">
-              {{ t('bookCollection.contextMenu.download') }}
-            </ContextMenuItem>
-            <ContextMenuItem
-              v-if="!readOnly"
-              class="reka-menu-item"
-              @select="emit('edit', book.id)"
-            >
-              {{ t('bookCollection.contextMenu.edit') }}
-            </ContextMenuItem>
-            <ContextMenuItem
-              v-if="!readOnly"
-              class="reka-menu-item danger"
-              @select="emit('delete', book.id)"
-            >
-              {{ t('bookCollection.contextMenu.delete') }}
-            </ContextMenuItem>
-          </template>
-        </ContextMenuContent>
-      </ContextMenuPortal>
-    </ContextMenuRoot>
+          <h3 class="book-card-title">{{ book.title }}</h3>
+          <p class="book-card-summary">{{ summaryText(book) }}</p>
+          <p class="book-card-meta">
+            <span v-if="book.authors?.length">{{ book.authors[0] }}</span>
+            <span v-if="book.language">{{ book.language.toUpperCase() }}</span>
+            <span>{{ primaryDateLabel(book) }}</span>
+          </p>
+        </div>
+      </article>
+    </BookContextMenu>
   </div>
 </template>
 
 <script setup lang="ts">
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuPortal,
-  ContextMenuRoot,
-  ContextMenuTrigger
-} from 'reka-ui';
+import BookContextMenu from './BookContextMenu.vue';
 import BookCoverImg from './BookCoverImg.vue';
 import BookDownloadBadge from './BookDownloadBadge.vue';
 import BookNsfwBadge from './BookNsfwBadge.vue';

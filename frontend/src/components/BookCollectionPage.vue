@@ -82,12 +82,21 @@
       <BookListView
         v-else-if="viewMode === 'list'"
         :books="books"
+        :can-open-book-folder="canOpenBookFolder"
+        :read-only="readOnly"
         :selectable="selectionEnabled"
         :mobile-selection="mobileSelection"
         :selected-ids="selectedIds"
         @activate="emit('activate', $event)"
         @toggle-selection="emit('toggle-selection', $event)"
         @long-press="emit('long-press', $event)"
+        @batch-move="emit('batch-move')"
+        @batch-delete="emit('batch-delete')"
+        @edit="emit('edit', $event)"
+        @read="emit('read', $event)"
+        @open-book-folder="emit('open-book-folder', $event)"
+        @download="emit('download', $event)"
+        @delete="emit('delete', $event)"
       />
 
       <BookCardView
@@ -113,12 +122,21 @@
       <BookTitleView
         v-else
         :books="books"
+        :can-open-book-folder="canOpenBookFolder"
+        :read-only="readOnly"
         :selectable="selectionEnabled"
         :mobile-selection="mobileSelection"
         :selected-ids="selectedIds"
         @activate="emit('activate', $event)"
         @toggle-selection="emit('toggle-selection', $event)"
         @long-press="emit('long-press', $event)"
+        @batch-move="emit('batch-move')"
+        @batch-delete="emit('batch-delete')"
+        @edit="emit('edit', $event)"
+        @read="emit('read', $event)"
+        @open-book-folder="emit('open-book-folder', $event)"
+        @download="emit('download', $event)"
+        @delete="emit('delete', $event)"
       />
 
       <div
