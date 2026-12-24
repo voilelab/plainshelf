@@ -43,7 +43,7 @@ vi.mock('./shelfInfo', () => ({ activeMobileShelfInfo: vi.fn() }));
 vi.mock('./routerGuard', () => ({ installMobileRouterGuards: vi.fn() }));
 vi.mock('./shelfPicker', () => ({ createMobileShelfPicker: vi.fn() }));
 vi.mock('./adoptLocalShelves', () => ({ adoptLocalShelves: h.adoptLocalShelves }));
-vi.mock('./shelfUnavailable', () => ({ mobileShelfUnavailable: vi.fn() }));
+vi.mock('./shelfUnavailable', () => ({ mobileShelfReconnectTo: vi.fn(), mobileShelfUnavailable: vi.fn() }));
 
 const { installMobileShell } = await import('./index');
 

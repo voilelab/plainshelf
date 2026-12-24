@@ -63,6 +63,7 @@ const {
   isActiveShelfEntryUsable,
   loadShelfEntries,
   newShelfEntry,
+  replaceShelfEntryToken,
   setActiveShelfEntry,
   shelfEntryDisplayName,
   shelfEntryTarget,
@@ -618,6 +619,20 @@ describe('a dav entry', () => {
     secureStore.set('plainshelf.mobile.secret.entry-3', 'tok');
     await expect(isShelfEntryUsable(davEntry())).resolves.toBe(true);
     expect(isShelfEntryConfigured(davEntry({ davUrl: '' }))).toBe(false);
+  });
+
+  it('replaces a token without changing the entry or which shelf is in use', async () => {
+    await reinit();
+    await upsertShelfEntry(davEntry(), 'old');
+    await upsertShelfEntry(serverEntry());
+    const before = await loadShelfEntries();
+
+    await replaceShelfEntryToken('entry-3', 'new');
+    await replaceShelfEntryToken('unknown', 'stray');
+
+    expect(secureStore.get('plainshelf.mobile.secret.entry-3')).toBe('new');
+    expect(secureStore.has('plainshelf.mobile.secret.unknown')).toBe(false);
+    expect(await loadShelfEntries()).toEqual(before);
   });
 
   it('is named after its host when saved without a name', () => {

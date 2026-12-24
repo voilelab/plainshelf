@@ -25,7 +25,7 @@ import { registerShell } from '@/providers/shell';
 import { createMobileDeviceDocumentStorage } from './deviceDocumentStorage';
 import { activeMobileShelfInfo } from './shelfInfo';
 import { adoptLocalShelves } from './adoptLocalShelves';
-import { mobileShelfUnavailable } from './shelfUnavailable';
+import { mobileShelfReconnectTo, mobileShelfUnavailable } from './shelfUnavailable';
 import { installMobileRouterGuards } from './routerGuard';
 import { createMobileShelfPicker } from './shelfPicker';
 import { ServerBookshelfProvider } from '@/providers/serverBookshelfProvider';
@@ -58,6 +58,7 @@ export async function installMobileShell(): Promise<void> {
     platform: createMobilePlatform(),
     activeShelfInfo: activeMobileShelfInfo,
     shelfUnavailable: mobileShelfUnavailable,
+    shelfReconnectTo: mobileShelfReconnectTo,
     async loadActiveShelfInfo(shelf) {
       try {
         const listed = await listServerShelves();

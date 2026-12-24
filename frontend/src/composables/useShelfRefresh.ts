@@ -2,6 +2,7 @@ import { useShelfCapabilities } from './useShelfCapabilities';
 import { useShelvesStore } from './useShelvesStore';
 import { computed, ref } from 'vue';
 import { ShelfScanInProgressError, ShelfScanRateLimitedError } from '@/api/shelves';
+import { ApiError } from '@/api/client';
 import { getBookshelfProvider } from '@/providers';
 import { useBookStore } from './useBookStore';
 import { useFolderStore } from './useFolderStore';
@@ -51,6 +52,9 @@ export function useShelfRefresh() {
         showToast(t('library.scanRateLimited', { seconds: err.retryAfterSeconds }));
       } else {
         error.value = err instanceof Error ? err.message : t('library.refreshFailed');
+        if (err instanceof ApiError && err.code === 'SOURCE_UNAUTHORIZED') {
+          await useShelvesStore().fetchShelves();
+        }
       }
     } finally {
       refreshing.value = false;

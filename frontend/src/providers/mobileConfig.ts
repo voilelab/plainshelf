@@ -360,6 +360,10 @@ export function isShelfEntryConfigured(entry: ShelfEntry | null | undefined): bo
   return Boolean(entry.serverUrl && entry.shelfId);
 }
 
+export function isPairableEntry(entry: ShelfEntry): entry is DavShelfEntry {
+  return entry.type === 'dav' && entry.davSource === 'plainshelf';
+}
+
 function shelfEntryNeedsToken(entry: ShelfEntry): boolean {
   return entry.type === 'pcloud' || (entry.type === 'dav' && shelfSourceNeedsSecret(entry.davSource, entry.davUsername));
 }
@@ -451,6 +455,14 @@ export async function upsertShelfEntry(entry: ShelfEntry, token?: string): Promi
     next.push(entry);
   }
   await commit(next, entry.id);
+}
+
+export async function replaceShelfEntryToken(entryID: string, token: string): Promise<void> {
+  if (!entries.some((entry) => entry.id === entryID)) {
+    return;
+  }
+  await setShelfEntryToken(entryID, token);
+  await applyActiveShelfEntry();
 }
 
 export async function addShelfEntry(entry: ShelfEntry): Promise<void> {

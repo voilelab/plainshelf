@@ -367,6 +367,8 @@
         @toggle-drawer="drawerOpen = !drawerOpen"
       />
 
+      <ShelfCredentialNotice v-if="hasActiveShelf && route.name !== 'mobile-shelf-reconnect'" />
+
       <div class="page-area" :class="{ 'page-area-tabbar': isMobileShell }">
         <RouterView v-if="canShowRouteContent" />
         <section v-else class="no-shelf-panel" role="status">
@@ -412,6 +414,7 @@ import MainTopbar from '@/components/MainTopbar.vue';
 import MobileTabBar from '@/components/MobileTabBar.vue';
 import RenameFolderModal from '@/components/RenameFolderModal.vue';
 import TransferFolderModal from '@/components/TransferFolderModal.vue';
+import ShelfCredentialNotice from '@/components/ShelfCredentialNotice.vue';
 import SidebarNavIcon from '@/components/SidebarNavIcon.vue';
 import SidebarRailNav, { type SidebarRailItem } from '@/components/SidebarRailNav.vue';
 import { getBookshelfProvider, isMobileRuntime } from '@/providers';
@@ -585,6 +588,7 @@ const ROUTE_LOCATION_LABEL_KEYS: Record<string, string> = {
   settings: 'layout.settings',
   'mobile-shelf-add': 'layout.shelf.manage',
   'mobile-shelf-edit': 'layout.shelf.manage',
+  'mobile-shelf-reconnect': 'layout.shelf.manage',
   'duplicate-content': 'maintenance.duplicateContent',
   'similar-content': 'maintenance.similarContent',
   'not-found': 'notFound.title'

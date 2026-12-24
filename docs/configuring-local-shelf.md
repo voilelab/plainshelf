@@ -316,8 +316,8 @@ Imported tokens use the existing OS keychain flow, never `shelves.json`, logs
 or URLs. The pasted JSON is cleared after import or closing the dialog.
 The share publisher's existing `lan_share.token` storage is separate from
 imported credentials. For Android, use **Add a shelf → Scan or paste a LAN share to add them all**,
-scan the code, paste the share text or pair with a code, then preview and confirm the shelves. The Android reader uses this same parser and import
-semantics, with tokens in Android Keystore; see
+scan the code, paste the share text or pair with a code, then preview and confirm the shelves. The Android reader uses this same parser,
+keeps tokens in Android Keystore, and replaces the token of a source it already has; see
 [Android QR import](android-app.md#scan-or-paste-a-lan-share) for camera
 permissions, results and device verification.
 

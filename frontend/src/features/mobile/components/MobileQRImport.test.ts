@@ -4,6 +4,7 @@ import { mount as mountComponent } from '../../../../testing/mount';
 
 const mocks = vi.hoisted(() => ({
   scan: vi.fn(), parse: vi.fn(), pair: vi.fn(), check: vi.fn(), save: vi.fn(), listener: null as null | ((found: unknown) => void),
+  replaceToken: vi.fn(), setActive: vi.fn(), reload: vi.fn(),
   available: vi.fn(() => true), entries: [] as Array<Record<string, string>>
 }));
 vi.mock('@capacitor/core', () => ({
@@ -24,13 +25,17 @@ vi.mock('@/features/mobile/utils/lanShare', () => ({
 vi.mock('@/providers/mobileConfig', () => ({
   getShelfEntries: () => mocks.entries,
   newShelfEntry: () => ({ id: 'new' }),
-  upsertShelfEntry: mocks.save
+  upsertShelfEntry: mocks.save,
+  replaceShelfEntryToken: mocks.replaceToken,
+  setActiveShelfEntry: mocks.setActive,
+  isPairableEntry: (entry: Record<string, string>) => entry.type === 'dav' && entry.davSource === 'plainshelf'
 }));
-vi.mock('@/features/mobile/utils/reloadIntoApp', () => ({ reloadIntoApp: vi.fn() }));
+vi.mock('@/features/mobile/utils/reloadIntoApp', () => ({ reloadIntoApp: mocks.reload }));
 import MobileQRImport from './MobileQRImport.vue';
 import { setLocale } from '@/i18n';
 
 const one = { id: 'one', name: 'One', url: 'http://192.168.1.20/dav/one/' };
+const saved = { id: 'saved', name: 'Mine', type: 'dav', davSource: 'plainshelf', davUrl: one.url.slice(0, -1) };
 afterEach(() => vi.restoreAllMocks());
 async function flush(): Promise<void> { await new Promise((r) => setTimeout(r)); }
 function input(host: HTMLElement, label: string): HTMLInputElement {
@@ -48,8 +53,8 @@ function button(host: HTMLElement, label: string): HTMLButtonElement {
   if (!found) throw new Error(`missing ${label}`);
   return found;
 }
-async function scanned(): Promise<HTMLElement> {
-  const { host } = mountComponent(MobileQRImport);
+async function scanned(reconnect?: Record<string, string>): Promise<HTMLElement> {
+  const { host } = mountComponent(MobileQRImport, { props: { reconnect } });
   button(host, 'Scan a LAN share QR code').click();
   await flush();
   return host;
@@ -64,6 +69,8 @@ beforeEach(() => {
   mocks.pair.mockResolvedValue({ token: 'secret-token', shelves: [one] });
   mocks.check.mockResolvedValue({ books: 2 });
   mocks.save.mockResolvedValue(undefined);
+  mocks.replaceToken.mockResolvedValue(undefined);
+  mocks.setActive.mockResolvedValue(undefined);
 });
 
 describe('Android QR import', () => {
@@ -116,15 +123,17 @@ describe('Android QR import', () => {
     expect(mocks.save).not.toHaveBeenCalled();
     for (const log of logs) expect(log).not.toHaveBeenCalled();
   });
-  it('skips existing URLs without replacing credentials and continues after individual failures', async () => {
-    mocks.entries = [{ type: 'dav', davSource: 'plainshelf', davUrl: one.url.slice(0, -1) }];
+  it('replaces the token of an existing URL and continues after individual failures', async () => {
+    mocks.entries = [saved];
     mocks.parse.mockResolvedValue({ token: 'secret-token', shelves: [one, { ...one, id: 'two', name: 'Two', url: one.url + 'two/' }, { ...one, id: 'three', name: 'Three', url: one.url + 'three/' }] });
-    mocks.check.mockResolvedValueOnce({ code: 'SOURCE_UNAUTHORIZED', books: 0 }).mockResolvedValueOnce({ books: 3 });
+    mocks.check.mockResolvedValueOnce({ books: 2 }).mockResolvedValueOnce({ code: 'SOURCE_UNAUTHORIZED', books: 0 }).mockResolvedValueOnce({ books: 3 });
     const host = await scanned();
+    expect(host.textContent).toContain('Replaces the token');
     button(host, 'Import shelves').click(); await flush();
-    expect(mocks.check).toHaveBeenCalledTimes(2);
+    expect(mocks.check).toHaveBeenCalledTimes(3);
+    expect(mocks.replaceToken.mock.calls).toEqual([['saved', 'secret-token']]);
     expect(mocks.save).toHaveBeenCalledTimes(1);
-    expect(host.textContent).toContain('Already exists; skipped');
+    expect(host.textContent).toContain('Token updated');
     expect(host.textContent).toContain('Wrong token');
     expect(host.textContent).toContain('Added');
   });
@@ -181,7 +190,6 @@ describe('Android QR import', () => {
     await flush();
     button(host, 'Pair').click(); await flush();
     expect(mocks.pair).toHaveBeenCalledWith({ address: '192.168.1.20:20001', code: '123 456' });
-    expect(input(host, 'Pairing code').value).toBe('');
     expect(host.textContent).toContain(one.url);
     expect(host.textContent).not.toContain('secret-token');
     expect(mocks.check).not.toHaveBeenCalled();
@@ -213,5 +221,76 @@ describe('Android QR import', () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain(shown);
     expect(host.textContent).not.toContain('654321');
     expect(mocks.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('the scan, paste and pairing inputs', () => {
+  const shown = (host: HTMLElement) => host.querySelector('textarea') !== null;
+
+  it('give way to the preview, return empty on cancel, and stay away once everything is saved', async () => {
+    const { host } = mountComponent(MobileQRImport);
+    type(input(host, 'Share address'), '192.168.1.20');
+    type(input(host, 'Pairing code'), '123456');
+    await flush();
+    button(host, 'Pair').click(); await flush();
+    expect(shown(host)).toBe(false);
+    button(host, 'Cancel').click(); await flush();
+    expect(input(host, 'Pairing code').value).toBe('');
+    button(host, 'Scan a LAN share QR code').click(); await flush();
+    button(host, 'Import shelves').click(); await flush();
+    expect(host.textContent).toContain('Added');
+    expect(shown(host)).toBe(false);
+  });
+
+  it('come back when a shelf failed, so it can be retried', async () => {
+    mocks.check.mockResolvedValue({ code: 'SOURCE_UNAVAILABLE', books: 0 });
+    const host = await scanned();
+    button(host, 'Import shelves').click(); await flush();
+    expect(shown(host)).toBe(true);
+  });
+});
+
+describe('reconnecting a saved shelf', () => {
+  const sibling = { ...saved, id: 'sibling', davUrl: 'http://192.168.1.20/dav/two/' };
+  const two = { id: 'two', name: 'Two', url: sibling.davUrl };
+  const unknown = { id: 'three', name: 'Three', url: 'http://192.168.1.20/dav/three/' };
+
+  it('starts from the saved address', () => {
+    const { host } = mountComponent(MobileQRImport, { props: { reconnect: { ...saved, davUrl: 'http://192.168.1.20:20001/dav/one/' } } });
+    expect(input(host, 'Share address').value).toBe('192.168.1.20:20001');
+  });
+
+  it('updates every saved shelf of the share, adds none, then opens the chosen one', async () => {
+    mocks.entries = [sibling, saved];
+    mocks.parse.mockResolvedValue({ token: 'secret-token', shelves: [two, one, unknown] });
+    const host = await scanned(saved);
+    expect(host.textContent).not.toContain('Three');
+    expect(mocks.replaceToken).not.toHaveBeenCalled();
+    button(host, 'Update token').click(); await flush();
+    expect(mocks.replaceToken.mock.calls).toEqual([['sibling', 'secret-token'], ['saved', 'secret-token']]);
+    expect(mocks.save).not.toHaveBeenCalled();
+    button(host, 'Open shelf').click(); await flush();
+    expect(mocks.setActive).toHaveBeenCalledWith('saved');
+    expect(mocks.reload).toHaveBeenCalled();
+  });
+
+  it.each([{ code: 'SOURCE_UNAUTHORIZED', books: 0 }, { code: 'SOURCE_UNAVAILABLE', books: 0 }])('keeps the old token when the check answers %j', async (check) => {
+    mocks.entries = [saved];
+    mocks.check.mockResolvedValue(check);
+    const host = await scanned(saved);
+    button(host, 'Update token').click(); await flush();
+    expect(mocks.replaceToken).not.toHaveBeenCalled();
+    expect(host.textContent).not.toContain('Open shelf');
+  });
+
+  it.each([
+    ['a different address', { ...one, url: 'http://192.168.1.77/dav/one/' }, 'different address'],
+    ['another shelf', unknown, 'does not include the shelf']
+  ])('refuses a share with %s', async (_name, shelf, shown) => {
+    mocks.entries = [saved];
+    mocks.parse.mockResolvedValue({ token: 'secret-token', shelves: [shelf] });
+    const host = await scanned(saved);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(shown);
+    expect([...host.querySelectorAll('button')].map((b) => b.textContent?.trim())).not.toContain('Update token');
   });
 });

@@ -88,6 +88,7 @@ Embedded pCloud/WebDAV entries use Go downloads directly; local shelves are not 
 | `capabilities.fingerprint` | Fingerprints and similar-book pairs are available. False on a virtual shelf: computing them reads every source, a request per book. |
 | `capabilities.char_count` | Listings carry character counts, so sorting and filtering by length work. False on a virtual shelf, whose listing comes from the exported book cache and carries none. |
 | `offline.snapshot_at` | When the shelf listing was last fetched from the source. Present only on a virtual shelf that has a snapshot; the UI shows it as "last updated" when the source is unreachable. |
+| `credential_refused` | `true` when the source's most recent answer refused the shelf's token or password. Absent otherwise. The listing can still come from the snapshot; the Android app offers to reconnect. |
 
 `capabilities` is an object rather than a flat set of `can_*` booleans so that a
 capability can grow detail later without a new top-level key, and so that a

@@ -43,6 +43,14 @@
           >
             {{ t('mobileShelves.use') }}
           </button>
+          <button
+            v-if="isPairableEntry(entry)"
+            type="button"
+            class="button mobile-shelves-reconnect"
+            @click="onReconnect(entry.id)"
+          >
+            {{ t('layout.shelf.reconnect') }}
+          </button>
           <button type="button" class="button" @click="onEdit(entry.id)">
             {{ t('mobileShelves.edit') }}
           </button>
@@ -110,6 +118,7 @@ import {
   addShelfEntry,
   deleteShelfEntry,
   dismissRestorePrompt,
+  isPairableEntry,
   isRestorePromptDismissed,
   loadShelfEntries,
   newShelfEntry,
@@ -275,6 +284,10 @@ function onEdit(entryID: string): void {
     params: { entryId: entryID },
     query: route.query
   });
+}
+
+function onReconnect(entryID: string): void {
+  void router.push({ name: 'mobile-shelf-reconnect', params: { entryId: entryID }, query: route.query });
 }
 
 async function onUse(entryID: string): Promise<void> {

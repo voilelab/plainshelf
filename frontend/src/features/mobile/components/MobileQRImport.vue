@@ -1,81 +1,104 @@
 <template>
   <div class="mobile-qr-import">
-    <button type="button" class="button" :disabled="busy" @click="scan">
-      {{ t('mobileQR.scan') }}
-    </button>
-    <label :for="pasteId">{{ t('mobileQR.pasteLabel') }}</label>
-    <textarea
-      :id="pasteId"
-      v-model="pasted"
-      rows="4"
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      :disabled="busy"
-    />
-    <button type="button" class="button" :disabled="busy || !pasted.trim()" @click="previewPasted">
-      {{ t('settings.shelves.qrPreview') }}
-    </button>
-    <fieldset class="mobile-qr-pair">
-      <legend>{{ t('mobileQR.pairTitle') }}</legend>
-      <p>{{ t('mobileQR.pairHelp') }}</p>
-      <MobileLanFinder @pick="pairAddress = $event" />
-      <label :for="`${pasteId}-address`">{{ t('mobileQR.pairAddress') }}</label>
-      <input
-        :id="`${pasteId}-address`"
-        v-model="pairAddress"
-        type="text"
-        inputmode="url"
-        placeholder="192.168.1.20:20001"
+    <div v-if="collecting" class="mobile-qr-inputs">
+      <button type="button" class="button" :disabled="busy" @click="scan">
+        {{ t('mobileQR.scan') }}
+      </button>
+      <label :for="pasteId">{{ t('mobileQR.pasteLabel') }}</label>
+      <textarea
+        :id="pasteId"
+        v-model="pasted"
+        rows="4"
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
         :disabled="busy"
       />
-      <label :for="`${pasteId}-code`">{{ t('mobileQR.pairCode') }}</label>
-      <input
-        :id="`${pasteId}-code`"
-        v-model="pairCode"
-        type="text"
-        inputmode="numeric"
-        autocomplete="one-time-code"
-        maxlength="7"
-        :disabled="busy"
-      />
-      <button type="button" class="button" :disabled="busy || !pairAddress.trim() || !pairCode.trim()" @click="pair">
-        {{ t('mobileQR.pair') }}
+      <button type="button" class="button" :disabled="busy || !pasted.trim()" @click="previewPasted">
+        {{ t('settings.shelves.qrPreview') }}
       </button>
-    </fieldset>
+      <fieldset class="mobile-qr-pair">
+        <legend>{{ t('mobileQR.pairTitle') }}</legend>
+        <p>{{ t('mobileQR.pairHelp') }}</p>
+        <MobileLanFinder @pick="pairAddress = $event" />
+        <label :for="`${pasteId}-address`">{{ t('mobileQR.pairAddress') }}</label>
+        <input
+          :id="`${pasteId}-address`"
+          v-model="pairAddress"
+          type="text"
+          inputmode="url"
+          placeholder="192.168.1.20:20001"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          :disabled="busy"
+        />
+        <label :for="`${pasteId}-code`">{{ t('mobileQR.pairCode') }}</label>
+        <input
+          :id="`${pasteId}-code`"
+          v-model="pairCode"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="7"
+          :disabled="busy"
+        />
+        <button type="button" class="button" :disabled="busy || !pairAddress.trim() || !pairCode.trim()" @click="pair">
+          {{ t('mobileQR.pair') }}
+        </button>
+      </fieldset>
+      <slot />
+    </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="preview">
-      <p>{{ t('settings.shelves.qrHelp') }}</p>
-      <ul>
-        <li v-for="shelf in preview.shelves" :key="shelf.id">{{ shelf.name }} — {{ shelf.url }}</li>
-      </ul>
-      <button type="button" class="button primary" :disabled="busy || !preview.shelves.length" @click="confirm">
-        {{ t('settings.shelves.qrConfirm') }}
-      </button>
+      <p v-if="mismatch" role="alert">{{ t(`mobileReconnect.${mismatch}`) }}</p>
+      <template v-else>
+        <p>{{ t(reconnect ? 'mobileReconnect.previewHelp' : 'mobileQR.previewHelp') }}</p>
+        <ul>
+          <li v-for="{ shelf, existing } in plans" :key="shelf.id">
+            {{ shelf.name }} — {{ shelf.url }}
+            <strong>{{ t(existing.length ? 'mobileQR.willReplaceToken' : 'mobileQR.willAdd') }}</strong>
+          </li>
+        </ul>
+        <button type="button" class="button primary" :disabled="busy || !plans.length" @click="confirm">
+          {{ t(reconnect ? 'mobileReconnect.confirm' : 'settings.shelves.qrConfirm') }}
+        </button>
+      </template>
       <button type="button" class="button" :disabled="busy" @click="clear">{{ t('mobileShelfForm.cancel') }}</button>
     </template>
     <ul v-if="results.length" aria-live="polite">
       <li v-for="(result, index) in results" :key="index">{{ result.name }} — {{ t(result.message) }}</li>
     </ul>
-    <button v-if="added" type="button" class="button primary" :disabled="busy" @click="reloadIntoApp()">
-      {{ t('mobileQR.open') }}
+    <button v-if="openEntryID" type="button" class="button primary" :disabled="busy" @click="openShelf">
+      {{ t(reconnect ? 'mobileReconnect.open' : 'mobileQR.open') }}
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useI18n } from '@/i18n';
 import { LocalShelf } from '@/providers/localShelf';
-import { getShelfEntries, newShelfEntry, upsertShelfEntry } from '@/providers/mobileConfig';
+import {
+  getShelfEntries,
+  newShelfEntry,
+  replaceShelfEntryToken,
+  setActiveShelfEntry,
+  upsertShelfEntry,
+  type DavShelfEntry
+} from '@/providers/mobileConfig';
 import { shelfSourceCheckMessageKey } from '@/utils/shelfSourceCheck';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
+import {
+  pairAddressOf,
+  planLanShareImport,
+  reconnectMismatch,
+  type SharedShelfPlan
+} from '@/features/mobile/utils/lanShareImport';
 import MobileLanFinder from '@/features/mobile/components/MobileLanFinder.vue';
 
+const props = defineProps<{ reconnect?: DavShelfEntry }>();
 const Scanner = registerPlugin<{
   scan(): Promise<{ cancelled: boolean; text?: string }>;
 }>('PlainShelfQRScanner');
@@ -87,7 +110,7 @@ watch(busy, (value) => emit('busy', value), { flush: 'sync' });
 const error = ref('');
 const pasted = ref('');
 const pasteId = useId();
-const pairAddress = ref('');
+const pairAddress = ref(props.reconnect ? pairAddressOf(props.reconnect.davUrl) : '');
 const pairCode = ref('');
 const PAIR_ERROR_KEYS: Array<[string, string]> = [
   ['pairing code is wrong', 'mobileQR.pairWrongCode'],
@@ -96,8 +119,18 @@ const PAIR_ERROR_KEYS: Array<[string, string]> = [
   ["enter the share's IP address", 'mobileQR.pairAddressInvalid'],
   ['pairing code must be 6 digits', 'mobileQR.pairCodeInvalid']
 ];
-const results = ref<Array<{ name: string; message: string }>>([]);
-const added = ref(false);
+const results = ref<Array<{ name: string; message: string; saved: boolean }>>([]);
+const importing = ref(false);
+const collecting = computed(() => {
+  const finished = results.value.length > 0 && results.value.every((result) => result.saved);
+  return !preview.value && !importing.value && !finished;
+});
+const openEntryID = ref('');
+const allPlans = computed(() => planLanShareImport(preview.value?.shelves ?? [], getShelfEntries()));
+const plans = computed(() =>
+  props.reconnect ? allPlans.value.filter((plan) => plan.existing.length) : allPlans.value
+);
+const mismatch = computed(() => (props.reconnect ? reconnectMismatch(props.reconnect, allPlans.value) : null));
 let alive = true;
 onBeforeUnmount(() => {
   alive = false;
@@ -179,47 +212,62 @@ async function scan(): Promise<void> {
   }
 }
 
+async function importShelf({ shelf, existing }: SharedShelfPlan, token: string): Promise<{ message: string; saved: boolean }> {
+  const check = await LocalShelf.checkSource({ source: 'plainshelf', url: shelf.url, username: '', secret: token });
+  const failure = shelfSourceCheckMessageKey(check);
+  if (failure || !alive) {
+    return { message: failure ?? 'settings.shelves.qrFailed', saved: false };
+  }
+  if (existing.length) {
+    for (const entry of existing) {
+      await replaceShelfEntryToken(entry.id, token);
+    }
+    openEntryID.value = existing[0].id;
+    return { message: 'mobileQR.tokenReplaced', saved: true };
+  }
+  const { id } = newShelfEntry('dav');
+  await upsertShelfEntry({ id, type: 'dav', name: shelf.name, davSource: 'plainshelf', davUrl: shelf.url }, token);
+  openEntryID.value = id;
+  return { message: 'settings.shelves.qrAdded', saved: true };
+}
+
 async function confirm(): Promise<void> {
-  if (busy.value || !preview.value) return;
+  if (busy.value || !preview.value || mismatch.value) return;
   const payload = preview.value;
+  const confirmed = plans.value;
+  importing.value = true;
   preview.value = null;
   results.value = [];
   busy.value = true;
   try {
-    for (const shelf of payload.shelves) {
+    for (const plan of confirmed) {
       if (!alive) break;
-      let message = 'settings.shelves.qrFailed';
-      const duplicate = getShelfEntries().some((entry) => entry.type === 'dav' &&
-        entry.davSource === 'plainshelf' && entry.davUrl.replace(/\/+$/, '') === shelf.url.replace(/\/+$/, ''));
-      if (duplicate) {
-        message = 'settings.shelves.qrExists';
-      } else {
-        try {
-          const check = await LocalShelf.checkSource({ source: 'plainshelf', url: shelf.url, username: '', secret: payload.token });
-          if (!alive) break;
-          const failure = shelfSourceCheckMessageKey(check);
-          if (failure) {
-            message = failure;
-          } else {
-            const base = newShelfEntry('dav');
-            await upsertShelfEntry({ id: base.id, type: 'dav', name: shelf.name, davSource: 'plainshelf', davUrl: shelf.url }, payload.token);
-            added.value = true;
-            message = 'settings.shelves.qrAdded';
-          }
-        } catch {
-        }
-      }
-      results.value.push({ name: shelf.name, message });
+      const outcome = await importShelf(plan, payload.token)
+        .catch(() => ({ message: 'settings.shelves.qrFailed', saved: false }));
+      results.value.push({ name: plan.shelf.name, ...outcome });
     }
   } finally {
     payload.token = '';
+    importing.value = false;
+    busy.value = false;
+  }
+}
+
+async function openShelf(): Promise<void> {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await setActiveShelfEntry(props.reconnect?.id ?? openEntryID.value);
+    reloadIntoApp();
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : String(cause);
     busy.value = false;
   }
 }
 </script>
 
 <style scoped>
-.mobile-qr-import { display: grid; gap: 8px; }
+.mobile-qr-import, .mobile-qr-inputs { display: grid; gap: 8px; }
 textarea, input { width: 100%; box-sizing: border-box; font: inherit; }
 .mobile-qr-pair { display: grid; gap: 8px; margin: 0; padding: 0; border: none; }
 .mobile-qr-pair legend { padding: 0; font-weight: 600; }

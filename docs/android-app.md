@@ -61,7 +61,9 @@ pCloud through an rclone mount is no help to the phone.
 **Without a shelf.** The app opens normally with an empty list, as the desktop
 client does when it has none. Every page except Settings says no shelf is
 selected and links to **Settings → Shelves**. When the entry in use lacks its
-token or part of its settings, the notice links to that entry's editor instead.
+token or part of its settings, the notice links to that entry's editor instead,
+or to [Reconnect](#reconnect-after-the-token-changed) for another PlainShelf's
+share.
 
 **Switching shelves.** Exactly one entry is in use at a time. Pick another from
 the shelf dropdown in the sidebar, or from the list itself. Switching restarts
@@ -377,11 +379,14 @@ the source list, then either:
 Check the listed names and URLs, then confirm **Import shelves**. The pasted
 text holds the token, so delete the message you sent it in afterwards. Previewing a scan or pasted text makes no network request,
 and no preview saves credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
-before becoming a read-only `plainshelf` entry. Results stay visible until you
+before becoming a read-only `plainshelf` entry. The scan, paste and
+pairing inputs step aside for the preview and the results, and return when a
+shelf failed. Results stay visible until you
 choose **Open imported shelf** or scan again. Failed sources are not saved;
-scan or paste and confirm again to retry them. Existing PlainShelf URLs (ignoring trailing
-slashes) are skipped without changing their names or tokens. The last successful
-import becomes active, as with manual setup. Names can repeat; device-local IDs
+scan or paste and confirm again to retry them. The preview marks each shelf as new or
+as replacing a token: a PlainShelf URL already in the list (ignoring trailing
+slashes) keeps its name and downloads and gets the new token, but only after
+that token passes the check. **Open imported shelf** opens the last successful one. Names can repeat; device-local IDs
 are freshly generated.
 
 Cancelling scanning or the preview stores nothing. An unavailable scanner,
@@ -393,3 +398,18 @@ cancel, import or leaving the form.
 Imported tokens go only through the existing SecureStorage/Android Keystore
 path, separately from the entry metadata in Preferences; they are not put into
 URLs, logs or `shelves.json`.
+
+### Reconnect after the token changed
+
+**Replace token** on the sharing device, or reinstalling it without its data,
+makes the phone's saved token stop working. Restarting the desktop app does not.
+The phone then says the device refused the token, above the last saved book
+list, with a **Reconnect** button; the same button is on each such shelf in
+**Settings → Shelves**.
+
+Reconnect offers the same scan, paste and pairing code as above, with the
+saved address filled in. It updates every saved shelf that share lists, adds
+none, and keeps a shelf's old token when the new one fails the check. When
+the share is at a different address, for example because the computer's IP
+address changed, it changes nothing: edit the shelf's URL instead. A WebDAV
+source has no pairing, so its button opens the editor.

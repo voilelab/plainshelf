@@ -14,6 +14,7 @@ export interface ShelfInfo {
   kind?: 'local' | 'virtual';
   capabilities?: ShelfCapabilities;
   offline?: { snapshot_at?: string };
+  credentialRefused?: boolean;
   id: string;
   name: string;
 
@@ -61,7 +62,8 @@ export async function listServerShelves(target?: ApiTarget): Promise<ShelfInfo[]
         ...(shelf.kind === 'local' || shelf.kind === 'virtual' ? { kind: shelf.kind } : {}),
         ...(shelf.capabilities && typeof shelf.capabilities === 'object' ? { capabilities } : {}),
         ...(typeof shelf.offline?.snapshot_at === 'string'
-          ? { offline: { snapshot_at: shelf.offline.snapshot_at } } : {})
+          ? { offline: { snapshot_at: shelf.offline.snapshot_at } } : {}),
+        ...(shelf.credential_refused === true ? { credentialRefused: true } : {})
       }];
     });
 }
