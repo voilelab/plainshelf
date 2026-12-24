@@ -1409,6 +1409,7 @@ const en = {
       choosePage: 'Choose page',
       hintLtr: 'Next: tap right, press →, or swipe left.',
       hintRtl: 'Next: tap left, press ←, or swipe right.',
+      hintTtb: 'Scroll down to keep reading, or press → to move one screen.',
       pageSize: 'Page size',
       fitHeight: 'Fit height',
       fitWidth: 'Fit width',
@@ -1523,6 +1524,7 @@ const en = {
     mobile: {
       gestureHint: 'Tap the center for controls · Swipe left or right to change chapters',
       pagedGestureHint: 'Tap the center for controls · Tap the sides or swipe to turn pages',
+      stripGestureHint: 'Tap the page for controls · Scroll to keep reading',
       showGestureHint: 'Show reading gestures',
       firstSection: 'You are at the first chapter',
       lastSection: 'You are at the last chapter',

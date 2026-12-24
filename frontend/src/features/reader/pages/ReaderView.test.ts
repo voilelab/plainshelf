@@ -521,7 +521,8 @@ describe('ReaderView keyboard chapter navigation', () => {
 
 it.each([
   ['ltr', 'ArrowRight', 'ArrowLeft'],
-  ['rtl', 'ArrowLeft', 'ArrowRight']
+  ['rtl', 'ArrowLeft', 'ArrowRight'],
+  ['ttb', 'ArrowRight', 'ArrowLeft']
 ] as const)('hands %s comic arrow keys to the comic reader as page turns', async (direction, nextKey, previousKey) => {
   reader.bookFormat.value = 'images';
   reader.pageDirection.value = direction;
