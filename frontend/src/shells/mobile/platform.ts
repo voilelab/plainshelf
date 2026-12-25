@@ -3,7 +3,7 @@ import { Browser } from '@capacitor/browser';
 import { exportMobileFile } from '@/providers/mobileBookExport';
 import { openMobileFileExternally } from './externalOpen';
 import { getActiveShelfEntry } from '@/providers/mobileConfig';
-import { isServerUnreachableError } from '@/providers/serverUnreachable';
+import { isServerUnreachableError } from '@/providers/serverUnreachableError';
 import { getBookshelfProvider } from '@/providers';
 import {
   createBrowserPlatform,

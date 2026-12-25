@@ -408,8 +408,7 @@ const cbzImport = await tabC.evaluate(async (bytes) => {
 }, [...cbz]);
 check('a CBZ imports', cbzImport.status === 201, `status ${cbzImport.status} ${cbzImport.text.slice(0, 120)}`);
 await settleWriteBehind(tabC);
-const opfsTop = await tabC.evaluate(async () => {
-  if (!navigator.storage?.getDirectory) return [];
+const opfsTop = !persistent ? [] : await tabC.evaluate(async () => {
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('plainshelf-demo', { create: true });
   const names = [];
   for await (const name of root.keys()) names.push(name);

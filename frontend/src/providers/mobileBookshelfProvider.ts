@@ -34,11 +34,14 @@ import {
 } from './mobileBookCache';
 import { InMemoryMobileCoverCache, type MobileCoverCache } from './mobileCoverCache';
 import { ServerBookshelfProvider } from './serverBookshelfProvider';
-import { isServerUnreachableError } from './serverUnreachable';
+import {
+  isMissingResponseError,
+  isServerUnreachableError,
+  ServerUnreachableError
+} from './serverUnreachableError';
 
 const OFFLINE_BOOK_CACHE_MISS_ERROR = 'Book is not downloaded and the app is offline';
 const OFFLINE_SOURCE_CACHE_MISS_ERROR = 'Source is not downloaded and the app is offline';
-const OFFLINE_EXPORT_UNAVAILABLE_ERROR = 'This version can only be exported while the server is reachable';
 const OFFLINE_DOWNLOAD_UNAVAILABLE_ERROR = 'Cannot download book while offline';
 export const DOWNLOAD_SHELF_CHANGED_ERROR =
   'The shelf changed while the book was downloading; the download was discarded';
@@ -387,13 +390,13 @@ export class MobileBookshelfProvider implements BookshelfReader {
         if (!isServerUnreachableError(err)) throw err;
         const cached = await this.cachedSourceFile(bookId, sourceId);
         if (cached) return cached;
-        throw err;
+        throw isMissingResponseError(err) ? new ServerUnreachableError(err) : err;
       }
     }
 
     const cached = await this.cachedSourceFile(bookId, sourceId);
     if (cached) return cached;
-    throw new Error(OFFLINE_EXPORT_UNAVAILABLE_ERROR);
+    throw new ServerUnreachableError();
   }
 
   private async cachedSourceFile(bookId: string, sourceId: string): Promise<DownloadedFile | null> {

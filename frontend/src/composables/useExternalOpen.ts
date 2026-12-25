@@ -3,6 +3,7 @@ import { usePdfOpenPreference } from '@/composables/usePdfOpenPreference';
 import { useToasts } from '@/composables/useToasts';
 import { t } from '@/i18n';
 import { getPlatformCapabilities, type ExternalOpenResult } from '@/providers/platformCapabilities';
+import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 
 const openingSources = ref<ReadonlySet<string>>(new Set());
 
@@ -11,6 +12,7 @@ function failureMessage(result: ExternalOpenResult): string {
 }
 
 function errorText(err: unknown): string {
+  if (err instanceof ServerUnreachableError) return t('bookDetail.errors.exportNeedsServer');
   return err instanceof Error ? err.message : String(err);
 }
 

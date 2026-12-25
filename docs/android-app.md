@@ -17,7 +17,8 @@ below it needs both `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`
 
 Exporting from a server shelf needs the server. While it is unreachable, a
 downloaded book still exports as text, as Markdown without illustrations, or as
-its original PDF; other versions report an error.
+its original PDF; for other versions the app says, below the buttons, that
+exporting needs the server.
 
 ## Opening a file in another app
 

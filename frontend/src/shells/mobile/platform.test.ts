@@ -12,6 +12,7 @@ vi.mock('@/providers/mobileConfig', () => ({ getActiveShelfEntry: () => ({ type:
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ downloadSource: mocks.content }) }));
 vi.mock('@/providers/platformCapabilities', () => ({ createBrowserPlatform: () => ({}) }));
 import { ApiError } from '@/api/client';
+import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import { createMobilePlatform } from './platform';
 beforeEach(() => { vi.clearAllMocks(); mocks.native = false; mocks.shelfType = 'server'; });
 it('keeps browser preview downloads on the browser path', () => {
@@ -66,7 +67,7 @@ it.each(['server', 'local', 'pcloud', 'dav'])('hands the original of a %s shelf 
   expect(mocks.openFile).toHaveBeenCalledWith(file);
 });
 it.each([
-  ['a server', 'server', new TypeError('Failed to fetch')],
+  ['a server', 'server', new ServerUnreachableError()],
   ['a pCloud', 'pcloud', new ApiError('offline', { status: 503, code: 'BOOK_NOT_DOWNLOADED' })],
   ['a WebDAV', 'dav', new ApiError('offline', { status: 503, code: 'SOURCE_UNAVAILABLE' })]
 ])('asks for a connection when %s original cannot be reached', async (_name, shelfType, error) => {

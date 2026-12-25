@@ -163,11 +163,13 @@ Read the relevant section before working in that area. Add entries according to
   '/opt/pw-browsers/chromium'`. Put that config *inside* `e2e/`: Playwright
   resolves `globalSetup` and reporter paths relative to the config file, so a
   copy in a scratch directory dies with a bare `MODULE_NOT_FOUND` naming
-  Playwright's own internals rather than the path. Only chromium is installable:
-  the egress policy 403s `cdn.playwright.dev` and
-  `playwright.download.prss.microsoft.com`, so `npx playwright install webkit`
-  fails locally and the nightly matrix (`E2E_BROWSERS`) runs only on a runner.
-  Dispatch `nightly.yml` on the branch: a `workflow_dispatch` checks out the ref
+  Playwright's own internals rather than the path. WebKit is not preinstalled but
+  runs here (checked 2026-12-24): unzip
+  `https://cdn.playwright.dev/builds/webkit/<revision>/webkit-ubuntu-24.04.zip`
+  (revision from `playwright-core/browsers.json`), run its
+  `minibrowser-wpe/install-dependencies.sh --autoinstall`, and point
+  `executablePath` at the archive's pw_run.sh. For a CI-only failure, dispatch
+  `nightly.yml` on the branch: a `workflow_dispatch` checks out the ref
   it was dispatched from, and only the scheduled run files the failure issue.
   (`e2e/playwright.config.ts`, `.github/workflows/nightly.yml`)
 - **WebKit has no constructible `Touch`:** `new Touch({…})` throws "Illegal
@@ -188,6 +190,16 @@ Read the relevant section before working in that area. Add entries according to
   the pass in a unit test that stubs `requestAnimationFrame` and scrolls on a
   counted frame. (`frontend/src/features/reader/composables/useReader.ts`,
   `useReader.test.ts`)
+- **`WebKit encountered an internal error` is a dead network process:** WebKit
+  restarts the process silently, so a crash shows only when a main navigation is
+  in flight, passes on retry, and leaves the server log clean. Playwright's Linux
+  WebKit bundled libsoup 3.6.5, whose use-after-free on aborted requests caused
+  it ([playwright#42803](https://github.com/microsoft/playwright/issues/42803)).
+  Stay on 1.66.1 or later: 1.64.1 has the fix, but its WebKit turns spaces in
+  download names into underscores
+  ([playwright#44130](https://github.com/microsoft/playwright/issues/44130)).
+  If it returns, set `ulimit -c unlimited` and look for a `WPENetworkProcess`
+  core before touching the spec. (`e2e/package.json`)
 - **Editing the source editor:** it is not a form control, so `fill`,
   `inputValue` and `selectionStart` do not apply, and only the lines near the
   viewport exist in the DOM. Drive it through `e2e/tests/support/sourceEditor.ts`,
