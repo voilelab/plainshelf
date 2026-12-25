@@ -427,8 +427,8 @@ server and a loopback upload:
 | 310 MiB | 240 | 2.8 s | 26 MiB | 845 MiB |
 
 The 310 MiB row was measured on a build whose upload cap was raised for the
-test. A CBZ, PDF or [only kept](../getting-started.md#files-that-are-only-kept)
-upload may now be up to 512 MiB, and a TXT, Markdown or EPUB file up
+test. A CBZ, PDF, FB2 or
+[only kept](../getting-started.md#files-that-are-only-kept) upload may now be up to 512 MiB, and a TXT, Markdown or EPUB file up
 to 100 MiB; anything larger is refused with `413`
 ([limits](../cbz-import.md#limits)). At 512 MiB, plan for about 1 GiB free in
 `TMPDIR`. Before the upload was spooled at 1 MiB, the server held the first
