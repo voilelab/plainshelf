@@ -76,8 +76,8 @@ it('preserves images format and direction and fetches Go-parsed pages', async ()
   expect(fetchJsonMock).toHaveBeenLastCalledWith('/books/book%2Fone/sources/source%2Fid/pages');
 });
 
-it('keeps the pdf and epub formats and drops an unknown one', async () => {
-  for (const format of ['pdf', 'epub']) {
+it('keeps the pdf, epub and file formats and drops an unknown one', async () => {
+  for (const format of ['pdf', 'epub', 'file']) {
     fetchJsonMock.mockResolvedValue({ id: 'file', format, char_count: 0 });
     expect((await getSource('book', 'file')).format).toBe(format);
   }

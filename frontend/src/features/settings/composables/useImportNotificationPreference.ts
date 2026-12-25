@@ -1,4 +1,4 @@
-import { booleanPreference, preferenceRef } from './preferenceRef';
+import { booleanPreference, preferenceRef } from '@/composables/preferenceRef';
 
 const enabled = preferenceRef('import-notifications', booleanPreference(true));
 

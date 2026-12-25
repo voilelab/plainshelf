@@ -2,7 +2,7 @@ import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import type { Book } from '@/types/book';
 import type { BookActivation } from '@/types/bookSelection';
-import { useBookSelection } from '@/composables/useBookSelection';
+import { useBookSelection } from './useBookSelection';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
 import { handleLibraryMobileBack } from '@/features/library/utils/mobileBack';
 import { retrySelection, runDownloadBatch } from '@/features/library/utils/downloadBatch';

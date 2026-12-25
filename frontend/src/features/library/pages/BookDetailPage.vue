@@ -301,7 +301,7 @@ import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useBookDetail } from '@/features/library/composables/useBookDetail';
 import { getReadingAction, resolveReadingPercent } from '@/features/library/utils/bookDetail';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
-import { useOfflineDownload } from '@/composables/useOfflineDownload';
+import { useOfflineDownload } from '@/features/library/composables/useOfflineDownload';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
@@ -422,7 +422,13 @@ const {
 const actionErrorBox = useTemplateRef<HTMLElement>('actionErrorBox');
 watch(actionErrorBox, (box) => box?.scrollIntoView({ block: 'nearest' }));
 
-const { canOpenExternally, opensPdfExternally, openExternally, isOpeningExternally } = useExternalOpen();
+const {
+  canOpenExternally,
+  alwaysOpensCopy,
+  opensPdfExternally,
+  openExternally,
+  isOpeningExternally
+} = useExternalOpen();
 const newestEpub = computed(() =>
   sources.value
     .filter((source) => source.format === 'epub')
@@ -441,7 +447,7 @@ function viewEpubOriginal(sourceId: string): void {
 const readsExternally = computed(() => opensPdfExternally.value && book.value?.format === 'pdf');
 const externalOpenNote = computed(() => {
   if (!epubOriginal.value && !readsExternally.value) return '';
-  if (readOnly.value) return t('externalOpen.copyNote');
+  if (readOnly.value || alwaysOpensCopy.value) return t('externalOpen.copyNote');
   return readsExternally.value ? t('externalOpen.pdfNote') : t('externalOpen.epubNote');
 });
 

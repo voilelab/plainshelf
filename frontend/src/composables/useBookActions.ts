@@ -12,7 +12,7 @@ import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import type { BookTransferMode } from '@/api/books';
 import { sourceDownloadLink } from '@/api/sources';
 import type { Book } from '@/types/book';
-import { isArchiveFormat } from '@/types/source';
+import { isArchiveFormat, isReadableFormat } from '@/types/source';
 import type { TaskStatus } from '@/types/task';
 import { getFolderPath, folderPathEquals } from '@/utils/folders';
 import { t } from '@/i18n';
@@ -49,7 +49,10 @@ async function readableSourceId(book: Book): Promise<string> {
   const sources = await getBookshelfProvider().listSources(book.id);
   if (sources.length === 0 && book.current_source) return book.current_source;
   const current = sources.find((source) => source.id === book.current_source);
-  const chosen = current ?? sources.filter((source) => !isArchiveFormat(source.format)).at(-1) ?? sources.at(-1);
+  const chosen = current
+    ?? sources.filter((source) => isReadableFormat(source.format)).at(-1)
+    ?? sources.filter((source) => !isArchiveFormat(source.format)).at(-1)
+    ?? sources.at(-1);
   if (!chosen) throw new Error(t('bookDetail.errors.downloadFailed'));
   return chosen.id;
 }

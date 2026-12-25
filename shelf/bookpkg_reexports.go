@@ -34,6 +34,7 @@ const (
 	BookFormatPDF      = bookpkg.BookFormatPDF
 	BookFormatEPUB     = bookpkg.BookFormatEPUB
 	BookFormatCBZ      = bookpkg.BookFormatCBZ
+	BookFormatFile     = bookpkg.BookFormatFile
 )
 
 var (
@@ -56,6 +57,7 @@ var (
 	ErrInvalidPageDirection           = bookpkg.ErrInvalidPageDirection
 	ErrFileSourceReadOnly             = bookpkg.ErrFileSourceReadOnly
 	ErrArchiveNotCurrent              = bookpkg.ErrArchiveNotCurrent
+	ErrFileNotCurrent                 = bookpkg.ErrFileNotCurrent
 )
 
 type MalformedMetadataError = bookpkg.MalformedMetadataError
@@ -65,7 +67,5 @@ var IsSupportedImageExt = bookpkg.IsSupportedImageExt
 var IsFileFormat = bookpkg.IsFileFormat
 
 var FormatHoldsText = shelfutil.FormatHoldsText
-
-var NominalDownloadExt = bookpkg.NominalDownloadExt
 
 var MetaRevision = bookpkg.MetaRevision

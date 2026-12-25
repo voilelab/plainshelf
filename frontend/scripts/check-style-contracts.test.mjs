@@ -27,7 +27,9 @@ const BOOK_CARD = 'src/components/BookCardView.vue';
 function healthyTree() {
   return {
     'src/styles.css':
-      ':focus-visible { outline: 2px solid var(--focus-border); }\n.reka-toast-danger { border-color: var(--danger); }',
+      ':focus-visible { outline: 2px solid var(--focus-border); }\n.reka-toast-danger { border-color: var(--danger); }\n' +
+      '.reka-toast-viewport { right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); }\n' +
+      '#app:has(.mobile-tab-bar) .reka-toast-viewport { bottom: env(safe-area-inset-bottom); }',
     [SETTINGS_PAGE]: `<template>
   <TabsContent class="settings-tab-content">{{ label }}</TabsContent>
 </template>

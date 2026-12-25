@@ -3,6 +3,7 @@ package server
 import (
 	"archive/zip"
 	"io"
+	"mime"
 	"net/http"
 	"strconv"
 
@@ -37,7 +38,10 @@ func (c *apiCore) serveAsset(w http.ResponseWriter, r *http.Request, source *she
 	}
 	defer asset.File.Close()
 
-	w.Header().Set("Content-Type", contentTypeForExt(asset.Ext))
+	w.Header().Set("Content-Type", sourceContentType(source, asset.Ext))
+	if source.HoldsAnyFile() {
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": assetName}))
+	}
 	w.Header().Set("Content-Length", strconv.FormatInt(asset.Info.Size(), 10))
 
 	w.WriteHeader(http.StatusOK)

@@ -1,8 +1,29 @@
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { exportMobileFile } from '@/providers/mobileBookExport';
+import { openMobileFileExternally } from './externalOpen';
+import { getActiveShelfEntry } from '@/providers/mobileConfig';
+import { isServerUnreachableError } from '@/providers/serverUnreachableError';
 import { getBookshelfProvider } from '@/providers';
-import { createBrowserPlatform, type PlatformCapabilities } from '@/providers/platformCapabilities';
+import {
+  createBrowserPlatform,
+  type ExternalOpenResult,
+  type PlatformCapabilities
+} from '@/providers/platformCapabilities';
+import type { DownloadedFile } from '@/types/source';
+
+async function openSourceExternally(bookId: string, sourceId: string): Promise<ExternalOpenResult> {
+  let file: DownloadedFile;
+  try {
+    file = await getBookshelfProvider().downloadSource(bookId, sourceId);
+  } catch (err) {
+    if (getActiveShelfEntry()?.type !== 'local' && isServerUnreachableError(err)) {
+      return { code: 'NEEDS_CONNECTION' };
+    }
+    throw err;
+  }
+  return openMobileFileExternally(file);
+}
 
 export function createMobilePlatform(): PlatformCapabilities {
   return {
@@ -22,7 +43,9 @@ export function createMobilePlatform(): PlatformCapabilities {
     ...(Capacitor.isNativePlatform() ? {
       async saveSourceToFile(bookId: string, sourceId: string) {
         return exportMobileFile(await getBookshelfProvider().downloadSource(bookId, sourceId));
-      }
+      },
+      openSourceExternally,
+      externalOpenUsesCopy: true
     } : {})
   };
 }

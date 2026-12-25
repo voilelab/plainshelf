@@ -21,7 +21,7 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
   original, in a script-less sandboxed iframe; do not render one anywhere else.
 - The desktop app opens a PDF or EPUB original of a writable local shelf in the
   system's default program in place, so that program's edits reach the shelf.
-  Any other shelf opens a read-only copy.
+  Any other shelf, and every shelf in the Android app, opens a read-only copy.
 - CBZ is unpacked into an `images` source, which is what the reader reads, and
   the archive is also kept unchanged in a `cbz` source that never becomes the
   current source. Pages keep their original image type; do not transcode them.

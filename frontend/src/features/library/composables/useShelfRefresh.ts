@@ -1,12 +1,12 @@
-import { useShelfCapabilities } from './useShelfCapabilities';
-import { useShelvesStore } from './useShelvesStore';
+import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
+import { useShelvesStore } from '@/composables/useShelvesStore';
 import { computed, ref } from 'vue';
 import { ShelfScanInProgressError, ShelfScanRateLimitedError } from '@/api/shelves';
 import { ApiError } from '@/api/client';
 import { getBookshelfProvider } from '@/providers';
-import { useBookStore } from './useBookStore';
-import { useFolderStore } from './useFolderStore';
-import { useToasts } from './useToasts';
+import { useBookStore } from '@/composables/useBookStore';
+import { useFolderStore } from '@/composables/useFolderStore';
+import { useToasts } from '@/composables/useToasts';
 import { t } from '@/i18n';
 
 const lastSyncedAt = ref<number | null>(null);

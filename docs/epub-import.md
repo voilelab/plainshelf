@@ -94,7 +94,8 @@ You can [download it](library-and-reader.md#downloading-a-books-files) unchanged
 at any time. In the desktop app, **Open original EPUB** on the book page
 [opens it](library-and-reader.md#opening-a-file-in-another-program) in your
 computer's EPUB program, with the publisher's layout. On a shelf you can change,
-edits saved there change this file.
+edits saved there change this file. The Android app has the same button and
+[opens a read-only copy](android-app.md#opening-a-file-in-another-app).
 
 In a web browser, **View original EPUB** on the book page
 [shows it with its own layout](library-and-reader.md#viewing-an-original-epub-in-the-browser).

@@ -49,9 +49,15 @@ func downloadBaseName(book *shelf.Book, source *shelf.Source) (string, error) {
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}
-	ext := shelf.NominalDownloadExt(source.GetMeta().Format)
+	ext, err := source.DownloadExt()
+	if err != nil {
+		return "", util.Errorf("%w", err)
+	}
 	for _, other := range sources {
-		if other.ID() != source.ID() && shelf.NominalDownloadExt(other.GetMeta().Format) == ext {
+		if other.ID() == source.ID() {
+			continue
+		}
+		if otherExt, err := other.DownloadExt(); err == nil && strings.EqualFold(otherExt, ext) {
 			return base + " (" + source.ID() + ")", nil
 		}
 	}
@@ -140,7 +146,7 @@ func (h *sourceHandlers) downloadSource(w http.ResponseWriter, r *http.Request) 
 	}
 	defer download.Close()
 
-	w.Header().Set("Content-Type", contentTypeForExt(download.file.Ext))
+	w.Header().Set("Content-Type", sourceContentType(source, download.file.Ext))
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": download.Name}))
 	w.Header().Set("Cache-Control", "no-store")
 	if size, known := download.file.Size(); known {

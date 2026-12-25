@@ -47,7 +47,8 @@ The implemented migration from the optional methods formerly on `BookshelfProvid
 | `openDesktopReader` | desktop | Platform interface |
 | `saveBookContentToFile` | desktop, mobile | Platform interface |
 | `previewDesktopShelfID`, `addDesktopShelf`, `getDesktopShelfDetails`, `modifyDesktopShelf`, `removeDesktopShelf` | desktop | Platform interface as `previewShelfID`, `addShelf`, `getShelfDetails`, `modifyShelf`, `removeShelf` |
-| *(new)* `openSourceExternally` | desktop | Platform interface: opens an EPUB or PDF source in the system's default program: the shelf's own file on a writable local shelf, otherwise a read-only copy |
+| *(new)* `openSourceExternally` | desktop, mobile | Platform interface: opens an EPUB or PDF source in the system's default program: on desktop the shelf's own file on a writable local shelf, otherwise a read-only copy; on Android always a read-only copy |
+| *(new)* `externalOpenUsesCopy` | mobile | Platform boolean: `openSourceExternally` opens a copy even of a writable shelf |
 | *(new)* `openExternalUrl` | — | Platform interface: opens the system browser for pCloud authorization |
 
 No method is left unassigned. "Mobile" here is `MobileBookshelfProvider`, the
@@ -104,7 +105,7 @@ local shelf can be read-only too.
 
 | Former caller | Implemented behavior |
 |---|---|
-| `composables/useShelfRefresh.ts` asks `supportsShelfRefresh` and `getShelfFetchedAt` | reads `capabilities.rescan` and `offline.snapshot_at` |
+| `features/library/composables/useShelfRefresh.ts` asks `supportsShelfRefresh` and `getShelfFetchedAt` | reads `capabilities.rescan` and `offline.snapshot_at` |
 | `features/library/pages/LibraryPage.vue`, `features/maintenance/pages/SimilarContentPage.vue` and `utils/bookFilters/registry.ts` ask `supportsCharCountListing` | read `capabilities.char_count` |
 | `features/maintenance/pages/SimilarContentPage.vue` calls `getFingerprintStatus` and handles an empty answer | checks `capabilities.fingerprint` first |
 | `features/mobile/pages/DownloadsPage.vue` and the book actions use the mobile download methods | check `capabilities.download`, then call the shelf interface |
@@ -159,7 +160,8 @@ interface PlatformCapabilities {
 
   // Other apps and the system.
   openReader?(bookId: string, section?: number): Promise<void>;
-  openSourceExternally?(bookId: string, sourceId: string): Promise<ExternalOpenResult>; // code: NO_APP or LAUNCH_FAILED
+  openSourceExternally?(bookId: string, sourceId: string): Promise<ExternalOpenResult>; // code: NO_APP, LAUNCH_FAILED or NEEDS_CONNECTION
+  externalOpenUsesCopy?: boolean;
   openExternalUrl?(url: string): Promise<void>;
   getStorageEstimate?(): Promise<StorageEstimateResult>;
 
@@ -177,7 +179,7 @@ in one place instead of spread over the provider.
 |---|---|---|---|
 | Server (browser) | absent: shelves come only from the YAML file | absent | browser `window.open` |
 | Desktop (Wails) | Wails bindings | Wails bindings | Wails `Browser.OpenURL` |
-| Android (Capacitor) | absent from the shared desktop management form; the mobile entry editor uses its existing Go plugin | Documents export, storage estimate, blob covers | Capacitor `Browser` (browser preview uses `window.open`) |
+| Android (Capacitor) | absent from the shared desktop management form; the mobile entry editor uses its existing Go plugin | Documents export, opening files in other apps, storage estimate, blob covers | Capacitor `Browser` (browser preview uses `window.open`) |
 | wasm demo | host page (`shelves.js`): browser storage and picked folders | folder picker in Chromium | `window.open` |
 
 **None of this goes over the HTTP API.** Shelf management stays a host

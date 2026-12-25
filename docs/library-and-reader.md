@@ -59,7 +59,7 @@ edits first. **Download** in a card's context menu saves the current version.
 | Text | `.txt` |
 | Markdown | `.md`, or a `.zip` with the text and its `assets/` folder when it has illustrations |
 | Images | `.cbz` with the pages numbered in reading order; the images are not converted |
-| PDF, EPUB, CBZ | The original file as it is in the shelf |
+| PDF, EPUB, CBZ, or a file kept as `file` | The original file as it is in the shelf |
 
 A page whose image is missing is left out of the `.cbz`, and its number is
 skipped. The reading direction is not part of the file.
@@ -91,9 +91,9 @@ is always there. In particular:
   click the page; the buttons always do.
 - Annotations, search and read-along audio are not available.
 
-The desktop app opens the original [in another
-program](#opening-a-file-in-another-program) instead. The Android app and the
-browser demo do not have this view.
+The desktop and Android apps open the original [in another
+program](#opening-a-file-in-another-program) instead. The browser demo does not
+have this view.
 
 ## Opening a file in another program
 
@@ -103,6 +103,10 @@ on its page; **Read** still opens the converted text. For PDFs, choose
 **Settings → Reading → How to open PDFs → Default program**, and **Read** opens
 them there instead of in the built-in reader, which stays the default. The
 choice is saved on the device.
+
+The Android app has the same button and setting, but always opens a read-only
+copy; see [Android app](android-app.md#opening-a-file-in-another-app). The rest
+of this section is about the desktop app.
 
 What the program opens depends on the shelf:
 

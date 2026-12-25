@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ enabled: false, downloadBook: vi.fn(), removeDownload: vi.fn(), getDownloadState: vi.fn() }));
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => mocks }));
-vi.mock('./useShelfCapabilities', () => ({ useShelfCapabilities: () => ({ download: { get value() { return mocks.enabled; } } }) }));
+vi.mock('@/composables/useShelfCapabilities', () => ({ useShelfCapabilities: () => ({ download: { get value() { return mocks.enabled; } } }) }));
 import { useOfflineDownload } from './useOfflineDownload';
 import { ApiError } from '@/api/client';
 beforeEach(() => { vi.clearAllMocks(); mocks.enabled = false; });

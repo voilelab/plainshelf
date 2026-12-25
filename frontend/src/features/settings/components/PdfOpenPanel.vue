@@ -4,7 +4,7 @@
     <label class="setting-item">
       <div>
         <div class="setting-label">{{ t('settings.pdfOpen.label') }}</div>
-        <p class="setting-description">{{ t('settings.pdfOpen.description') }}</p>
+        <p class="setting-description">{{ t(alwaysOpensCopy ? 'settings.pdfOpen.copyDescription' : 'settings.pdfOpen.description') }}</p>
       </div>
       <SelectRoot :model-value="pdfOpenMode" @update:model-value="onSelect">
         <SelectTrigger class="setting-select select-trigger">
@@ -40,10 +40,12 @@ import {
   SelectViewport,
   type AcceptableValue
 } from 'reka-ui';
+import { useExternalOpen } from '@/composables/useExternalOpen';
 import { usePdfOpenPreference, type PdfOpenMode } from '@/composables/usePdfOpenPreference';
 import { useI18n } from '@/i18n';
 
 const { t } = useI18n();
+const { alwaysOpensCopy } = useExternalOpen();
 const { pdfOpenMode, setPdfOpenMode } = usePdfOpenPreference();
 
 // Reka UI 2.10.5 SelectItemText registers textContent on mount without refreshing the registry when locale text changes.

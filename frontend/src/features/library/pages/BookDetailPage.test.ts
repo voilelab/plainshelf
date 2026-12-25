@@ -175,7 +175,7 @@ vi.mock('@/composables/useShelvesStore', async () => {
   };
 });
 
-vi.mock('@/composables/useOfflineDownload', async () => {
+vi.mock('@/features/library/composables/useOfflineDownload', async () => {
   const { ref } = await import('vue');
   return {
     useOfflineDownload: () => ({
@@ -645,6 +645,15 @@ describe('BookDetailPage opening originals in another program', () => {
       params: { bookId: 'book-1', sourceId: 'new-epub' }
     });
     expect(openEpubButton(host)).toBeNull();
+  });
+
+  it('says that a changeable shelf opens a copy where the platform always copies', async () => {
+    mocks.platform = { openSourceExternally: vi.fn(), externalOpenUsesCopy: true };
+    mocks.sources.value = sources;
+    const host = mountPage();
+    await flush();
+
+    expect(externalNote(host)?.textContent).toContain('read-only copy');
   });
 
   it('offers nothing where the platform cannot open files', async () => {

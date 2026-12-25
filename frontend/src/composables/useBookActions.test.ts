@@ -238,6 +238,19 @@ describe('useBookActions download', () => {
     expect(clicked).toEqual([]);
   });
 
+  it.each([
+    [[{ id: 'text', format: 'txt' }, { id: 'any', format: 'file' }], 'text'],
+    [[{ id: 'any', format: 'file' }, { id: 'kept', format: 'epub' }], 'any']
+  ])('prefers a readable source, then a file source, without a current one', async (sources, chosen) => {
+    const saveSourceToFile = vi.fn();
+    mocks.platform = { saveSourceToFile };
+    mocks.provider.listSources.mockResolvedValue(sources);
+
+    await useBookActions().downloadBook(book({ current_source: '' }));
+
+    expect(saveSourceToFile).toHaveBeenCalledWith('book-1', chosen);
+  });
+
   it('reports a failed download', async () => {
     mocks.sourceDownloadLink.mockResolvedValue(null);
     mocks.provider.downloadSource.mockRejectedValue(new Error('gone'));
