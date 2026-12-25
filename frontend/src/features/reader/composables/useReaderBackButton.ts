@@ -1,6 +1,6 @@
-import { onBeforeUnmount, onMounted } from 'vue';
+import { onBeforeUnmount } from 'vue';
+import { useBackHandler } from '@/composables/useBackHandler';
 import { useToasts } from '@/composables/useToasts';
-import { isMobileRuntime } from '@/providers/runtime';
 
 const READER_BACK_CONFIRM_MS = 2_000;
 
@@ -14,8 +14,6 @@ export function useReaderBackButton(options: ReaderBackButtonOptions): void {
   const { showToast, dismissToast } = useToasts();
   let confirmToastID: number | null = null;
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
-  let backHandle: { remove: () => Promise<void> } | null = null;
-  let unmounted = false;
 
   function clearConfirm(): void {
     if (confirmTimer !== undefined) clearTimeout(confirmTimer);
@@ -38,25 +36,7 @@ export function useReaderBackButton(options: ReaderBackButtonOptions): void {
     confirmTimer = setTimeout(clearConfirm, READER_BACK_CONFIRM_MS);
   }
 
-  async function install(): Promise<void> {
-    if (!isMobileRuntime()) return;
-    const { App } = await import('@capacitor/app');
-    const handle = await App.addListener('backButton', onBack);
-    if (unmounted) {
-      await handle.remove();
-      return;
-    }
-    backHandle = handle;
-  }
+  useBackHandler(true, onBack);
 
-  onMounted(() => {
-    void install();
-  });
-
-  onBeforeUnmount(() => {
-    unmounted = true;
-    clearConfirm();
-    void backHandle?.remove();
-    backHandle = null;
-  });
+  onBeforeUnmount(clearConfirm);
 }

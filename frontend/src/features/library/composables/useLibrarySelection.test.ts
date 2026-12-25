@@ -3,6 +3,7 @@ import { computed, defineComponent, h, nextTick, ref } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Book } from '@/types/book';
 import BookTitleView from '@/components/BookTitleView.vue';
+import { handleBack } from '@/composables/useBackHandler';
 import { mount } from '#testing/mount';
 import { useLibrarySelection } from './useLibrarySelection';
 
@@ -16,14 +17,14 @@ beforeEach(() => {
   });
 });
 
-function mountSelectedLibrary() {
+function mountSelectedLibrary(mobile = false) {
   let library!: ReturnType<typeof useLibrarySelection>;
   const { host } = mount(defineComponent({
     setup() {
       library = useLibrarySelection({
         books: ref(books),
         visibleBookIds: computed(() => books.map((book) => book.id)),
-        isMobileEnv: ref(false),
+        isMobileEnv: ref(mobile),
         readOnly: ref(false),
         openDetail: vi.fn(),
         reloadBooks: vi.fn()
@@ -33,7 +34,7 @@ function mountSelectedLibrary() {
       });
     }
   }));
-  library.selectVisibleBooks();
+  library.selection.selectAll(books.map((book) => book.id));
   return { row: host.querySelector('.book-title-row')!, selection: library.selection };
 }
 
@@ -55,5 +56,15 @@ describe('useLibrarySelection Escape key', () => {
 
     pressEscape();
     expect(selection.selectedIds.value.size).toBe(0);
+  });
+});
+
+describe('useLibrarySelection Android back', () => {
+  it('clears the selection first and then leaves back to the page', () => {
+    const { selection } = mountSelectedLibrary(true);
+
+    expect(handleBack()).toBe(true);
+    expect(selection.selectedIds.value.size).toBe(0);
+    expect(handleBack()).toBe(false);
   });
 });

@@ -26,6 +26,7 @@ import { shelfSourceNeedsSecret } from '@/utils/shelfSourceCheck';
 import { settleMovedReadingData } from '@/providers/movedReadingData';
 import { settleProgressFiles } from '@/providers/progressFiles';
 import { registerShell } from '@/providers/shell';
+import { installBackButton } from './backButton';
 import { createMobileDeviceDocumentStorage } from './deviceDocumentStorage';
 import { activeMobileShelfInfo } from './shelfInfo';
 import { adoptLocalShelves } from './adoptLocalShelves';
@@ -98,6 +99,7 @@ export async function installMobileShell(): Promise<void> {
       );
     }
   });
+  await installBackButton();
   await settleProgressFiles();
   await settleMovedReadingData();
 }

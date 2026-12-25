@@ -1,6 +1,7 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import type { SplitterPanel } from 'reka-ui';
+import { useBackHandler } from '@/composables/useBackHandler';
 import { useIsNarrowViewport } from '@/composables/useViewport';
 import {
   MIN_EXPANDED_SIDEBAR_WIDTH,
@@ -35,6 +36,9 @@ export function useSidebarLayout() {
   const isNarrowViewport = useIsNarrowViewport();
   const showRailNav = computed(() => isRailSidebar.value && !isNarrowViewport.value);
   const drawerOpen = ref(false);
+  useBackHandler(drawerOpen, () => {
+    drawerOpen.value = false;
+  });
   watch(() => route.fullPath, () => {
     drawerOpen.value = false;
   });

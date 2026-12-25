@@ -8,22 +8,7 @@ import {
 } from 'vue-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const mobile = vi.hoisted(() => ({
-  isMobileRuntime: vi.fn(() => false),
-  addListener: vi.fn(),
-  backHandler: null as null | (() => void),
-  remove: vi.fn().mockResolvedValue(undefined)
-}));
-
-vi.mock('@/providers/runtime', () => ({
-  isMobileRuntime: mobile.isMobileRuntime
-}));
-
-vi.mock('@capacitor/app', () => ({
-  App: {
-    addListener: mobile.addListener
-  }
-}));
+import { handleBack } from './useBackHandler';
 import {
   historyTraversalDirection,
   useUnsavedChangesGuard
@@ -78,10 +63,6 @@ afterEach(() => {
   mounted?.app.unmount();
   mounted?.host.remove();
   mounted = null;
-  mobile.isMobileRuntime.mockReturnValue(false);
-  mobile.addListener.mockReset();
-  mobile.backHandler = null;
-  mobile.remove.mockClear();
 });
 
 describe('history traversal direction', () => {
@@ -206,16 +187,10 @@ describe('unsaved changes guard', () => {
   });
 
   it('routes Android system back through the same dirty confirmation', async () => {
-    mobile.isMobileRuntime.mockReturnValue(true);
-    mobile.addListener.mockImplementation(async (_event: string, handler: () => void) => {
-      mobile.backHandler = handler;
-      return { remove: mobile.remove };
-    });
     const goBack = vi.fn();
     const { controls } = await mountGuard(ref(true), goBack);
-    await vi.waitFor(() => expect(mobile.backHandler).not.toBeNull());
 
-    mobile.backHandler?.();
+    expect(handleBack()).toBe(true);
     expect(controls.showDiscardConfirmation.value).toBe(true);
     expect(goBack).not.toHaveBeenCalled();
 
