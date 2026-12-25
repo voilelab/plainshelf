@@ -39,6 +39,7 @@ type DesktopApp struct {
 	progressStager      *readingclose.Stager
 	lanShare            *lanShare
 	closeOnce           sync.Once
+	closeGuard          closeGuard
 
 	secrets secretStore
 
@@ -59,6 +60,7 @@ func NewDesktopApp(native nativeUI) *DesktopApp {
 		native:          native,
 		preferences:     newPreferencesStore(preferences.AppDesktop),
 		openedCopiesDir: defaultOpenedCopiesDir(),
+		closeGuard:      closeGuard{ackTimeout: defaultCloseAckTimeout},
 	}
 }
 
@@ -128,11 +130,6 @@ func (a *DesktopApp) closeInOrder() {
 			log.Println("Failed to close app:", err)
 		}
 	}
-}
-
-func (a *DesktopApp) beforeClose(context.Context) (prevent bool) {
-	a.Shutdown()
-	return false
 }
 
 func (a *DesktopApp) GetAPIHandler() http.Handler {
