@@ -89,6 +89,34 @@ it; see [CBZ import](cbz-import.md) for supported images, metadata, and limits.
 
 A PDF is stored as the original file; see [PDF import](pdf-import.md).
 
+### Files that are only kept
+
+PlainShelf also takes ebook files it cannot read, so you can organize them with
+the rest of your books and get them back later:
+
+| Kind | Extensions |
+|---|---|
+| Kindle | `.mobi`, `.prc`, `.azw`, `.azw3`, `.azw4`, `.kfx` |
+| FB2 | `.fb2`, `.fb2.zip`, `.fbz` |
+| Kobo | `.kepub` (a `.kepub.epub` file is imported as an EPUB) |
+| Comic archives | `.cbr`, `.cb7`, `.cbt` |
+| Other | `.djvu`, `.docx` |
+
+The import dialog marks these files before you import them. The desktop app,
+which otherwise imports the files you pick at once, waits for you to choose
+**Import** when one of them is in the selection.
+
+The file is stored unchanged and its content is not checked. The title comes
+from the file name; authors, series and a cover are not read from the file.
+**Download** on the book page returns the same file, named after the book's
+title. A file with DRM is kept as it is: PlainShelf does not decrypt it. The size
+limit is the same as for a PDF.
+
+The file picker also shows ordinary `.zip` files, because `.fb2.zip` ends the
+same way, but importing one is refused.
+
+### After the import
+
 PlainShelf creates a `.bookpkg` directory in the shelf and assigns a stable book
 ID. Renaming the title or moving the book between folders does not change that
 ID. See [Data model](concepts/data-model.md) for the on-disk layout.

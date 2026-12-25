@@ -68,7 +68,7 @@ func writeDownloadFile(savePath string, download *server.SourceDownload) error {
 }
 
 func bookFileFilters() []fileFilter {
-	return []fileFilter{{label: "Books (*.txt, *.md, *.epub, *.cbz, *.pdf)", pattern: "*.txt;*.md;*.epub;*.cbz;*.pdf"}}
+	return []fileFilter{{label: "Books", pattern: "*" + strings.Join(server.ImportPickerExts(), ";*")}}
 }
 
 func saveFileFilters(suggestedName string) []fileFilter {

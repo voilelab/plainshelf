@@ -478,12 +478,14 @@ const en = {
     epubImport: {
       title: 'Import defaults',
       description:
-        'Every import keeps the original file and reads a copy suited to its format. Only EPUB has a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
+        'Every import keeps the original file, and formats PlainShelf can read get a copy suited to reading. Only EPUB has a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
       formats: {
         text: 'TXT and Markdown',
         textOutcome: 'Saved as UTF-8 text and read directly.',
         pdfOutcome: 'Original kept and read directly.',
-        cbzOutcome: 'Original kept; read as the comic pages unpacked from it.'
+        cbzOutcome: 'Original kept; read as the comic pages unpacked from it.',
+        file: 'Kindle, FB2, KEPUB, CBR, CB7, CBT, DJVU and DOCX',
+        fileOutcome: 'Original kept for download; cannot be read in PlainShelf.'
       },
       presetLabel: 'EPUB: convert to',
       presetHelp:
@@ -1849,8 +1851,8 @@ const en = {
       done: 'Done',
       closeLabel: 'Close import dialog',
       description:
-        'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here.',
-      fileLabel: 'Book File (.txt, .md, .epub, .cbz, .pdf)',
+        'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here. Kindle, FB2, KEPUB, CBR, CB7, CBT, DJVU and DOCX files are only kept: you can download them again, but not read them in PlainShelf.',
+      fileLabel: 'Book File',
       advanced: 'Advanced: EPUB conversion for this import',
       groups: {
         count: {
@@ -1863,6 +1865,8 @@ const en = {
         asText: 'Saved as UTF-8 text',
         unsupported: 'Not supported',
         other: 'Other',
+        originalOnly: 'Kept only',
+        notReadable: 'Cannot be read in PlainShelf, only downloaded',
         readDirectly: 'Read directly',
         toPages: 'Comic pages',
         toPagesOrMarkdown: 'Comic pages, or Markdown when it has none',
@@ -1895,8 +1899,8 @@ const en = {
         cancelled: 'Cancelled'
       },
       errors: {
-        noFiles: 'Please choose at least one TXT, Markdown, EPUB, CBZ or PDF file.',
-        unsupportedExtension: 'Book file must be .txt, .md, .epub, .cbz or .pdf.',
+        noFiles: 'Please choose at least one book file.',
+        unsupportedExtension: 'This file type cannot be imported. Supported types: {extensions}.',
         allFailed: 'Import failed.',
         someFailed: {
           one: '{count} file failed.',

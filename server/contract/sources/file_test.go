@@ -62,7 +62,7 @@ func seedFileBooks(t *testing.T, name string) (env *apitest.Env, only, twin, mix
 
 func TestAPIFileSourceDownload(t *testing.T) {
 	for name, want := range map[string]string{
-		"page.html": "Only.html", "scan.pdf": "Only.pdf", "README": "Only",
+		"page.html": "Only.html", "scan.pdf": "Only.pdf", "README": "Only", "novel.fb2.zip": "Only.fb2.zip",
 	} {
 		t.Run(name, func(t *testing.T) {
 			env, only, _, _ := seedFileBooks(t, name)

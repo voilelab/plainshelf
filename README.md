@@ -32,6 +32,8 @@ deployment does and does not protect.
   Markdown, or comic pages for reading
 - Imports CBZ comics, keeping the archive and reading its pages one at a time
 - Keeps PDF files as they are and reads them one page at a time
+- Keeps Kindle, FB2, KEPUB, CBR/CB7/CBT, DJVU and DOCX files for download, without
+  reading them
 - Organizes books in nested, filesystem-backed folders
 - Keeps stable book IDs when titles or folders change
 - Supports covers, metadata, bookmarks, reading history, and reading stats

@@ -79,6 +79,5 @@ export function originalFileName(sourceText: string): string | null {
 }
 
 export function fileExtension(name: string): string {
-  const dot = name.lastIndexOf('.');
-  return dot < 0 ? '' : name.slice(dot);
+  return /\.fb2\.zip$|\.[^.]*$/i.exec(name)?.[0] ?? '';
 }

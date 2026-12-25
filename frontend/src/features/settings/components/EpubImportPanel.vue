@@ -109,7 +109,8 @@ const currentPresetLabel = computed(() => {
 const fixedFormats = computed(() => [
   { format: 'text', label: t('settings.epubImport.formats.text'), outcome: t('settings.epubImport.formats.textOutcome') },
   { format: 'pdf', label: 'PDF', outcome: t('settings.epubImport.formats.pdfOutcome') },
-  { format: 'cbz', label: 'CBZ', outcome: t('settings.epubImport.formats.cbzOutcome') }
+  { format: 'cbz', label: 'CBZ', outcome: t('settings.epubImport.formats.cbzOutcome') },
+  { format: 'file', label: t('settings.epubImport.formats.file'), outcome: t('settings.epubImport.formats.fileOutcome') }
 ]);
 
 function onPresetSelect(value: AcceptableValue): void {

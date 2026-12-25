@@ -9,9 +9,11 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
   the authoritative book store.
 - Stable book IDs must survive title changes and moves between folders.
 - Keep single-user, local/private operation as the default.
-- Comic archives other than CBZ, DRM, OCR, multi-user accounts, cloud sync,
-  public sharing, and plugins are outside the current scope unless the user
-  changes it.
+- DRM removal, OCR, multi-user accounts, cloud sync, public sharing, and plugins
+  are outside the current scope unless the user changes it.
+- Kindle, FB2, KEPUB, DJVU, DOCX, and comic archives other than CBZ can be
+  imported, DRM or not, but only to be kept unchanged in a `file` source and
+  downloaded. Do not promise that they can be read.
 - PDF is kept as its original file in a `pdf` source and read from it; PlainShelf
   does not convert, OCR, or edit it.
 - EPUB is converted at import to text/Markdown, or to an `images` source when

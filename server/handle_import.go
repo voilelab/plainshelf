@@ -49,7 +49,7 @@ func parseImportFolderParts(rawFolder string) []string {
 
 func deriveTitleFromFilename(filename string) string {
 	base := filepath.Base(filename)
-	title := strings.TrimSuffix(base, filepath.Ext(base))
+	title := strings.TrimSuffix(base, shelf.OriginalFileExt(base))
 	if title == "" {
 		return base
 	}

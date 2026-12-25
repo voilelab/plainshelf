@@ -36,7 +36,7 @@
             ref="bookInput"
             class="input file-input"
             type="file"
-            accept=".txt,.md,.epub,.cbz,.pdf,text/plain,text/markdown,application/epub+zip,application/vnd.comicbook+zip,application/x-cbz,application/pdf"
+            :accept="importAccept"
             :disabled="submitting"
             multiple
             @change="onBookFileChange"
@@ -133,6 +133,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useImportBook, type ImportSubmitResult } from '@/features/library/composables/useImportBook';
+import { importAccept, importFormatOf, importFormatOrder, type ImportFormat } from '@/features/library/importFormats';
 import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
@@ -185,6 +186,7 @@ const {
   setEpubStrategy,
   showDefaultEpubStrategy,
   setBookFiles,
+  setLocalPaths,
   submitFiles,
   submitLocalPaths,
   canRetry,
@@ -201,15 +203,7 @@ const { selectedShelf } = useShelvesStore();
 const bookInput = ref<HTMLInputElement | null>(null);
 const isDropTarget = ref(false);
 const selectedFiles = ref<File[]>([]);
-
-type ImportFormat = 'epub' | 'pdf' | 'cbz' | 'txt' | 'md' | 'other';
-
-const FORMAT_ORDER: ImportFormat[] = ['epub', 'pdf', 'cbz', 'txt', 'md', 'other'];
-
-function formatOf(filename: string): ImportFormat {
-  const ext = filename.toLowerCase().split('.').pop() ?? '';
-  return (FORMAT_ORDER as string[]).includes(ext) ? (ext as ImportFormat) : 'other';
-}
+const stagedLocalPaths = ref<string[]>([]);
 
 function epubReading(): string {
   const preset = epubStrategy.value.preset;
@@ -234,19 +228,25 @@ function outcome(format: ImportFormat): { original: string; reading: string } {
       return { original: t('libraryForms.importBook.groups.kept'), reading: t('libraryForms.importBook.groups.toPages') };
     case 'epub':
       return { original: t('libraryForms.importBook.groups.kept'), reading: epubReading() };
+    case 'file':
+      return { original: t('libraryForms.importBook.groups.kept'), reading: t('libraryForms.importBook.groups.notReadable') };
     default:
       return { original: t('libraryForms.importBook.groups.unsupported'), reading: '—' };
   }
 }
 
+function groupLabel(format: ImportFormat): string {
+  if (format === 'file') return t('libraryForms.importBook.groups.originalOnly');
+  return format === 'other' ? t('libraryForms.importBook.groups.other') : format.toUpperCase();
+}
+
 const groups = computed(() =>
-  FORMAT_ORDER.flatMap((format) => {
+  importFormatOrder.flatMap((format) => {
     const items = files.value
       .map((item, index) => ({ ...item, index }))
-      .filter((item) => formatOf(item.filename) === format);
+      .filter((item) => importFormatOf(item.filename) === format);
     if (items.length === 0) return [];
-    const label = format === 'other' ? t('libraryForms.importBook.groups.other') : format.toUpperCase();
-    return [{ format, label, items, ...outcome(format) }];
+    return [{ format, label: groupLabel(format), items, ...outcome(format) }];
   })
 );
 
@@ -272,6 +272,7 @@ const progressText = computed(() =>
 
 function onBookFileChange(event: Event): void {
   const nextFiles = readSelectedFiles(event);
+  stagedLocalPaths.value = [];
   selectedFiles.value = nextFiles;
   setBookFiles(nextFiles);
 }
@@ -303,6 +304,7 @@ function applyDroppedFiles(nextFiles: File[]): void {
   if (nextFiles.length === 0 || submitting.value) {
     return;
   }
+  stagedLocalPaths.value = [];
   selectedFiles.value = nextFiles;
   setBookFiles(nextFiles);
   clearFileInputs();
@@ -374,6 +376,7 @@ async function finishImport(result: ImportSubmitResult | null): Promise<void> {
 function clearImportedFiles(): void {
   clearFileInputs();
   selectedFiles.value = [];
+  stagedLocalPaths.value = [];
   clearImportSelection();
 }
 
@@ -381,12 +384,23 @@ async function onSubmit(): Promise<void> {
   if (nothingToRetry.value) {
     return;
   }
-  await finishImport(await (canRetry.value ? retry() : submitFiles(props.currentFolderPath)));
+  if (canRetry.value) {
+    await finishImport(await retry());
+  } else if (stagedLocalPaths.value.length > 0) {
+    await finishImport(await submitLocalPaths(stagedLocalPaths.value, props.currentFolderPath));
+  } else {
+    await finishImport(await submitFiles(props.currentFolderPath));
+  }
 }
 
 async function runLocalPathsImport(): Promise<void> {
   const paths = props.localPaths ?? [];
   if (paths.length === 0 || submitting.value) {
+    return;
+  }
+  if (paths.some((path) => importFormatOf(path) === 'file')) {
+    stagedLocalPaths.value = paths;
+    setLocalPaths(paths);
     return;
   }
   await finishImport(await submitLocalPaths(paths, props.currentFolderPath));
@@ -426,6 +440,7 @@ watch(
     isDropTarget.value = false;
     clearFileInputs();
     selectedFiles.value = [];
+    stagedLocalPaths.value = [];
     reset();
   }
 );
