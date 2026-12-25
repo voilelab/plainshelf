@@ -78,8 +78,6 @@ type Book struct {
 	metaMu   sync.RWMutex
 	meta     *BookMeta
 	metaStat *FileStat
-
-	writeMu sync.Mutex
 }
 
 type BookMeta struct {
@@ -425,26 +423,7 @@ func (b *Book) SetMeta(meta *BookMeta) error {
 	return b.setMeta(meta)
 }
 
-func (b *Book) SetMetaAt(baseRevision string, meta *BookMeta) error {
-	b.writeMu.Lock()
-	defer b.writeMu.Unlock()
-
-	if err := b.CheckRevision(baseRevision); err != nil {
-		return util.Errorf("%w", err)
-	}
-	if meta.CurrentSource != b.CurrentSource() {
-		return util.NewError("cannot modify CurrentSource field directly, use SetCurrentSource method instead")
-	}
-	return b.writeMeta(meta)
-}
-
 func (b *Book) setMeta(meta *BookMeta) error {
-	b.writeMu.Lock()
-	defer b.writeMu.Unlock()
-	return b.writeMeta(meta)
-}
-
-func (b *Book) writeMeta(meta *BookMeta) error {
 	if meta == nil {
 		return util.NewError("meta cannot be nil")
 	}

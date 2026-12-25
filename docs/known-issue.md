@@ -93,33 +93,31 @@ PlainShelf cannot open the same shelf at the same time. Within one PlainShelf,
 shelf-level structural operations (creating, moving, trashing, and restoring
 books) run one at a time, and every file write goes through an atomic
 temp-file-then-rename pattern, so a crash cannot leave a half-written file in
-the shelf. However, per-book mutations (editing metadata, changing covers,
-updating source content) are not individually serialized, which produces the
-following known behavior.
+the shelf. Writes to the same book also run one at a time: editing details,
+changing the cover, choosing the current source, saving source text, editing a
+page list, and setting a series in bulk each wait for the previous one and start
+from what it left. Writes to different books do not wait for each other, except
+that a move, trash, restore, or other structural operation waits for every write
+in progress and holds back the ones after it.
 
-### Last-writer-wins on the same book
+### The last cover or source text wins
 
-When two requests modify the same book concurrently, both read the current
-state, apply their changes independently, and write the result back. For most
-per-book writes the second write silently replaces the first, and the first
-edit's changes are lost without warning.
+An edit that changes only some of a book's details keeps the details another
+write changed in the meantime. A cover upload and a source text save replace the
+whole cover or the whole text, and PlainShelf does not check whether it changed
+since you opened it: when two tabs or clients save the same one, the later save
+replaces the earlier one without warning. The same goes for choosing the current
+source. Editing a page list is checked, and is refused when the list changed
+since it was read.
 
-Each write stages through its own uniquely named temp file, so concurrent
-writers do not collide with each other and no request fails for that reason;
-the file left on disk is always one complete write. What is not guaranteed is
-that it contains both edits.
-
-Affected operations: cover uploads/deletes, source content updates, and
-current-source selection.
-
-**Editing book details is the exception.** The form, opened with **Edit** on the
+**Editing book details is checked too.** The form, opened with **Edit** on the
 book page, remembers which version of the book's details it opened. If the book was changed after that, in another tab,
 another client, or by another write, saving is refused with "This book was
 changed somewhere else after you opened it" and `book.json` is left as the other
 edit wrote it. The form keeps what you typed; **Reload latest details** replaces
 it with the current details, after which you can make your change again. API
 clients get this check by sending the `revision` from `GET` back with their
-`PATCH`; a `PATCH` without it still overwrites as before.
+`PATCH`; a `PATCH` without it overwrites the fields it sends.
 
 For normal single-user, single-tab usage none of this surfaces. It matters when
 several browser tabs or clients edit the same book at the same time, and what it

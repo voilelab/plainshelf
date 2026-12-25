@@ -239,13 +239,8 @@ func (t *bookBatchTask) Run(ctx context.Context) error {
 }
 
 func (t *bookBatchTask) setSeries(bookID string, series *shelf.BookSeries) error {
-	book, err := t.shelf.GetBook(bookID)
+	_, _, err := t.shelf.EditBookMeta(bookID, nil, func(meta *shelf.BookMeta) { meta.Series = series })
 	if err != nil {
-		return util.Errorf("%w", err)
-	}
-	meta := book.GetMeta()
-	meta.Series = series
-	if err := book.SetMeta(meta); err != nil {
 		return util.Errorf("%w", err)
 	}
 	return nil
