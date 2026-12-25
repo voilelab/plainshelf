@@ -39,7 +39,7 @@ function deliversEventsToParent(doc: Document): boolean {
 }
 
 export function disableUnhandledLinks(doc: Document): void {
-  // https://bugs.webkit.org/show_bug.cgi?id=218086: without allow-scripts, WebKit drops the parent's
+  // https://bugs.webkit.org/show_bug.cgi?id=218086: without allow-scripts, WebKitGTK 2.52 drops the parent's
   // listeners in the frame, so a link would navigate the frame away and leave it blank.
   if (deliversEventsToParent(doc)) return;
   for (const link of doc.querySelectorAll('a[href]')) link.removeAttribute('href');

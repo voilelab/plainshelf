@@ -86,9 +86,9 @@ is always there. In particular:
 
 - Scripts in the book do not run, and nothing is loaded from other websites.
   Links to websites do nothing.
-- In Safari and other WebKit browsers, links inside the book do nothing. Use
-  **Contents** instead. The arrow keys may not work after you click the page;
-  the buttons always do.
+- In some versions of Safari and other WebKit browsers, links inside the book do
+  nothing. Use **Contents** instead. The arrow keys may not work there after you
+  click the page; the buttons always do.
 - Annotations, search and read-along audio are not available.
 
 The desktop app opens the original [in another
