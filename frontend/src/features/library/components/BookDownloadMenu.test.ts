@@ -22,12 +22,13 @@ const { default: BookDownloadMenu } = await import('./BookDownloadMenu.vue');
 let app: App | null = null;
 const onDownloadCurrent = vi.fn();
 const onDownloadSource = vi.fn();
+const onDownloadPackage = vi.fn();
 
 function mount(sources: SourceMeta[]): HTMLElement {
   const host = document.createElement('div');
   app = createApp({
     render: () => h(BookDownloadMenu, {
-      sources, currentSourceId: 'md', downloading: false, onDownloadCurrent, onDownloadSource
+      sources, currentSourceId: 'md', downloading: false, onDownloadCurrent, onDownloadSource, onDownloadPackage
     })
   });
   app.mount(host);
@@ -45,18 +46,24 @@ beforeEach(() => {
 afterEach(() => app?.unmount());
 
 describe('BookDownloadMenu', () => {
-  it('downloads at once when the book has one source', () => {
-    const host = mount([source('md', 'md', 1)]);
-    host.querySelector('button')!.click();
-    expect(onDownloadCurrent).toHaveBeenCalledOnce();
-    expect(host.querySelectorAll('.item')).toHaveLength(0);
+  it.each([
+    ['one source', [source('md', 'md', 1)], 'Current version: MD'],
+    ['no listed source', [], 'Current version']
+  ])('offers the current version and the whole book with %s', (_name, sources, current) => {
+    const items = [...mount(sources).querySelectorAll<HTMLButtonElement>('.item')];
+    expect(items.map((item) => item.textContent?.trim())).toEqual([current, 'Whole book (all files)']);
+    items[1].click();
+    expect(onDownloadPackage).toHaveBeenCalledOnce();
+    items[0].click();
+    expect(onDownloadSource.mock.calls).toEqual(sources.map(({ id }) => [id]));
+    expect(onDownloadCurrent).toHaveBeenCalledTimes(sources.length === 0 ? 1 : 0);
   });
 
   it('lists the current version, the original, then the others', () => {
     const host = mount([source('epub', 'epub', 1), source('txt', 'txt', 2), source('md', 'md', 3)]);
     const items = [...host.querySelectorAll<HTMLButtonElement>('.item')];
     expect(items.map((item) => item.textContent?.trim()))
-      .toEqual(['Current version: MD', 'Original file: EPUB', expect.stringMatching(/^TXT · /)]);
+      .toEqual(['Current version: MD', 'Original file: EPUB', expect.stringMatching(/^TXT · /), 'Whole book (all files)']);
     items[1].click();
     expect(onDownloadSource).toHaveBeenCalledWith('epub');
   });

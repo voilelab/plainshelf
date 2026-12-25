@@ -983,7 +983,9 @@ const en = {
     export: 'Export file',
     busy: 'Preparing...',
     current: 'Current version: {name}',
-    original: 'Original file: {name}'
+    currentUnlisted: 'Current version',
+    original: 'Original file: {name}',
+    wholeBook: 'Whole book (all files)'
   },
   externalOpen: {
     openEpub: 'Open original EPUB',
@@ -1084,7 +1086,8 @@ const en = {
       loadFailed: 'Failed to load detail',
       deleteFailed: 'Failed to delete book',
       downloadFailed: 'Failed to download book',
-      exportNeedsServer: 'Connect to the server to export this version.',
+      exportNeedsServer: 'Connect to the server to export this file.',
+      downloadInterrupted: 'The download stopped before it finished. If the book was being changed, try again.',
       openFolderFailed: 'Failed to open book folder',
       moveFailed: 'Failed to move book',
       copyFailed: 'Failed to copy book',

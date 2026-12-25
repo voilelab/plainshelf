@@ -935,7 +935,9 @@ const zhHant = {
     export: '匯出檔案',
     busy: '準備中...',
     current: '目前版本：{name}',
-    original: '原檔：{name}'
+    currentUnlisted: '目前版本',
+    original: '原檔：{name}',
+    wholeBook: '整本書（所有檔案）'
   },
   externalOpen: {
     openEpub: '開啟 EPUB 原檔',
@@ -1032,7 +1034,8 @@ const zhHant = {
       loadFailed: '載入詳情失敗',
       deleteFailed: '刪除書籍失敗',
       downloadFailed: '下載書籍失敗',
-      exportNeedsServer: '需要連上伺服器才能匯出這個版本。',
+      exportNeedsServer: '需要連上伺服器才能匯出這個檔案。',
+      downloadInterrupted: '下載在完成前中斷。如果書正在被修改，請再試一次。',
       openFolderFailed: '開啟書籍資料夾失敗',
       moveFailed: '移動書籍失敗',
       copyFailed: '複製書籍失敗',

@@ -15,6 +15,7 @@ type (
 	PageList         = bookpkg.PageList
 	Page             = bookpkg.Page
 	SourceDownload   = bookpkg.SourceDownload
+	PackageDownload  = bookpkg.PackageDownload
 )
 
 const (
@@ -58,6 +59,7 @@ var (
 	ErrFileSourceReadOnly             = bookpkg.ErrFileSourceReadOnly
 	ErrArchiveNotCurrent              = bookpkg.ErrArchiveNotCurrent
 	ErrFileNotCurrent                 = bookpkg.ErrFileNotCurrent
+	ErrPackageChanged                 = bookpkg.ErrPackageChanged
 )
 
 type MalformedMetadataError = bookpkg.MalformedMetadataError

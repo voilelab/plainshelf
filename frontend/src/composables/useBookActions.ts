@@ -10,9 +10,10 @@ import { useReaderLaunch } from '@/composables/useReaderLaunch';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import type { BookTransferMode } from '@/api/books';
-import { sourceDownloadLink } from '@/api/sources';
+import { InterruptedDownloadError } from '@/api/client';
+import { bookPackageLink, sourceDownloadLink } from '@/api/sources';
 import type { Book } from '@/types/book';
-import { isArchiveFormat, isReadableFormat } from '@/types/source';
+import { isArchiveFormat, isReadableFormat, type DownloadedFile } from '@/types/source';
 import type { TaskStatus } from '@/types/task';
 import { getFolderPath, folderPathEquals } from '@/utils/folders';
 import { t } from '@/i18n';
@@ -33,13 +34,37 @@ function clickDownload(href: string, name: string): void {
   link.remove();
 }
 
-async function saveInBrowser(bookId: string, sourceId: string, byLink: boolean): Promise<void> {
-  const direct = byLink ? await sourceDownloadLink(bookId, sourceId) : null;
+interface DownloadRequest {
+  saveOnPlatform?: () => Promise<string | void>;
+  link: () => Promise<string | null>;
+  fetchFile: () => Promise<DownloadedFile>;
+}
+
+function sourceRequest(bookId: string, sourceId: string): DownloadRequest {
+  const { saveSourceToFile } = getPlatformCapabilities();
+  return {
+    saveOnPlatform: saveSourceToFile && (() => saveSourceToFile(bookId, sourceId)),
+    link: () => sourceDownloadLink(bookId, sourceId),
+    fetchFile: () => getBookshelfProvider().downloadSource(bookId, sourceId)
+  };
+}
+
+function packageRequest(bookId: string): DownloadRequest {
+  const { saveBookPackageToFile } = getPlatformCapabilities();
+  return {
+    saveOnPlatform: saveBookPackageToFile && (() => saveBookPackageToFile(bookId)),
+    link: () => bookPackageLink(bookId),
+    fetchFile: () => getBookshelfProvider().downloadBookPackage(bookId)
+  };
+}
+
+async function saveInBrowser(request: DownloadRequest): Promise<void> {
+  const direct = getPlatformCapabilities().downloadsByLink ? await request.link() : null;
   if (direct) {
     clickDownload(direct, '');
     return;
   }
-  const { blob, name } = await getBookshelfProvider().downloadSource(bookId, sourceId);
+  const { blob, name } = await request.fetchFile();
   const url = URL.createObjectURL(blob);
   clickDownload(url, name);
   window.setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -59,6 +84,7 @@ async function readableSourceId(book: Book): Promise<string> {
 
 function downloadErrorMessage(err: unknown): string {
   if (err instanceof ServerUnreachableError) return t('bookDetail.errors.exportNeedsServer');
+  if (err instanceof InterruptedDownloadError) return t('bookDetail.errors.downloadInterrupted');
   return err instanceof Error ? err.message : t('bookDetail.errors.downloadFailed');
 }
 
@@ -133,7 +159,7 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
     }
   }
 
-  async function runDownload(bookId: string, resolveSourceId: () => string | Promise<string>): Promise<void> {
+  async function runDownload(resolveRequest: () => DownloadRequest | Promise<DownloadRequest>): Promise<void> {
     if (downloading.value) {
       return;
     }
@@ -142,15 +168,14 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
     actionError.value = '';
 
     try {
-      const sourceId = await resolveSourceId();
-      const platform = getPlatformCapabilities();
-      if (platform.saveSourceToFile) {
-        const location = await platform.saveSourceToFile(bookId, sourceId);
+      const request = await resolveRequest();
+      if (request.saveOnPlatform) {
+        const location = await request.saveOnPlatform();
         if (typeof location === 'string' && location) {
           showToast(t('bookDetail.messages.exported', { location }));
         }
       } else {
-        await saveInBrowser(bookId, sourceId, platform.downloadsByLink === true);
+        await saveInBrowser(request);
       }
     } catch (err) {
       actionError.value = downloadErrorMessage(err);
@@ -160,11 +185,15 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
   }
 
   function downloadBook(book: Book): Promise<void> {
-    return runDownload(book.id, () => readableSourceId(book));
+    return runDownload(async () => sourceRequest(book.id, await readableSourceId(book)));
   }
 
   function downloadSource(bookId: string, sourceId: string): Promise<void> {
-    return runDownload(bookId, () => sourceId);
+    return runDownload(() => sourceRequest(bookId, sourceId));
+  }
+
+  function downloadBookPackage(bookId: string): Promise<void> {
+    return runDownload(() => packageRequest(bookId));
   }
 
   function requestMove(book: Book): void {
@@ -332,6 +361,7 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
     openBookFolder,
     downloadBook,
     downloadSource,
+    downloadBookPackage,
     requestMove,
     cancelMove,
     submitMove,

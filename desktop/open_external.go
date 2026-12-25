@@ -138,7 +138,7 @@ func (a *DesktopApp) readOnlyCopy(shelfID, bookID, sourceID string) (string, err
 		return "", util.Errorf("creating the copy: %w", err)
 	}
 	copyPath := filepath.Join(dir, name)
-	if err := writeDownloadFile(copyPath, download); err != nil {
+	if err := writeDownloadFile(copyPath, download.Write); err != nil {
 		return "", errors.Join(err, os.RemoveAll(dir))
 	}
 	if err := os.Chmod(copyPath, 0o400); err != nil {

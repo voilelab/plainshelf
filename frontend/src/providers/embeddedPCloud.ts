@@ -142,6 +142,7 @@ export class EmbeddedPCloudReader implements BookshelfReader {
   getSourcePages = this.reader.getSourcePages.bind(this.reader);
   getSourceContent = this.reader.getSourceContent.bind(this.reader);
   downloadSource = this.reader.downloadSource.bind(this.reader);
+  downloadBookPackage = this.reader.downloadBookPackage.bind(this.reader);
   getSourceAsset = this.reader.getSourceAsset.bind(this.reader);
   getSourceAssetsBundle = this.reader.getSourceAssetsBundle.bind(this.reader);
   refreshShelf = this.reader.refreshShelf.bind(this.reader);

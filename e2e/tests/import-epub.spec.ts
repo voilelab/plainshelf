@@ -150,6 +150,13 @@ test('reopens an illustrated EPUB after its figure, then downloads its kept orig
     await page.goto(`${server.baseUrl}/books/${bookID}`);
     await page.getByTestId('book-download').click();
     await expectOriginalDownload(page, page.getByRole('menuitem', { name: 'Original file: EPUB' }));
+    await page.getByTestId('book-download').click();
+    const [wholeBook] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('menuitem', { name: 'Whole book (all files)' }).click()
+    ]);
+    expect(wholeBook.suggestedFilename()).toBe(`${illustratedEpubTitle}.bookpkg.zip`);
+    expect(await wholeBook.failure()).toBeNull();
 
     await page.goto(`${server.baseUrl}/books/${bookID}/sources`);
     await expect(page.getByText('2 total')).toBeVisible();
