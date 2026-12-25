@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -21,7 +22,6 @@ import (
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/internal/version"
 	"github.com/voilelab/plainshelf/server"
-	"github.com/voilelab/plainshelf/shelf"
 )
 
 type DesktopApp struct {
@@ -43,6 +43,7 @@ type DesktopApp struct {
 	secrets secretStore
 
 	shelfOpenErrs []error
+	openFailures  openFailures
 }
 
 func (a *DesktopApp) secretStore() secretStore {
@@ -108,7 +109,8 @@ func (a *DesktopApp) warnShelfOpenErrs() {
 	if len(a.shelfOpenErrs) == 0 {
 		return
 	}
-	err := a.native.showMessage(warningDialog, "Some shelves could not be opened", errors.Join(a.shelfOpenErrs...).Error())
+	err := a.native.showMessage(warningDialog, "Some shelves could not be opened",
+		errors.Join(a.shelfOpenErrs...).Error()+"\n\nRetry or remove them in Settings → Shelves.")
 	if err != nil {
 		log.Println("Failed to show shelf warning dialog:", err)
 	}
@@ -222,14 +224,6 @@ func (a *DesktopApp) startServer() error {
 		return util.Errorf("loading shelf config: %w", err)
 	}
 
-	shelves := []*shelf.ShelfConfWithID{}
-	for _, entry := range storedConf.Shelves {
-		conf := toShelfConfWithID(entry)
-		shelves = append(shelves, &conf)
-	}
-
-	virtual := storedConf.VirtualShelves
-
 	appConf := &server.AppConf{
 		Logger: logutil.LogConf{
 			Level:  "info",
@@ -240,7 +234,6 @@ func (a *DesktopApp) startServer() error {
 				Prefix: "app",
 			},
 		},
-		Shelves:    shelves,
 		StorePath:  filepath.Join(dataRoot, "store"),
 		CoverToJPG: true,
 		Security: &server.SecurityConf{
@@ -258,7 +251,10 @@ func (a *DesktopApp) startServer() error {
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
-	a.shelfOpenErrs = openVirtualShelves(app, virtual)
+	a.shelfOpenErrs = slices.Concat(
+		a.openLocalShelves(app, storedConf.Shelves),
+		openVirtualShelves(app, storedConf.VirtualShelves),
+	)
 
 	a.shelvesConfigPath = shelvesConfigPath
 	a.readHistoryPath = historyPath

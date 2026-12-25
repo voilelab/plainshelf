@@ -97,11 +97,14 @@ export function useShelfManagement() {
     if (!retry || retryingShelfIDs.value.has(id)) return;
     retryingShelfIDs.value = new Set([...retryingShelfIDs.value, id]);
     shelfOpError.value = '';
+    const isVirtual = Boolean(shelves.value.find((shelf) => shelf.id === id)?.source);
     try {
       await retry(id);
       await fetchShelves();
     } catch {
-      shelfOpError.value = t('settings.shelves.virtualOpenFailed');
+      shelfOpError.value = t(
+        isVirtual ? 'settings.shelves.virtualOpenFailed' : 'settings.shelves.localOpenFailed'
+      );
       await fetchShelves();
     } finally {
       const next = new Set(retryingShelfIDs.value);

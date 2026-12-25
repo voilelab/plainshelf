@@ -269,7 +269,11 @@
                 class="settings-message settings-message-error"
                 role="alert"
               >
-                {{ t('settings.shelves.folderNeedsPermission') }}
+                {{
+                  browserStorage
+                    ? t('settings.shelves.folderNeedsPermission')
+                    : t('settings.shelves.localOpenFailedReason', { reason: shelf.open_error })
+                }}
               </p>
               <template v-if="shelf.source">
                 <p class="setting-description">{{ shelf.source }} · {{ shelf.url }}</p>
@@ -572,7 +576,9 @@ watch(addShelfStep, async (step) => {
   document.querySelector<HTMLElement>(`#${addShelfNameId}, #${addShelfQRId}`)?.focus();
 });
 
-const exportableShelves = computed(() => shelves.value.filter((shelf) => !shelf.readOnly));
+const exportableShelves = computed(() => 
+  shelves.value.filter((shelf) => !shelf.readOnly && !shelf.open_error)
+);
 
 async function onExportBookCache(): Promise<void> {
   bookCacheError.value = '';
