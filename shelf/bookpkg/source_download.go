@@ -38,7 +38,7 @@ func (r *Source) DownloadExt() (string, error) {
 		if err != nil {
 			return "", util.Errorf("%w", err)
 		}
-		return path.Ext(name), nil
+		return OriginalFileExt(name), nil
 	}
 	if ext, ok := fileFormatExts[r.meta.Format]; ok {
 		return ext, nil

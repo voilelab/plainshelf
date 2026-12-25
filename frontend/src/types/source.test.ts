@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isArchiveFormat, isFileFormat, isPagedFormat, isReadableFormat, isSourceFormat } from './source';
+import { fileExtension, isArchiveFormat, isFileFormat, isPagedFormat, isReadableFormat, isSourceFormat } from './source';
 
 describe('source formats', () => {
   it('accepts cbz as a stored original that is not read directly', () => {
@@ -28,4 +28,14 @@ describe('source formats', () => {
     expect(isFileFormat('images')).toBe(false);
     expect(isArchiveFormat(undefined)).toBe(false);
   });
+});
+
+it.each([
+  ['Novel.FB2.zip', '.FB2.zip'],
+  ['Vol.1.azw3', '.azw3'],
+  ['shelf.zip', '.zip'],
+  ['a.fb2.7z', '.7z'],
+  ['README', '']
+])('reads the extension of %s', (name, extension) => {
+  expect(fileExtension(name)).toBe(extension);
 });

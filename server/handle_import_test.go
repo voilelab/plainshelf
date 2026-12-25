@@ -52,7 +52,13 @@ func TestValidateImportFileHeader(t *testing.T) {
 		{"a.md", "text/x-markdown", ""},
 		{"a.md", "application/octet-stream", ""},
 		{"a.md", "application/pdf", markdown},
-		{"a.cbr", "", "book file must be a .txt, .md, .epub, .cbz or .pdf file"},
+		{"a.cbr", "", ""},
+		{"a.mobi", "text/plain", ""},
+		{"a.FB2.zip", "application/zip", ""},
+		{"a.kepub.epub", "application/epub+zip", ""},
+		{"a.kepub.epub", "text/plain", epub},
+		{"a.zip", "", unsupportedImportMessage},
+		{"a.docm", "", unsupportedImportMessage},
 	} {
 		t.Run(tt.filename+" "+tt.contentType, func(t *testing.T) {
 			header := &multipart.FileHeader{Filename: tt.filename, Header: map[string][]string{}}

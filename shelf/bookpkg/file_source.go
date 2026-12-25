@@ -22,6 +22,15 @@ var fileFormatExts = map[string]string{
 	BookFormatCBZ:  ".cbz",
 }
 
+const zippedFB2Ext = ".fb2.zip"
+
+func OriginalFileExt(name string) string {
+	if start := len(name) - len(zippedFB2Ext); start >= 0 && strings.EqualFold(name[start:], zippedFB2Ext) {
+		return name[start:]
+	}
+	return path.Ext(name)
+}
+
 func IsFileFormat(format string) bool {
 	_, ok := fileFormatExts[format]
 	return ok || format == BookFormatFile

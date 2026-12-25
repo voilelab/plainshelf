@@ -43,6 +43,26 @@ describe('useImportBook', () => {
     expect(mocks.importBook).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['Novel.fb2.zip', 'Novel'],
+    ['Vol.1.AZW3', 'Vol.1'],
+    ['Comic.cbr', 'Comic']
+  ])('uploads %s titled %s', async (name, title) => {
+    mocks.importBook.mockResolvedValue({ id: 'kept' });
+    const book = useImportBook();
+    book.setBookFiles([bookFile(name)]);
+    await book.submitFiles('/');
+    expect(mocks.importBook).toHaveBeenCalledWith(expect.objectContaining({ title, strategy: undefined }));
+  });
+
+  it.each(['a.zip', 'a.doc', 'a.docm', 'a.html'])('never sends %s', async (name) => {
+    const book = useImportBook();
+    book.setBookFiles([bookFile(name)]);
+    const result = await book.submitFiles('/');
+    expect(result?.failedCount).toBe(1);
+    expect(mocks.importBook).not.toHaveBeenCalled();
+  });
+
   it('advances the N / M progress as each file finishes', async () => {
     const resolvers: Array<(value: { id: string }) => void> = [];
     mocks.importBook.mockImplementation(

@@ -474,12 +474,14 @@ const zhHant = {
     epubImport: {
       title: '匯入預設',
       description:
-        '每次匯入都會保留原檔，並依格式準備閱讀用的版本。只有 EPUB 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
+        '每次匯入都會保留原檔；PlainShelf 能閱讀的格式會另外準備閱讀用的版本。只有 EPUB 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
       formats: {
         text: 'TXT 與 Markdown',
         textOutcome: '存成 UTF-8 文字，直接閱讀。',
         pdfOutcome: '保留原檔並直接閱讀。',
-        cbzOutcome: '保留原檔；閱讀從中拆出的漫畫頁面。'
+        cbzOutcome: '保留原檔；閱讀從中拆出的漫畫頁面。',
+        file: 'Kindle、FB2、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX',
+        fileOutcome: '保留原檔供下載；不能在 PlainShelf 閱讀。'
       },
       presetLabel: 'EPUB：轉換成',
       presetHelp:
@@ -1777,8 +1779,8 @@ const zhHant = {
       title: '匯入書籍',
       done: '完成',
       closeLabel: '關閉匯入對話框',
-      description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。',
-      fileLabel: '書籍檔案（.txt、.md、.epub、.cbz、.pdf）',
+      description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。Kindle、FB2、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
+      fileLabel: '書籍檔案',
       advanced: '進階：這次匯入的 EPUB 轉換方式',
       groups: {
         count: '{count} 個檔案',
@@ -1788,6 +1790,8 @@ const zhHant = {
         asText: '存成 UTF-8 文字',
         unsupported: '不支援',
         other: '其他',
+        originalOnly: '只保存',
+        notReadable: '不能在 PlainShelf 閱讀，只能下載',
         readDirectly: '直接閱讀',
         toPages: '漫畫頁面',
         toPagesOrMarkdown: '漫畫頁面；沒有頁面圖片時改用 Markdown',
@@ -1819,8 +1823,8 @@ const zhHant = {
         cancelled: '已取消'
       },
       errors: {
-        noFiles: '請至少選擇一個 TXT、Markdown、EPUB、CBZ 或 PDF 檔案。',
-        unsupportedExtension: '書籍檔案必須是 .txt、.md、.epub、.cbz 或 .pdf。',
+        noFiles: '請至少選擇一個書籍檔案。',
+        unsupportedExtension: '無法匯入這種檔案。支援的類型：{extensions}。',
         allFailed: '匯入失敗。',
         someFailed: '有 {count} 個檔案失敗。',
         cancelled: '匯入已取消。'

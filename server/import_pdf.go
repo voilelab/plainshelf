@@ -29,17 +29,8 @@ func (h *importHandlers) importPDF(data *shelf.ShelfData, r io.Reader, filename,
 	if err != nil || !bytes.Equal(head, pdfMagic) {
 		return nil, &importInputError{cause: errNotPDF}
 	}
-	title = strings.TrimSpace(title)
-	if title == "" || strings.EqualFold(title, filename) {
-		title = deriveTitleFromFilename(filename)
-	}
-	return data.NewBookWith(folders, title, func(book *shelf.Book) error {
-		source, err := book.NewFileSource(originalAssetName(filename, ".pdf"), file, shelf.NewSourceOptions{Format: shelf.BookFormatPDF})
-		if err != nil {
-			return err
-		}
-		return book.SetCurrentSource(source.ID())
-	})
+	original := originalFile{name: originalAssetName(filename, ".pdf"), format: shelf.BookFormatPDF, data: file}
+	return original.createBook(data, filename, title, folders)
 }
 
 func originalAssetName(filename, ext string) string {

@@ -177,5 +177,7 @@ twice the archive's size; [Importing a large
 book](concepts/shelf-cache-and-io.md#importing-a-large-book) has the measured
 memory, disk and timeout behavior.
 
-CBR, CB7, and encrypted archives are not supported. A PDF is imported as its
+CBR, CB7 and CBT archives are
+[only kept](getting-started.md#files-that-are-only-kept), not unpacked, and an
+encrypted CBZ is not supported. A PDF is imported as its
 own file; see [PDF import](pdf-import.md).

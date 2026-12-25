@@ -668,7 +668,8 @@ sources/{source-id}/
 The shelf does not check the extension, and the name may have none. It must
 still be a single safe file name: a path separator, `..` or a leading dot is
 refused. PlainShelf cannot read or convert the file, only keep it and give it
-back, and it does not import new file types into this format yet.
+back. Import creates such a source for a fixed list of
+[ebook file types](../getting-started.md#files-that-are-only-kept).
 
 A `file` source can be the current source only in a book with no readable one,
 meaning nothing but `file`, `epub` and `cbz` sources. The reader then says the
