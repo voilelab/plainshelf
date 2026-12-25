@@ -112,7 +112,7 @@ func (h *sourceHandlers) resolveBundleAssetNames(w http.ResponseWriter, source *
 }
 
 func (h *sourceHandlers) updateAsset(w http.ResponseWriter, r *http.Request) {
-	source, ok := h.loadWritableSource(w, r, "failed to store source asset")
+	shelfData, book, source, ok := h.loadWritableSource(w, r, "failed to store source asset")
 	if !ok {
 		return
 	}
@@ -127,7 +127,7 @@ func (h *sourceHandlers) updateAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := source.WriteAsset(assetName, data); err != nil {
+	if err := shelfData.WriteSourceAsset(book.ID(), source.ID(), assetName, data); err != nil {
 		h.writeErr(w, r, err, "failed to store source asset")
 		return
 	}
@@ -136,7 +136,7 @@ func (h *sourceHandlers) updateAsset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *sourceHandlers) deleteAsset(w http.ResponseWriter, r *http.Request) {
-	source, ok := h.loadWritableSource(w, r, "failed to delete source asset")
+	shelfData, book, source, ok := h.loadWritableSource(w, r, "failed to delete source asset")
 	if !ok {
 		return
 	}
@@ -146,7 +146,7 @@ func (h *sourceHandlers) deleteAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := source.DeleteAsset(assetName); err != nil {
+	if err := shelfData.DeleteSourceAsset(book.ID(), source.ID(), assetName); err != nil {
 		h.writeErr(w, r, err, "failed to delete source asset")
 		return
 	}

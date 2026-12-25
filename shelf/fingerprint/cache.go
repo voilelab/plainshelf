@@ -62,7 +62,7 @@ type cacheFile struct {
 	Entries map[string]Entry      `json:"entries"`
 }
 
-type RepairHashFunc func(source *bookpkg.Source, contentMD5 string) (bool, error)
+type RepairHashFunc func(book *bookpkg.Book, source *bookpkg.Source, contentMD5 string) (bool, error)
 
 type LiveBooksFunc func() (bookIDs map[string]struct{}, complete bool)
 
@@ -191,7 +191,7 @@ func (c *Cache) resolve(book *bookpkg.Book, source *bookpkg.Source, build Builde
 		return Entry{}, util.Errorf("%w", err)
 	}
 
-	c.repair(source, md5Hash)
+	c.repair(book, source, md5Hash)
 
 	var entry Entry
 	known := false
@@ -280,12 +280,12 @@ func (c *Cache) record(key string, stat *bookpkg.FileStat, readAt time.Time, md5
 	c.index[key] = observed
 }
 
-func (c *Cache) repair(source *bookpkg.Source, md5Hash string) {
+func (c *Cache) repair(book *bookpkg.Book, source *bookpkg.Source, md5Hash string) {
 	if c.repairHash == nil {
 		return
 	}
 
-	repaired, err := c.repairHash(source, md5Hash)
+	repaired, err := c.repairHash(book, source, md5Hash)
 	switch {
 	case err != nil:
 		c.logger.Debug("could not repair a stale md5_hash", "source", source.FolderPath(), "error", err)

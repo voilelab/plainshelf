@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/voilelab/plainshelf/internal/remoteimage"
 	"github.com/voilelab/plainshelf/internal/util"
@@ -18,8 +17,6 @@ type sourceHandlers struct {
 	*apiCore
 
 	images *remoteimage.Fetcher
-
-	pageEdits sync.Mutex
 }
 
 type createSourceJSONRequest struct {
@@ -152,23 +149,15 @@ func (h *sourceHandlers) createSource(w http.ResponseWriter, r *http.Request) {
 		setCurrent = request.SetCurrent
 	}
 
-	sourceMeta, err := book.NewSourceWithOptions(content, options)
+	created, err := shelfData.AddSource(book.ID(), setCurrent, func(book *shelf.Book) (*shelf.Source, error) {
+		return book.NewSourceWithOptions(content, options)
+	})
 	if err != nil {
 		h.writeErr(w, r, err, "failed to create book source")
 		return
 	}
-	if setCurrent {
-		if err := book.SetCurrentSource(sourceMeta.ID()); err != nil {
-			if cleanupErr := book.DeleteSource(sourceMeta.ID()); cleanupErr != nil {
-				h.Error("failed to roll back derived source", "source_id", sourceMeta.ID(), "error", cleanupErr)
-			}
-			h.writeErr(w, r, err, "failed to activate new book source")
-			return
-		}
-		shelfData.RefreshBookCharCount(book.ID())
-	}
 
-	h.writeJSON(w, http.StatusOK, sourceMeta.GetMeta())
+	h.writeJSON(w, http.StatusOK, created)
 }
 
 func (h *sourceHandlers) deleteSource(w http.ResponseWriter, r *http.Request) {
@@ -192,23 +181,21 @@ func (h *sourceHandlers) deleteSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := book.DeleteSource(sourceID); err != nil {
+	if err := shelfData.DeleteSource(book.ID(), sourceID); err != nil {
 		h.writeErr(w, r, err, "failed to delete book source")
 		return
 	}
-
-	shelfData.RefreshBookCharCount(book.ID())
 
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *sourceHandlers) deleteSourceComment(w http.ResponseWriter, r *http.Request) {
-	_, _, source, ok := h.loadBookSource(w, r)
+	shelfData, book, source, ok := h.loadBookSource(w, r)
 	if !ok {
 		return
 	}
 
-	if err := source.UpdateComment(""); err != nil {
+	if err := shelfData.UpdateSourceComment(book.ID(), source.ID(), ""); err != nil {
 		h.writeErr(w, r, err, "failed to delete book source comment")
 		return
 	}
@@ -217,22 +204,15 @@ func (h *sourceHandlers) deleteSourceComment(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *sourceHandlers) setCurrentSource(w http.ResponseWriter, r *http.Request) {
-	shelfData, book, _, ok := h.loadBookSource(w, r)
+	shelfData, book, source, ok := h.loadBookSource(w, r)
 	if !ok {
 		return
 	}
 
-	sourceID, ok := resolveSourceID(w, r)
-	if !ok {
-		return
-	}
-
-	if err := book.SetCurrentSource(sourceID); err != nil {
+	if err := shelfData.SetCurrentSource(book.ID(), source.ID()); err != nil {
 		h.writeErr(w, r, err, "failed to set current book source")
 		return
 	}
-
-	shelfData.RefreshBookCharCount(book.ID())
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -260,14 +240,13 @@ func (h *sourceHandlers) refreshSourceMeta(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if err := source.RefreshContentMetadata(); err != nil {
+	refreshed, err := shelfData.RefreshSourceMeta(book.ID(), source.ID())
+	if err != nil {
 		h.writeErr(w, r, err, "failed to refresh source metadata")
 		return
 	}
 
-	shelfData.RefreshBookCharCount(book.ID())
-
-	h.writeJSON(w, http.StatusOK, source.GetMeta())
+	h.writeJSON(w, http.StatusOK, refreshed)
 }
 
 func (h *sourceHandlers) updateSourceContent(w http.ResponseWriter, r *http.Request) {
@@ -288,7 +267,8 @@ func (h *sourceHandlers) updateSourceContent(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if err := source.UpdateContent(utf8Reader); err != nil {
+	received, err := spoolToTemp(utf8Reader)
+	if err != nil {
 		if isRequestBodyTooLarge(err) {
 			http.Error(w, bodyTooLargeMessage(maxImportBodySize), http.StatusRequestEntityTooLarge)
 			return
@@ -296,8 +276,12 @@ func (h *sourceHandlers) updateSourceContent(w http.ResponseWriter, r *http.Requ
 		h.writeErr(w, r, err, "failed to update book source content")
 		return
 	}
+	defer received.discard()
 
-	shelfData.RefreshBookCharCount(book.ID())
+	if err := shelfData.UpdateSourceContent(book.ID(), source.ID(), received); err != nil {
+		h.writeErr(w, r, err, "failed to update book source content")
+		return
+	}
 
 	w.WriteHeader(http.StatusNoContent)
 }
