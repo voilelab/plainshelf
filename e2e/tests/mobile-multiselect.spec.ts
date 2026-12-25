@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { helloFixturePath, importBookAs } from './support/books';
 import { addFolder, selectFolder } from './support/folders';
+import { failNextScan } from './support/incident';
 import { connectMobile, reopenMobileAt } from './support/mobile';
 import { useServer } from './support/server';
 
@@ -55,7 +56,7 @@ test('mobile library marks download state on every row and refreshes it after a 
   await expect(badge).toHaveText('Downloaded');
 });
 
-test('mobile library keeps the download badge inside its row and toasts above the tab bar', async ({ page }) => {
+test('mobile library keeps the download badge inside its row and notices above the tab bar', async ({ page }) => {
   const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
@@ -86,11 +87,23 @@ test('mobile library keeps the download badge inside its row and toasts above th
   expect(layout.folderOverhang).toBeLessThanOrEqual(0);
   expect(layout.badgeClipped).toBeLessThanOrEqual(0);
 
-  await page.getByRole('button', { name: 'More library actions' }).click();
-  await page.getByRole('menuitem', { name: 'Update book list' }).click();
+  const moreActions = page.getByRole('button', { name: 'More library actions' });
+  const rescan = page.getByRole('menuitem', { name: 'Update book list' });
+  await failNextScan(page, 'K7MQ4XZB');
+  await moreActions.click();
+  await rescan.click();
+  const incident = page.locator('.error-incident');
+  await expect(incident).toContainText('K7MQ4XZB');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+
+  await moreActions.click();
+  await rescan.click();
   const toast = page.locator('.reka-toast-viewport .reka-toast');
   await expect(toast).toBeVisible();
   const toastBox = await toast.boundingBox();
   const tabBarBox = await page.locator('.mobile-tab-bar').boundingBox();
-  expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(tabBarBox!.y);
+  const incidentBox = await incident.boundingBox();
+  expect(incidentBox!.y + incidentBox!.height, 'incident above the tab bar').toBeLessThanOrEqual(tabBarBox!.y);
+  expect(toastBox!.y + toastBox!.height, 'toast above the incident').toBeLessThanOrEqual(incidentBox!.y);
 });

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { startServer } from './support/server';
 import { importHelloBook } from './support/books';
+import { failNextScan } from './support/incident';
 
 async function writeBookIntoShelf(
   shelfDir: string,
@@ -78,6 +79,15 @@ test('library toolbar menu rescans the shelf and opens the background picker', a
     const moreActions = page.getByRole('button', { name: 'More library actions' });
     const menu = page.getByRole('menu');
     const rescan = menu.getByRole('menuitem', { name: 'Update book list' });
+
+    await failNextScan(page, 'K7MQ4XZB');
+    await moreActions.click();
+    await rescan.click();
+    const incident = page.locator('.error-incident');
+    await expect(incident).toContainText('K7MQ4XZB');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+
     let releaseScan!: () => void;
     const scanReleased = new Promise<void>((resolve) => { releaseScan = resolve; });
     await page.route('**/scans', async (route) => {
@@ -102,6 +112,9 @@ test('library toolbar menu rescans the shelf and opens the background picker', a
     const toastBox = await toast.boundingBox();
     expect(900 - (toastBox!.y + toastBox!.height), 'toast gap without a tab bar').toBeCloseTo(16, 0);
     expect(1440 - (toastBox!.x + toastBox!.width), 'toast gap to the right edge').toBeCloseTo(16, 0);
+    const incidentBox = await incident.boundingBox();
+    expect(900 - (incidentBox!.y + incidentBox!.height), 'incident gap without a tab bar').toBeCloseTo(16, 0);
+    expect(incidentBox!.x, 'incident gap to the left edge').toBeCloseTo(16, 0);
     await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     await expect(toast).toHaveCount(0);
 
