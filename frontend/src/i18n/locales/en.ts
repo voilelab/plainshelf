@@ -1054,6 +1054,7 @@ const en = {
       reread: 'Read again',
       more: 'More',
       edit: 'Edit',
+      viewEpub: 'View original EPUB',
       editSources: 'Edit content',
       updateStats: 'Update content stats',
       updatingStats: 'Updating stats...',
@@ -1420,6 +1421,14 @@ const en = {
       unreadable: 'This PDF could not be opened. The file may be damaged.',
       passwordProtected: 'This PDF is password-protected and cannot be opened here.',
       downloadOriginal: 'Download original'
+    },
+    epubOriginal: {
+      contents: 'Contents',
+      download: 'Download original',
+      notice: 'The book may look different here than in an EPUB program.',
+      loading: 'Loading the original EPUB...',
+      unreadable: 'This EPUB is damaged or not supported here. You can still download the original.',
+      sectionFailed: 'That part of the book could not be shown. Try another part, or download the original.'
     },
     fileOnly: {
       message: 'This format can only be downloaded for now.',

@@ -16,6 +16,12 @@ describe('getPlatformCapabilities in a browser', () => {
     expect(getPlatformCapabilities().openSourceExternally).toBeUndefined();
   });
 
+  it('views original EPUBs on the web but not in the demo, which sends no CSP', () => {
+    expect(getPlatformCapabilities().viewsEpubOriginals).toBe(true);
+    window.plainshelfDemoPlatform = {} as NonNullable<Window['plainshelfDemoPlatform']>;
+    expect(getPlatformCapabilities().viewsEpubOriginals).toBe(false);
+  });
+
   it('takes shelf management from the wasm demo host page', () => {
     const chooseShelfDirectory = async () => 'My Books';
     const shelves = { browserStorage: true } as NonNullable<Window['plainshelfDemoPlatform']>['shelves'];

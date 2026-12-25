@@ -17,7 +17,8 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
 - EPUB is converted at import to text/Markdown, or to an `images` source when
   the user picks comic pages, which is what the reader reads; the original file
   is also kept unchanged in an `epub` source that never becomes the current
-  source. Do not add EPUB rendering.
+  source. The one place that renders an EPUB is the web app's view of the kept
+  original, in a script-less sandboxed iframe; do not render one anywhere else.
 - The desktop app opens a PDF or EPUB original of a writable local shelf in the
   system's default program in place, so that program's edits reach the shelf.
   Any other shelf opens a read-only copy.

@@ -101,6 +101,14 @@ Read the relevant section before working in that area. Add entries according to
 - **Browser APIs:** TypeScript success does not prove IndexedDB/runtime behavior;
   run browser-backed tests for browser-only APIs. Key cursors cannot delete
   records; use a value cursor when deletion is required.
+- **Original EPUB frame:** a section is parsed as XHTML but shown as HTML, and
+  epub-ts swaps in `blob:` URLs from an asynchronous serialize hook. Cleaning
+  the XHTML misses `<LINK>` and tags inside comments, and a synchronous hook of
+  ours is overwritten, both without an error. Clean the final HTML after its
+  hooks. In WebKit the parent's listeners never fire in the frame, so a link left
+  in place navigates it to a blank page. WebKitGTK (`webkit2gtk-driver` plus
+  `xvfb` from apt) reproduces that locally.
+  (`frontend/src/features/reader/utils/epubViewer.ts`, `epubMarkup.ts`)
 - **Mock cover noise:** blocked `picsum.photos` requests in mock mode can be
   environmental noise; compare against an unchanged baseline before assigning
   them to the current diff.

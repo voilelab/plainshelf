@@ -271,6 +271,9 @@ gets](architecture.md#which-backend-a-document-actually-gets).
 For text sources, each position is a JavaScript UTF-16 character offset. For
 `images` and `pdf` sources, the same per-device integer stores the zero-based
 page index.
+The web app's view of an original EPUB keeps its own position, an EPUB CFI, in
+`localStorage` under a key per shelf, book and source that starts with
+`epub-position:`. It never touches the saved reading progress above.
 Moving or renaming a book does not lose its position because records use the
 persistent book ID rather than a filesystem path.
 
@@ -619,7 +622,7 @@ hashing all leave it out.
 
 A source whose `format` is `epub` or `cbz` keeps an imported archive exactly as
 it arrived, laid out like a [PDF source](#pdf-sources): `source.txt` names the
-file and `assets/` holds it. Unlike a PDF, the archive is not read directly. The
+file and `assets/` holds it. Unlike a PDF, the archive is not what **Read** opens. The
 book is read from a source made from it in the same import: the converted text
 or pages for an EPUB, the `images` source for a CBZ:
 
