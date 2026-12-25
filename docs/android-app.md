@@ -15,6 +15,10 @@ plugin reaches its own files in Documents with no permission; on Android 10 and
 below it needs both `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`
 (declared with `maxSdkVersion="29"`).
 
+Exporting to a name that is already there replaces the earlier file only once the
+new one is complete, so a failed export keeps the earlier file. While it runs,
+the folder needs room for both.
+
 Exporting from a server shelf needs the server. While it is unreachable, a
 downloaded book still exports as text, as Markdown without illustrations, or as
 its original PDF; for other versions the app says, below the buttons, that
