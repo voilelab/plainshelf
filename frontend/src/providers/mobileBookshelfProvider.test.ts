@@ -782,6 +782,22 @@ describe('MobileBookshelfProvider — (server, shelf) scoping', () => {
     expect(manifest.size_bytes).toBeGreaterThanOrEqual(pdf.size);
   });
 
+  it('downloads the original of a current file source', async () => {
+    const getSourceAsset = vi.fn().mockResolvedValue(new Blob(['any bytes']));
+    const provider = makeProvider({
+      getBook: vi.fn().mockResolvedValue(makeBook('book-1', { format: 'file', current_source: 'src-file' })),
+      listSources: vi.fn().mockResolvedValue([{ ...makeSource('src-file'), format: 'file' }]),
+      getBookContent: vi.fn().mockResolvedValue({ content: '' }),
+      getSourceContent: vi.fn().mockResolvedValue('book.xyz\n'),
+      getSourceAsset
+    });
+
+    await provider.downloadBook('book-1');
+
+    expect(getSourceAsset.mock.calls).toEqual([['book-1', 'src-file', 'book.xyz']]);
+    expect(await (await cache.getCachedAsset('book-1', 'src-file', 'book.xyz'))?.text()).toBe('any bytes');
+  });
+
   it('leaves a pdf book undownloaded when its file fails, and a retry completes it', async () => {
     const getSourceAsset = vi.fn()
       .mockRejectedValueOnce(new Error('connection reset'))
@@ -1277,6 +1293,13 @@ describe('MobileBookshelfProvider downloadSource', () => {
     const original = new Blob(['%PDF-']);
     await cache.saveCachedAsset('b1', 'src-1', 'scan.pdf', original);
     await expect(offline(cache).downloadSource('b1', 'src-1')).resolves.toEqual({ blob: original, name: 'A-B.pdf' });
+  });
+
+  it.each([['book.xyz', 'A-B.xyz'], ['README', 'A-B']])('exports the file original %s as %s', async (stored, name) => {
+    const cache = await cachedText('file', `${stored}\n`);
+    const original = new Blob(['any bytes']);
+    await cache.saveCachedAsset('b1', 'src-1', stored, original);
+    await expect(offline(cache).downloadSource('b1', 'src-1')).resolves.toEqual({ blob: original, name });
   });
 
   it('refuses an offline export that would drop pictures', async () => {

@@ -27,8 +27,11 @@ func TestNewFileSourceStoresOriginal(t *testing.T) {
 		{BookFormatPDF, "Paper.pdf"},
 		{BookFormatEPUB, "novel.epub"},
 		{BookFormatCBZ, "comic.cbz"},
+		{BookFormatFile, "book.xyz"},
+		{BookFormatFile, "README"},
+		{BookFormatFile, "page.html"},
 	} {
-		t.Run(tc.format, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			book, source, libRoot := newFileSourceBook(t, tc.format, tc.name, testPDF)
 
 			meta := source.GetMeta()
@@ -114,6 +117,11 @@ func TestNewFileSourceRejectsMismatch(t *testing.T) {
 		{"nested", BookFormatPDF, "x/a.pdf", ErrInvalidAssetName},
 		{"hidden", BookFormatPDF, ".a.pdf", ErrInvalidAssetName},
 		{"padded", BookFormatPDF, " a.pdf", ErrInvalidAssetName},
+		{"any file nested", BookFormatFile, "x/book.xyz", ErrInvalidAssetName},
+		{"any file backslash", BookFormatFile, `x\book.xyz`, ErrInvalidAssetName},
+		{"any file parent", BookFormatFile, "..", ErrInvalidAssetName},
+		{"any file two lines", BookFormatFile, "a\nb.xyz", ErrInvalidAssetName},
+		{"any file unnamed", BookFormatFile, "", ErrInvalidAssetName},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -145,7 +153,7 @@ func TestNewFileSourceCopyFailureCleansUp(t *testing.T) {
 
 func TestNewSourceRejectsFileFormats(t *testing.T) {
 	book, _, _ := newTestBook(t, "file-book", "File Book")
-	for _, format := range []string{BookFormatPDF, BookFormatEPUB, BookFormatCBZ, "mobi"} {
+	for _, format := range []string{BookFormatPDF, BookFormatEPUB, BookFormatCBZ, BookFormatFile, "mobi"} {
 		_, err := book.NewSourceWithOptions(strings.NewReader("a.pdf\n"), NewSourceOptions{Format: format})
 		if !errors.Is(err, ErrInvalidBookFormat) {
 			t.Errorf("NewSourceWithOptions(%q) = %v, want ErrInvalidBookFormat", format, err)
@@ -201,5 +209,110 @@ func TestPDFAssetNameOnlyInPDFSource(t *testing.T) {
 	defer asset.File.Close()
 	if got, _ := io.ReadAll(asset.File); !bytes.Equal(got, testPDF) {
 		t.Fatalf("OpenAsset content = %q", got)
+	}
+}
+
+func TestAnyFileSourceIsReadOnly(t *testing.T) {
+	_, source, _ := newFileSourceBook(t, BookFormatFile, "book.xyz", testPDF)
+	if err := source.UpdateContent(strings.NewReader("other.xyz\n")); !errors.Is(err, ErrFileSourceReadOnly) {
+		t.Fatalf("UpdateContent = %v, want ErrFileSourceReadOnly", err)
+	}
+	for _, name := range []string{"book.xyz", "new.png"} {
+		if err := source.WriteAsset(name, []byte("x")); !errors.Is(err, ErrFileSourceReadOnly) {
+			t.Fatalf("WriteAsset(%s) = %v, want ErrFileSourceReadOnly", name, err)
+		}
+		if err := source.DeleteAsset(name); !errors.Is(err, ErrFileSourceReadOnly) {
+			t.Fatalf("DeleteAsset(%s) = %v, want ErrFileSourceReadOnly", name, err)
+		}
+	}
+	if assets, err := source.ListAssets(); err != nil || len(assets) != 1 {
+		t.Fatalf("ListAssets = %v, %v; want only the original", assets, err)
+	}
+}
+
+func TestFileSourceUnsafeStoredName(t *testing.T) {
+	_, source, libRoot := newFileSourceBook(t, BookFormatFile, "book.xyz", testPDF)
+	for _, name := range []string{"../../../book.json", "..", `a\b.xyz`, ".hidden", ""} {
+		if err := os.WriteFile(path.Join(libRoot, source.FolderPath(), SourceFile), []byte(name+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := source.OpenDownload(); !errors.Is(err, ErrInvalidAssetName) {
+			t.Errorf("OpenDownload with source.txt %q = %v, want ErrInvalidAssetName", name, err)
+		}
+	}
+}
+
+func addAnyFile(t *testing.T, book *Book, name string) *Source {
+	t.Helper()
+	source, err := book.NewFileSource(name, strings.NewReader("bytes"), NewSourceOptions{Format: BookFormatFile})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return source
+}
+
+func TestFileNotCurrentBesideReadable(t *testing.T) {
+	book, readable, _ := newBookWithSource(t, "Mixed", "body")
+	if err := book.SetCurrentSource(readable.ID()); err != nil {
+		t.Fatal(err)
+	}
+	file := addAnyFile(t, book, "book.xyz")
+
+	if err := book.SetCurrentSource(file.ID()); !errors.Is(err, ErrFileNotCurrent) {
+		t.Fatalf("SetCurrentSource(file) = %v, want ErrFileNotCurrent", err)
+	}
+	if got := book.CurrentSource(); got != readable.ID() {
+		t.Fatalf("current = %q after a refused switch, want %q", got, readable.ID())
+	}
+}
+
+func TestDeleteLastReadableHandsToFile(t *testing.T) {
+	book, readable, _ := newBookWithSource(t, "Mixed", "body")
+	if err := book.SetCurrentSource(readable.ID()); err != nil {
+		t.Fatal(err)
+	}
+	file := addAnyFile(t, book, "book.xyz")
+	if _, err := book.NewFileSource("later.epub", strings.NewReader("PK"), NewSourceOptions{Format: BookFormatEPUB}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := book.DeleteSource(readable.ID()); err != nil {
+		t.Fatal(err)
+	}
+	if meta := book.GetMeta(); meta.CurrentSource != file.ID() || meta.Format != BookFormatFile {
+		t.Fatalf("current = %q (%s), want the file source %q", meta.CurrentSource, meta.Format, file.ID())
+	}
+	if sources, err := book.ListSource(); err != nil || len(sources) != 2 {
+		t.Fatalf("sources = %d, %v; want the file and the epub, no blank text", len(sources), err)
+	}
+}
+
+func TestDeleteCurrentPrefersReadable(t *testing.T) {
+	book, older, _ := newBookWithSource(t, "Mixed", "older")
+	current, err := book.NewSource(strings.NewReader("current"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := book.SetCurrentSource(current.ID()); err != nil {
+		t.Fatal(err)
+	}
+	addAnyFile(t, book, "book.xyz")
+
+	if err := book.DeleteSource(current.ID()); err != nil {
+		t.Fatal(err)
+	}
+	if got := book.CurrentSource(); got != older.ID() {
+		t.Fatalf("current = %q, want the readable source %q over a newer file", got, older.ID())
+	}
+}
+
+func TestBookFormatMirrorAcceptsFile(t *testing.T) {
+	book, _, _ := newTestBook(t, "file-book", "File Book")
+	for format, want := range map[string]error{BookFormatFile: nil, "mobi": ErrInvalidBookFormat} {
+		meta := book.GetMeta()
+		meta.Format = format
+		if err := book.SetMeta(meta); !errors.Is(err, want) {
+			t.Errorf("SetMeta(format %q) = %v, want %v", format, err, want)
+		}
 	}
 }

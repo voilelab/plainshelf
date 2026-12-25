@@ -8,7 +8,7 @@ import type {
   ReadingProgress,
   TrashedBookListing
 } from '@/types/book';
-import { isFileFormat, originalFileName, type DownloadedFile, type SourceMeta, type SourcePageList } from '@/types/source';
+import { fileExtension, isFileFormat, originalFileName, type DownloadedFile, type SourceMeta, type SourcePageList } from '@/types/source';
 import type { ComicOverlapReport, FingerprintStatus, SimilarBookPair } from '@/api/books';
 import { ApiError, getActiveShelfID } from '@/api/client';
 import {
@@ -107,7 +107,7 @@ function textSourceAssets(
   book: Book,
   sources: SourceMeta[],
   texts: SourceText[]
-): { markdown: SourceAssets[]; pdf: SourceAssets[] } {
+): { markdown: SourceAssets[]; originals: SourceAssets[] } {
   const format = sources.find((source) => source.id === book.current_source)?.format ?? book.format ?? 'txt';
   const current = book.current_source
     ? texts.filter(({ sourceId }) => sourceId === book.current_source)
@@ -116,19 +116,20 @@ function textSourceAssets(
     case 'md':
       return {
         markdown: current.map(({ sourceId, content }) => ({ sourceId, names: referencedAssetNames(content) })),
-        pdf: []
+        originals: []
       };
     case 'pdf':
+    case 'file':
       return {
         markdown: [],
-        pdf: current.map(({ sourceId, content }) => {
+        originals: current.map(({ sourceId, content }) => {
           const name = originalFileName(content);
-          if (!name) throw new Error(`Source ${sourceId} names no PDF file`);
+          if (!name) throw new Error(`Source ${sourceId} names no original file`);
           return { sourceId, names: [name] };
         })
       };
     default:
-      return { markdown: [], pdf: [] };
+      return { markdown: [], originals: [] };
   }
 }
 
@@ -415,8 +416,10 @@ export class MobileBookshelfProvider implements BookshelfReader {
     const base = sanitizeDownloadName(book.title || book.id);
     if (isFileFormat(source.format)) {
       const original = originalFileName(content);
-      const blob = original ? await this.cache.getCachedAsset(bookId, sourceId, original) : null;
-      return blob && { blob, name: `${base}.${source.format}` };
+      if (!original) return null;
+      const blob = await this.cache.getCachedAsset(bookId, sourceId, original);
+      const extension = source.format === 'file' ? fileExtension(original) : `.${source.format}`;
+      return blob && { blob, name: `${base}${extension}` };
     }
     if (source.format === 'md' && referencedAssetNames(content).length > 0) return null;
     return {
@@ -465,10 +468,10 @@ export class MobileBookshelfProvider implements BookshelfReader {
     const pageAssets = await this.fetchPageAssets(bookId, sources);
     assertShelfUnchanged(scope);
 
-    const { markdown, pdf } = textSourceAssets(book, sources, sourceTexts);
+    const { markdown, originals } = textSourceAssets(book, sources, sourceTexts);
     const assetsSize = await this.storeSourceAssets(bookId, scope, markdown, false)
       + await this.storeSourceAssets(bookId, scope, pageAssets, true)
-      + await this.storeSourceAssetsPerFile(bookId, scope, pdf, true);
+      + await this.storeSourceAssetsPerFile(bookId, scope, originals, true);
     assertShelfUnchanged(scope);
 
     const contentSize = byteSize(bookContent.content);

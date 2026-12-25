@@ -63,9 +63,10 @@ const (
 	BookFormatPDF      = shelfutil.BookFormatPDF
 	BookFormatEPUB     = shelfutil.BookFormatEPUB
 	BookFormatCBZ      = shelfutil.BookFormatCBZ
+	BookFormatFile     = shelfutil.BookFormatFile
 )
 
-var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md", "images", "pdf", "epub" or "cbz"`)
+var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md", "images", "pdf", "epub", "cbz" or "file"`)
 
 var ErrUnsupportedBookSchemaVersion = util.NewError("book.json schema version is newer than this build supports")
 
@@ -319,12 +320,25 @@ func (b *Book) SetCurrentSource(sourceID string) error {
 	if source.HoldsArchive() {
 		return util.Errorf("%w: %s", ErrArchiveNotCurrent, sourceID)
 	}
+	if source.HoldsAnyFile() {
+		sources, err := b.ListSource()
+		if err != nil {
+			return util.Errorf("%w", err)
+		}
+		if slices.ContainsFunc(sources, (*Source).isReadable) {
+			return util.Errorf("%w: %s", ErrFileNotCurrent, sourceID)
+		}
+	}
+	return b.pointCurrentSourceAt(source)
+}
 
+func (b *Book) pointCurrentSourceAt(source *Source) error {
+	sourceID := source.ID()
 	meta := b.GetMeta()
 	meta.CurrentSource = sourceID
 	mirrorSourceFormatIntoBookMeta(meta, source)
 
-	err = b.setMeta(meta)
+	err := b.setMeta(meta)
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
@@ -632,12 +646,23 @@ func (b *Book) ResolveCurrentSource() (*Source, error) {
 		return nil, util.Errorf("%w", ErrSourceNotFound)
 	}
 
-	for i := len(sources) - 1; i >= 0; i-- {
-		if !sources[i].HoldsArchive() {
-			return sources[i], nil
-		}
+	if source := newestCurrentCandidate(sources); source != nil {
+		return source, nil
 	}
 	return sources[len(sources)-1], nil
+}
+
+func newestCurrentCandidate(sources []*Source) *Source {
+	var newestFile *Source
+	for _, source := range slices.Backward(sources) {
+		if source.isReadable() {
+			return source
+		}
+		if newestFile == nil && source.HoldsAnyFile() {
+			newestFile = source
+		}
+	}
+	return newestFile
 }
 
 func (b *Book) latestSourceExcluding(excludeID string) (*Source, error) {
@@ -649,17 +674,8 @@ func (b *Book) latestSourceExcluding(excludeID string) (*Source, error) {
 		return nil, util.Errorf("%w", err)
 	}
 
-	var latest *Source
-	for _, source := range sources {
-		if source.ID() == excludeID || source.HoldsArchive() {
-			continue
-		}
-		if latest == nil || source.ID() > latest.ID() {
-			latest = source
-		}
-	}
-
-	return latest, nil
+	remaining := slices.DeleteFunc(sources, func(source *Source) bool { return source.ID() == excludeID })
+	return newestCurrentCandidate(remaining), nil
 }
 
 func (b *Book) DeleteSource(sourceID string) error {
@@ -714,18 +730,14 @@ func (b *Book) handOverCurrentSource(leavingID string) error {
 		return util.Errorf("%w", err)
 	}
 
-	successorID := ""
-	if successor != nil {
-		successorID = successor.ID()
-	} else {
-		replacement, err := b.NewSource(nil)
+	if successor == nil {
+		successor, err = b.NewSource(nil)
 		if err != nil {
 			return util.Errorf("%w", err)
 		}
-		successorID = replacement.ID()
 	}
 
-	if err := b.SetCurrentSource(successorID); err != nil {
+	if err := b.pointCurrentSourceAt(successor); err != nil {
 		return util.Errorf("%w", err)
 	}
 

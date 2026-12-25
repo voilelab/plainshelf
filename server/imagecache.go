@@ -3,6 +3,8 @@ package server
 import (
 	"net/http"
 	"strings"
+
+	"github.com/voilelab/plainshelf/shelf"
 )
 
 func contentTypeForExt(ext string) string {
@@ -26,6 +28,13 @@ func contentTypeForExt(ext string) string {
 	default:
 		return "image/jpeg"
 	}
+}
+
+func sourceContentType(source *shelf.Source, ext string) string {
+	if source.HoldsAnyFile() {
+		return "application/octet-stream"
+	}
+	return contentTypeForExt(ext)
 }
 
 func (c *apiCore) cacheVisibility(r *http.Request) string {

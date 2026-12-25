@@ -80,6 +80,10 @@
     {
       "name": "epub-original",
       "covers": "An EPUB imported with its original kept: an epub source whose source.txt is one line naming the file, assets/ keeping it byte for byte, char_count 0 and no pages, beside the current md source converted from it; the book.json format mirrors md."
+    },
+    {
+      "name": "file-original",
+      "covers": "Originals of any file type kept in file sources: source.txt is one line naming the file, whose extension is unknown or absent, assets/ keeps it byte for byte, char_count 0 and no pages. A book holding only a file source has it as the current source and mirrors format file. Without a current_source pointer a readable source wins over a newer file source, and a file source over a newer epub source."
     }
   ]
 }

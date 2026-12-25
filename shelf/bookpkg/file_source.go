@@ -10,9 +10,11 @@ import (
 	"github.com/voilelab/plainshelf/shelf/internal/shelfutil"
 )
 
-var ErrFileSourceReadOnly = util.NewError("a pdf, epub or cbz source keeps its original file unchanged")
+var ErrFileSourceReadOnly = util.NewError("a source that stores an original file keeps it unchanged")
 
 var ErrArchiveNotCurrent = util.NewError("an epub or cbz source keeps the imported original and is read through a source made from it")
+
+var ErrFileNotCurrent = util.NewError("a file source is current only in a book with no readable source")
 
 var fileFormatExts = map[string]string{
 	BookFormatPDF:  ".pdf",
@@ -22,7 +24,7 @@ var fileFormatExts = map[string]string{
 
 func IsFileFormat(format string) bool {
 	_, ok := fileFormatExts[format]
-	return ok
+	return ok || format == BookFormatFile
 }
 
 func IsArchiveFormat(format string) bool {
@@ -31,6 +33,14 @@ func IsArchiveFormat(format string) bool {
 
 func (r *Source) HoldsArchive() bool {
 	return IsArchiveFormat(r.meta.Format)
+}
+
+func (r *Source) HoldsAnyFile() bool {
+	return r.meta.Format == BookFormatFile
+}
+
+func (r *Source) isReadable() bool {
+	return !r.HoldsArchive() && !r.HoldsAnyFile()
 }
 
 func (r *Source) HoldsText() bool {
@@ -42,19 +52,21 @@ func (r *Source) HoldsFile() bool {
 }
 
 func (r *Source) isOriginalFileName(name string) bool {
+	if r.HoldsAnyFile() {
+		return true
+	}
 	ext, ok := fileFormatExts[r.meta.Format]
 	return ok && strings.EqualFold(path.Ext(name), ext)
 }
 
 func (b *Book) NewFileSource(name string, file io.Reader, options NewSourceOptions) (*Source, error) {
-	ext, ok := fileFormatExts[options.Format]
-	if !ok {
+	if !IsFileFormat(options.Format) {
 		return nil, util.Errorf("%w: got %q", ErrInvalidBookFormat, options.Format)
 	}
 	if err := validateAssetSegment(name); err != nil {
 		return nil, util.Errorf("%w", err)
 	}
-	if !strings.EqualFold(path.Ext(name), ext) {
+	if ext, fixed := fileFormatExts[options.Format]; fixed && !strings.EqualFold(path.Ext(name), ext) {
 		return nil, util.Errorf("%w %q: a %s source holds a %s file", ErrInvalidAssetName, name, options.Format, ext)
 	}
 	if strings.ContainsAny(name, "\r\n") || strings.TrimSpace(name) != name {

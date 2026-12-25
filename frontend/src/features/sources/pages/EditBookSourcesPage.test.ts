@@ -161,6 +161,15 @@ describe('EditBookSourcesPage originals', () => {
     expect(downloadSource).toHaveBeenCalledWith('b1', 'picked');
   });
 
+  it.each([['md', false], ['epub', true]])('beside a %s source, offers to make a file current: %s', async (other, offered) => {
+    sources.value = [source('any', 'file'), source('conv', other)];
+    activeSourceId.value = 'any';
+    const host = await mount();
+    const notice = host.querySelector('[data-testid="file-source-notice"]');
+    expect(notice).not.toBeNull();
+    expect(notice?.querySelector('button') !== null).toBe(offered);
+  });
+
   it('warns that deleting the original ends conversions from it', async () => {
     const host = await mount();
     host.querySelector<HTMLButtonElement>('[data-delete="orig"]')?.click();

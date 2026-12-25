@@ -50,20 +50,24 @@ export function isPageDirection(value: unknown): value is PageDirection {
   return typeof value === 'string' && pageDirections.includes(value);
 }
 
-type SourceFormat = 'txt' | 'md' | 'images' | 'pdf' | 'epub' | 'cbz';
+type SourceFormat = 'txt' | 'md' | 'images' | 'pdf' | 'epub' | 'cbz' | 'file';
 
-const sourceFormats: readonly string[] = ['txt', 'md', 'images', 'pdf', 'epub', 'cbz'] satisfies SourceFormat[];
+const sourceFormats: readonly string[] = ['txt', 'md', 'images', 'pdf', 'epub', 'cbz', 'file'] satisfies SourceFormat[];
 
 export function isSourceFormat(value: unknown): value is SourceFormat {
   return typeof value === 'string' && sourceFormats.includes(value);
 }
 
-export function isFileFormat(format: string | undefined): format is 'pdf' | 'epub' | 'cbz' {
-  return format === 'pdf' || isArchiveFormat(format);
+export function isFileFormat(format: string | undefined): format is 'pdf' | 'epub' | 'cbz' | 'file' {
+  return format === 'pdf' || format === 'file' || isArchiveFormat(format);
 }
 
 export function isArchiveFormat(format: string | undefined): format is 'epub' | 'cbz' {
   return format === 'epub' || format === 'cbz';
+}
+
+export function isReadableFormat(format: string | undefined): boolean {
+  return format !== 'file' && !isArchiveFormat(format);
 }
 
 export function isPagedFormat(format: string | undefined): format is 'images' | 'pdf' {
@@ -72,4 +76,9 @@ export function isPagedFormat(format: string | undefined): format is 'images' | 
 
 export function originalFileName(sourceText: string): string | null {
   return sourceText.split(/\r?\n/, 1)[0].trim() || null;
+}
+
+export function fileExtension(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot < 0 ? '' : name.slice(dot);
 }

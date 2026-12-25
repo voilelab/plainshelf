@@ -27,21 +27,31 @@ type SourceDownload struct {
 	entries []assetEntry
 }
 
-func NominalDownloadExt(format string) string {
-	switch format {
+func (r *Source) DownloadExt() (string, error) {
+	switch r.meta.Format {
 	case BookFormatMarkdown:
-		return ".md"
+		return ".md", nil
 	case BookFormatImages:
-		return ".cbz"
+		return ".cbz", nil
+	case BookFormatFile:
+		name, err := r.OriginalFileName()
+		if err != nil {
+			return "", util.Errorf("%w", err)
+		}
+		return path.Ext(name), nil
 	}
-	if ext, ok := fileFormatExts[format]; ok {
-		return ext
+	if ext, ok := fileFormatExts[r.meta.Format]; ok {
+		return ext, nil
 	}
-	return ".txt"
+	return ".txt", nil
 }
 
 func (r *Source) OpenDownload() (*SourceDownload, error) {
-	d := &SourceDownload{Ext: NominalDownloadExt(r.meta.Format), source: r}
+	ext, err := r.DownloadExt()
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	d := &SourceDownload{Ext: ext, source: r}
 	switch {
 	case r.HoldsFile():
 		name, err := r.OriginalFileName()

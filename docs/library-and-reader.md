@@ -59,7 +59,7 @@ edits first. **Download** in a card's context menu saves the current version.
 | Text | `.txt` |
 | Markdown | `.md`, or a `.zip` with the text and its `assets/` folder when it has illustrations |
 | Images | `.cbz` with the pages numbered in reading order; the images are not converted |
-| PDF, EPUB, CBZ | The original file as it is in the shelf |
+| PDF, EPUB, CBZ, or a file kept as `file` | The original file as it is in the shelf |
 
 A page whose image is missing is left out of the `.cbz`, and its number is
 skipped. The reading direction is not part of the file.
