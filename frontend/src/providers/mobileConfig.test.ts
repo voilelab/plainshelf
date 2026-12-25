@@ -62,6 +62,7 @@ const {
   isShelfEntryUsable,
   isActiveShelfEntryUsable,
   loadShelfEntries,
+  moveDavShelfEntries,
   newShelfEntry,
   replaceShelfEntryToken,
   setActiveShelfEntry,
@@ -633,6 +634,41 @@ describe('a dav entry', () => {
     expect(secureStore.get('plainshelf.mobile.secret.entry-3')).toBe('new');
     expect(secureStore.has('plainshelf.mobile.secret.unknown')).toBe(false);
     expect(await loadShelfEntries()).toEqual(before);
+  });
+
+  describe('moving to a new address', () => {
+    const newUrl = 'http://192.168.1.77:20001/dav/default_shelf/';
+
+    beforeEach(async () => {
+      await reinit();
+      await upsertShelfEntry(davEntry(), 'old');
+      await upsertShelfEntry(davEntry({ id: 'entry-4', name: 'Alias' }), 'older');
+      await upsertShelfEntry(serverEntry());
+    });
+
+    it('changes only the address and token of the given entries', async () => {
+      const before = await loadShelfEntries();
+      await moveDavShelfEntries(['entry-3', 'entry-4'], newUrl, 'new');
+      expect(await loadShelfEntries()).toEqual({
+        ...before,
+        entries: before.entries.map((entry) => (entry.type === 'dav' ? { ...entry, davUrl: newUrl } : entry))
+      });
+      expect(secureStore.get('plainshelf.mobile.secret.entry-3')).toBe('new');
+      expect(secureStore.get('plainshelf.mobile.secret.entry-4')).toBe('new');
+    });
+
+    it.each([
+      ['the second token', () => secureSet.mockImplementationOnce(async ({ key, value }) => { secureStore.set(key, value); }).mockRejectedValueOnce(new Error('full'))],
+      ['the entry list', () => prefSet.mockRejectedValueOnce(new Error('full'))]
+    ])('restores every address and token when saving %s fails', async (_name, fail) => {
+      const before = await loadShelfEntries();
+      fail();
+      await expect(moveDavShelfEntries(['entry-3', 'entry-4'], newUrl, 'new')).rejects.toThrow('full');
+      expect(await loadShelfEntries()).toEqual(before);
+      expect(getShelfEntries()).toEqual(before.entries);
+      expect(secureStore.get('plainshelf.mobile.secret.entry-3')).toBe('old');
+      expect(secureStore.get('plainshelf.mobile.secret.entry-4')).toBe('older');
+    });
   });
 
   it('is named after its host when saved without a name', () => {

@@ -105,7 +105,15 @@ device by path alone:
   shelf.json      the source's shelf.json, so folder rules hold offline
   books/…         downloaded book packages, at their source paths
   tmp/            downloads in progress, cleared on open
+  move.json       only while a move to another address is unfinished
 ```
+
+When the Android app reconnects a shelf at a new address, the whole directory is
+renamed to the new scope's. `move.json` names both directories and the shelf
+entries that own the copies. An entry opened at its new address removes the
+record; one still saved with the old address, because the app stopped before
+saving the new one, takes its copies back. A move is refused when the new scope
+already has downloads, and never merges the two.
 
 Nothing in it is ever written to the source.
 

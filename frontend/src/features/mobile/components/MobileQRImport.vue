@@ -1,5 +1,11 @@
 <template>
   <div class="mobile-qr-import">
+    <div v-if="error || results.length" ref="outcome" class="mobile-qr-outcome">
+      <p v-if="error" role="alert">{{ error }}</p>
+      <ul v-if="results.length" aria-live="polite">
+        <li v-for="(result, index) in results" :key="index">{{ result.name }} — {{ t(result.message) }}</li>
+      </ul>
+    </div>
     <div v-if="collecting" class="mobile-qr-inputs">
       <button type="button" class="button" :disabled="busy" @click="scan">
         {{ t('mobileQR.scan') }}
@@ -49,9 +55,26 @@
       </fieldset>
       <slot />
     </div>
-    <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="preview">
-      <p v-if="mismatch" role="alert">{{ t(`mobileReconnect.${mismatch}`) }}</p>
+      <p v-if="match?.kind === 'notShared'" role="alert">{{ t('mobileReconnect.notShared') }}</p>
+      <template v-else-if="match?.kind === 'moved'">
+        <dl class="mobile-qr-addresses">
+          <dt>{{ t('mobileReconnect.savedAddress') }}</dt>
+          <dd>{{ reconnect?.davUrl }}</dd>
+          <dt>{{ t('mobileReconnect.newAddress') }}</dt>
+          <dd>{{ match.shelf.url }}</dd>
+        </dl>
+        <p v-if="!move" aria-live="polite">{{ t('mobileReconnect.comparing') }}</p>
+        <template v-else>
+          <p :role="move.verdict === 'sameShare' ? undefined : 'alert'">{{ t(moveMessageKey, move.counts) }}</p>
+          <template v-if="move.verdict !== 'different'">
+            <p>{{ t('mobileReconnect.moveHelp') }}</p>
+            <button type="button" class="button primary" :disabled="busy" @click="confirmMove">
+              {{ t('mobileReconnect.confirmMove') }}
+            </button>
+          </template>
+        </template>
+      </template>
       <template v-else>
         <p>{{ t(reconnect ? 'mobileReconnect.previewHelp' : 'mobileQR.previewHelp') }}</p>
         <ul>
@@ -66,9 +89,6 @@
       </template>
       <button type="button" class="button" :disabled="busy" @click="clear">{{ t('mobileShelfForm.cancel') }}</button>
     </template>
-    <ul v-if="results.length" aria-live="polite">
-      <li v-for="(result, index) in results" :key="index">{{ result.name }} — {{ t(result.message) }}</li>
-    </ul>
     <button v-if="openEntryID" type="button" class="button primary" :disabled="busy" @click="openShelf">
       {{ t(reconnect ? 'mobileReconnect.open' : 'mobileQR.open') }}
     </button>
@@ -76,12 +96,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useI18n } from '@/i18n';
-import { LocalShelf } from '@/providers/localShelf';
+import { LocalShelf, localShelfErrorKey } from '@/providers/localShelf';
 import {
   getShelfEntries,
+  getShelfEntryToken,
   newShelfEntry,
   replaceShelfEntryToken,
   setActiveShelfEntry,
@@ -90,10 +111,13 @@ import {
 } from '@/providers/mobileConfig';
 import { shelfSourceCheckMessageKey } from '@/utils/shelfSourceCheck';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
+import { moveSharedShelf } from '@/features/mobile/utils/moveSharedShelf';
 import {
+  judgeMove,
+  matchReconnect,
   pairAddressOf,
   planLanShareImport,
-  reconnectMismatch,
+  type MoveVerdict,
   type SharedShelfPlan
 } from '@/features/mobile/utils/lanShareImport';
 import MobileLanFinder from '@/features/mobile/components/MobileLanFinder.vue';
@@ -125,12 +149,25 @@ const collecting = computed(() => {
   const finished = results.value.length > 0 && results.value.every((result) => result.saved);
   return !preview.value && !importing.value && !finished;
 });
+const outcome = useTemplateRef<HTMLElement>('outcome');
+watch(
+  () => [error.value, results.value.length],
+  () => outcome.value?.scrollIntoView({ block: 'center' }),
+  { flush: 'post' }
+);
 const openEntryID = ref('');
 const allPlans = computed(() => planLanShareImport(preview.value?.shelves ?? [], getShelfEntries()));
 const plans = computed(() =>
   props.reconnect ? allPlans.value.filter((plan) => plan.existing.length) : allPlans.value
 );
-const mismatch = computed(() => (props.reconnect ? reconnectMismatch(props.reconnect, allPlans.value) : null));
+const match = computed(() => (props.reconnect ? matchReconnect(props.reconnect, allPlans.value) : null));
+const move = shallowRef<{ verdict: MoveVerdict; counts?: Record<string, number> } | null>(null);
+const moveMessageKey = computed(() => {
+  const verdict = move.value?.verdict;
+  return verdict === 'different' && move.value?.counts?.shared === 0
+    ? 'mobileReconnect.differentNoneShared'
+    : `mobileReconnect.${verdict}`;
+});
 let alive = true;
 onBeforeUnmount(() => {
   alive = false;
@@ -141,14 +178,65 @@ onBeforeUnmount(() => {
 function clear(): void {
   if (preview.value) preview.value.token = '';
   preview.value = null;
+  move.value = null;
   pasted.value = '';
   error.value = '';
+}
+
+async function show(parsed: NonNullable<typeof preview.value>): Promise<void> {
+  preview.value = parsed;
+  if (!props.reconnect || match.value?.kind !== 'moved') return;
+  const failure = await judgeNewAddress(props.reconnect, match.value.shelf.url, parsed.token)
+    .catch(() => 'mobileReconnect.compareFailed');
+  if (failure) {
+    clear();
+    error.value = t(failure);
+  }
+}
+
+async function judgeNewAddress(entry: DavShelfEntry, url: string, token: string): Promise<string | null> {
+  if ((await getShelfEntryToken(entry.id)) === token) {
+    move.value = { verdict: 'sameShare' };
+    return null;
+  }
+  const comparison = await LocalShelf.compareShareBooks({ entryId: entry.id, savedUrl: entry.davUrl, newUrl: url, token });
+  const failure = shelfSourceCheckMessageKey(comparison);
+  if (!failure) {
+    const { shared, saved, books } = comparison;
+    move.value = { verdict: judgeMove(comparison), counts: { shared, saved, books } };
+  }
+  return failure;
+}
+
+async function confirmMove(): Promise<void> {
+  if (busy.value || !props.reconnect || !preview.value || match.value?.kind !== 'moved') return;
+  const { token } = preview.value;
+  const { url, name } = match.value.shelf;
+  importing.value = true;
+  clear();
+  results.value = [];
+  busy.value = true;
+  try {
+    const check = await LocalShelf.checkSource({ source: 'plainshelf', url, username: '', secret: token });
+    const message = shelfSourceCheckMessageKey(check);
+    if (!alive) return;
+    if (!message) {
+      await moveSharedShelf(props.reconnect, url, token);
+      openEntryID.value = props.reconnect.id;
+    }
+    results.value = [{ name, message: message ?? 'mobileReconnect.addressUpdated', saved: !message }];
+  } catch (cause) {
+    results.value = [{ name, message: localShelfErrorKey(cause) ?? 'mobileReconnect.moveFailed', saved: false }];
+  } finally {
+    importing.value = false;
+    busy.value = false;
+  }
 }
 
 async function parse(text: string): Promise<void> {
   try {
     const parsed = await LocalShelf.parseLANShareQR({ text });
-    if (alive) preview.value = parsed;
+    if (alive) await show(parsed);
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : '';
     error.value = message || t('mobileQR.invalid');
@@ -177,7 +265,7 @@ async function pair(): Promise<void> {
   busy.value = true;
   try {
     const parsed = await LocalShelf.pairLANShare({ address, code });
-    if (alive) preview.value = parsed;
+    if (alive) await show(parsed);
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : '';
     const key = PAIR_ERROR_KEYS.find(([needle]) => message.includes(needle))?.[1];
@@ -232,7 +320,7 @@ async function importShelf({ shelf, existing }: SharedShelfPlan, token: string):
 }
 
 async function confirm(): Promise<void> {
-  if (busy.value || !preview.value || mismatch.value) return;
+  if (busy.value || !preview.value || (match.value && match.value.kind !== 'sameAddress')) return;
   const payload = preview.value;
   const confirmed = plans.value;
   importing.value = true;
@@ -271,6 +359,9 @@ async function openShelf(): Promise<void> {
 textarea, input { width: 100%; box-sizing: border-box; font: inherit; }
 .mobile-qr-pair { display: grid; gap: 8px; margin: 0; padding: 0; border: none; }
 .mobile-qr-pair legend { padding: 0; font-weight: 600; }
-.mobile-qr-pair p { margin: 0; }
+.mobile-qr-import p, .mobile-qr-addresses, .mobile-qr-addresses dd { margin: 0; }
+.mobile-qr-addresses { overflow-wrap: anywhere; }
+.mobile-qr-addresses dt { font-weight: 600; }
+.mobile-qr-addresses dd + dt { margin-top: 8px; }
 ul { padding-inline-start: 20px; overflow-wrap: anywhere; }
 </style>

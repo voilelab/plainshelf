@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/voilelab/plainshelf/internal/davfs"
 	"github.com/voilelab/plainshelf/internal/fsutil"
@@ -107,12 +108,77 @@ type SourceCheck struct {
 }
 
 func CheckSource(sourceType, rawURL, username, secret string) (SourceCheck, error) {
+	dav, err := probeSourceFS(sourceType, rawURL, username, secret)
+	if err != nil {
+		return SourceCheck{}, err
+	}
+	books, err := shelf.CountBookPackages(dav)
+	if err != nil {
+		return sourceCheckOf(err)
+	}
+	return SourceCheck{Books: books}, nil
+}
+
+const compareTimeout = time.Minute
+
+type SourceComparison struct {
+	SourceCheck
+	Saved  int `json:"saved"`
+	Shared int `json:"shared"`
+}
+
+func CompareSource(saved []string, sourceType, rawURL, username, secret string) (SourceComparison, error) {
+	check, err := CheckSource(sourceType, rawURL, username, secret)
+	if err != nil || check.Code != "" || check.Books == 0 || len(saved) == 0 {
+		return SourceComparison{SourceCheck: check, Saved: len(saved)}, err
+	}
+	ids, err := sourceBookIDs(sourceType, rawURL, username, secret)
+	if err != nil {
+		check, err := sourceCheckOf(err)
+		return SourceComparison{SourceCheck: check, Saved: len(saved)}, err
+	}
+	shared := 0
+	for _, id := range saved {
+		if ids[id] {
+			shared++
+		}
+	}
+	return SourceComparison{SourceCheck: SourceCheck{Books: len(ids)}, Saved: len(saved), Shared: shared}, nil
+}
+
+func sourceBookIDs(sourceType, rawURL, username, secret string) (map[string]bool, error) {
+	dav, err := probeSourceFS(sourceType, rawURL, username, secret)
+	if err != nil {
+		return nil, err
+	}
+	s, err := shelf.NewShelfFromFS(&shelf.ShelfConf{}, dav, "")
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	defer s.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), compareTimeout)
+	defer cancel()
+	if err := s.WaitReady(ctx); err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	books, err := s.ListBooks()
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	ids := make(map[string]bool, len(books))
+	for _, book := range books {
+		ids[book.ID()] = true
+	}
+	return ids, nil
+}
+
+func probeSourceFS(sourceType, rawURL, username, secret string) (fsutil.ReadFS, error) {
 	src := probeSourceConf(sourceType, rawURL, username, secret != "")
 	if src.Type != shelf.SourcePlainShelf && src.Type != shelf.SourceWebDAV {
-		return SourceCheck{}, util.Errorf("source type %q cannot be checked here", src.Type)
+		return nil, util.Errorf("source type %q cannot be checked here", src.Type)
 	}
 	if err := src.Validate(); err != nil {
-		return SourceCheck{}, util.Errorf("%w", err)
+		return nil, util.Errorf("%w", err)
 	}
 	opts := davfs.Options{Username: username}
 	if secret != "" {
@@ -120,17 +186,18 @@ func CheckSource(sourceType, rawURL, username, secret string) (SourceCheck, erro
 	}
 	dav, err := davfs.New(src.URL, opts)
 	if err != nil {
-		return SourceCheck{}, util.Errorf("%w", err)
+		return nil, util.Errorf("%w", err)
 	}
-	books, err := shelf.CountBookPackages(dav)
+	return dav, nil
+}
+
+func sourceCheckOf(err error) (SourceCheck, error) {
 	switch {
-	case err == nil:
-		return SourceCheck{Books: books}, nil
 	case errors.Is(err, shelf.ErrNotAShelf), errors.Is(err, fs.ErrNotExist):
 		return SourceCheck{Code: SourceCheckNotAShelf}, nil
 	case errors.Is(err, fsutil.ErrSourceUnauthorized):
 		return SourceCheck{Code: SourceCheckUnauthorized}, nil
-	case errors.Is(err, fsutil.ErrSourceUnavailable):
+	case errors.Is(err, fsutil.ErrSourceUnavailable), errors.Is(err, context.DeadlineExceeded):
 		return SourceCheck{Code: SourceCheckUnavailable}, nil
 	}
 	return SourceCheck{}, util.Errorf("%w", err)
