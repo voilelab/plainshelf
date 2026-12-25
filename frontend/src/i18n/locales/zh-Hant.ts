@@ -1029,6 +1029,7 @@ const zhHant = {
       loadFailed: '載入詳情失敗',
       deleteFailed: '刪除書籍失敗',
       downloadFailed: '下載書籍失敗',
+      exportNeedsServer: '需要連上伺服器才能匯出這個版本。',
       openFolderFailed: '開啟書籍資料夾失敗',
       moveFailed: '移動書籍失敗',
       copyFailed: '複製書籍失敗',
