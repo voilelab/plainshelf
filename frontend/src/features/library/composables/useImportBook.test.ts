@@ -14,7 +14,7 @@ vi.mock('@/providers', () => ({
 }));
 
 vi.mock('@/i18n', () => ({
-  t: (key: string) => key
+  t: (key: string, params?: { files?: string }) => (params?.files ? `${key} ${params.files}` : key)
 }));
 
 import { useImportBook, type ImportUnit } from './useImportBook';
@@ -53,6 +53,36 @@ describe('useImportBook', () => {
     book.setBookFiles([bookFile(name)]);
     await book.submitFiles('/');
     expect(mocks.importBook).toHaveBeenCalledWith(expect.objectContaining({ title, strategy: undefined }));
+  });
+
+  it('names the FB2 files that were only kept', async () => {
+    mocks.importBook.mockResolvedValueOnce({ id: 'a', format: 'file' }).mockResolvedValueOnce({ id: 'b', format: 'md' });
+    mocks.importBook.mockResolvedValueOnce({ id: 'c', format: 'file' });
+    const book = useImportBook();
+    book.setBookFiles([bookFile('a.fb2'), bookFile('b.fbz'), bookFile('c.mobi')]);
+    const result = await book.submitFiles('/');
+    expect(result?.failedCount).toBe(0);
+    expect(book.notice.value).toBe('libraryForms.importBook.results.notConverted a.fb2');
+    book.setBookFiles([]);
+    expect(book.notice.value).toBe('');
+  });
+
+  it('names a desktop FB2 file that was only kept', async () => {
+    mocks.importBookFromLocalPath.mockResolvedValueOnce({ id: 'a', format: 'file' });
+    const book = useImportBook();
+    await book.submitLocalPaths(['/books/a.fb2.zip'], '/');
+    expect(book.notice.value).toBe('libraryForms.importBook.results.notConverted a.fb2.zip');
+  });
+
+  it.each([['plain', 'plain'], ['images', 'markdown']] as const)('sends a chosen %s layout for FB2 as %s', async (chosen, sent) => {
+    mocks.importBook.mockResolvedValue({ id: 'a' });
+    const book = useImportBook();
+    book.setEpubStrategy({ preset: chosen, include_description: false });
+    book.setBookFiles([bookFile('a.fb2')]);
+    await book.submitFiles('/');
+    expect(mocks.importBook).toHaveBeenCalledWith(
+      expect.objectContaining({ strategy: { preset: sent, include_description: false } })
+    );
   });
 
   it.each(['a.zip', 'a.doc', 'a.docm', 'a.html'])('never sends %s', async (name) => {
@@ -217,8 +247,8 @@ describe('useImportBook', () => {
   it('classifies an abort-driven executor rejection as cancelled', async () => {
     const executor = vi.fn((unit: ImportUnit, signal: AbortSignal) =>
       unit.filename === 'a'
-        ? Promise.resolve('id-a')
-        : new Promise<string>((_, reject) => {
+        ? Promise.resolve({ id: 'id-a' })
+        : new Promise<never>((_, reject) => {
             signal.addEventListener('abort', () => reject(new Error('aborted')));
           })
     );
@@ -392,7 +422,7 @@ describe('useImportBook', () => {
       [{ filename: 'x', title: 'X' }, { filename: 'y', title: 'Y' }],
       async () => {
         book.abort();
-        return 'id-x';
+        return { id: 'id-x' };
       }
     );
 
@@ -401,7 +431,7 @@ describe('useImportBook', () => {
   });
 
   it('drives an arbitrary executor without touching File uploads', async () => {
-    const executor = vi.fn(async (unit: ImportUnit) => `id-${unit.filename}`);
+    const executor = vi.fn(async (unit: ImportUnit) => ({ id: `id-${unit.filename}` }));
     const units: ImportUnit[] = [
       { filename: 'x', title: 'X' },
       { filename: 'y', title: 'Y' }

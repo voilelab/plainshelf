@@ -10,6 +10,7 @@ import { createWailsPlatform } from './wailsBookshelfProvider';
 export interface DesktopImportBookResult {
   path?: string;
   id?: string;
+  format?: string;
   error?: string;
 }
 

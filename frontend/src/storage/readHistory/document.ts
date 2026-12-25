@@ -1,3 +1,4 @@
+import { withMovedShelf } from '@/storage/deviceDocument';
 
 const READ_HISTORY_DOCUMENT_VERSION = 1;
 export const DEFAULT_READ_HISTORY_LIMIT = 100;
@@ -128,4 +129,14 @@ export function withLimit(doc: ReadHistoryDocument, limit: number): ReadHistoryD
   }
 
   return { ...doc, limit: normalized, shelves };
+}
+
+export function withMovedReadHistory(
+  doc: ReadHistoryDocument,
+  fromKey: string,
+  toKey: string
+): ReadHistoryDocument {
+  return withMovedShelf(doc, fromKey, toKey, (moved, existing) =>
+    [...new Set([...moved, ...existing])].slice(0, doc.limit)
+  );
 }

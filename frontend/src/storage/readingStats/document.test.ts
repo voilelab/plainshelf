@@ -10,7 +10,8 @@ import {
   READING_STATS_RETENTION_DAYS,
   serializeReadingStatsDocument,
   toIsoDate,
-  withReadingSeconds
+  withReadingSeconds,
+  withMovedReadingStats
 } from './document';
 
 const NOW = new Date('2026-08-02T10:00:00');
@@ -185,5 +186,20 @@ describe('getReadingStatsRange', () => {
 
   it('returns an empty map for an inverted range', () => {
     expect(getReadingStatsRange(doc, KEY, '2026-08-01', '2026-07-31')).toEqual({});
+  });
+});
+
+describe('withMovedReadingStats', () => {
+  it('adds up the same day, at most a whole day', () => {
+    const doc = {
+      version: 1,
+      shelves: {
+        old: { '2026-12-01': 60, '2026-12-02': 80_000, '2026-12-03': 5 },
+        new: { '2026-12-01': 30, '2026-12-02': 80_000 }
+      }
+    };
+    expect(withMovedReadingStats(doc, 'old', 'new').shelves).toEqual({
+      new: { '2026-12-01': 90, '2026-12-02': 86_400, '2026-12-03': 5 }
+    });
   });
 });

@@ -21,6 +21,7 @@ commit `1e7b393`; the landscape row is from 2026-12-25, with wasmdroid commit
 | Download a book, stop the server, read the book | Works |
 | Export a comic, a PDF, an illustrated Markdown book, and kept CBZ and EPUB originals | Works; each file in `Documents/PlainShelf/` has the SHA-256 of the server's download |
 | Export a downloaded PDF with the server stopped, then export it again over the first file | Works |
+| Fill the phone's storage to test a full disk | Not possible: `fallocate` is refused, and writing the file instead ran the 16 GB host out of memory and killed the browser |
 | Open an external link | Opens the phone's browser as a Custom Tab; the target page was not checked |
 | Create a local shelf | Works; importing into it was not tried |
 | Landscape with the navigation buttons on either side | Works; run `wm user-rotation lock 1` or `lock 3` in the Terminal, and `lock 0` to go back |

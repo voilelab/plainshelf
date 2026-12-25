@@ -70,7 +70,7 @@ deployment, review [Local Shelf File Source](configuring-local-shelf.md).
 
 ## 3. Add a book
 
-Open the library, choose **Import**, and select a `.txt`, `.md`, `.epub`, `.cbz` or `.pdf` file.
+Open the library, choose **Import**, and select a `.txt`, `.md`, `.epub`, `.fb2`, `.cbz` or `.pdf` file.
 The dialog names the shelf the book goes to. If supported files fail, **Retry
 unfinished files** imports only those again.
 
@@ -83,6 +83,9 @@ once, the book detail page, search, and the reader's touch gestures.
 An EPUB is converted to text as it is imported; see
 [EPUB import](epub-import.md) for what is kept, what is dropped, and how to
 choose the output layout.
+
+An FB2 file (`.fb2`, `.fb2.zip` or `.fbz`) is converted the same way; see
+[FB2 import](fb2-import.md).
 
 A CBZ is extracted into an ordered image source, and the archive is kept beside
 it; see [CBZ import](cbz-import.md) for supported images, metadata, and limits.
@@ -97,7 +100,6 @@ the rest of your books and get them back later:
 | Kind | Extensions |
 |---|---|
 | Kindle | `.mobi`, `.prc`, `.azw`, `.azw3`, `.azw4`, `.kfx` |
-| FB2 | `.fb2`, `.fb2.zip`, `.fbz` |
 | Kobo | `.kepub` (a `.kepub.epub` file is imported as an EPUB) |
 | Comic archives | `.cbr`, `.cb7`, `.cbt` |
 | Other | `.djvu`, `.docx` |

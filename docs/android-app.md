@@ -16,6 +16,10 @@ plugin reaches its own files in Documents with no permission; on Android 10 and
 below it needs both `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`
 (declared with `maxSdkVersion="29"`).
 
+Exporting to a name that is already there replaces the earlier file only once the
+new one is complete, so a failed export keeps the earlier file. While it runs,
+the folder needs room for both.
+
 Exporting from a server shelf needs the server. While it is unreachable, a
 downloaded book still exports as text, as Markdown without illustrations, or as
 its original PDF; for other versions and the whole book the app says, below the buttons, that
@@ -458,11 +462,13 @@ cannot tell the copy from the original. To compare, the app contacts the new
 address with the token from the share, never with the saved one.
 
 **Update address** first checks the new address, then changes the saved address
-and token and keeps the shelf's name and downloaded books. Entries for the same
-address share their downloads and move together; reconnect the computer's other
+and token and keeps the shelf's name, downloaded books, reading positions,
+history and statistics. Reading data already kept for the new address is merged:
+each book keeps its later position, and reading time on the same day adds up.
+Entries for the same address share their downloads and move together; reconnect the computer's other
 shelves one by one. If any step fails or the app is closed midway, the shelf
 keeps its old address and downloads. The app also changes nothing when the device
 already has downloaded books for the new address: open that shelf, or remove its
-downloads and try again. Reading positions, history and statistics are filed by
-address and start over. Editing a shelf's URL by hand does not move its
-downloads.
+downloads and try again. If the address is saved but the reading data cannot be
+moved, the next app start retries. Editing a shelf's URL by hand moves neither
+downloads nor reading data.

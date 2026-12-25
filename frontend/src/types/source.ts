@@ -31,6 +31,8 @@ export interface DeriveSourceOptions {
   setCurrent?: boolean;
 }
 
+export type DerivableFormat = 'epub' | 'cbz' | 'fb2';
+
 export interface SourcePage {
   name: string;
   missing: boolean;
@@ -76,6 +78,12 @@ export function isPagedFormat(format: string | undefined): format is 'images' | 
 
 export function originalFileName(sourceText: string): string | null {
   return sourceText.split(/\r?\n/, 1)[0].trim() || null;
+}
+
+export const fb2Extensions: readonly string[] = ['.fb2', '.fb2.zip', '.fbz'];
+
+export function isFB2File(name: string): boolean {
+  return fb2Extensions.includes(fileExtension(name).toLowerCase());
 }
 
 export function fileExtension(name: string): string {

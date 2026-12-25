@@ -1,3 +1,4 @@
+import { withMovedShelf } from '@/storage/deviceDocument';
 
 export const READING_STATS_DOCUMENT_VERSION = 1;
 
@@ -157,4 +158,18 @@ export function withReadingSeconds(
   days[date] = clamp((days[date] ?? 0) + added, 0, MAX_SECONDS_PER_DAY);
 
   return { ...doc, shelves: { ...doc.shelves, [key]: days } };
+}
+
+export function withMovedReadingStats(
+  doc: ReadingStatsDocument,
+  fromKey: string,
+  toKey: string
+): ReadingStatsDocument {
+  return withMovedShelf(doc, fromKey, toKey, (moved, existing) => {
+    const days = { ...existing };
+    for (const [date, seconds] of Object.entries(moved)) {
+      days[date] = clamp((days[date] ?? 0) + seconds, 0, MAX_SECONDS_PER_DAY);
+    }
+    return days;
+  });
 }

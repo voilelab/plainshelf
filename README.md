@@ -30,9 +30,11 @@ deployment does and does not protect.
 - Imports and reads plain text and Markdown books
 - Imports EPUB files, keeping the original and converting it to plain text,
   Markdown, or comic pages for reading
+- Imports FB2 files, keeping the original and converting it to plain text or
+  Markdown for reading
 - Imports CBZ comics, keeping the archive and reading its pages one at a time
 - Keeps PDF files as they are and reads them one page at a time
-- Keeps Kindle, FB2, KEPUB, CBR/CB7/CBT, DJVU and DOCX files for download, without
+- Keeps Kindle, KEPUB, CBR/CB7/CBT, DJVU and DOCX files for download, without
   reading them
 - Organizes books in nested, filesystem-backed folders
 - Keeps stable book IDs when titles or folders change
@@ -40,7 +42,7 @@ deployment does and does not protect.
 - Runs as a local server, a macOS desktop app, or an experimental Android client
   that reads from a server or straight from a shelf folder on pCloud
 
-PlainShelf is not a Calibre replacement. Original EPUB and CBZ files are kept
+PlainShelf is not a Calibre replacement. Original EPUB, FB2 and CBZ files are kept
 unchanged, but the reader reads the converted copy, and a PDF is never converted
 or OCR'd. The pCloud support is read-only storage, not sync. See
 [Project boundaries](docs/index.md#project-boundaries) for what is out of scope.

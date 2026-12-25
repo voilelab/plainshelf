@@ -10,6 +10,7 @@ import {
   parseReadingProgressDocument,
   serializeReadingProgressDocument,
   withBookReadingOffset,
+  withMovedReadingProgress,
   type ProgressEntry,
   type ReadingProgressDocument
 } from './document';
@@ -44,6 +45,10 @@ export class ReadingProgressStore extends DeviceDocumentStore<ReadingProgressDoc
     await this.mutate((doc) =>
       withBookReadingOffset(doc, shelfKey, bookID, progress.char_offset, progress.at)
     );
+  }
+
+  async move(fromKey: string, toKey: string): Promise<void> {
+    await this.mutate((doc) => withMovedReadingProgress(doc, fromKey, toKey));
   }
 }
 
@@ -115,4 +120,8 @@ export function saveLocalReadingProgress(
   progress: BookmarkPayload
 ): Promise<void> {
   return getReadingProgressStore().save(requireProgressKey(), bookID, progress);
+}
+
+export function moveLocalReadingProgress(fromKey: string, toKey: string): Promise<void> {
+  return getReadingProgressStore().move(fromKey, toKey);
 }

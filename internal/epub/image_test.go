@@ -135,7 +135,7 @@ func TestKeepImagesRespectsThePerImageBudget(t *testing.T) {
 	entries := illustratedEntries()
 	for i := range entries {
 		if entries[i].name == "OEBPS/images/plate.png" {
-			entries[i].body = strings.Repeat("x", maxImageBytes+1)
+			entries[i].body = strings.Repeat("x", MaxImageBytes+1)
 		}
 	}
 

@@ -17,8 +17,8 @@ const (
 	maxDocumentBytes = 32 << 20
 	maxTotalBytes    = 256 << 20
 
-	maxImageBytes      = 8 << 20
-	maxTotalImageBytes = 64 << 20
+	MaxImageBytes      = 8 << 20
+	MaxTotalImageBytes = 64 << 20
 )
 
 var errZipEntryTooLarge = errors.New("zip entry exceeds the maximum supported size")
