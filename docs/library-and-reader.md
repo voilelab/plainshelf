@@ -79,6 +79,10 @@ on its page; **Read** still opens the converted text. For PDFs, choose
 them there instead of in the built-in reader, which stays the default. The
 choice is saved on the device.
 
+The Android app has the same button and setting, but always opens a read-only
+copy; see [Android app](android-app.md#opening-a-file-in-another-app). The rest
+of this section is about the desktop app.
+
 What the program opens depends on the shelf:
 
 - **A shelf on this computer or a network folder that you can change:** the file

@@ -49,7 +49,7 @@ describe('useExternalOpen', () => {
   });
 
   it.each([
-    ['no program', () => Promise.resolve({ code: 'NO_APP' }), 'No program on this computer'],
+    ['no program', () => Promise.resolve({ code: 'NO_APP' }), 'No program on this device'],
     ['a failed launch', () => Promise.resolve({ code: 'LAUNCH_FAILED' }), 'could not be started'],
     ['a failed read', () => Promise.reject(new Error('source offline')), 'source offline']
   ])('explains %s and offers the download', async (_name, open, message) => {
@@ -62,6 +62,33 @@ describe('useExternalOpen', () => {
     expect(toasts.value[0]).toMatchObject({ variant: 'danger', message: expect.stringContaining(message) });
     toasts.value[0].action?.run();
     expect(saveSourceToFile).toHaveBeenCalledWith('book-1', 'src');
+  });
+
+  it('says where the fallback download was saved', async () => {
+    usePlatform({
+      openSourceExternally: vi.fn().mockResolvedValue({ code: 'NO_APP' }),
+      saveSourceToFile: vi.fn().mockResolvedValue('Documents/PlainShelf/Book.epub')
+    });
+
+    await useExternalOpen().openExternally('book-1', 'src');
+    toasts.value[0].action?.run();
+
+    await vi.waitFor(() =>
+      expect(toasts.value.map((toast) => toast.message)).toContain('Exported to Documents/PlainShelf/Book.epub')
+    );
+  });
+
+  it('asks for a connection without offering a download that would fail too', async () => {
+    usePlatform({
+      openSourceExternally: vi.fn().mockResolvedValue({ code: 'NEEDS_CONNECTION' }),
+      saveSourceToFile: vi.fn()
+    });
+
+    await useExternalOpen().openExternally('book-1', 'src');
+
+    expect(toasts.value).toHaveLength(1);
+    expect(toasts.value[0]).toMatchObject({ variant: 'danger', message: expect.stringContaining('not on this device') });
+    expect(toasts.value[0].action).toBeUndefined();
   });
 
   it('says when a read-only copy was opened', async () => {

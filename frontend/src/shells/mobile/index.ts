@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { listServerShelves } from '@/api/shelves';
 import { createMobilePlatform } from './platform';
 import { setApiTransport } from '@/api/client';
@@ -10,6 +11,7 @@ import {
   openEmbeddedPCloudShelf
 } from '@/providers/embeddedPCloud';
 import { localShelfFetch } from '@/providers/localShelf';
+import { removeStaleOpenedCopies } from './externalOpen';
 import { MobileBookshelfProvider } from '@/providers/mobileBookshelfProvider';
 import {
   getActiveShelfEntry,
@@ -43,6 +45,7 @@ function isUsableEmbeddedEntry(entry: ShelfEntry | null): entry is PCloudShelfEn
 export async function installMobileShell(): Promise<void> {
   await initMobileConfig();
   await adoptLocalShelves();
+  if (Capacitor.isNativePlatform()) void removeStaleOpenedCopies();
   const active = getActiveShelfEntry();
   const isLocal = active?.type === 'local';
   const wrapsRemote = !isLocal && !isUsableEmbeddedEntry(active);

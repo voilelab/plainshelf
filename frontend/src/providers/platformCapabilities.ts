@@ -51,6 +51,7 @@ export interface PlatformCapabilities {
   chooseShelfDirectory?(): Promise<string | null>;
   saveSourceToFile?(bookId: string, sourceId: string): Promise<string | void>;
   openSourceExternally?(bookId: string, sourceId: string): Promise<ExternalOpenResult>;
+  externalOpenUsesCopy?: boolean;
   downloadsByLink?: boolean;
   openReader?(id: string, section?: number): Promise<void>;
   openExternalUrl?(url: string): Promise<void>;

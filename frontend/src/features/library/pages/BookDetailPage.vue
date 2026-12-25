@@ -409,7 +409,13 @@ const {
   }
 });
 
-const { canOpenExternally, opensPdfExternally, openExternally, isOpeningExternally } = useExternalOpen();
+const {
+  canOpenExternally,
+  alwaysOpensCopy,
+  opensPdfExternally,
+  openExternally,
+  isOpeningExternally
+} = useExternalOpen();
 const epubOriginal = computed(() =>
   canOpenExternally.value
     ? sources.value
@@ -421,7 +427,7 @@ const epubOriginal = computed(() =>
 const readsExternally = computed(() => opensPdfExternally.value && book.value?.format === 'pdf');
 const externalOpenNote = computed(() => {
   if (!epubOriginal.value && !readsExternally.value) return '';
-  if (readOnly.value) return t('externalOpen.copyNote');
+  if (readOnly.value || alwaysOpensCopy.value) return t('externalOpen.copyNote');
   return readsExternally.value ? t('externalOpen.pdfNote') : t('externalOpen.epubNote');
 });
 
