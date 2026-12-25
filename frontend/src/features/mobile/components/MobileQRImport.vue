@@ -53,10 +53,15 @@
     <template v-if="preview">
       <p v-if="match?.kind === 'notShared'" role="alert">{{ t('mobileReconnect.notShared') }}</p>
       <template v-else-if="match?.kind === 'moved'">
-        <p>{{ t('mobileReconnect.addressChange', { from: reconnect?.davUrl ?? '', to: match.shelf.url }) }}</p>
+        <dl class="mobile-qr-addresses">
+          <dt>{{ t('mobileReconnect.savedAddress') }}</dt>
+          <dd>{{ reconnect?.davUrl }}</dd>
+          <dt>{{ t('mobileReconnect.newAddress') }}</dt>
+          <dd>{{ match.shelf.url }}</dd>
+        </dl>
         <p v-if="!move" aria-live="polite">{{ t('mobileReconnect.comparing') }}</p>
         <template v-else>
-          <p :role="move.verdict === 'sameShare' ? undefined : 'alert'">{{ t(`mobileReconnect.${move.verdict}`, move.counts) }}</p>
+          <p :role="move.verdict === 'sameShare' ? undefined : 'alert'">{{ t(moveMessageKey, move.counts) }}</p>
           <template v-if="move.verdict !== 'different'">
             <p>{{ t('mobileReconnect.moveHelp') }}</p>
             <button type="button" class="button primary" :disabled="busy" @click="confirmMove">
@@ -149,6 +154,12 @@ const plans = computed(() =>
 );
 const match = computed(() => (props.reconnect ? matchReconnect(props.reconnect, allPlans.value) : null));
 const move = shallowRef<{ verdict: MoveVerdict; counts?: Record<string, number> } | null>(null);
+const moveMessageKey = computed(() => {
+  const verdict = move.value?.verdict;
+  return verdict === 'different' && move.value?.counts?.shared === 0
+    ? 'mobileReconnect.differentNoneShared'
+    : `mobileReconnect.${verdict}`;
+});
 let alive = true;
 onBeforeUnmount(() => {
   alive = false;
@@ -340,6 +351,9 @@ async function openShelf(): Promise<void> {
 textarea, input { width: 100%; box-sizing: border-box; font: inherit; }
 .mobile-qr-pair { display: grid; gap: 8px; margin: 0; padding: 0; border: none; }
 .mobile-qr-pair legend { padding: 0; font-weight: 600; }
-.mobile-qr-pair p { margin: 0; }
+.mobile-qr-import p, .mobile-qr-addresses, .mobile-qr-addresses dd { margin: 0; }
+.mobile-qr-addresses { overflow-wrap: anywhere; }
+.mobile-qr-addresses dt { font-weight: 600; }
+.mobile-qr-addresses dd + dt { margin-top: 8px; }
 ul { padding-inline-start: 20px; overflow-wrap: anywhere; }
 </style>

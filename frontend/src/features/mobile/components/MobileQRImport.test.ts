@@ -342,10 +342,13 @@ describe('reconnecting a shelf whose address changed', () => {
     expect(JSON.stringify([mocks.compare.mock.calls, mocks.check.mock.calls, mocks.moveShelf.mock.calls])).not.toContain('old-token');
   });
 
-  it('offers no move to another shelf with the same ID', async () => {
-    mocks.compare.mockResolvedValue({ books: 12, saved: 10, shared: 0 });
+  it.each([
+    [0, 'None of the 10 books'],
+    [2, 'Only 2 of the 10 books']
+  ])('offers no move to another shelf with the same ID and %i shared books', async (shared, shown) => {
+    mocks.compare.mockResolvedValue({ books: 12, saved: 10, shared });
     const host = await scanned(saved);
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('another shelf with the same ID');
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(shown);
     expect(buttons(host)).toEqual(['Cancel']);
   });
 
