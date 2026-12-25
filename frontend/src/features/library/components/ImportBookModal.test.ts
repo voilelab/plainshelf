@@ -4,10 +4,12 @@ import { createApp, h, nextTick, reactive, type App } from 'vue';
 
 const mocks = vi.hoisted(() => ({
   importBook: vi.fn(),
+  importBookFromLocalPath: vi.fn(),
   getEpubImportStrategySetting: vi.fn()
 }));
 
 vi.mock('@/providers', () => ({ bookshelfWriter: () => mocks }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks }));
 vi.mock('@/api/settings', () => ({ getEpubImportStrategySetting: mocks.getEpubImportStrategySetting }));
 vi.mock('@/composables/useBookStore', () => ({ useBookStore: () => ({ fetchBooks: vi.fn() }) }));
 vi.mock('@/composables/useFolderStore', () => ({ useFolderStore: () => ({ fetchFolders: vi.fn() }) }));
@@ -35,11 +37,11 @@ async function flush(): Promise<void> {
   await nextTick();
 }
 
-async function mount(droppedFiles: File[]): Promise<HTMLElement> {
+async function mount(droppedFiles: File[], localPaths: string[] = []): Promise<HTMLElement> {
   const host = document.createElement('div');
   document.body.append(host);
   const state = reactive({ open: false });
-  app = createApp({ setup: () => () => h(ImportBookModal, { open: state.open, droppedFiles }) });
+  app = createApp({ setup: () => () => h(ImportBookModal, { open: state.open, droppedFiles, localPaths }) });
   app.mount(host);
   state.open = true;
   await flush();
@@ -57,6 +59,7 @@ function readingOf(host: HTMLElement, format: string): string {
 beforeEach(() => {
   setLocale('en');
   mocks.importBook.mockReset().mockResolvedValue({ id: 'book' });
+  mocks.importBookFromLocalPath.mockReset().mockResolvedValue({ id: 'book' });
   mocks.getEpubImportStrategySetting.mockReset().mockResolvedValue({ preset: 'images', include_description: true });
 });
 
@@ -77,6 +80,27 @@ describe('ImportBookModal format groups', () => {
     expect(readingOf(host, 'cbz')).toBe('Comic pages');
     expect(readingOf(host, 'epub')).toBe('Comic pages, or Markdown when it has none');
     expect(host.querySelector<HTMLDetailsElement>('[data-testid="epub-advanced"]')?.open).toBe(false);
+  });
+
+  it.each([
+    ['en', 'Kept only', 'Cannot be read in PlainShelf, only downloaded'],
+    ['zh-Hant', '只保存', '不能在 PlainShelf 閱讀，只能下載']
+  ] as const)('says in %s before sending that some originals are only kept', async (locale, label, reading) => {
+    setLocale(locale);
+    const host = await mount([file('a.AZW3'), file('b.fb2.zip'), file('c.kepub.epub'), file('d.zip')]);
+
+    const group = host.querySelector('[data-format="file"]');
+    expect(group?.querySelector('.format-badge')?.textContent).toBe(label);
+    expect([...(group?.querySelectorAll('.file-name') ?? [])].map((name) => name.textContent)).toEqual(['a.AZW3', 'b.fb2.zip']);
+    expect(readingOf(host, 'file')).toBe(reading);
+    expect(host.querySelector('[data-format="epub"] .file-name')?.textContent).toBe('c.kepub.epub');
+    expect(host.querySelector('[data-format="other"] .file-name')?.textContent).toBe('d.zip');
+    expect(mocks.importBook).not.toHaveBeenCalled();
+  });
+
+  it('lists the kept-only types in the file picker', async () => {
+    const accept = (await mount([])).querySelector('input')?.accept.split(',');
+    expect(accept).toEqual(expect.arrayContaining(['.txt', '.mobi', '.kfx', '.fb2.zip', '.zip', '.kepub', '.cbr', '.djvu', '.docx']));
   });
 
   it('shows no EPUB choice without an EPUB', async () => {
@@ -111,6 +135,37 @@ describe('ImportBookModal format groups', () => {
   });
 });
 
+describe('ImportBookModal desktop paths', () => {
+  it('imports readable files at once', async () => {
+    await mount([], ['/books/a.txt']);
+    expect(mocks.importBookFromLocalPath).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for Import when a file can only be kept', async () => {
+    const host = await mount([], ['/books/a.txt', '/books/b.mobi']);
+    expect(mocks.importBookFromLocalPath).not.toHaveBeenCalled();
+    expect(readingOf(host, 'file')).toContain('Cannot be read');
+
+    host.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await flush();
+    expect(mocks.importBookFromLocalPath.mock.calls.map(([path]) => path)).toEqual(['/books/a.txt', '/books/b.mobi']);
+  });
+
+  it('drops the waiting paths once other files are chosen', async () => {
+    const host = await mount([], ['/books/b.mobi']);
+    const input = host.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error('the file input is missing');
+    Object.defineProperty(input, 'files', { value: [file('c.txt')] });
+    input.dispatchEvent(new Event('change'));
+    await nextTick();
+
+    host.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await flush();
+    expect(mocks.importBookFromLocalPath).not.toHaveBeenCalled();
+    expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['c.txt']);
+  });
+});
+
 describe('ImportBookModal submit', () => {
   it('names the shelf the books go to', async () => {
     const host = await mount([file('a.txt')]);
@@ -132,7 +187,7 @@ describe('ImportBookModal submit', () => {
     expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['a.txt', 'b.txt', 'b.txt']);
   });
 
-  it.each([[['a.txt', 'b.mobi']], [['b.mobi']]])('offers only Done once %j leaves unsupported files', async (names) => {
+  it.each([[['a.txt', 'b.zip']], [['b.zip']]])('offers only Done once %j leaves unsupported files', async (names) => {
     const host = await mount(names.map(file));
     const form = host.querySelector<HTMLFormElement>('form.import-form');
     form?.requestSubmit();

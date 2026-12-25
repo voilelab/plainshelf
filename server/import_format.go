@@ -16,13 +16,40 @@ const (
 	maxFileImportSize = 512 << 20
 )
 
-const unsupportedImportMessage = "book file must be a .txt, .md, .epub, .cbz or .pdf file"
+var readableImportExts = []string{".txt", ".md", ".epub", ".cbz", ".pdf"}
+
+var originalImportExts = []string{
+	".mobi", ".prc", ".azw", ".azw3", ".azw4", ".kfx",
+	".fb2", ".fb2.zip", ".fbz",
+	".kepub",
+	".cbr", ".cb7", ".cbt",
+	".djvu", ".docx",
+}
+
+var unsupportedImportMessage = "book file must be one of: " +
+	strings.Join(slices.Concat(readableImportExts, originalImportExts), ", ")
+
+var originalImportFormat = importFormat{
+	label:        "file",
+	anyMediaType: true,
+	maxSize:      maxFileImportSize,
+	create:       (*importHandlers).createOriginalBook,
+}
+
+func ImportPickerExts() []string {
+	exts := slices.Clone(readableImportExts)
+	for _, ext := range originalImportExts {
+		exts = append(exts, filepath.Ext(ext))
+	}
+	return exts
+}
 
 type importFormat struct {
 	label             string
 	mediaTypes        []string
 	mediaTypeHint     string
 	mediaTypeRequired bool
+	anyMediaType      bool
 	maxSize           int64
 	create            func(*importHandlers, *shelf.ShelfData, importFile) (*shelf.Book, error)
 }
@@ -67,11 +94,18 @@ var importFormats = map[string]importFormat{
 }
 
 func importFormatOf(filename string) (importFormat, bool) {
-	format, ok := importFormats[strings.ToLower(filepath.Ext(strings.TrimSpace(filename)))]
+	ext := strings.ToLower(shelf.OriginalFileExt(strings.TrimSpace(filename)))
+	if slices.Contains(originalImportExts, ext) {
+		return originalImportFormat, true
+	}
+	format, ok := importFormats[ext]
 	return format, ok
 }
 
 func (f importFormat) acceptsContentType(contentType string) bool {
+	if f.anyMediaType {
+		return true
+	}
 	contentType = strings.TrimSpace(contentType)
 	if contentType == "" {
 		return !f.mediaTypeRequired

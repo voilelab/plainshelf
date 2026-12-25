@@ -23,12 +23,26 @@ const en = {
   },
   mobileReconnect: {
     title: 'Reconnect “{name}”',
-    help: 'If the sharing computer was reinstalled or its token was replaced, get the new token here. The name and downloaded books are kept.',
+    help: 'If the sharing computer was reinstalled, got a new IP address or had its token replaced, get the new connection here. The name and downloaded books are kept.',
     previewHelp: 'These shelves on this device get the new token. Each one is checked first; one that fails keeps its old token.',
     confirm: 'Update token',
     open: 'Open shelf',
     manual: 'Enter the token by hand',
-    moved: 'This share is at a different address from the saved shelf. If it is the same computer, edit the shelf and change its URL first.',
+    savedAddress: 'Saved address',
+    newAddress: 'New address',
+    comparing: 'Comparing the books at the new address with the last saved list…',
+    sameShare: 'The token and shelf ID match the saved ones, so this is the same share at a new address.',
+    overlap: 'The token is different, but {shared} of the {saved} books last seen on this shelf are also at the new address. Update only if you know this is your computer; a copy of the shelf on another computer looks the same.',
+    different: 'Only {shared} of the {saved} books last seen on this shelf are at the new address, so it looks like another shelf with the same ID. Nothing was changed. Add it as a new shelf instead.',
+    differentNoneShared: 'None of the {saved} books last seen on this shelf are at the new address, so it looks like another shelf with the same ID. Nothing was changed. Add it as a new shelf instead.',
+    noSavedBooks: 'The token is different, and this device has no saved book list for this shelf to compare with. Update only if you know this is the same shelf.',
+    emptyShelf: 'The token is different, and the shelf at the new address has no books to compare. Update only if you know this is the same shelf.',
+    moveHelp: 'Updating keeps the shelf name and downloaded books. Reading positions, history and statistics are kept per address and start over.',
+    confirmMove: 'Update address',
+    addressUpdated: 'Address updated',
+    compareFailed: 'Could not compare the books at the new address. Nothing was changed.',
+    moveFailed: 'Could not update the address. The shelf keeps its old address, token and downloaded books.',
+    occupied: 'This device already has downloaded books for the new address, so nothing was changed. Open the shelf at that address, or remove its downloads and try again.',
     notShared: 'This share does not include the shelf. Check that you chose the right computer and that the shelf is ticked in Share on local network.'
   },
   mobileLanFinder: {
@@ -478,12 +492,14 @@ const en = {
     epubImport: {
       title: 'Import defaults',
       description:
-        'Every import keeps the original file and reads a copy suited to its format. Only EPUB has a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
+        'Every import keeps the original file, and formats PlainShelf can read get a copy suited to reading. Only EPUB has a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
       formats: {
         text: 'TXT and Markdown',
         textOutcome: 'Saved as UTF-8 text and read directly.',
         pdfOutcome: 'Original kept and read directly.',
-        cbzOutcome: 'Original kept; read as the comic pages unpacked from it.'
+        cbzOutcome: 'Original kept; read as the comic pages unpacked from it.',
+        file: 'Kindle, FB2, KEPUB, CBR, CB7, CBT, DJVU and DOCX',
+        fileOutcome: 'Original kept for download; cannot be read in PlainShelf.'
       },
       presetLabel: 'EPUB: convert to',
       presetHelp:
@@ -1060,6 +1076,7 @@ const en = {
       reread: 'Read again',
       more: 'More',
       edit: 'Edit',
+      viewEpub: 'View original EPUB',
       editSources: 'Edit content',
       updateStats: 'Update content stats',
       updatingStats: 'Updating stats...',
@@ -1428,6 +1445,14 @@ const en = {
       unreadable: 'This PDF could not be opened. The file may be damaged.',
       passwordProtected: 'This PDF is password-protected and cannot be opened here.',
       downloadOriginal: 'Download original'
+    },
+    epubOriginal: {
+      contents: 'Contents',
+      download: 'Download original',
+      notice: 'The book may look different here than in an EPUB program.',
+      loading: 'Loading the original EPUB...',
+      unreadable: 'This EPUB is damaged or not supported here. You can still download the original.',
+      sectionFailed: 'That part of the book could not be shown. Try another part, or download the original.'
     },
     fileOnly: {
       message: 'This format can only be downloaded for now.',
@@ -1852,8 +1877,8 @@ const en = {
       done: 'Done',
       closeLabel: 'Close import dialog',
       description:
-        'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here.',
-      fileLabel: 'Book File (.txt, .md, .epub, .cbz, .pdf)',
+        'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here. Kindle, FB2, KEPUB, CBR, CB7, CBT, DJVU and DOCX files are only kept: you can download them again, but not read them in PlainShelf.',
+      fileLabel: 'Book File',
       advanced: 'Advanced: EPUB conversion for this import',
       groups: {
         count: {
@@ -1866,6 +1891,8 @@ const en = {
         asText: 'Saved as UTF-8 text',
         unsupported: 'Not supported',
         other: 'Other',
+        originalOnly: 'Kept only',
+        notReadable: 'Cannot be read in PlainShelf, only downloaded',
         readDirectly: 'Read directly',
         toPages: 'Comic pages',
         toPagesOrMarkdown: 'Comic pages, or Markdown when it has none',
@@ -1898,8 +1925,8 @@ const en = {
         cancelled: 'Cancelled'
       },
       errors: {
-        noFiles: 'Please choose at least one TXT, Markdown, EPUB, CBZ or PDF file.',
-        unsupportedExtension: 'Book file must be .txt, .md, .epub, .cbz or .pdf.',
+        noFiles: 'Please choose at least one book file.',
+        unsupportedExtension: 'This file type cannot be imported. Supported types: {extensions}.',
         allFailed: 'Import failed.',
         someFailed: {
           one: '{count} file failed.',

@@ -68,6 +68,8 @@ var IsSupportedImageExt = bookpkg.IsSupportedImageExt
 
 var IsFileFormat = bookpkg.IsFileFormat
 
+var OriginalFileExt = bookpkg.OriginalFileExt
+
 var FormatHoldsText = shelfutil.FormatHoldsText
 
 var MetaRevision = bookpkg.MetaRevision

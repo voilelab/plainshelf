@@ -2,13 +2,11 @@ import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { t } from '@/i18n';
 import { computed, ref } from 'vue';
 import { bookshelfWriter } from '@/providers';
-import { basenameFromPath, deriveTitleFromFilename, hasSupportedExtension } from '@/utils/file';
+import { basenameFromPath, deriveTitleFromFilename } from '@/utils/file';
 import { normalizeFolderPath } from '@/utils/folders';
 import { notifyImportFinished } from '@/utils/importNotification';
+import { importExtensionList, importFormatOf } from '@/features/library/importFormats';
 import { DEFAULT_EPUB_IMPORT_STRATEGY, type EpubImportStrategy } from '@/types/book';
-
-const bookExtPattern = /\.(txt|md|epub|cbz|pdf)$/i;
-const epubExtPattern = /\.epub$/i;
 
 type ImportStatus = 'pending' | 'importing' | 'success' | 'failed' | 'cancelled';
 
@@ -75,7 +73,7 @@ export function useImportBook() {
   const canRetry = computed(
     () =>
       settled.value &&
-      files.value.some(({ status, filename }) => status !== 'success' && hasSupportedExtension(filename, bookExtPattern))
+      files.value.some(({ status, filename }) => status !== 'success' && importFormatOf(filename) !== 'other')
   );
   const nothingToRetry = computed(() => settled.value && !canRetry.value);
 
@@ -148,6 +146,12 @@ export function useImportBook() {
     error.value = '';
   }
 
+  function setLocalPaths(localPaths: string[]): void {
+    bookFiles.value = [];
+    files.value = toImportFileStates(buildLocalPathUnits(localPaths));
+    success.value = '';
+    error.value = '';
+  }
 
   function getSafeErrorMessage(err: unknown): string {
     if (err instanceof Error && err.message.trim().length > 0) {
@@ -172,11 +176,12 @@ export function useImportBook() {
   function createFileExecutor(currentFolderPath?: string): ImportExecutor<FileImportUnit> {
     const folder = normalizeImportFolderPath(currentFolderPath);
     return async (unit) => {
-      if (!hasSupportedExtension(unit.filename, bookExtPattern)) {
-        throw new Error(t('libraryForms.importBook.errors.unsupportedExtension'));
+      const format = importFormatOf(unit.filename);
+      if (format === 'other') {
+        throw new Error(t('libraryForms.importBook.errors.unsupportedExtension', { extensions: importExtensionList }));
       }
 
-      const isEpub = epubExtPattern.test(unit.filename);
+      const isEpub = format === 'epub';
       const created = await bookshelfWriter().importBook({
         title: isEpub ? '' : unit.title,
         folder,
@@ -202,7 +207,7 @@ export function useImportBook() {
     return async (unit) => {
       bookshelfWriter();
       const importFromPath = getPlatformCapabilities().importBookFromLocalPath;
-      const strategy = epubExtPattern.test(unit.filename) ? chosenEpubStrategy() : undefined;
+      const strategy = importFormatOf(unit.filename) === 'epub' ? chosenEpubStrategy() : undefined;
       const result = strategy
         ? await importFromPath?.(unit.localPath, folder, JSON.stringify(strategy))
         : await importFromPath?.(unit.localPath, folder);
@@ -381,6 +386,7 @@ export function useImportBook() {
     setEpubStrategy,
     showDefaultEpubStrategy,
     setBookFiles,
+    setLocalPaths,
     submit,
     submitFiles,
     submitLocalPaths,

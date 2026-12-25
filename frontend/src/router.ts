@@ -8,6 +8,7 @@ declare module 'vue-router' {
 }
 import MainLayout from '@/layouts/MainLayout.vue';
 import ReaderLayout from '@/layouts/ReaderLayout.vue';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { APP_TITLE } from '@/composables/useDocumentTitle';
 
 const DashboardPage = () => import('@/features/dashboard/pages/DashboardPage.vue');
@@ -25,6 +26,7 @@ const SettingsPage = () => import('@/features/settings/pages/SettingsPage.vue');
 const MobileShelfEditPage = () => import('@/features/mobile/pages/MobileShelfEditPage.vue');
 const MobileShelfReconnectPage = () => import('@/features/mobile/pages/MobileShelfReconnectPage.vue');
 const ReaderPage = () => import('@/features/reader/pages/ReaderView.vue');
+const EpubOriginalPage = () => import('@/features/reader/pages/EpubOriginalView.vue');
 const EditBookSourcesPage = () => import('@/features/sources/pages/EditBookSourcesPage.vue');
 const NotFoundPage = () => import('@/pages/NotFoundPage.vue');
 
@@ -33,6 +35,7 @@ const ROUTES_WITH_OWN_TITLE = new Set([
   'library',
   'book-detail',
   'book-sources-edit',
+  'epub-original',
   'reader',
   'read-history',
   'series-list',
@@ -194,6 +197,22 @@ const router = createRouter({
           name: 'book-sources-edit',
           component: EditBookSourcesPage,
           props: true
+        }
+      ]
+    },
+    {
+      path: '/books/:bookId/sources/:sourceId/epub',
+      component: ReaderLayout,
+      children: [
+        {
+          path: '',
+          name: 'epub-original',
+          component: EpubOriginalPage,
+          props: true,
+          beforeEnter: (to) =>
+            getPlatformCapabilities().viewsEpubOriginals
+              ? true
+              : { name: 'book-detail', params: { id: to.params.bookId } }
         }
       ]
     },

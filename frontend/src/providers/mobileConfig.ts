@@ -465,6 +465,29 @@ export async function replaceShelfEntryToken(entryID: string, token: string): Pr
   await applyActiveShelfEntry();
 }
 
+export async function moveDavShelfEntries(entryIDs: string[], davUrl: string, token: string): Promise<void> {
+  const before = entries;
+  const previousTokens = new Map<string, string>();
+  for (const id of entryIDs) {
+    previousTokens.set(id, await getShelfEntryToken(id));
+  }
+  try {
+    for (const [id, previous] of previousTokens) {
+      if (previous !== token) await setShelfEntryToken(id, token);
+    }
+    await commit(
+      before.map((entry) => (entry.type === 'dav' && previousTokens.has(entry.id) ? { ...entry, davUrl } : entry)),
+      activeEntryID
+    );
+  } catch (cause) {
+    for (const [id, previous] of previousTokens) {
+      if (previous !== token) await setShelfEntryToken(id, previous).catch(() => undefined);
+    }
+    await commit(before, activeEntryID).catch(() => undefined);
+    throw cause;
+  }
+}
+
 export async function addShelfEntry(entry: ShelfEntry): Promise<void> {
   if (entries.some((existing) => existing.id === entry.id)) {
     return;

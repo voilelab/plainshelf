@@ -23,12 +23,26 @@ const zhHant = {
   },
   mobileReconnect: {
     title: '重新連線「{name}」',
-    help: '分享端電腦重裝過或換過 token 時，在這裡取得新 token。書架名稱和下載的書都會保留。',
+    help: '分享端電腦重裝過、IP 位址變了或換過 token 時，在這裡取得新的連線資料。書架名稱和下載的書都會保留。',
     previewHelp: '這台裝置上的這些書架會換成新 token。每個書架都會先檢查，失敗的保留舊 token。',
     confirm: '更新 token',
     open: '開啟書架',
     manual: '手動輸入 token',
-    moved: '這個分享的位址和已儲存的書架不同。如果是同一台電腦，請先編輯書架，改成新的網址。',
+    savedAddress: '已儲存的位址',
+    newAddress: '新位址',
+    comparing: '正在比對新位址的書和上次的書單…',
+    sameShare: 'token 和書架 ID 都與已儲存的相同，是同一個分享換了位址。',
+    overlap: 'token 不同，但這個書架上次的 {saved} 本書中，有 {shared} 本也在新位址。確定是自己的電腦再更新；書架如果整個複製到另一台電腦，看起來也會一樣。',
+    different: '這個書架上次的 {saved} 本書中，只有 {shared} 本在新位址，看起來是 ID 相同的另一個書架。沒有做任何變更。請改為新增書架。',
+    differentNoneShared: '這個書架上次的 {saved} 本書都不在新位址，看起來是 ID 相同的另一個書架。沒有做任何變更。請改為新增書架。',
+    noSavedBooks: 'token 不同，而且這台裝置沒有這個書架的書單可以比對。確定是同一個書架再更新。',
+    emptyShelf: 'token 不同，而且新位址的書架沒有書可以比對。確定是同一個書架再更新。',
+    moveHelp: '更新後會保留書架名稱和下載的書。閱讀位置、閱讀紀錄和統計依位址分開存放，會重新開始。',
+    confirmMove: '更新位址',
+    addressUpdated: '已更新位址',
+    compareFailed: '無法比對新位址的書。沒有做任何變更。',
+    moveFailed: '無法更新位址。書架仍使用原本的位址、token 和下載的書。',
+    occupied: '這台裝置已經有新位址的下載，所以沒有做任何變更。請開啟該位址的書架，或移除它的下載後再試一次。',
     notShared: '這個分享不包含這個書架。請確認選對電腦，並且已在「分享到區網」勾選這個書架。'
   },
   mobileLanFinder: {
@@ -460,12 +474,14 @@ const zhHant = {
     epubImport: {
       title: '匯入預設',
       description:
-        '每次匯入都會保留原檔，並依格式準備閱讀用的版本。只有 EPUB 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
+        '每次匯入都會保留原檔；PlainShelf 能閱讀的格式會另外準備閱讀用的版本。只有 EPUB 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
       formats: {
         text: 'TXT 與 Markdown',
         textOutcome: '存成 UTF-8 文字，直接閱讀。',
         pdfOutcome: '保留原檔並直接閱讀。',
-        cbzOutcome: '保留原檔；閱讀從中拆出的漫畫頁面。'
+        cbzOutcome: '保留原檔；閱讀從中拆出的漫畫頁面。',
+        file: 'Kindle、FB2、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX',
+        fileOutcome: '保留原檔供下載；不能在 PlainShelf 閱讀。'
       },
       presetLabel: 'EPUB：轉換成',
       presetHelp:
@@ -1009,6 +1025,7 @@ const zhHant = {
       reread: '重新閱讀',
       more: '更多',
       edit: '編輯',
+      viewEpub: '檢視 EPUB 原檔',
       editSources: '編輯內文',
       updateStats: '更新內容統計',
       updatingStats: '更新統計中...',
@@ -1361,6 +1378,14 @@ const zhHant = {
       unreadable: '無法開啟這份 PDF，檔案可能已損毀。',
       passwordProtected: '這份 PDF 有密碼保護，無法在這裡開啟。',
       downloadOriginal: '下載原檔'
+    },
+    epubOriginal: {
+      contents: '目錄',
+      download: '下載原檔',
+      notice: '顯示效果可能與原書不同。',
+      loading: '正在載入 EPUB 原檔…',
+      unreadable: '這個 EPUB 已損壞，或這裡不支援。仍然可以下載原檔。',
+      sectionFailed: '書中的這個部分無法顯示。可以改看其他部分，或下載原檔。'
     },
     fileOnly: {
       message: '此格式目前僅能下載。',
@@ -1766,8 +1791,8 @@ const zhHant = {
       title: '匯入書籍',
       done: '完成',
       closeLabel: '關閉匯入對話框',
-      description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。',
-      fileLabel: '書籍檔案（.txt、.md、.epub、.cbz、.pdf）',
+      description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。Kindle、FB2、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
+      fileLabel: '書籍檔案',
       advanced: '進階：這次匯入的 EPUB 轉換方式',
       groups: {
         count: '{count} 個檔案',
@@ -1777,6 +1802,8 @@ const zhHant = {
         asText: '存成 UTF-8 文字',
         unsupported: '不支援',
         other: '其他',
+        originalOnly: '只保存',
+        notReadable: '不能在 PlainShelf 閱讀，只能下載',
         readDirectly: '直接閱讀',
         toPages: '漫畫頁面',
         toPagesOrMarkdown: '漫畫頁面；沒有頁面圖片時改用 Markdown',
@@ -1808,8 +1835,8 @@ const zhHant = {
         cancelled: '已取消'
       },
       errors: {
-        noFiles: '請至少選擇一個 TXT、Markdown、EPUB、CBZ 或 PDF 檔案。',
-        unsupportedExtension: '書籍檔案必須是 .txt、.md、.epub、.cbz 或 .pdf。',
+        noFiles: '請至少選擇一個書籍檔案。',
+        unsupportedExtension: '無法匯入這種檔案。支援的類型：{extensions}。',
         allFailed: '匯入失敗。',
         someFailed: '有 {count} 個檔案失敗。',
         cancelled: '匯入已取消。'

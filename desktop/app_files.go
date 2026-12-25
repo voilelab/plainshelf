@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/voilelab/plainshelf/internal/util"
+	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/shelf"
 )
 
@@ -82,7 +83,7 @@ func writeDownloadFile(savePath string, write func(io.Writer) error) error {
 }
 
 func bookFileFilters() []fileFilter {
-	return []fileFilter{{label: "Books (*.txt, *.md, *.epub, *.cbz, *.pdf)", pattern: "*.txt;*.md;*.epub;*.cbz;*.pdf"}}
+	return []fileFilter{{label: "Books", pattern: "*" + strings.Join(server.ImportPickerExts(), ";*")}}
 }
 
 func saveFileFilters(suggestedName string) []fileFilter {

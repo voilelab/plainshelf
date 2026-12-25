@@ -1,6 +1,4 @@
-export function hasSupportedExtension(filename: string, pattern: RegExp): boolean {
-  return pattern.test(filename);
-}
+import { fileExtension } from '@/types/source';
 
 export function readSelectedFiles(event: Event): File[] {
   const target = event.target as HTMLInputElement;
@@ -26,8 +24,6 @@ export function deriveTitleFromFilename(filename: string): string {
     return filename;
   }
 
-  const dotIndex = normalizedFilename.lastIndexOf('.');
-  const withoutExt = dotIndex > 0 ? normalizedFilename.slice(0, dotIndex) : normalizedFilename;
-  const title = withoutExt.trim();
+  const title = normalizedFilename.slice(0, normalizedFilename.length - fileExtension(normalizedFilename).length).trim();
   return title.length > 0 ? title : normalizedFilename;
 }

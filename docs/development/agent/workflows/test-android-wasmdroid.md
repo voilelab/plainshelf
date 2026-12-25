@@ -11,7 +11,8 @@ Run on 2026-12-24 in a cloud container, with wasmdroid commit `16fe705` (its
 v0.0.1 downloads), headless Chromium with software WebGL2, and the debug APK of
 commit `1cbff45`. The image had Android 17 and WebView 158. The export rows are
 from a second run that day, with wasmdroid commit `fbafdc7` and the APK of
-commit `1e7b393`.
+commit `1e7b393`; the landscape row is from 2026-12-25, with wasmdroid commit
+`fbafdc7` and the APK of commit `5594bf7`.
 
 | Tried | Result |
 |---|---|
@@ -22,6 +23,7 @@ commit `1e7b393`.
 | Export a downloaded PDF with the server stopped, then export it again over the first file | Works |
 | Open an external link | Opens the phone's browser as a Custom Tab; the target page was not checked |
 | Create a local shelf | Works; importing into it was not tried |
+| Landscape with the navigation buttons on either side | Works; run `wm user-rotation lock 1` or `lock 3` in the Terminal, and `lock 0` to go back |
 | adb | Not possible: this version's local page has no **Allow adb** setting |
 | QR scan | Not possible: the phone has no camera service |
 
@@ -75,7 +77,9 @@ serves `http://127.0.0.1:8497`.
 Keep the browser open between steps: launch the preinstalled Chromium from
 Playwright in a second background task with `--remote-debugging-port`, and
 attach to it with `chromium.connectOverCDP` for each step. Closing the page
-loses the phone. Open the address above, press **Start** and wait until the
+loses the phone. Launch with `chromium.launchPersistentContext('')`: in a
+`browser.newContext()` the phone's `/data` turned read-only while files were
+being added, and the page then refused every file and APK. Open the address above, press **Start** and wait until the
 phone's home screen is drawn. The page says "Running" before that, and an APK
 given to it then is refused with "Android is not ready yet".
 

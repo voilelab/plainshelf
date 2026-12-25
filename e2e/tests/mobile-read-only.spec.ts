@@ -12,7 +12,7 @@ import {
 
 const getServer = useServer();
 
-test('redirects unavailable mobile routes to the library', { tag: '@smoke' }, async ({ page }) => {
+test('redirects unavailable mobile routes and keeps reading routes reachable', { tag: '@smoke' }, async ({ page }) => {
   const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
@@ -29,14 +29,9 @@ test('redirects unavailable mobile routes to the library', { tag: '@smoke' }, as
     await reopenMobileAt(page, baseUrl, route);
     await expect(page, `${route} should redirect to the library`).toHaveURL(/\/books(\?|$)/);
   }
-});
 
-test('keeps reading routes reachable', { tag: '@smoke' }, async ({ page }) => {
-  const { baseUrl } = getServer();
-
-  await page.goto(`${baseUrl}/books`);
-  await importBookAs(page, helloFixturePath, 'readonly-routes');
-  await connectMobile(page, baseUrl);
+  await reopenMobileAt(page, baseUrl, `/books/${bookId}/sources/any/epub`);
+  await expect(page, 'the original EPUB view is web only').toHaveURL(new RegExp(`/books/${bookId}(\\?|$)`));
 
   for (const [route, pattern] of [
     ['/home', /\/home/],

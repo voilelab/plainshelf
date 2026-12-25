@@ -93,6 +93,30 @@ func TestContentSecurityPolicyOnIndexContract(t *testing.T) {
 	}
 }
 
+func TestCSPAllowsBookStylesAndFonts(t *testing.T) {
+	env := apitest.New(t, apitest.WithSecurity(apitest.LocalTokenSecurity()))
+
+	rec := env.Get("/")
+	apitest.AssertStatus(t, rec, http.StatusOK)
+	csp := rec.Header().Get("Content-Security-Policy")
+
+	for _, directive := range []string{
+		"style-src 'self' 'unsafe-inline' blob:;",
+		"font-src 'self' data: blob:;",
+	} {
+		if !strings.Contains(csp, directive) {
+			t.Errorf("CSP missing %q for the original EPUB view\nfull policy: %s", directive, csp)
+		}
+	}
+	scriptSrc := cspScriptSrcRE.FindStringSubmatch(csp)
+	if scriptSrc == nil {
+		t.Fatalf("CSP has no script-src directive: %s", csp)
+	}
+	if want := "'self' " + cspNonceRE.FindString(csp); scriptSrc[1] != want {
+		t.Errorf("script-src = %q, want exactly %q", scriptSrc[1], want)
+	}
+}
+
 func TestCSPAllowsOnlySameOriginWorkers(t *testing.T) {
 	env := apitest.New(t, apitest.WithSecurity(apitest.LocalTokenSecurity()))
 

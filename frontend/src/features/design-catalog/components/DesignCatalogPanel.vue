@@ -179,10 +179,6 @@ const dialogOpen = ref(false);
   gap: 12px;
 }
 
-.catalog-toasts :deep(.reka-toast-viewport) {
-  position: static;
-}
-
 .catalog-dialog {
   display: grid;
   gap: 12px;
