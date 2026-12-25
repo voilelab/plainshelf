@@ -3,6 +3,7 @@ import { usePdfOpenPreference } from '@/composables/usePdfOpenPreference';
 import { useToasts } from '@/composables/useToasts';
 import { t } from '@/i18n';
 import { getPlatformCapabilities, type ExternalOpenResult } from '@/providers/platformCapabilities';
+import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 
 const openingSources = ref<ReadonlySet<string>>(new Set());
 
@@ -11,6 +12,7 @@ function failureMessage(result: ExternalOpenResult): string {
 }
 
 function errorText(err: unknown): string {
+  if (err instanceof ServerUnreachableError) return t('bookDetail.errors.exportNeedsServer');
   return err instanceof Error ? err.message : String(err);
 }
 
@@ -19,6 +21,7 @@ export function useExternalOpen() {
   const { pdfOpenMode } = usePdfOpenPreference();
 
   const canOpenExternally = computed(() => Boolean(getPlatformCapabilities().openSourceExternally));
+  const alwaysOpensCopy = computed(() => getPlatformCapabilities().externalOpenUsesCopy === true);
   const opensPdfExternally = computed(() => canOpenExternally.value && pdfOpenMode.value === 'default-app');
 
   function reportFailure(message: string, bookId: string, sourceId: string): void {
@@ -28,9 +31,14 @@ export function useExternalOpen() {
       action: save && {
         label: t('externalOpen.download'),
         run: () => {
-          save(bookId, sourceId).catch((err: unknown) => {
-            showToast(errorText(err), { variant: 'danger' });
-          });
+          save(bookId, sourceId).then(
+            (location) => {
+              if (location) showToast(t('bookDetail.messages.exported', { location }));
+            },
+            (err: unknown) => {
+              showToast(errorText(err), { variant: 'danger' });
+            }
+          );
         }
       }
     });
@@ -45,7 +53,10 @@ export function useExternalOpen() {
     const progressToast = showToast(t('externalOpen.opening'));
     try {
       const result = await open(bookId, sourceId);
-      if (result.code) {
+      if (result.code === 'NEEDS_CONNECTION') {
+        dismissToast(progressToast);
+        showToast(t('externalOpen.needsConnection'), { variant: 'danger' });
+      } else if (result.code) {
         dismissToast(progressToast);
         reportFailure(failureMessage(result), bookId, sourceId);
       } else if (result.read_only_copy) {
@@ -64,5 +75,5 @@ export function useExternalOpen() {
     return openingSources.value.has(`${bookId}/${sourceId}`);
   }
 
-  return { canOpenExternally, opensPdfExternally, openExternally, isOpeningExternally };
+  return { canOpenExternally, alwaysOpensCopy, opensPdfExternally, openExternally, isOpeningExternally };
 }

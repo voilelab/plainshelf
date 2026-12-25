@@ -34,7 +34,11 @@ import {
 } from './mobileBookCache';
 import { InMemoryMobileCoverCache, type MobileCoverCache } from './mobileCoverCache';
 import { ServerBookshelfProvider } from './serverBookshelfProvider';
-import { ServerUnreachableError } from './serverUnreachableError';
+import {
+  isMissingResponseError,
+  isServerUnreachableError,
+  ServerUnreachableError
+} from './serverUnreachableError';
 
 const OFFLINE_BOOK_CACHE_MISS_ERROR = 'Book is not downloaded and the app is offline';
 const OFFLINE_SOURCE_CACHE_MISS_ERROR = 'Source is not downloaded and the app is offline';
@@ -64,19 +68,6 @@ function imageMimeType(name: string): string {
     default:
       return '';
   }
-}
-
-const SOURCE_UNREACHABLE_CODES = new Set(['SOURCE_UNAVAILABLE', 'BOOK_NOT_DOWNLOADED']);
-
-function isMissingResponseError(err: unknown): boolean {
-  return !(err instanceof ApiError) || err.isTimeout;
-}
-
-function isServerUnreachableError(err: unknown): boolean {
-  if (isMissingResponseError(err)) {
-    return true;
-  }
-  return err instanceof ApiError && SOURCE_UNREACHABLE_CODES.has(err.code ?? '');
 }
 
 class ShelfChangedError extends Error {

@@ -8,8 +8,13 @@ const h = vi.hoisted(() => ({
   registerShell: vi.fn(),
   listServerShelves: vi.fn(),
   mobileProvider: vi.fn(),
-  adoptLocalShelves: vi.fn()
+  adoptLocalShelves: vi.fn(),
+  native: false,
+  removeStaleOpenedCopies: vi.fn()
 }));
+
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => h.native } }));
+vi.mock('./externalOpen', () => ({ removeStaleOpenedCopies: h.removeStaleOpenedCopies }));
 
 vi.mock('@/api/shelves', () => ({ listServerShelves: h.listServerShelves }));
 vi.mock('@/api/client', () => ({ setApiTransport: h.setApiTransport }));
@@ -93,6 +98,17 @@ describe('installMobileShell', () => {
     await installMobileShell();
 
     expect(h.setApiTransport).toHaveBeenCalledWith({ fetch: 'localShelfFetch', allowMobileWrites: true });
+  });
+
+  it.each([
+    ['cleans up', true, 1],
+    ['has no', false, 0]
+  ])('%s opened copies when native is %s', async (_verb, native, cleanups) => {
+    h.native = native;
+    h.removeStaleOpenedCopies.mockClear();
+    await installMobileShell();
+
+    expect(h.removeStaleOpenedCopies).toHaveBeenCalledTimes(cleanups);
   });
 
   it('leaves a pCloud entry without its token unopened', async () => {

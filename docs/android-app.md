@@ -7,7 +7,8 @@ inside the app. Downloaded books, covers, illustrations,
 reading progress, read history, and reading time are stored locally in the app's
 private storage
 (`Directory.Data`, no runtime permission required) and never leave the device.
-The one exception is **Export file** on a book's page: it writes the chosen
+The exceptions are [opening a file in another app](#opening-a-file-in-another-app)
+and **Export file** on a book's page, which writes the chosen
 [version of the book](library-and-reader.md#downloading-a-books-files) into the shared `Documents/PlainShelf/` folder so it can be opened
 from the Files app or handed to another app. On Android 11+ the Filesystem
 plugin reaches its own files in Documents with no permission; on Android 10 and
@@ -18,6 +19,28 @@ Exporting from a server shelf needs the server. While it is unreachable, a
 downloaded book still exports as text, as Markdown without illustrations, or as
 its original PDF; for other versions the app says, below the buttons, that
 exporting needs the server.
+
+## Opening a file in another app
+
+A book with a kept EPUB original has **Open original EPUB** on its page, which
+opens it in an EPUB app on the device. For PDFs, choose **Settings → Reading →
+How to open PDFs → Default program**, and **Read** opens them in another app
+instead of the built-in reader. Android asks which app to use, or goes straight
+to the only or default one.
+
+The other app gets temporary, read-only access to a copy of that one file, on
+every kind of shelf, local shelves included. Edits made there are not saved
+back, and reading progress there is not recorded in PlainShelf. The copies are
+in the app's cache; when PlainShelf starts, it deletes those older than a week.
+Android can also clear them when storage runs low.
+
+Opening a file needs the server, pCloud or WebDAV source unless the original is
+on the device. A PDF downloaded for offline reading still opens without a
+connection. So does the EPUB original of a book downloaded from pCloud or
+WebDAV; a download from a server leaves that original out.
+If no app can open the file, PlainShelf says so and offers **Download instead**.
+
+## Shelf access and offline reading
 
 On a server or pCloud shelf the app is **read-only**: it browses, reads, and
 downloads books for offline use, but it never modifies the library and issues

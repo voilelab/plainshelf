@@ -19,7 +19,8 @@ book.
 [Downloading a book's files](library-and-reader.md#downloading-a-books-files)).
 
 The desktop app can open PDFs in
-[another program](library-and-reader.md#opening-a-file-in-another-program)
+[another program](library-and-reader.md#opening-a-file-in-another-program), and
+the Android app in [another app](android-app.md#opening-a-file-in-another-app),
 instead of the reader described here.
 
 The reader shows a PDF one page at a time, or
