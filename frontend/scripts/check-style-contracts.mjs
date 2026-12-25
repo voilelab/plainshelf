@@ -42,6 +42,30 @@ export const CONTRACTS = [
     why: 'ToastHost builds this class from ToastVariant when a danger toast is raised.'
   },
   {
+    name: 'toasts clear the bottom system bar',
+    file: 'src/styles.css',
+    selector: '.reka-toast-viewport',
+    property: 'bottom',
+    must: /env\(safe-area-inset-bottom/,
+    why: 'Android draws its navigation buttons over the WebView, on top of the toast text.'
+  },
+  {
+    name: 'toasts clear the side system bar',
+    file: 'src/styles.css',
+    selector: '.reka-toast-viewport',
+    property: 'right',
+    must: /env\(safe-area-inset-right/,
+    why: 'In landscape the Android navigation buttons sit at the side, on top of the dismiss button.'
+  },
+  {
+    name: 'toasts clear the system bar above the tab bar',
+    file: 'src/styles.css',
+    selector: '#app:has(.mobile-tab-bar) .reka-toast-viewport',
+    property: 'bottom',
+    must: /env\(safe-area-inset-bottom/,
+    why: 'The tab bar grows by the bottom inset, so a toast above it has to move up by the same amount.'
+  },
+  {
     name: 'keyboard focus shows a themed ring',
     file: 'src/styles.css',
     selector: ':focus-visible',

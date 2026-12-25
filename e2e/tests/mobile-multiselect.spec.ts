@@ -55,7 +55,7 @@ test('mobile library marks download state on every row and refreshes it after a 
   await expect(badge).toHaveText('Downloaded');
 });
 
-test('a deep folder path does not push the download badge past the row edge', async ({ page }) => {
+test('mobile library keeps the download badge inside its row and toasts above the tab bar', async ({ page }) => {
   const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
@@ -85,4 +85,12 @@ test('a deep folder path does not push the download badge past the row edge', as
   expect(layout.overflow).toBeLessThanOrEqual(0);
   expect(layout.folderOverhang).toBeLessThanOrEqual(0);
   expect(layout.badgeClipped).toBeLessThanOrEqual(0);
+
+  await page.getByRole('button', { name: 'More library actions' }).click();
+  await page.getByRole('menuitem', { name: 'Update book list' }).click();
+  const toast = page.locator('.reka-toast-viewport .reka-toast');
+  await expect(toast).toBeVisible();
+  const toastBox = await toast.boundingBox();
+  const tabBarBox = await page.locator('.mobile-tab-bar').boundingBox();
+  expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(tabBarBox!.y);
 });

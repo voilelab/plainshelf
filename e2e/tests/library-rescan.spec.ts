@@ -99,6 +99,9 @@ test('library toolbar menu rescans the shelf and opens the background picker', a
     // Reka UI 2.10.5 duplicates toast text in a visually hidden alert; the visible body is teleported into ToastViewport.
     const toast = page.locator('.reka-toast-viewport .reka-toast');
     await expect(toast).toHaveText(/Found 2 books in 1 folder\b/);
+    const toastBox = await toast.boundingBox();
+    expect(900 - (toastBox!.y + toastBox!.height), 'toast gap without a tab bar').toBeCloseTo(16, 0);
+    expect(1440 - (toastBox!.x + toastBox!.width), 'toast gap to the right edge').toBeCloseTo(16, 0);
     await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     await expect(toast).toHaveCount(0);
 
