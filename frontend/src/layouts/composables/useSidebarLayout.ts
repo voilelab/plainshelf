@@ -16,7 +16,7 @@ export const SIDEBAR_RESIZE_HIT_AREA_MARGINS = { coarse: 12, fine: 6 };
 export const RAIL_SIDEBAR_WIDTH = 48;
 const DEFAULT_EXPANDED_SIDEBAR_WIDTH = 240;
 const SIDEBAR_SECTION_KEYS = ['folders', 'reading', 'maintenance', 'admin'] as const;
-type SidebarSectionKey = (typeof SIDEBAR_SECTION_KEYS)[number];
+export type SidebarSectionKey = (typeof SIDEBAR_SECTION_KEYS)[number];
 
 export function useSidebarLayout() {
   const route = useRoute();
