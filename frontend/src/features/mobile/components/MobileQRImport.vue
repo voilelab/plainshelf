@@ -51,7 +51,20 @@
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="preview">
-      <p v-if="mismatch" role="alert">{{ t(`mobileReconnect.${mismatch}`) }}</p>
+      <p v-if="match?.kind === 'notShared'" role="alert">{{ t('mobileReconnect.notShared') }}</p>
+      <template v-else-if="match?.kind === 'moved'">
+        <p>{{ t('mobileReconnect.addressChange', { from: reconnect?.davUrl ?? '', to: match.shelf.url }) }}</p>
+        <p v-if="!move" aria-live="polite">{{ t('mobileReconnect.comparing') }}</p>
+        <template v-else>
+          <p :role="move.verdict === 'sameShare' ? undefined : 'alert'">{{ t(`mobileReconnect.${move.verdict}`, move.counts) }}</p>
+          <template v-if="move.verdict !== 'different'">
+            <p>{{ t('mobileReconnect.moveHelp') }}</p>
+            <button type="button" class="button primary" :disabled="busy" @click="confirmMove">
+              {{ t('mobileReconnect.confirmMove') }}
+            </button>
+          </template>
+        </template>
+      </template>
       <template v-else>
         <p>{{ t(reconnect ? 'mobileReconnect.previewHelp' : 'mobileQR.previewHelp') }}</p>
         <ul>
@@ -79,9 +92,10 @@
 import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useI18n } from '@/i18n';
-import { LocalShelf } from '@/providers/localShelf';
+import { LocalShelf, localShelfErrorKey } from '@/providers/localShelf';
 import {
   getShelfEntries,
+  getShelfEntryToken,
   newShelfEntry,
   replaceShelfEntryToken,
   setActiveShelfEntry,
@@ -90,10 +104,13 @@ import {
 } from '@/providers/mobileConfig';
 import { shelfSourceCheckMessageKey } from '@/utils/shelfSourceCheck';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
+import { moveSharedShelf } from '@/features/mobile/utils/moveSharedShelf';
 import {
+  judgeMove,
+  matchReconnect,
   pairAddressOf,
   planLanShareImport,
-  reconnectMismatch,
+  type MoveVerdict,
   type SharedShelfPlan
 } from '@/features/mobile/utils/lanShareImport';
 import MobileLanFinder from '@/features/mobile/components/MobileLanFinder.vue';
@@ -130,7 +147,8 @@ const allPlans = computed(() => planLanShareImport(preview.value?.shelves ?? [],
 const plans = computed(() =>
   props.reconnect ? allPlans.value.filter((plan) => plan.existing.length) : allPlans.value
 );
-const mismatch = computed(() => (props.reconnect ? reconnectMismatch(props.reconnect, allPlans.value) : null));
+const match = computed(() => (props.reconnect ? matchReconnect(props.reconnect, allPlans.value) : null));
+const move = shallowRef<{ verdict: MoveVerdict; counts?: Record<string, number> } | null>(null);
 let alive = true;
 onBeforeUnmount(() => {
   alive = false;
@@ -141,14 +159,65 @@ onBeforeUnmount(() => {
 function clear(): void {
   if (preview.value) preview.value.token = '';
   preview.value = null;
+  move.value = null;
   pasted.value = '';
   error.value = '';
+}
+
+async function show(parsed: NonNullable<typeof preview.value>): Promise<void> {
+  preview.value = parsed;
+  if (!props.reconnect || match.value?.kind !== 'moved') return;
+  const failure = await judgeNewAddress(props.reconnect, match.value.shelf.url, parsed.token)
+    .catch(() => 'mobileReconnect.compareFailed');
+  if (failure) {
+    clear();
+    error.value = t(failure);
+  }
+}
+
+async function judgeNewAddress(entry: DavShelfEntry, url: string, token: string): Promise<string | null> {
+  if ((await getShelfEntryToken(entry.id)) === token) {
+    move.value = { verdict: 'sameShare' };
+    return null;
+  }
+  const comparison = await LocalShelf.compareShareBooks({ entryId: entry.id, savedUrl: entry.davUrl, newUrl: url, token });
+  const failure = shelfSourceCheckMessageKey(comparison);
+  if (!failure) {
+    const { shared, saved, books } = comparison;
+    move.value = { verdict: judgeMove(comparison), counts: { shared, saved, books } };
+  }
+  return failure;
+}
+
+async function confirmMove(): Promise<void> {
+  if (busy.value || !props.reconnect || !preview.value || match.value?.kind !== 'moved') return;
+  const { token } = preview.value;
+  const { url, name } = match.value.shelf;
+  importing.value = true;
+  clear();
+  results.value = [];
+  busy.value = true;
+  try {
+    const check = await LocalShelf.checkSource({ source: 'plainshelf', url, username: '', secret: token });
+    const message = shelfSourceCheckMessageKey(check);
+    if (!alive) return;
+    if (!message) {
+      await moveSharedShelf(props.reconnect, url, token);
+      openEntryID.value = props.reconnect.id;
+    }
+    results.value = [{ name, message: message ?? 'mobileReconnect.addressUpdated', saved: !message }];
+  } catch (cause) {
+    results.value = [{ name, message: localShelfErrorKey(cause) ?? 'mobileReconnect.moveFailed', saved: false }];
+  } finally {
+    importing.value = false;
+    busy.value = false;
+  }
 }
 
 async function parse(text: string): Promise<void> {
   try {
     const parsed = await LocalShelf.parseLANShareQR({ text });
-    if (alive) preview.value = parsed;
+    if (alive) await show(parsed);
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : '';
     error.value = message || t('mobileQR.invalid');
@@ -177,7 +246,7 @@ async function pair(): Promise<void> {
   busy.value = true;
   try {
     const parsed = await LocalShelf.pairLANShare({ address, code });
-    if (alive) preview.value = parsed;
+    if (alive) await show(parsed);
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : '';
     const key = PAIR_ERROR_KEYS.find(([needle]) => message.includes(needle))?.[1];
@@ -232,7 +301,7 @@ async function importShelf({ shelf, existing }: SharedShelfPlan, token: string):
 }
 
 async function confirm(): Promise<void> {
-  if (busy.value || !preview.value || mismatch.value) return;
+  if (busy.value || !preview.value || (match.value && match.value.kind !== 'sameAddress')) return;
   const payload = preview.value;
   const confirmed = plans.value;
   importing.value = true;

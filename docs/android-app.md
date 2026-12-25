@@ -66,7 +66,7 @@ pCloud through an rclone mount is no help to the phone.
 client does when it has none. Every page except Settings says no shelf is
 selected and links to **Settings → Shelves**. When the entry in use lacks its
 token or part of its settings, the notice links to that entry's editor instead,
-or to [Reconnect](#reconnect-after-the-token-changed) for another PlainShelf's
+or to [Reconnect](#reconnect-after-the-token-or-address-changed) for another PlainShelf's
 share.
 
 **Switching shelves.** Exactly one entry is in use at a time. Pick another from
@@ -381,7 +381,8 @@ the source list, then either:
   **Pair a new device** again. The code box empties after every attempt.
 
 Check the listed names and URLs, then confirm **Import shelves**. The pasted
-text holds the token, so delete the message you sent it in afterwards. Previewing a scan or pasted text makes no network request,
+text holds the token, so delete the message you sent it in afterwards. Previewing a scan or pasted text makes no network request
+(except when [reconnecting at a new address](#reconnect-after-the-token-or-address-changed)),
 and no preview saves credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
 before becoming a read-only `plainshelf` entry. The scan, paste and
 pairing inputs step aside for the preview and the results, and return when a
@@ -403,7 +404,7 @@ Imported tokens go only through the existing SecureStorage/Android Keystore
 path, separately from the entry metadata in Preferences; they are not put into
 URLs, logs or `shelves.json`.
 
-### Reconnect after the token changed
+### Reconnect after the token or address changed
 
 **Replace token** on the sharing device, or reinstalling it without its data,
 makes the phone's saved token stop working. Restarting the desktop app does not.
@@ -413,7 +414,30 @@ list, with a **Reconnect** button; the same button is on each such shelf in
 
 Reconnect offers the same scan, paste and pairing code as above, with the
 saved address filled in. It updates every saved shelf that share lists, adds
-none, and keeps a shelf's old token when the new one fails the check. When
-the share is at a different address, for example because the computer's IP
-address changed, it changes nothing: edit the shelf's URL instead. A WebDAV
+none, and keeps a shelf's old token when the new one fails the check. A WebDAV
 source has no pairing, so its button opens the editor.
+
+When the share is at a different address, for example because the computer got a
+new IP address, Reconnect looks for the shelf ID in the share and decides
+whether it is the same shelf:
+
+| Situation | What the app does |
+|---|---|
+| The token and shelf ID match the saved ones | Treats it as the same share; you confirm the new address. |
+| The token differs, and at least half of the books last seen are at the new address | Shows how many match; you decide. |
+| The token differs, and fewer match | Treats it as another shelf that happens to have the same ID, and changes nothing. Add it as a new shelf. |
+| The token differs, and there is no saved book list or the shelf has no books | Says why it cannot tell; you decide. |
+
+A shelf copied whole to another computer has the same book IDs, so the app
+cannot tell the copy from the original. To compare, the app contacts the new
+address with the token from the share, never with the saved one.
+
+**Update address** first checks the new address, then changes the saved address
+and token and keeps the shelf's name and downloaded books. Entries for the same
+address share their downloads and move together; reconnect the computer's other
+shelves one by one. If any step fails or the app is closed midway, the shelf
+keeps its old address and downloads. The app also changes nothing when the device
+already has downloaded books for the new address: open that shelf, or remove its
+downloads and try again. Reading positions, history and statistics are filed by
+address and start over. Editing a shelf's URL by hand does not move its
+downloads.

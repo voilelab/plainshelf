@@ -3,6 +3,7 @@ package mobile
 import (
 	"encoding/json/v2"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/voilelab/plainshelf/internal/jsonopt"
@@ -212,18 +213,30 @@ func RemoveVirtualShelfOffline(scope string) (err error) {
 	if scope == "" {
 		return util.NewError("virtual shelf scope cannot be empty")
 	}
-	if err := rt.waitForTasks(); err != nil {
+	closed, err := rt.closeScopes(scope)
+	for _, previous := range closed {
+		rt.app.ClearShelfShowNSFW(previous.conf.ID)
+	}
+	if err != nil {
 		return err
 	}
+	return rt.app.RemoveOfflineScope(scope)
+}
+
+func (rt *instance) closeScopes(scopes ...string) ([]virtualShelf, error) {
+	if err := rt.waitForTasks(); err != nil {
+		return nil, err
+	}
+	var closed []virtualShelf
 	for id, opened := range rt.virtual {
-		if opened.scope != scope {
+		if !slices.Contains(scopes, opened.scope) {
 			continue
 		}
 		if err := rt.app.RemoveShelf(id); err != nil {
-			return err
+			return closed, util.Errorf("%w", err)
 		}
 		delete(rt.virtual, id)
-		rt.app.ClearShelfShowNSFW(id)
+		closed = append(closed, opened)
 	}
-	return rt.app.RemoveOfflineScope(scope)
+	return closed, nil
 }

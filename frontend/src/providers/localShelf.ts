@@ -18,6 +18,11 @@ interface LocalShelfResponse {
   body: string;
 }
 
+export interface ShareComparison extends ShelfSourceCheck {
+  saved: number;
+  shared: number;
+}
+
 interface LocalShelfPlugin {
   parseLANShareQR(options: { text: string }): Promise<{
     token: string;
@@ -59,6 +64,13 @@ interface LocalShelfPlugin {
     username: string;
     secret: string;
   }): Promise<ShelfSourceCheck>;
+  compareShareBooks(options: {
+    entryId: string;
+    savedUrl: string;
+    newUrl: string;
+    token: string;
+  }): Promise<ShareComparison>;
+  moveShareOffline(options: { fromUrl: string; toUrl: string; entryIds: string[] }): Promise<void>;
   setShelfShowNsfw(options: { id: string; show: boolean }): Promise<void>;
   nsfwMarks(options: { id: string }): Promise<{ marks: Record<string, NsfwMarks> }>;
   checkPCloudShelf(options: {
@@ -97,6 +109,7 @@ export function localShelfExportFileName(name: string, now: Date = new Date()): 
 
 const LOCAL_SHELF_ERROR_KEYS: Array<[string, string]> = [
   ['background tasks are still running', 'mobileShelves.errorBusy'],
+  ['downloaded books are already kept for the new address', 'mobileReconnect.occupied'],
   ['not a PlainShelf shelf', 'mobileShelves.errorNotShelf'],
   ['zip entry escapes the shelf', 'mobileShelves.errorUnsafePath'],
   ['zip unpacks to more than', 'mobileShelves.errorTooLarge'],

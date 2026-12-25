@@ -9,6 +9,7 @@ import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -182,6 +183,44 @@ public class LocalShelfPlugin extends Plugin {
             } else {
                 Mobile.removeSourceShelfOffline(source, call.getString("url", ""), call.getString("username", ""));
             }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()), e);
+        }
+    }
+
+    @PluginMethod
+    public void compareShareBooks(PluginCall call) {
+        try {
+            LocalShelf.ensureStarted(getContext());
+            JSONObject comparison = new JSONObject(
+                Mobile.compareShareBooks(
+                    call.getString("entryId", ""),
+                    call.getString("savedUrl", ""),
+                    call.getString("newUrl", ""),
+                    call.getString("token", "")
+                )
+            );
+            JSObject result = new JSObject();
+            result.put("code", comparison.optString("code", ""));
+            result.put("books", comparison.getInt("books"));
+            result.put("saved", comparison.getInt("saved"));
+            result.put("shared", comparison.getInt("shared"));
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()), e);
+        }
+    }
+
+    @PluginMethod
+    public void moveShareOffline(PluginCall call) {
+        try {
+            LocalShelf.ensureStarted(getContext());
+            Mobile.moveShareOffline(
+                call.getString("fromUrl", ""),
+                call.getString("toUrl", ""),
+                call.getArray("entryIds", new JSArray()).toString()
+            );
             call.resolve();
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()), e);

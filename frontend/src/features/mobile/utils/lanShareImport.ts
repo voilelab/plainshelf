@@ -1,3 +1,4 @@
+import type { ShareComparison } from '@/providers/localShelf';
 import { isPairableEntry, type DavShelfEntry, type ShelfEntry } from '@/providers/mobileConfig';
 
 interface SharedShelf {
@@ -11,7 +12,9 @@ export interface SharedShelfPlan {
   existing: DavShelfEntry[];
 }
 
-type ReconnectMismatch = 'moved' | 'notShared';
+type ReconnectMatch = { kind: 'sameAddress' | 'notShared' } | { kind: 'moved'; shelf: SharedShelf };
+
+export type MoveVerdict = 'sameShare' | 'overlap' | 'different' | 'noSavedBooks' | 'emptyShelf';
 
 function withoutTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');
@@ -25,12 +28,21 @@ export function planLanShareImport(shelves: SharedShelf[], entries: ShelfEntry[]
   }));
 }
 
-export function reconnectMismatch(target: DavShelfEntry, plans: SharedShelfPlan[]): ReconnectMismatch | null {
+export function matchReconnect(target: DavShelfEntry, plans: SharedShelfPlan[]): ReconnectMatch {
   if (plans.some((plan) => plan.existing.some((entry) => entry.id === target.id))) {
-    return null;
+    return { kind: 'sameAddress' };
   }
   const id = sharedShelfID(target.davUrl);
-  return plans.some((plan) => plan.shelf.id === id) ? 'moved' : 'notShared';
+  const moved = plans.find((plan) => plan.shelf.id === id);
+  return moved ? { kind: 'moved', shelf: moved.shelf } : { kind: 'notShared' };
+}
+
+const SAME_SHELF_RATIO = 0.5;
+
+export function judgeMove({ books, saved, shared }: Omit<ShareComparison, 'code'>): MoveVerdict {
+  if (saved === 0) return 'noSavedBooks';
+  if (books === 0) return 'emptyShelf';
+  return shared / saved >= SAME_SHELF_RATIO ? 'overlap' : 'different';
 }
 
 function sharedShelfID(davUrl: string): string {

@@ -223,6 +223,28 @@ func (app *App) RemoveOfflineScope(scope string) error {
 	return os.RemoveAll(offlineDir(app.conf.StorePath, scope))
 }
 
+func (app *App) MoveOfflineScope(from, to string, owners []string) error {
+	if from == "" || to == "" {
+		return util.NewError("virtual shelf scope cannot be empty")
+	}
+	app.virtualScopesMu.Lock()
+	defer app.virtualScopesMu.Unlock()
+	for _, open := range app.virtualScopes {
+		if open == from || open == to {
+			return util.Errorf("%w", ErrOfflineScopeInUse)
+		}
+	}
+	return shelf.MoveOffline(offlineDir(app.conf.StorePath, from), offlineDir(app.conf.StorePath, to), owners)
+}
+
+func (app *App) SettleOfflineMove(scope, owner string) error {
+	return shelf.SettleOfflineMove(offlineDir(app.conf.StorePath, scope), owner)
+}
+
+func (app *App) OfflineBookIDs(scope string) []string {
+	return shelf.OfflineBookIDs(offlineDir(app.conf.StorePath, scope))
+}
+
 func (app *App) resolveShelfConf(conf shelf.ShelfConfWithID) shelf.ShelfConfWithID {
 	shelfConf := applyBookCacheWriterID(applyAppReadOnly(conf, app.conf.ReadOnly), app.bookCacheWriterID)
 

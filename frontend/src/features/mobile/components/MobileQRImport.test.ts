@@ -4,14 +4,18 @@ import { mount as mountComponent } from '../../../../testing/mount';
 
 const mocks = vi.hoisted(() => ({
   scan: vi.fn(), parse: vi.fn(), pair: vi.fn(), check: vi.fn(), save: vi.fn(), listener: null as null | ((found: unknown) => void),
-  replaceToken: vi.fn(), setActive: vi.fn(), reload: vi.fn(),
+  replaceToken: vi.fn(), storedToken: vi.fn(), compare: vi.fn(), moveShelf: vi.fn(), setActive: vi.fn(), reload: vi.fn(),
   available: vi.fn(() => true), entries: [] as Array<Record<string, string>>
 }));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true, isPluginAvailable: mocks.available },
   registerPlugin: () => ({ scan: mocks.scan })
 }));
-vi.mock('@/providers/localShelf', () => ({ LocalShelf: { parseLANShareQR: mocks.parse, pairLANShare: mocks.pair, checkSource: mocks.check } }));
+vi.mock('@/providers/localShelf', async (original) => ({
+  localShelfErrorKey: (await original<typeof import('@/providers/localShelf')>()).localShelfErrorKey,
+  LocalShelf: { parseLANShareQR: mocks.parse, pairLANShare: mocks.pair, checkSource: mocks.check, compareShareBooks: mocks.compare }
+}));
+vi.mock('@/features/mobile/utils/moveSharedShelf', () => ({ moveSharedShelf: mocks.moveShelf }));
 vi.mock('@/features/mobile/utils/lanShare', () => ({
   LanShare: {
     addListener: vi.fn(async (_event: string, fn: (found: unknown) => void) => {
@@ -26,6 +30,7 @@ vi.mock('@/providers/mobileConfig', () => ({
   getShelfEntries: () => mocks.entries,
   newShelfEntry: () => ({ id: 'new' }),
   upsertShelfEntry: mocks.save,
+  getShelfEntryToken: mocks.storedToken,
   replaceShelfEntryToken: mocks.replaceToken,
   setActiveShelfEntry: mocks.setActive,
   isPairableEntry: (entry: Record<string, string>) => entry.type === 'dav' && entry.davSource === 'plainshelf'
@@ -53,6 +58,9 @@ function button(host: HTMLElement, label: string): HTMLButtonElement {
   if (!found) throw new Error(`missing ${label}`);
   return found;
 }
+function buttons(host: HTMLElement): Array<string | undefined> {
+  return [...host.querySelectorAll('button')].map((b) => b.textContent?.trim());
+}
 async function scanned(reconnect?: Record<string, string>): Promise<HTMLElement> {
   const { host } = mountComponent(MobileQRImport, { props: { reconnect } });
   button(host, 'Scan a LAN share QR code').click();
@@ -71,6 +79,8 @@ beforeEach(() => {
   mocks.save.mockResolvedValue(undefined);
   mocks.replaceToken.mockResolvedValue(undefined);
   mocks.setActive.mockResolvedValue(undefined);
+  mocks.storedToken.mockResolvedValue('old-token');
+  mocks.moveShelf.mockResolvedValue(undefined);
 });
 
 describe('Android QR import', () => {
@@ -283,14 +293,102 @@ describe('reconnecting a saved shelf', () => {
     expect(host.textContent).not.toContain('Open shelf');
   });
 
-  it.each([
-    ['a different address', { ...one, url: 'http://192.168.1.77/dav/one/' }, 'different address'],
-    ['another shelf', unknown, 'does not include the shelf']
-  ])('refuses a share with %s', async (_name, shelf, shown) => {
+  it('refuses a share without the shelf', async () => {
     mocks.entries = [saved];
-    mocks.parse.mockResolvedValue({ token: 'secret-token', shelves: [shelf] });
+    mocks.parse.mockResolvedValue({ token: 'secret-token', shelves: [unknown] });
+    const host = await scanned(saved);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('does not include the shelf');
+    expect(buttons(host)).toEqual(['Cancel']);
+  });
+});
+
+describe('reconnecting a shelf whose address changed', () => {
+  const moved = { ...one, url: 'http://192.168.1.77/dav/one/' };
+
+  beforeEach(() => {
+    mocks.entries = [saved];
+    mocks.parse.mockResolvedValue({ token: 'secret-token', shelves: [moved] });
+  });
+
+  it('recognises the saved token without contacting the new address, then moves on confirmation', async () => {
+    mocks.storedToken.mockResolvedValue('secret-token');
+    const host = await scanned(saved);
+    expect(host.textContent).toContain('the same share at a new address');
+    expect(mocks.compare).not.toHaveBeenCalled();
+    expect(mocks.check).not.toHaveBeenCalled();
+    expect(mocks.moveShelf).not.toHaveBeenCalled();
+    button(host, 'Update address').click(); await flush();
+    expect(mocks.check).toHaveBeenCalledWith({ source: 'plainshelf', url: moved.url, username: '', secret: 'secret-token' });
+    expect(mocks.moveShelf).toHaveBeenCalledWith(saved, moved.url, 'secret-token');
+    expect(mocks.save).not.toHaveBeenCalled();
+    button(host, 'Open shelf').click(); await flush();
+    expect(mocks.setActive).toHaveBeenCalledWith('saved');
+  });
+
+  it('shows how many books match when the token changed, and moves only once confirmed', async () => {
+    mocks.compare.mockResolvedValue({ books: 12, saved: 10, shared: 9 });
+    const host = await scanned(saved);
+    expect(host.textContent).toContain('9 of the 10 books');
+    expect(mocks.moveShelf).not.toHaveBeenCalled();
+    button(host, 'Update address').click(); await flush();
+    expect(mocks.moveShelf).toHaveBeenCalledWith(saved, moved.url, 'secret-token');
+  });
+
+  it('never sends the saved token to the new address', async () => {
+    mocks.compare.mockResolvedValue({ books: 12, saved: 10, shared: 9 });
+    const host = await scanned(saved);
+    button(host, 'Update address').click(); await flush();
+    expect(mocks.compare).toHaveBeenCalledWith({ entryId: 'saved', savedUrl: saved.davUrl, newUrl: moved.url, token: 'secret-token' });
+    expect(JSON.stringify([mocks.compare.mock.calls, mocks.check.mock.calls, mocks.moveShelf.mock.calls])).not.toContain('old-token');
+  });
+
+  it('offers no move to another shelf with the same ID', async () => {
+    mocks.compare.mockResolvedValue({ books: 12, saved: 10, shared: 0 });
+    const host = await scanned(saved);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('another shelf with the same ID');
+    expect(buttons(host)).toEqual(['Cancel']);
+  });
+
+  it.each([
+    [{ books: 12, saved: 0, shared: 0 }, 'no saved book list'],
+    [{ books: 0, saved: 10, shared: 0 }, 'has no books to compare']
+  ])('explains why %j cannot be judged and leaves it to the user', async (comparison, shown) => {
+    mocks.compare.mockResolvedValue(comparison);
     const host = await scanned(saved);
     expect(host.querySelector('[role="alert"]')?.textContent).toContain(shown);
-    expect([...host.querySelectorAll('button')].map((b) => b.textContent?.trim())).not.toContain('Update token');
+    expect(mocks.moveShelf).not.toHaveBeenCalled();
+    expect(buttons(host)).toContain('Update address');
+  });
+
+  it.each([
+    ['is refused', () => mocks.compare.mockResolvedValue({ code: 'SOURCE_UNAUTHORIZED', books: 0, saved: 10, shared: 0 }), 'Wrong token'],
+    ['breaks', () => mocks.compare.mockRejectedValue(new Error('secret-token')), 'Could not compare']
+  ])('returns to the inputs when the comparison %s', async (_name, arrange, shown) => {
+    arrange();
+    const host = await scanned(saved);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(shown);
+    expect(host.textContent).not.toContain('secret-token');
+    expect(host.querySelector('textarea')).not.toBeNull();
+  });
+
+  it('moves nothing when the new address fails its check', async () => {
+    mocks.storedToken.mockResolvedValue('secret-token');
+    mocks.check.mockResolvedValue({ code: 'SOURCE_UNAVAILABLE', books: 0 });
+    const host = await scanned(saved);
+    button(host, 'Update address').click(); await flush();
+    expect(mocks.moveShelf).not.toHaveBeenCalled();
+    expect(buttons(host)).not.toContain('Open shelf');
+  });
+
+  it.each([
+    ['downloaded books are already kept for the new address', 'already has downloaded books'],
+    ['disk full', 'keeps its old address']
+  ])('explains a failed move: %s', async (reason, shown) => {
+    mocks.storedToken.mockResolvedValue('secret-token');
+    mocks.moveShelf.mockRejectedValue(new Error(reason));
+    const host = await scanned(saved);
+    button(host, 'Update address').click(); await flush();
+    expect(host.textContent).toContain(shown);
+    expect(buttons(host)).not.toContain('Open shelf');
   });
 });
