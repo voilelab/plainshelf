@@ -41,6 +41,7 @@ import { setLocale } from '@/i18n';
 
 const one = { id: 'one', name: 'One', url: 'http://192.168.1.20/dav/one/' };
 const saved = { id: 'saved', name: 'Mine', type: 'dav', davSource: 'plainshelf', davUrl: one.url.slice(0, -1) };
+const scrolledIntoView = vi.fn();
 afterEach(() => vi.restoreAllMocks());
 async function flush(): Promise<void> { await new Promise((r) => setTimeout(r)); }
 function input(host: HTMLElement, label: string): HTMLInputElement {
@@ -69,6 +70,7 @@ async function scanned(reconnect?: Record<string, string>): Promise<HTMLElement>
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  Element.prototype.scrollIntoView = function () { scrolledIntoView(this); };
   setLocale('en');
   mocks.available.mockReturnValue(true);
   mocks.entries = [];
@@ -369,7 +371,10 @@ describe('reconnecting a shelf whose address changed', () => {
   ])('returns to the inputs when the comparison %s', async (_name, arrange, shown) => {
     arrange();
     const host = await scanned(saved);
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain(shown);
+    const outcome = host.querySelector('.mobile-qr-outcome')!;
+    expect(outcome.querySelector('[role="alert"]')?.textContent).toContain(shown);
+    expect(outcome.nextElementSibling?.querySelector('textarea')).not.toBeNull();
+    expect(scrolledIntoView).toHaveBeenLastCalledWith(outcome);
     expect(host.textContent).not.toContain('secret-token');
     expect(host.querySelector('textarea')).not.toBeNull();
   });
@@ -391,7 +396,10 @@ describe('reconnecting a shelf whose address changed', () => {
     mocks.moveShelf.mockRejectedValue(new Error(reason));
     const host = await scanned(saved);
     button(host, 'Update address').click(); await flush();
-    expect(host.textContent).toContain(shown);
+    const outcome = host.querySelector('.mobile-qr-outcome')!;
+    expect(outcome.textContent).toContain(shown);
+    expect(outcome.nextElementSibling?.querySelector('textarea')).not.toBeNull();
+    expect(scrolledIntoView).toHaveBeenLastCalledWith(outcome);
     expect(buttons(host)).not.toContain('Open shelf');
   });
 });

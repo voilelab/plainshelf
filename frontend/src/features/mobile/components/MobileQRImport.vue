@@ -1,5 +1,11 @@
 <template>
   <div class="mobile-qr-import">
+    <div v-if="error || results.length" ref="outcome" class="mobile-qr-outcome">
+      <p v-if="error" role="alert">{{ error }}</p>
+      <ul v-if="results.length" aria-live="polite">
+        <li v-for="(result, index) in results" :key="index">{{ result.name }} — {{ t(result.message) }}</li>
+      </ul>
+    </div>
     <div v-if="collecting" class="mobile-qr-inputs">
       <button type="button" class="button" :disabled="busy" @click="scan">
         {{ t('mobileQR.scan') }}
@@ -49,7 +55,6 @@
       </fieldset>
       <slot />
     </div>
-    <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="preview">
       <p v-if="match?.kind === 'notShared'" role="alert">{{ t('mobileReconnect.notShared') }}</p>
       <template v-else-if="match?.kind === 'moved'">
@@ -84,9 +89,6 @@
       </template>
       <button type="button" class="button" :disabled="busy" @click="clear">{{ t('mobileShelfForm.cancel') }}</button>
     </template>
-    <ul v-if="results.length" aria-live="polite">
-      <li v-for="(result, index) in results" :key="index">{{ result.name }} — {{ t(result.message) }}</li>
-    </ul>
     <button v-if="openEntryID" type="button" class="button primary" :disabled="busy" @click="openShelf">
       {{ t(reconnect ? 'mobileReconnect.open' : 'mobileQR.open') }}
     </button>
@@ -94,7 +96,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useI18n } from '@/i18n';
 import { LocalShelf, localShelfErrorKey } from '@/providers/localShelf';
@@ -147,6 +149,12 @@ const collecting = computed(() => {
   const finished = results.value.length > 0 && results.value.every((result) => result.saved);
   return !preview.value && !importing.value && !finished;
 });
+const outcome = useTemplateRef<HTMLElement>('outcome');
+watch(
+  () => [error.value, results.value.length],
+  () => outcome.value?.scrollIntoView({ block: 'center' }),
+  { flush: 'post' }
+);
 const openEntryID = ref('');
 const allPlans = computed(() => planLanShareImport(preview.value?.shelves ?? [], getShelfEntries()));
 const plans = computed(() =>
