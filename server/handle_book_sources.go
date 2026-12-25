@@ -278,7 +278,7 @@ func (h *sourceHandlers) updateSourceContent(w http.ResponseWriter, r *http.Requ
 	}
 	defer received.discard()
 
-	if err := shelfData.UpdateSourceContent(book.ID(), source.ID(), received.reader()); err != nil {
+	if err := shelfData.UpdateSourceContent(book.ID(), source.ID(), received); err != nil {
 		h.writeErr(w, r, err, "failed to update book source content")
 		return
 	}

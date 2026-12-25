@@ -195,5 +195,5 @@ func openOriginal(source *shelf.Source) (*openedOriginal, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &openedOriginal{ReaderAt: spool.file, size: spool.size, close: spool.discard}, nil
+	return &openedOriginal{ReaderAt: spool, size: spool.Size(), close: spool.discard}, nil
 }
