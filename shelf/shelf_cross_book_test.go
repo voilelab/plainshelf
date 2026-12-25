@@ -1,6 +1,7 @@
 package shelf
 
 import (
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
+	"github.com/voilelab/plainshelf/internal/jsonopt"
 )
 
 func twoShelves(t *testing.T) (source, target *Shelf, targetLib string) {
@@ -327,4 +329,52 @@ func TestShelfCopyBookFromNotFound(t *testing.T) {
 		t.Fatalf("CopyBookFrom of a missing book = %v, want ErrBookNotFound", err)
 	}
 	assertStagingClean(t, targetLib)
+}
+
+func TestTransferKeepsUnknownBookFields(t *testing.T) {
+	for name, transfer := range map[string]func(source, target *Shelf, id string) (*Book, error){
+		"copy": func(source, target *Shelf, id string) (*Book, error) {
+			return target.CopyBookFrom(source, id, FolderPath{"in"}, false)
+		},
+		"move": func(source, target *Shelf, id string) (*Book, error) {
+			return target.MoveBookFrom(source, id, FolderPath{"in"})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			source, target, targetLib := twoShelves(t)
+			book := seedBook(t, source, FolderPath{"out"}, "Annotated")
+			root, err := source.writeRoot()
+			if err != nil {
+				t.Fatalf("writeRoot: %v", err)
+			}
+			raw, err := json.Marshal(struct {
+				*BookMeta
+				ShelfMark string `json:"shelf_mark"`
+			}{book.GetMeta(), "B-12"}, jsonopt.Disk())
+			if err != nil {
+				t.Fatalf("marshal book.json: %v", err)
+			}
+			if err := fsutil.WriteFileAtomic(root, path.Join(book.PackagePath(), BookMetaFile), raw); err != nil {
+				t.Fatalf("write book.json: %v", err)
+			}
+
+			arrived, err := transfer(source, target, book.ID())
+			if err != nil {
+				t.Fatalf("transfer: %v", err)
+			}
+			meta := arrived.GetMeta()
+			meta.Title = "Edited on arrival"
+			if err := arrived.SetMeta(meta); err != nil {
+				t.Fatalf("SetMeta: %v", err)
+			}
+
+			got, err := os.ReadFile(path.Join(targetLib, arrived.PackagePath(), BookMetaFile))
+			if err != nil {
+				t.Fatalf("read book.json: %v", err)
+			}
+			if !strings.Contains(string(got), `"shelf_mark": "B-12"`) {
+				t.Errorf("shelf_mark was lost:\n%s", got)
+			}
+		})
+	}
 }

@@ -35,9 +35,9 @@ Concretely, for a shelf you are running on a 0.x build today:
   refuses it (see [When PlainShelf refuses to
   write](data-format-versioning.md#when-plainshelf-refuses-to-write)). It does **not** cover a field a
   newer build added *without* raising the version: that object still reads as a
-  version the older build accepts, so the guard does not fire and the field is
-  dropped on the older build's next write. See [What we do not
-  promise](#what-we-do-not-promise).
+  version the older build accepts, so the guard does not fire. `book.json`
+  carries such a field through; source `meta.json` and `trash.json` drop it on
+  the older build's next write. See [Unknown fields](#unknown-fields).
 
 Beyond that write refusal, treat the 0.x on-disk format as unstable: keep a
 backup before each upgrade, and do not rely on the frozen commitments below.
@@ -104,40 +104,35 @@ direction the freeze protects, and it is not the same as making mixed-version
 use safe — see
 [Running two versions against one shelf](data-format-versioning.md#running-two-versions-against-one-shelf).
 
-### Unknown fields are not covered
+### Unknown fields
 
-`book.json`, source `meta.json` and `trash.json` do not pass unknown fields
-through; `folder.json` does, and is described [on its
-own](data-format-versioning.md#folderjson-schema-v1). PlainShelf reads each of the other three into a
-fixed set of fields (`book.json` into [its schema table](data-format-versioning.md#bookjson-schema-v1),
-source `meta.json` and `trash.json` into their own) and rewrites the whole file
-from those fields, so a top-level key it does not recognize is gone the next
-time it writes that file: a key you added by hand and a key a newer build wrote
-alike. What counts as "next time" differs per file:
+A field a build does not know may have been added by hand or by a newer build.
+What happens to it when PlainShelf writes the file differs per file:
 
-- `book.json` is rewritten by any change to the book: its metadata, its cover,
-  its current source. This is where `nsfw` is lost: a build that predates the
-  field drops it the first time it writes that book, and the book stops being
-  marked. That is accepted rather than worked around, since the alternative
-  would be passthrough, which none of these files does. It is one more reason to
-  mark a whole folder in [`shelf.json`](data-model.md#shelfjson), which no build
-  rewrites at all. `series` is lost the same way, with no such fallback.
-- Source `meta.json` is rewritten by any change to that source: editing its
+- **`book.json` keeps it.** Any change to the book (its metadata, its cover, its
+  current source) writes every unknown top-level field back with its value
+  unchanged, after the known fields. An older release therefore does not drop a
+  field a newer one added. Unknown members inside a known field, such as an extra
+  key in `series`, are not kept.
+- **`folder.json` keeps it** too, and is described [on its
+  own](data-format-versioning.md#folderjson-schema-v1).
+- **Source `meta.json` drops it** on any change to that source: editing its
   comment, replacing its content, or a background hash repair.
-  [`split_config`](data-format-versioning.md#giving-a-legacy-source-chapters-again) is the worked
-  example — a field PlainShelf itself once wrote, now dropped like any other
-  key it does not know.
-- `trash.json` is written once, when the book is moved to the trash, and never
-  by listing or restoring it. A key added to an existing record therefore
-  survives until that book is trashed again.
+  [`split_config`](data-format-versioning.md#giving-a-legacy-source-chapters-again)
+  is the worked example: a field PlainShelf itself once wrote, now dropped like
+  any other key it does not know.
+- **`trash.json` drops it** when it is written, which happens once, when the
+  book is moved to the trash, and never by listing or restoring it. A key added
+  to an existing record therefore survives until that book is trashed again.
 
-This is the commitment most easily read as its opposite. The freeze says
-PlainShelf will not break the fields *it* defines; it does not say a field of
-your own survives. None of those three files is a place to keep data PlainShelf
-does not know about. Passthrough for such fields is itself an optional addition
-(`folder.json` is written that way from its first release), so nothing here
-rules it out for the others later; but until a file gains it, assume it holds
-only the fields this page documents.
+Builds from before `book.json` kept unknown fields still drop them, including
+`nsfw` and `series` where the build predates those. Marking a whole folder in
+[`shelf.json`](data-model.md#shelfjson) avoids that for adult content, because
+a book edit never writes that file.
+
+PlainShelf keeps an unknown field without checking or showing it, and the HTTP
+API does not return it. A later release may define a field with the same name, and
+would then read yours as its own.
 
 ### What we promise
 
@@ -172,12 +167,11 @@ only the fields this page documents.
 ### What we do not promise
 
 - **Top-level keys PlainShelf does not recognize are removed the next time it
-  writes that file**, in `book.json`, source `meta.json` and `trash.json` alike;
-  see [Unknown fields are not covered](#unknown-fields-are-not-covered) above.
-  That is why editing such a book from an older build loses the values only a
-  newer one knows about: run one version against a shelf, or upgrade both. A
-  read-only reader, such as the Android client on a pCloud shelf, is exempt from
-  the losing half of this, since it never rewrites a book, but it can still be
+  writes a source `meta.json` or a `trash.json`**; see [Unknown
+  fields](#unknown-fields) above. That is why editing a source from an older
+  build can lose values only a newer one knows about: run one version against a
+  shelf, or upgrade both. A read-only reader, such as the Android client on a
+  pCloud shelf, never rewrites a book and so loses nothing, but it can still be
   built against an older schema than the shelf and show stale or missing fields
   (see [What a version mismatch costs a remote
   shelf](exported-book-cache.md#what-a-version-mismatch-costs-a-remote-shelf)). [Hand-editing
@@ -212,9 +206,9 @@ PlainShelf reads its metadata files strictly, and says so rather than guessing:
 
 - **Field names are matched exactly, including case.** `"Title"` is not
   `"title"` — it is a key PlainShelf does not know, so the title you typed is
-  not read, and the key itself is dropped by the next write to that book (see
-  below). The same goes for `"Star"`, `"AUTHORS"`, and every other variant. There
-  is no fuzzy matching and no auto-correction: check the spelling against the
+  not read. The key stays in the file as an unknown field (see below). The same
+  goes for `"Star"`, `"AUTHORS"`, and every other variant. There is no fuzzy
+  matching and no auto-correction: check the spelling against the
   [schema table](data-format-versioning.md#bookjson-schema-v1).
 - **A key written twice is refused.** `"title"` appearing two times does not
   quietly resolve to the last one; the file is rejected and the book will not
@@ -240,30 +234,16 @@ recomputed.
 
 ### What survives a write
 
-**Any top-level key outside the schema is gone after the next write to that
-book.** Add `"shelf_mark": "B-12"` or `"douban_id": "1770782"` next to
-`"title"` and it stays there — until something writes the file. Then the file is
-rebuilt from the known fields and your key is not one of them. There is no
-warning, no log line, and no copy of the previous file.
+**A top-level key outside the schema stays.** Add `"shelf_mark": "B-12"` next to
+`"title"` and every later write to that book keeps it with the same value, moved
+after the known fields. Whitespace and the order of the known fields are not
+kept: PlainShelf writes the file in its own layout.
 
-The actions that write `book.json` go well beyond what looks like metadata
-editing:
+PlainShelf rereads the file just before writing it. If the file no longer parses,
+or now carries a newer `schema_version`, the write is refused and the file is left
+as it is.
 
-- setting or clearing a star rating;
-- editing the title, authors, tags, identifiers, language, published date, or
-  comments;
-- uploading, replacing, or deleting the cover;
-- importing a file into the book, or converting a source between TXT and
-  Markdown;
-- switching the current source, or deleting the source that is currently active;
-- moving the book to another folder.
-
-Treat that list as illustrative rather than complete: assume every change you
-make to a book rewrites its `book.json`. Rating one book does not touch any
-other, so a hand-added key disappears one book at a time — the shelf keeps
-looking fine while the book you just rated has quietly lost it.
-
-None of this is a reason to leave the file alone. These edits are safe:
+These edits are safe:
 
 - **Changing the value of any field in the [schema table](data-format-versioning.md#bookjson-schema-v1),
   within the type and range that table gives**: title, authors, tags,
@@ -283,8 +263,8 @@ None of this is a reason to leave the file alone. These edits are safe:
 - **Deleting `CURRENT_SOURCE.txt`.** It is a hint that is never read back; see
   [Book folder](data-model.md#book-folder-bookpkg).
 
-If you have custom data you want to keep, put it somewhere PlainShelf owns or
-somewhere PlainShelf never touches, not in an invented key:
+PlainShelf does not show an invented key anywhere, and a later release may give
+that name a meaning. These places suit custom data better:
 
 - **An external identifier belongs in `identifiers`.** Its keys are free-form,
   so `douban_id` goes there and survives every write. The book edit screen
@@ -300,9 +280,6 @@ somewhere PlainShelf never touches, not in an invented key:
 - **Text that belongs to the book itself belongs in the source.** Content you
   edit in the source editor is stored verbatim.
 
-PlainShelf does not promise to preserve unknown keys, and no build implements
-passthrough today. Carrying a key through means writing back data this build
-cannot validate, into the file the promises above rest on. A narrower scheme,
-reserving a prefix such as `x_` for keys PlainShelf preserves untouched, is
-still under consideration, but nothing is committed and nothing has been built.
-Until that changes, assume any key outside the table is temporary.
+If you do add a key of your own to `book.json`, a distinctive name such as
+`x_shelf_mark` makes a clash with a later PlainShelf field unlikely. The prefix has
+no special meaning: every unknown top-level key is kept the same way.

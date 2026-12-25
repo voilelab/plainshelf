@@ -3,6 +3,7 @@ package books_test
 import (
 	"encoding/json/v2"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -178,6 +179,33 @@ func TestAPIUpdateBookContract(t *testing.T) {
 		`{"language":"!!!not-a-tag"}`,
 	} {
 		apitest.PatchBook(t, env, created.Meta.ID, body, http.StatusBadRequest)
+	}
+}
+
+func TestAPIUnknownFieldsStayInFile(t *testing.T) {
+	env := apitest.New(t)
+	bookID := apitest.ImportTextBook(t, env, "Annotated", "old", "annotated.txt", "body").Meta.ID
+	apitest.EditBookMetaFile(t, env, bookID, map[string]any{"shelf_mark": "B-12"})
+	apitest.AssertStatus(t, env.Post(apitest.ScansURL(), nil), http.StatusOK)
+
+	for name, rec := range map[string]*httptest.ResponseRecorder{
+		"GET":   env.Get(apitest.BookURL(bookID)),
+		"PATCH": apitest.PatchBook(t, env, bookID, `{"title":"Edited","folder":["new"]}`, http.StatusOK),
+	} {
+		apitest.AssertStatus(t, rec, http.StatusOK)
+		if strings.Contains(rec.Body.String(), "shelf_mark") {
+			t.Errorf("%s answered a book.json field the API does not define: %s", name, rec.Body)
+		}
+	}
+
+	raw, err := os.ReadFile(env.BookMetaPath(t, bookID))
+	if err != nil {
+		t.Fatalf("read book.json: %v", err)
+	}
+	for _, want := range []string{`"title": "Edited"`, `"shelf_mark": "B-12"`} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("book.json lacks %s:\n%s", want, raw)
+		}
 	}
 }
 
