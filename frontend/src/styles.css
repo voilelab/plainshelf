@@ -666,12 +666,34 @@ a {
   z-index: var(--z-modal);
 }
 
-/* Reka UI 2.10.5 ToastRootImpl renders a fragment with teleported content; ToastViewport defaults to an ol. */
-.reka-toast-viewport {
+/* Reka UI 2.10.5 blocks the page behind a modal with pointer-events on body, which an auto value here would undo; visibility lets taps through the gaps. */
+.notice-stack {
   position: fixed;
   right: calc(16px + env(safe-area-inset-right, 0px));
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
   z-index: var(--z-toast);
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: flex-start;
+  gap: 8px;
+  visibility: hidden;
+}
+
+#app:has(.mobile-tab-bar) .notice-stack {
+  bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
+}
+
+.notice-stack > * {
+  visibility: visible;
+}
+
+.notice-stack > :has(.reka-toast-viewport) {
+  margin-left: auto;
+}
+
+/* Reka UI 2.10.5 ToastRootImpl renders a fragment with teleported content; ToastViewport defaults to an ol. */
+.reka-toast-viewport {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -681,10 +703,6 @@ a {
   /* CSS Values viewport units refer to the viewport size; HTML zoom scales the resulting CSS length. */
   width: min(360px, calc(100vw / var(--app-zoom, 1) - 32px));
   outline: none;
-}
-
-#app:has(.mobile-tab-bar) .reka-toast-viewport {
-  bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
 }
 
 .reka-toast {

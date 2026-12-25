@@ -13,8 +13,10 @@
   </div>
   <SecurityWarningBanner />
   <LanExposureNotice />
-  <ErrorIncidentNotice />
-  <ToastHost />
+  <div class="notice-stack">
+    <ErrorIncidentNotice />
+    <ToastHost />
+  </div>
 </template>
 
 <script setup lang="ts">

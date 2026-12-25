@@ -42,28 +42,36 @@ export const CONTRACTS = [
     why: 'ToastHost builds this class from ToastVariant when a danger toast is raised.'
   },
   {
-    name: 'toasts clear the bottom system bar',
+    name: 'notices clear the bottom system bar',
     file: 'src/styles.css',
-    selector: '.reka-toast-viewport',
+    selector: '.notice-stack',
     property: 'bottom',
     must: /env\(safe-area-inset-bottom/,
-    why: 'Android draws its navigation buttons over the WebView, on top of the toast text.'
+    why: 'Android draws its navigation buttons over the WebView, on top of toasts and the error reference.'
   },
   {
-    name: 'toasts clear the side system bar',
+    name: 'the error reference clears a system bar on the left',
     file: 'src/styles.css',
-    selector: '.reka-toast-viewport',
+    selector: '.notice-stack',
+    property: 'left',
+    must: /env\(safe-area-inset-left/,
+    why: 'In landscape the Android navigation buttons can sit on the left, on top of the error reference.'
+  },
+  {
+    name: 'toasts clear a system bar on the right',
+    file: 'src/styles.css',
+    selector: '.notice-stack',
     property: 'right',
     must: /env\(safe-area-inset-right/,
-    why: 'In landscape the Android navigation buttons sit at the side, on top of the dismiss button.'
+    why: 'In landscape the Android navigation buttons can sit on the right, on top of the dismiss button.'
   },
   {
-    name: 'toasts clear the system bar above the tab bar',
+    name: 'notices clear the system bar above the tab bar',
     file: 'src/styles.css',
-    selector: '#app:has(.mobile-tab-bar) .reka-toast-viewport',
+    selector: '#app:has(.mobile-tab-bar) .notice-stack',
     property: 'bottom',
     must: /env\(safe-area-inset-bottom/,
-    why: 'The tab bar grows by the bottom inset, so a toast above it has to move up by the same amount.'
+    why: 'The tab bar grows by the bottom inset, so a notice above it has to move up by the same amount.'
   },
   {
     name: 'keyboard focus shows a themed ring',
