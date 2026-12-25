@@ -108,6 +108,8 @@ func (h *apiHandlers) serve(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/shelves/{shelf_id}/books/{book_id}", h.trash.trashBook)
 	mux.HandleFunc("POST /api/shelves/{shelf_id}/books/{book_id}/trash", h.trash.trashBook)
 
+	mux.HandleFunc("GET /api/shelves/{shelf_id}/books/{book_id}/package.zip", h.books.downloadPackage)
+
 	mux.HandleFunc("GET /api/shelves/{shelf_id}/books/{book_id}/sources", h.sources.listSources)
 	mux.HandleFunc("GET /api/shelves/{shelf_id}/books/{book_id}/sources/{source_id}", h.sources.getSource)
 	mux.HandleFunc("POST /api/shelves/{shelf_id}/books/{book_id}/sources", h.sources.createSource)

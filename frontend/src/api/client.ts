@@ -380,6 +380,13 @@ export async function fetchText(path: string, init?: RequestInit): Promise<strin
   return await res.text();
 }
 
+export class InterruptedDownloadError extends Error {
+  constructor(cause?: unknown) {
+    super('The download stopped before it finished', { cause });
+    this.name = 'InterruptedDownloadError';
+  }
+}
+
 export async function fetchFile(path: string): Promise<{ blob: Blob; name: string | null }> {
   assertApiMode();
 
@@ -388,7 +395,8 @@ export async function fetchFile(path: string): Promise<{ blob: Blob; name: strin
     throw await toApiError(res);
   }
 
-  return { blob: await res.blob(), name: nameFromContentDisposition(res.headers.get('Content-Disposition')) };
+  const blob = await res.blob().catch((err: unknown) => { throw new InterruptedDownloadError(err); });
+  return { blob, name: nameFromContentDisposition(res.headers.get('Content-Disposition')) };
 }
 
 export async function isReadableWithoutToken(path: string): Promise<boolean> {

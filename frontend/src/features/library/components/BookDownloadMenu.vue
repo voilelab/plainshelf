@@ -1,21 +1,14 @@
 <template>
-  <button
-    v-if="sources.length < 2"
-    class="button"
-    type="button"
-    :disabled="downloading"
-    data-testid="book-download"
-    @click="emit('downloadCurrent')"
-  >
-    {{ downloading ? t('fileDownload.busy') : downloadLabel }}
-  </button>
-  <DropdownMenuRoot v-else>
+  <DropdownMenuRoot>
     <DropdownMenuTrigger class="button download-trigger" type="button" :disabled="downloading" data-testid="book-download">
       {{ downloading ? t('fileDownload.busy') : downloadLabel }}
       <span aria-hidden="true">▾</span>
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent class="reka-menu" align="start" :side-offset="6">
+        <DropdownMenuItem v-if="sources.length === 0" class="reka-menu-item" @select="emit('downloadCurrent')">
+          {{ t('fileDownload.currentUnlisted') }}
+        </DropdownMenuItem>
         <DropdownMenuItem
           v-for="item in items"
           :key="item.id"
@@ -23,6 +16,9 @@
           @select="emit('downloadSource', item.id)"
         >
           {{ item.label }}
+        </DropdownMenuItem>
+        <DropdownMenuItem class="reka-menu-item" @select="emit('downloadPackage')">
+          {{ t('fileDownload.wholeBook') }}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenuPortal>
@@ -52,6 +48,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'downloadCurrent'): void;
   (event: 'downloadSource', sourceId: string): void;
+  (event: 'downloadPackage'): void;
 }>();
 
 const { t } = useI18n();

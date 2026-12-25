@@ -48,9 +48,9 @@ Convert uploaded covers to JPG** applies here as it does to an uploaded cover.
 
 ## Downloading a book's files
 
-**Download** on the book page saves a book as a file. When the book has more
-than one source, the button opens a list: the current version, the original
-files kept at import, then the other sources. The sources page has the same
+**Download** on the book page opens a list: the current version, the original
+files kept at import, the other sources, then
+[the whole book](#downloading-a-whole-book). The sources page has the same
 button for the selected source, and it downloads the saved text, so save your
 edits first. **Download** in a card's context menu saves the current version.
 
@@ -69,6 +69,17 @@ get the same name, the source that is not current has its ID added.
 
 The desktop app asks where to save the file. On Android the button is called
 **Export file**; see [Android app](android-app.md).
+
+### Downloading a whole book
+
+**Whole book (all files)** saves `<title>.bookpkg.zip`, which holds the book's
+`.bookpkg` folder exactly as it is in the shelf: every source, the cover, and
+the book's details. A read-only shelf offers it too. Use it to keep a copy of
+one book or to move the book to another shelf; see
+[Backing up a single book](backup-and-restore.md#backing-up-a-single-book).
+
+If the book changes while the zip is being made, the download fails instead of
+saving a mix of old and new files. Download it again.
 
 ## Viewing an original EPUB in the browser
 

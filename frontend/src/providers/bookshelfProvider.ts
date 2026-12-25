@@ -64,6 +64,7 @@ export interface BookshelfReader {
   getSourceContent(bookId: string, sourceId: string): Promise<string>;
 
   downloadSource(bookId: string, sourceId: string): Promise<DownloadedFile>;
+  downloadBookPackage(bookId: string): Promise<DownloadedFile>;
 
   getSourceAsset(bookId: string, sourceId: string, name: string): Promise<Blob>;
 

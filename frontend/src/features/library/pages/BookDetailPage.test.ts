@@ -147,6 +147,7 @@ vi.mock('@/composables/useBookActions', async () => {
       openBookFolder: empty,
       downloadBook: empty,
       downloadSource: empty,
+      downloadBookPackage: empty,
       requestMove: empty,
       cancelMove: empty,
       submitMove: empty,

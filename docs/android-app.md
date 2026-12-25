@@ -9,7 +9,8 @@ private storage
 (`Directory.Data`, no runtime permission required) and never leave the device.
 The exceptions are [opening a file in another app](#opening-a-file-in-another-app)
 and **Export file** on a book's page, which writes the chosen
-[version of the book](library-and-reader.md#downloading-a-books-files) into the shared `Documents/PlainShelf/` folder so it can be opened
+[version of the book](library-and-reader.md#downloading-a-books-files), or the
+[whole book](library-and-reader.md#downloading-a-whole-book) as a zip, into the shared `Documents/PlainShelf/` folder so it can be opened
 from the Files app or handed to another app. On Android 11+ the Filesystem
 plugin reaches its own files in Documents with no permission; on Android 10 and
 below it needs both `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`
@@ -17,7 +18,7 @@ below it needs both `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`
 
 Exporting from a server shelf needs the server. While it is unreachable, a
 downloaded book still exports as text, as Markdown without illustrations, or as
-its original PDF; for other versions the app says, below the buttons, that
+its original PDF; for other versions and the whole book the app says, below the buttons, that
 exporting needs the server.
 
 ## Opening a file in another app
