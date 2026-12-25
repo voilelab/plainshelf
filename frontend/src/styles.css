@@ -669,8 +669,8 @@ a {
 /* Reka UI 2.10.5 ToastRootImpl renders a fragment with teleported content; ToastViewport defaults to an ol. */
 .reka-toast-viewport {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -681,6 +681,10 @@ a {
   /* CSS Values viewport units refer to the viewport size; HTML zoom scales the resulting CSS length. */
   width: min(360px, calc(100vw / var(--app-zoom, 1) - 32px));
   outline: none;
+}
+
+#app:has(.mobile-tab-bar) .reka-toast-viewport {
+  bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
 }
 
 .reka-toast {
