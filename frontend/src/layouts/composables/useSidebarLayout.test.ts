@@ -3,6 +3,7 @@
 import { createApp, defineComponent, type App } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { handleBack } from '@/composables/useBackHandler';
 import { RAIL_SIDEBAR_WIDTH, useSidebarLayout } from './useSidebarLayout';
 import {
   SIDEBAR_EXPANDED_WIDTH_STORAGE_KEY,
@@ -192,5 +193,18 @@ describe('useSidebarLayout sections', () => {
 
     api.toggleSidebarSection('folders');
     expect(api.collapsedSidebarSections.folders).toBe(false);
+  });
+});
+
+describe('useSidebarLayout Android back', () => {
+  it('closes the open drawer and stays on the page', async () => {
+    stubMatchMedia(true);
+    const { api, router } = await mountSidebar();
+    expect(handleBack()).toBe(false);
+
+    api.drawerOpen.value = true;
+    expect(handleBack()).toBe(true);
+    expect(api.drawerOpen.value).toBe(false);
+    expect(router.currentRoute.value.path).toBe('/books');
   });
 });

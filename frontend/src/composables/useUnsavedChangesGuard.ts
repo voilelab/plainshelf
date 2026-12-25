@@ -12,7 +12,7 @@ import {
   useRouter,
   type RouteLocationNormalized
 } from 'vue-router';
-import { isMobileRuntime } from '@/providers/runtime';
+import { useBackHandler } from '@/composables/useBackHandler';
 
 type LeaveAction = () => void | Promise<unknown>;
 
@@ -49,8 +49,6 @@ export function useUnsavedChangesGuard(
   const pendingLeave = ref<LeaveAction | null>(null);
   const showDiscardConfirmation = computed(() => pendingLeave.value !== null);
   let allowNextRouteLeave = false;
-  let mobileBackHandle: { remove: () => Promise<void> } | null = null;
-  let unmounted = false;
 
   function dirtyNow(): boolean {
     options.beforeCheck?.();
@@ -118,27 +116,14 @@ export function useUnsavedChangesGuard(
     event.returnValue = '';
   }
 
-  async function installMobileBackHandler(): Promise<void> {
-    if (!isMobileRuntime()) return;
-    const { App } = await import('@capacitor/app');
-    const handle = await App.addListener('backButton', () => requestLeave());
-    if (unmounted) {
-      await handle.remove();
-      return;
-    }
-    mobileBackHandle = handle;
-  }
+  useBackHandler(true, () => requestLeave());
 
   onMounted(() => {
     window.addEventListener('beforeunload', onBeforeUnload);
-    void installMobileBackHandler();
   });
 
   onBeforeUnmount(() => {
-    unmounted = true;
     window.removeEventListener('beforeunload', onBeforeUnload);
-    void mobileBackHandle?.remove();
-    mobileBackHandle = null;
   });
 
   return {

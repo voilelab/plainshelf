@@ -417,23 +417,15 @@ function isFindShortcut(event: KeyboardEvent): boolean {
   return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
 }
 
-function closeOpenModal(): boolean {
-  if (isSearchOpen.value) {
-    closeSearchDialog();
-    return true;
-  }
-  if (!isChapterModalOpen.value && !isFontModalOpen.value) {
-    if (searchHit.value === null) return false;
-    closeSearch();
-    return true;
-  }
-  closeChapterModal();
-  closeFontModal();
+function closeSearchHit(): boolean {
+  if (searchHit.value === null) return false;
+  closeSearch();
   return true;
 }
 
 useReaderBackButton({
-  closeOpenModal,
+  dialogOpen: () => isChapterModalOpen.value || isFontModalOpen.value || isSearchOpen.value,
+  closeSearchHit,
   leave: goBack,
   confirmMessage: () => t('reader.mobile.backAgainToLeave')
 });

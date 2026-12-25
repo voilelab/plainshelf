@@ -109,6 +109,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Capacitor } from '@capacitor/core';
+import { useBackHandler } from '@/composables/useBackHandler';
 import { useI18n } from '@/i18n';
 import MobileLanSharePanel from '@/features/mobile/components/MobileLanSharePanel.vue';
 import { LocalShelf, localShelfErrorKey, localShelfExportFileName } from '@/providers/localShelf';
@@ -141,6 +142,9 @@ const busy = ref(false);
 const error = ref('');
 const notice = ref('');
 const pendingRemoval = ref<ShelfEntry | null>(null);
+useBackHandler(() => pendingRemoval.value !== null, () => {
+  if (!busy.value) pendingRemoval.value = null;
+});
 const lastExports = ref<Record<string, string>>({});
 const canImport = Capacitor.isNativePlatform();
 const hasLocal = computed(() => entries.value.some((entry) => entry.type === 'local'));

@@ -3,8 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import type { Book } from '@/types/book';
 import type { BookActivation } from '@/types/bookSelection';
 import { useBookSelection } from './useBookSelection';
+import { useBackHandler } from '@/composables/useBackHandler';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
-import { handleLibraryMobileBack } from '@/features/library/utils/mobileBack';
 import { retrySelection, runDownloadBatch } from '@/features/library/utils/downloadBatch';
 import { orderForNumbering } from '@/utils/series';
 import type { SeriesBatchDraft } from '@/features/library/components/SetSeriesModal.vue';
@@ -168,21 +168,10 @@ export function useLibrarySelection(options: LibrarySelectionOptions) {
     }
   }
 
-  let mobileBackHandle: { remove: () => Promise<void> } | null = null;
-
-  async function installMobileBackHandler(): Promise<void> {
-    if (!isMobileEnv.value) return;
-    const { App } = await import('@capacitor/app');
-    mobileBackHandle = await App.addListener('backButton', (event) => {
-      handleLibraryMobileBack(event, {
-        selectionActive: selection.active.value,
-        downloadRunning: downloadBatchRunning.value,
-        clearSelection: selection.clear,
-        goBack: () => window.history.back(),
-        exitApp: () => App.exitApp()
-      });
-    });
-  }
+  useBackHandler(
+    () => isMobileEnv.value && selection.active.value && !downloadBatchRunning.value,
+    selection.clear
+  );
 
   watch(
     batchOperations.completionVersion,
@@ -197,12 +186,10 @@ export function useLibrarySelection(options: LibrarySelectionOptions) {
 
   onMounted(() => {
     document.addEventListener('keydown', onSelectionKeydown);
-    void installMobileBackHandler();
   });
 
   onBeforeUnmount(() => {
     document.removeEventListener('keydown', onSelectionKeydown);
-    void mobileBackHandle?.remove();
   });
 
   return {
