@@ -88,23 +88,31 @@ func safeFileTitle(title string) string {
 	return cleaned
 }
 
-func (h *sourceHandlers) visibleSource(shelfID, bookID, sourceID string) (*shelf.ShelfData, *shelf.Book, *shelf.Source, error) {
-	shelfData, ok := h.shelves.GetShelf(shelfID)
+func (c *apiCore) visibleBook(shelfID, bookID string) (*shelf.ShelfData, *shelf.Book, error) {
+	shelfData, ok := c.shelves.GetShelf(shelfID)
 	if !ok {
-		return nil, nil, nil, util.Errorf("shelf with ID %q not found", shelfID)
+		return nil, nil, util.Errorf("shelf with ID %q not found", shelfID)
 	}
 	listing, err := shelfData.GetBookListing(bookID)
 	if err != nil {
-		return nil, nil, nil, util.Errorf("%w", err)
+		return nil, nil, util.Errorf("%w", err)
 	}
-	if !h.visibility(shelfData).allowsListing(listing) {
-		return nil, nil, nil, util.Errorf("%w", shelf.ErrBookNotFound)
+	if !c.visibility(shelfData).allowsListing(listing) {
+		return nil, nil, util.Errorf("%w", shelf.ErrBookNotFound)
 	}
-	source, err := listing.Book.GetSource(sourceID)
+	return shelfData, listing.Book, nil
+}
+
+func (h *sourceHandlers) visibleSource(shelfID, bookID, sourceID string) (*shelf.ShelfData, *shelf.Book, *shelf.Source, error) {
+	shelfData, book, err := h.visibleBook(shelfID, bookID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	source, err := book.GetSource(sourceID)
 	if err != nil {
 		return nil, nil, nil, util.Errorf("%w", err)
 	}
-	return shelfData, listing.Book, source, nil
+	return shelfData, book, source, nil
 }
 
 func (h *sourceHandlers) openDownload(shelfID, bookID, sourceID string) (*SourceDownload, error) {
@@ -146,19 +154,38 @@ func (h *sourceHandlers) downloadSource(w http.ResponseWriter, r *http.Request) 
 	}
 	defer download.Close()
 
-	w.Header().Set("Content-Type", sourceContentType(source, download.file.Ext))
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": download.Name}))
+	size, known := download.file.Size()
+	if !known {
+		size = unknownSize
+	}
+	h.sendDownload(w, r, fileDownload{
+		name: download.Name, contentType: sourceContentType(source, download.file.Ext), size: size, write: download.Write,
+	})
+}
+
+const unknownSize = -1
+
+type fileDownload struct {
+	name        string
+	contentType string
+	size        int64
+	write       func(io.Writer) error
+}
+
+func (c *apiCore) sendDownload(w http.ResponseWriter, r *http.Request, download fileDownload) {
+	w.Header().Set("Content-Type", download.contentType)
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": download.name}))
 	w.Header().Set("Cache-Control", "no-store")
-	if size, known := download.file.Size(); known {
-		w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
+	if download.size != unknownSize {
+		w.Header().Set("Content-Length", strconv.FormatInt(download.size, 10))
 	}
 	w.WriteHeader(http.StatusOK)
 	if r.Method == http.MethodHead {
 		return
 	}
 
-	if err := download.Write(&progressWriter{ResponseWriter: w, extend: func() { h.restartWriteTimeout(w, r) }}); err != nil {
-		h.Error("failed to write source download", "error", err, "source", source.ID())
+	if err := download.write(&progressWriter{ResponseWriter: w, extend: func() { c.restartWriteTimeout(w, r) }}); err != nil {
+		c.Error("failed to write download", "error", err, "path", r.URL.Path)
 		panic(http.ErrAbortHandler)
 	}
 }

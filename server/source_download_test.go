@@ -74,21 +74,25 @@ func TestDownloadOutlastsWriteTimeout(t *testing.T) {
 }
 
 func TestDownloadBrokenOffIsAnError(t *testing.T) {
-	app := newTestApp(t)
-	bookID, sourceID, assets := importComic(t, app, 20, 1<<20)
-	srv := httptest.NewServer(app.Handler())
-	t.Cleanup(srv.Close)
+	for name, download := range map[string]string{"source": "/sources/{source}/download", "whole book": "/package.zip"} {
+		t.Run(name, func(t *testing.T) {
+			app := newTestApp(t)
+			bookID, sourceID, assets := importComic(t, app, 20, 1<<20)
+			srv := httptest.NewServer(app.Handler())
+			t.Cleanup(srv.Close)
 
-	resp, err := http.Get(srv.URL + "/api/shelves/default_shelf/books/" + bookID + "/sources/" + sourceID + "/download")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-	if err := os.RemoveAll(assets); err != nil {
-		t.Fatal(err)
-	}
-	if n, err := io.Copy(io.Discard, resp.Body); err == nil {
-		t.Fatalf("read %d bytes without an error, want the broken download to fail", n)
+			resp, err := http.Get(srv.URL + "/api/shelves/default_shelf/books/" + bookID + strings.ReplaceAll(download, "{source}", sourceID))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			if err := os.RemoveAll(assets); err != nil {
+				t.Fatal(err)
+			}
+			if n, err := io.Copy(io.Discard, resp.Body); err == nil {
+				t.Fatalf("read %d bytes without an error, want the broken download to fail", n)
+			}
+		})
 	}
 }
 

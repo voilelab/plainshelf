@@ -88,6 +88,35 @@ func (r *Source) writeBatchAssets(zw *zip.Writer, z fsutil.ZipOpener, wanted []a
 	if len(paths) == 0 {
 		return nil
 	}
+	return withBatchZip(z, paths, func(entries map[string]*zip.File) error {
+		for _, want := range wanted {
+			name := want.asset
+			info, exists := infos[name]
+			if !exists {
+				continue
+			}
+			entry, exists := entries[name]
+			if !exists || !entry.Mode().IsRegular() {
+				return util.Errorf("asset %q missing from batch zip", name)
+			}
+			file, err := entry.Open()
+			if err != nil {
+				return err
+			}
+			err = writeBundleEntry(zw, want.name, info, file)
+			closeErr := file.Close()
+			if err != nil {
+				return err
+			}
+			if closeErr != nil {
+				return closeErr
+			}
+		}
+		return nil
+	})
+}
+
+func withBatchZip(z fsutil.ZipOpener, paths []string, read func(entries map[string]*zip.File) error) error {
 	body, err := z.OpenZip(paths...)
 	if err != nil {
 		return err
@@ -114,30 +143,7 @@ func (r *Source) writeBatchAssets(zw *zip.Writer, z fsutil.ZipOpener, wanted []a
 	for _, entry := range zr.File {
 		entries[entry.Name] = entry
 	}
-	for _, want := range wanted {
-		name := want.asset
-		info, exists := infos[name]
-		if !exists {
-			continue
-		}
-		entry, exists := entries[name]
-		if !exists || !entry.Mode().IsRegular() {
-			return util.Errorf("asset %q missing from batch zip", name)
-		}
-		file, err := entry.Open()
-		if err != nil {
-			return err
-		}
-		err = writeBundleEntry(zw, want.name, info, file)
-		closeErr := file.Close()
-		if err != nil {
-			return err
-		}
-		if closeErr != nil {
-			return closeErr
-		}
-	}
-	return nil
+	return read(entries)
 }
 
 func writeBundleEntry(zw *zip.Writer, name string, info fs.FileInfo, file io.Reader) error {

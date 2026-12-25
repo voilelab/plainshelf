@@ -321,6 +321,10 @@ func (app *App) OpenSourceDownload(shelfID, bookID, sourceID string) (*SourceDow
 	return app.handlers.sources.openDownload(shelfID, bookID, sourceID)
 }
 
+func (app *App) OpenBookPackage(shelfID, bookID string) (*BookPackageDownload, error) {
+	return app.handlers.books.openPackage(shelfID, bookID)
+}
+
 func (app *App) EditableOriginalPath(shelfID, bookID, sourceID string) (relPath string, editable bool, err error) {
 	return app.handlers.sources.editableOriginalPath(shelfID, bookID, sourceID)
 }

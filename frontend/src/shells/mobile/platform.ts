@@ -44,6 +44,9 @@ export function createMobilePlatform(): PlatformCapabilities {
       async saveSourceToFile(bookId: string, sourceId: string) {
         return exportMobileFile(await getBookshelfProvider().downloadSource(bookId, sourceId));
       },
+      async saveBookPackageToFile(bookId: string) {
+        return exportMobileFile(await getBookshelfProvider().downloadBookPackage(bookId));
+      },
       openSourceExternally,
       externalOpenUsesCopy: true
     } : {})

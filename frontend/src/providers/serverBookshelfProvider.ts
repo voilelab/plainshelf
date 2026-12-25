@@ -34,6 +34,7 @@ import {
   deleteSourcePage,
   fetchExternalImage,
   getSource,
+  downloadBookPackage,
   downloadSource,
   getSourceAsset,
   getSourceAssetsBundle,
@@ -263,6 +264,10 @@ export class ServerBookshelfProvider implements BookshelfReader, BookshelfWriter
 
   downloadSource(bookId: string, sourceId: string): Promise<DownloadedFile> {
     return downloadSource(bookId, sourceId);
+  }
+
+  downloadBookPackage(bookId: string): Promise<DownloadedFile> {
+    return downloadBookPackage(bookId);
   }
 
   getSourceAsset(bookId: string, sourceId: string, name: string): Promise<Blob> {

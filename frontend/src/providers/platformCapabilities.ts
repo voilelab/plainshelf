@@ -50,6 +50,7 @@ export interface PlatformCapabilities {
   openShelfFolder?(id: string): Promise<void>;
   chooseShelfDirectory?(): Promise<string | null>;
   saveSourceToFile?(bookId: string, sourceId: string): Promise<string | void>;
+  saveBookPackageToFile?(bookId: string): Promise<string | void>;
   openSourceExternally?(bookId: string, sourceId: string): Promise<ExternalOpenResult>;
   externalOpenUsesCopy?: boolean;
   downloadsByLink?: boolean;

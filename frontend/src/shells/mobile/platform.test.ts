@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ native: false, writeFile: vi.fn(), appendFile: vi.fn(), deleteFile: vi.fn(), rename: vi.fn(), open: vi.fn(), content: vi.fn(), openFile: vi.fn(), shelfType: 'server' }));
+const mocks = vi.hoisted(() => ({ native: false, writeFile: vi.fn(), appendFile: vi.fn(), deleteFile: vi.fn(), rename: vi.fn(), open: vi.fn(), content: vi.fn(), packed: vi.fn(), openFile: vi.fn(), shelfType: 'server' }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => mocks.native } }));
 vi.mock('@capacitor/browser', () => ({ Browser: { open: mocks.open } }));
 vi.mock('@capacitor/filesystem', () => ({
@@ -11,7 +11,7 @@ vi.mock('@capacitor/filesystem', () => ({
 }));
 vi.mock('./externalOpen', () => ({ openMobileFileExternally: mocks.openFile }));
 vi.mock('@/providers/mobileConfig', () => ({ getActiveShelfEntry: () => ({ type: mocks.shelfType }) }));
-vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ downloadSource: mocks.content }) }));
+vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ downloadSource: mocks.content, downloadBookPackage: mocks.packed }) }));
 vi.mock('@/providers/platformCapabilities', () => ({ createBrowserPlatform: () => ({}) }));
 import { ApiError } from '@/api/client';
 import { ServerUnreachableError } from '@/providers/serverUnreachableError';
@@ -72,6 +72,13 @@ it('exports non-UTF-8 bytes unchanged to shared Documents', async () => {
     directory: 'DOCUMENTS', to: 'PlainShelf/My Book.pdf', toDirectory: 'DOCUMENTS'
   }));
   expect([...documents]).toEqual([['PlainShelf/My Book.pdf', String.fromCharCode(...bytes)]]);
+});
+it('exports the whole book to shared Documents', async () => {
+  mocks.native = true;
+  mocks.packed.mockResolvedValue({ blob: new Blob(['zip']), name: 'Dune.bookpkg.zip' });
+  await expect(createMobilePlatform().saveBookPackageToFile!('b1')).resolves.toBe('Documents/PlainShelf/Dune.bookpkg.zip');
+  expect(mocks.packed).toHaveBeenCalledWith('b1');
+  expect([...documents]).toEqual([['PlainShelf/Dune.bookpkg.zip', 'zip']]);
 });
 it('exports a large file in chunks that join back together', async () => {
   const content = 'abcdefg'.repeat(CHUNK / 4);

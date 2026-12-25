@@ -272,6 +272,25 @@ If background work such as a cover conversion or an import is still running, the
 export waits up to 30 seconds and then asks you to try again later rather than
 write an incomplete backup.
 
+### Backing up a single book
+
+**Download → Whole book (all files)** on a book's page saves that book as a zip
+with its `.bookpkg` folder inside; see
+[Downloading a whole book](library-and-reader.md#downloading-a-whole-book).
+PlainShelf does not need to be stopped for it.
+
+To restore the book or move it to another shelf, unzip it, put the `.bookpkg`
+folder anywhere under that shelf's `books/`, and rescan the shelf. The book
+keeps its ID and its current version. The app cannot import this zip itself.
+
+- **Reading progress is not in the zip.** It is kept on each device, not in the
+  book's folder; see
+  [Reading progress, history, and time](#reading-progress-history-and-time).
+- **Do not unzip it into a shelf that still has the book.** Both folders would
+  carry the same book ID, and PlainShelf expects an ID once per shelf. Remove
+  the old folder first, or use **Copy** in the app to get a second book with its
+  own ID.
+
 ### Git does not back up empty folders
 
 Git tracks files, not directories, so a [folder](concepts/folders.md) that holds

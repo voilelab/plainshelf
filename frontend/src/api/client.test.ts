@@ -21,7 +21,7 @@ Object.defineProperty(globalThis, 'window', {
   }
 });
 
-const { ApiError, fetchJson, setActiveShelfID, setApiTransport } = await import('./client');
+const { ApiError, fetchFile, fetchJson, InterruptedDownloadError, setActiveShelfID, setApiTransport } = await import('./client');
 const { useErrorIncident } = await import('@/composables/useErrorIncident');
 const { incident: shownIncident, dismissIncident } = useErrorIncident();
 
@@ -444,5 +444,19 @@ describe('a request with an explicit target', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('http://other:20000/api/shelves');
     expect(new Headers(init.headers).get('X-PlainShelf-Token')).toBe('probe');
+  });
+});
+
+describe('fetchFile', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('tells a download that broke off from a server that never answered', async () => {
+    const cut = new ReadableStream({ start: (controller) => controller.error(new TypeError('network error')) });
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response(cut))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch')));
+
+    await expect(fetchFile('/api/package.zip')).rejects.toBeInstanceOf(InterruptedDownloadError);
+    await expect(fetchFile('/api/package.zip')).rejects.toBeInstanceOf(TypeError);
   });
 });
