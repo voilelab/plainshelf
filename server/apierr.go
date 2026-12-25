@@ -211,6 +211,11 @@ var apiErrorTable = []struct {
 		status:  http.StatusConflict,
 		message: "an epub or cbz source keeps the imported original; read the source made from it instead",
 	}},
+	{shelf.ErrFileNotCurrent, apiError{
+		code:    "FILE_NOT_CURRENT",
+		status:  http.StatusConflict,
+		message: "a file source can only be downloaded; it is current only in a book with no readable source",
+	}},
 
 	{fsutil.ErrSourceUnauthorized, apiError{
 		code:    "SOURCE_UNAUTHORIZED",

@@ -19,6 +19,7 @@ const (
 	BookFormatPDF      = "pdf"
 	BookFormatEPUB     = "epub"
 	BookFormatCBZ      = "cbz"
+	BookFormatFile     = "file"
 )
 
 // 255 bytes is the common per-component filesystem limit, so a segment that
@@ -208,7 +209,7 @@ func ValidateBCP47(lang string) bool {
 
 func ValidateBookFormat(format string) bool {
 	switch format {
-	case "", BookFormatText, BookFormatMarkdown, BookFormatImages, BookFormatPDF, BookFormatEPUB, BookFormatCBZ:
+	case "", BookFormatText, BookFormatMarkdown, BookFormatImages, BookFormatPDF, BookFormatEPUB, BookFormatCBZ, BookFormatFile:
 		return true
 	default:
 		return false

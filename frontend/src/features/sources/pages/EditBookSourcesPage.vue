@@ -182,7 +182,7 @@
         <div v-else-if="isFileSource && activeSourceId" class="file-source-notice" data-testid="file-source-notice">
           <p>{{ isArchiveSource ? t('sources.fileSource.archiveNotice') : t('sources.fileSource.notice') }}</p>
           <button
-            v-if="writesEnabled && !isArchiveSource && activeSourceId !== book?.current_source"
+            v-if="writesEnabled && canMakeFileCurrent && activeSourceId !== book?.current_source"
             class="button"
             type="button"
             :disabled="settingCurrent"
@@ -326,7 +326,7 @@ import {
 } from '@/features/sources/utils/chapterEdits';
 import { useI18n } from '@/i18n';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
-import { isArchiveFormat, isFileFormat, type DeriveSourceOptions } from '@/types/source';
+import { isArchiveFormat, isFileFormat, isReadableFormat, type DeriveSourceOptions } from '@/types/source';
 import { findExternalImages } from '@/features/sources/utils/externalImages';
 import { countTextChapters } from '@/features/sources/utils/sourceConversions';
 import { sourceLabel } from '@/utils/sourceLabel';
@@ -413,6 +413,10 @@ const caretOffset = ref(0);
 const isImagesSource = computed(() => activeSourceMeta.value?.format === 'images');
 const isFileSource = computed(() => isFileFormat(activeSourceMeta.value?.format));
 const isArchiveSource = computed(() => isArchiveFormat(activeSourceMeta.value?.format));
+const canMakeFileCurrent = computed(() =>
+  isReadableFormat(activeSourceMeta.value?.format)
+  || (!isArchiveSource.value && !sources.value.some((source) => isReadableFormat(source.format)))
+);
 const pendingDeleteIsArchive = computed(() =>
   isArchiveFormat(sources.value.find((source) => source.id === pendingDeleteSourceId.value)?.format)
 );

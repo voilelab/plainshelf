@@ -335,7 +335,8 @@ for a stale `revision` or an invalid value, the book stays in its folder.
 For schema-versioned sources, `sources/{source-id}/meta.json` records `format`
 as `txt`, `md`, `images` (see [Image sources](#image-sources)), `pdf` (see
 [PDF sources](#pdf-sources)), `epub` or `cbz` (see [Original
-archives](#original-archives)).
+archives](#original-archives)), or `file` (see [Other original
+files](#other-original-files)).
 `book.json.format` is only a compatibility mirror of the current source for
 older clients. Switching the current source updates it; a metadata edit cannot,
 and the API refuses one with `BOOK_FORMAT_READ_ONLY` unless the current source is
@@ -374,7 +375,8 @@ replacement is a new source with its own ID, so `book.json.format` follows it to
 `txt` and it carries no assets.
 
 Deleting the current source hands `current_source` over to the newest surviving
-source before the folder is removed, so the pointer is never left naming
+source that can be read, or to a [`file` source](#other-original-files) when
+none can, before the folder is removed, so the pointer is never left naming
 something that is gone. Deleting any other source does not touch `book.json` at
 all.
 
@@ -394,7 +396,7 @@ missing source, not a server error.
 |---|---|
 | `md5_hash` | MD5 of `source.txt` |
 | `line_count` | Number of lines in `source.txt` |
-| `char_count` | Number of characters (runes) of text; `0` for an `images`, `pdf`, `epub` or `cbz` source |
+| `char_count` | Number of characters (runes) of text; `0` for an `images`, `pdf`, `epub`, `cbz` or `file` source |
 
 They are a record of the last measurement, not a description that is kept
 true. PlainShelf measures and writes them whenever it writes the source itself:
@@ -649,6 +651,43 @@ applies to an `epub` source and falls back to the configured one), and
 `set_current`, which makes the new source current. Any other source is refused
 with `400 NOT_ARCHIVE_SOURCE`, and the request needs write access like every
 other change.
+
+### Other original files
+
+A source whose `format` is `file` keeps an original of any file type, laid out
+like a [PDF source](#pdf-sources):
+
+```text
+sources/{source-id}/
+├─ meta.json      format: "file"
+├─ source.txt     book.xyz
+└─ assets/
+   └─ book.xyz
+```
+
+The shelf does not check the extension, and the name may have none. It must
+still be a single safe file name: a path separator, `..` or a leading dot is
+refused. PlainShelf cannot read or convert the file, only keep it and give it
+back, and it does not import new file types into this format yet.
+
+A `file` source can be the current source only in a book with no readable one,
+meaning nothing but `file`, `epub` and `cbz` sources. The reader then says the
+book can only be downloaded. Otherwise `PUT …/sources/{source-id}/current` is
+refused with `409 FILE_NOT_CURRENT`. The rule is checked when the pointer
+changes: adding a readable source to such a book leaves the `file` source current
+until you switch.
+
+When `book.json` names no usable current source, or the current one is deleted,
+the newest readable source is used, then the newest `file` source. Deleting the
+last readable source of a book with a `file` source therefore leaves no blank
+text source behind.
+
+Editing the content and adding or deleting any asset are refused with `409
+FILE_SOURCE_READ_ONLY`, and creating one through `POST …/sources` is refused as
+well. Every response carrying the file is an `application/octet-stream`
+attachment, whatever the extension, so a browser never displays it. The source
+has no text, so character counts, fingerprints, Similar Books and duplicate
+detection leave it out.
 
 ### Book IDs
 
