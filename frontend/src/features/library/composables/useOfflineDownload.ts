@@ -1,4 +1,4 @@
-import { useShelfCapabilities } from './useShelfCapabilities';
+import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import { computed, ref } from 'vue';
 import { getBookshelfProvider } from '@/providers';
 import type { DownloadState } from '@/types/book';

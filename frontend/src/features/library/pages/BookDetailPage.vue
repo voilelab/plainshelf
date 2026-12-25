@@ -292,7 +292,7 @@ import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useBookDetail } from '@/features/library/composables/useBookDetail';
 import { getReadingAction, resolveReadingPercent } from '@/features/library/utils/bookDetail';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
-import { useOfflineDownload } from '@/composables/useOfflineDownload';
+import { useOfflineDownload } from '@/features/library/composables/useOfflineDownload';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';

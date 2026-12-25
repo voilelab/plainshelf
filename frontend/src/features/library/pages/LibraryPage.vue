@@ -305,7 +305,7 @@ import { useCharCountIndex } from '@/composables/useCharCountIndex';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useBookPagination } from '@/composables/useBookPagination';
 import { useFolderStore } from '@/composables/useFolderStore';
-import { useShelfRefresh } from '@/composables/useShelfRefresh';
+import { useShelfRefresh } from '@/features/library/composables/useShelfRefresh';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useBooksRouteQuery } from '@/features/library/composables/useBooksRouteQuery';
 import { useBooksSearch } from '@/features/library/composables/useBooksSearch';
