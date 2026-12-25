@@ -1,7 +1,8 @@
 import { Directory, Encoding, Filesystem, type WriteFileOptions } from '@capacitor/filesystem';
 
-export const BASE_DIR = 'plainshelf-cache';
-const SCOPES_DIR = `${BASE_DIR}/scopes`;
+const BASE_DIR = 'plainshelf-cache';
+export const SCOPES_DIR = `${BASE_DIR}/scopes`;
+export const LEGACY_BOOKS_DIR = `${BASE_DIR}/books`;
 export const CACHE_DIRECTORY = Directory.Data;
 
 export const UNSCOPED_DIR_NAME = '_unscoped';

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
 
@@ -14,8 +16,9 @@ vi.mock('@/storage/readHistory', () => ({
 }));
 
 import { ApiError, InterruptedDownloadError, setActiveShelfID, setApiBase } from '@/api/client';
-import type { Book, PaginatedBooks, ReadingProgress } from '@/types/book';
+import type { Book, PaginatedBooks } from '@/types/book';
 import type { SourceMeta } from '@/types/source';
+import { getLocalReadingEntries } from '@/storage/readingProgress';
 import type { BookshelfReader } from './bookshelfProvider';
 import { InMemoryMobileBookCache } from './mobileBookCache';
 import { setShowNsfwOnDevice } from '@/composables/useDeviceNsfwPreference';
@@ -201,13 +204,32 @@ describe('MobileBookshelfProvider — server-unreachable-while-online fallback',
   });
 
   describe('getReadProgress', () => {
-    it('returns a zero offset when unreachable and no cached progress exists', async () => {
-      const getReadProgress = vi.fn().mockRejectedValue(unreachableError());
-      const provider = makeProvider({ getReadProgress });
+    beforeEach(() => {
+      connectTo(SERVER_A, SHELF_A);
+      localStorage.clear();
+    });
 
-      const result: ReadingProgress = await provider.getReadProgress('book-1');
+    it('starts at zero when the book was never read', async () => {
+      expect(await makeProvider({}).getReadProgress('book-1')).toEqual({ char_offset: 0 });
+    });
 
-      expect(result).toEqual({ char_offset: 0 });
+    it('survives removing the download and is listed for the dashboard', async () => {
+      const provider = makeProvider({});
+      await provider.saveReadProgress('book-1', { char_offset: 42, at: 5 });
+
+      await provider.removeDownload('book-1');
+
+      expect(await provider.getReadProgress('book-1')).toEqual({ char_offset: 42 });
+      expect(await getLocalReadingEntries()).toEqual({ 'book-1': { offset: 42, at: 5 } });
+    });
+
+    it('keeps the same book id apart on two shelves', async () => {
+      const provider = makeProvider({});
+      await provider.saveReadProgress('book-1', { char_offset: 42 });
+
+      connectTo(SERVER_A, SHELF_B);
+
+      expect(await provider.getReadProgress('book-1')).toEqual({ char_offset: 0 });
     });
   });
 

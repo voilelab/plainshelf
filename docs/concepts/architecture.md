@@ -125,7 +125,7 @@ uniform:
 
 | Document | Browser | Android shell | Wails desktop | Standalone reader |
 |---|---|---|---|---|
-| `readingProgress` | localStorage | localStorage, or a per-book file for an external server; see below | JSON file | JSON file (shared with desktop) |
+| `readingProgress` | localStorage | Capacitor Filesystem | JSON file | JSON file (shared with desktop) |
 | `readHistory` | localStorage | Capacitor Filesystem | JSON file | JSON file (shared with desktop) |
 | `readingStats` | localStorage | Capacitor Filesystem | JSON file | JSON file (shared with desktop) |
 
@@ -154,19 +154,18 @@ write fails, the window closes anyway and that position can still be lost. The
 staged write merges newest-wins, so it never overwrites a newer entry from the
 other process.
 
-On Android, `readingProgress` does not use the Capacitor document backend. For a
-shelf the embedded engine opens (the local shelf, pCloud, WebDAV, another
-PlainShelf's export) it stays in the WebView's localStorage. For an entry that
-connects to an external PlainShelf server, the app writes each book's position
-to its own `progress.json` under the connection's cache scope in
-`plainshelf-cache/scopes/` (`frontend/src/providers/filesystemMobileBookCache.ts`),
-and, while online, reads localStorage for a book that has no such file. Read
-history and reading stats use the Capacitor backend for every Android shelf, as
-`plainshelf-cache/read-history.json` and `plainshelf-cache/reading-stats.json`.
-That difference matters, because the Capacitor backend was chosen to escape
-WebView storage: `Directory.Data` is app-private internal storage, needs no
-runtime permission, and, unlike localStorage or IndexedDB in an Android WebView,
-is not subject to silent storage eviction.
+On Android, all three documents use the Capacitor backend for every shelf, as
+`plainshelf-cache/reading-progress.json`, `plainshelf-cache/read-history.json`
+and `plainshelf-cache/reading-stats.json`. The Capacitor backend was chosen to
+escape WebView storage: `Directory.Data` is app-private internal storage, needs
+no runtime permission, and, unlike localStorage or IndexedDB in an Android
+WebView, is not subject to silent storage eviction. They sit outside the
+per-shelf download folders, so removing a download or a shelf leaves them alone.
+
+Older builds kept positions in localStorage, and in a `progress.json` among the
+downloads for a PlainShelf server. The app reads the former until its own
+document exists and moves the latter at startup
+(`frontend/src/providers/progressFiles.ts`).
 
 The Capacitor backend lives in `frontend/src/shells/mobile/`, not in
 `frontend/src/storage/`, and the seam is deliberate: it is what stops

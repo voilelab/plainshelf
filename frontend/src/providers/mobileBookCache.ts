@@ -1,4 +1,4 @@
-import type { Book, BookContent, DownloadState, ReadingProgress } from '@/types/book';
+import type { Book, BookContent, DownloadState } from '@/types/book';
 import type { SourceMeta } from '@/types/source';
 
 interface CachedBookSizeBreakdown {
@@ -34,9 +34,6 @@ export interface MobileBookCache {
 
   getCachedSourceContent(bookId: string, sourceId: string): Promise<string | null>;
   saveCachedSourceContent(bookId: string, sourceId: string, content: string): Promise<void>;
-
-  getReadProgress(bookId: string): Promise<ReadingProgress | null>;
-  saveReadProgress(bookId: string, progress: ReadingProgress): Promise<void>;
 
   getCachedCover(bookId: string): Promise<Blob | null>;
   saveCachedCover(bookId: string, blob: Blob): Promise<void>;
@@ -74,7 +71,6 @@ export class InMemoryMobileBookCache implements MobileBookCache {
   private readonly manifests = new Map<string, CachedBookManifest>();
   private readonly bookContents = new Map<string, BookContent>();
   private readonly sourceContents = new Map<string, string>();
-  private readonly progress = new Map<string, ReadingProgress>();
   private readonly covers = new Map<string, Blob>();
   private readonly assets = new Map<string, Blob>();
 
@@ -98,7 +94,6 @@ export class InMemoryMobileBookCache implements MobileBookCache {
   async removeDownloadedBook(bookId: string): Promise<void> {
     this.manifests.delete(bookId);
     this.bookContents.delete(bookId);
-    this.progress.delete(bookId);
     this.covers.delete(bookId);
 
     for (const key of Array.from(this.sourceContents.keys())) {
@@ -140,15 +135,6 @@ export class InMemoryMobileBookCache implements MobileBookCache {
 
   async saveCachedSourceContent(bookId: string, sourceId: string, content: string): Promise<void> {
     this.sourceContents.set(this.sourceContentKey(bookId, sourceId), content);
-  }
-
-  async getReadProgress(bookId: string): Promise<ReadingProgress | null> {
-    const current = this.progress.get(bookId);
-    return current ? { ...current } : null;
-  }
-
-  async saveReadProgress(bookId: string, progress: ReadingProgress): Promise<void> {
-    this.progress.set(bookId, { ...progress });
   }
 
   async getCachedCover(bookId: string): Promise<Blob | null> {

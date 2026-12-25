@@ -260,7 +260,7 @@ them and are not synchronized between devices:
 | Web | Browser `localStorage`, key `plainshelf.readingProgress` |
 | Desktop | `reading_progress.json` next to `shelves.json` in the app data directory |
 | Standalone reader | The desktop's `reading_progress.json` (shared): under the real shelf key when the desktop launched it, under a synthetic `book` shelf key when opened directly |
-| Android | WebView `localStorage`, key `plainshelf.readingProgress`, for a shelf the app opens itself (local, pCloud, WebDAV). An external PlainShelf server connection writes an app-private `progress.json` per book instead, scoped by the connection |
+| Android | `plainshelf-cache/reading-progress.json` in the app's private storage |
 
 Read history and reading time sit beside progress on the web (`localStorage`)
 and on the desktop and standalone reader (`read_history.json`,
