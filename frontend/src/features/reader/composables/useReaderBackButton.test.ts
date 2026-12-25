@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createApp, defineComponent, h, nextTick, type App } from 'vue';
+import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { handleBack } from '@/composables/useBackHandler';
@@ -8,11 +8,11 @@ import { useReaderBackButton } from './useReaderBackButton';
 
 let app: App | null = null;
 
-async function mountReader(closeOpenModal: () => boolean = () => false) {
+async function mountReader(closeSearchHit: () => boolean = () => false, dialogOpen = ref(false)) {
   const leave = vi.fn();
   const Reader = defineComponent({
     setup() {
-      useReaderBackButton({ closeOpenModal, leave, confirmMessage: () => 'press again' });
+      useReaderBackButton({ closeSearchHit, dialogOpen: () => dialogOpen.value, leave, confirmMessage: () => 'press again' });
       return () => h('main');
     }
   });
@@ -63,11 +63,11 @@ describe('useReaderBackButton', () => {
     expect(toastMessages()).toEqual(['press again']);
   });
 
-  it('closes an open dialog instead of leaving', async () => {
-    let modalOpen = true;
+  it('closes a shown search result instead of leaving', async () => {
+    let hitShown = true;
     const { leave } = await mountReader(() => {
-      const wasOpen = modalOpen;
-      modalOpen = false;
+      const wasOpen = hitShown;
+      hitShown = false;
       return wasOpen;
     });
 
@@ -78,6 +78,20 @@ describe('useReaderBackButton', () => {
     pressBack();
     pressBack();
     expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again after a dialog was opened and closed in between', async () => {
+    const dialogOpen = ref(false);
+    const { leave } = await mountReader(undefined, dialogOpen);
+
+    pressBack();
+    dialogOpen.value = true;
+    expect(toastMessages()).toEqual([]);
+    dialogOpen.value = false;
+
+    pressBack();
+    expect(leave).not.toHaveBeenCalled();
+    expect(toastMessages()).toEqual(['press again']);
   });
 
   it('removes its listener and toast on unmount', async () => {

@@ -1,11 +1,12 @@
-import { onBeforeUnmount } from 'vue';
+import { onBeforeUnmount, watch } from 'vue';
 import { useBackHandler } from '@/composables/useBackHandler';
 import { useToasts } from '@/composables/useToasts';
 
 const READER_BACK_CONFIRM_MS = 2_000;
 
 interface ReaderBackButtonOptions {
-  closeOpenModal: () => boolean;
+  dialogOpen: () => boolean;
+  closeSearchHit: () => boolean;
   leave: () => void;
   confirmMessage: () => string;
 }
@@ -23,7 +24,7 @@ export function useReaderBackButton(options: ReaderBackButtonOptions): void {
   }
 
   function onBack(): void {
-    if (options.closeOpenModal()) {
+    if (options.closeSearchHit()) {
       clearConfirm();
       return;
     }
@@ -37,6 +38,7 @@ export function useReaderBackButton(options: ReaderBackButtonOptions): void {
   }
 
   useBackHandler(true, onBack);
+  watch(options.dialogOpen, clearConfirm, { flush: 'sync' });
 
   onBeforeUnmount(clearConfirm);
 }
