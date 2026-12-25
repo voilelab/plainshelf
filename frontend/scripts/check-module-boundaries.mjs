@@ -49,8 +49,8 @@ const MOBILE_ONLY = [
   /^@capacitor\//,
   /^@\/api\/pcloud\//,
   /^@\/features\/mobile\//,
-  /^@\/providers\/(mobileConfig|movedReadingData|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)$/,
-  /^\.\/(mobileConfig|movedReadingData|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)$/
+  /^@\/providers\/(mobileConfig|movedReadingData|progressFiles|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)$/,
+  /^\.\/(mobileConfig|movedReadingData|progressFiles|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)$/
 ];
 
 /** Files allowed to reach them: the shell itself, the mobile feature area, and the mobile modules. */
@@ -58,7 +58,7 @@ const MOBILE_SIDE = [
   /^src\/shells\//,
   /^src\/features\/mobile\//,
   /^src\/api\/pcloud\//,
-  /^src\/providers\/(mobileConfig|movedReadingData|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)\.ts$/
+  /^src\/providers\/(mobileConfig|movedReadingData|progressFiles|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)\.ts$/
 ];
 
 const WAILS_ONLY = [/^(@|src)\/api\/(wailsBindings|desktop)(\.ts)?$/];
@@ -67,7 +67,7 @@ const MOBILE_STACK = [
   /^src\/shells\/mobile\//,
   /^src\/features\/mobile\//,
   /^src\/api\/pcloud\//,
-  /^src\/providers\/(mobileConfig|movedReadingData|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)\.ts$/
+  /^src\/providers\/(mobileConfig|movedReadingData|progressFiles|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)\.ts$/
 ];
 
 /**

@@ -78,7 +78,6 @@ const ALLOWED = new Set([
   'src/layouts/composables/useFolderManagement.ts#renamedFolderDestination',
   'src/providers/index.ts#createBookshelfProvider',
   'src/providers/mobileBookshelfProvider.ts#DOWNLOAD_SHELF_CHANGED_ERROR',
-  'src/providers/mobileCacheFs.ts#UNSCOPED_DIR_NAME',
   'src/providers/mobileConfig.ts#ServerShelfEntry',
   'src/shells/reader/routerGuard.ts#READER_EMPTY_ROUTE',
   'src/storage/readHistory/index.ts#ReadHistoryStore',

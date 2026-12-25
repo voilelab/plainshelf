@@ -113,6 +113,11 @@ test('automatically persists reading progress across app restarts', async ({ pag
 
   const reloadedProgress = await getReadProgressViaHook(page, helloId);
   expect(reloadedProgress.char_offset).toBe(savedProgress.char_offset);
+
+  await removeDownloadViaHook(page, helloId);
+  await goOnline(page);
+  await reopenMobileAt(page, baseUrl, '/books');
+  expect((await getReadProgressViaHook(page, helloId)).char_offset).toBe(savedProgress.char_offset);
 });
 
 test('reads a downloaded PDF offline, turning pages and keeping the page it left', async ({ page }) => {

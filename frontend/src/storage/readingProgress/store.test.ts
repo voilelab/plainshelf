@@ -4,6 +4,7 @@ import {
   READING_PROGRESS_STORAGE_KEY,
   createInMemoryReadingProgressStorage,
   createLocalStorageReadingProgressStorage,
+  startingFromLocalStorage,
   type ReadingProgressStorage
 } from './storage';
 
@@ -77,5 +78,24 @@ describe('createLocalStorageReadingProgressStorage', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('reading progress on the mobile shell backend', () => {
+  it('starts from the positions kept in localStorage and then uses its own document', async () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal('window', {
+      localStorage: { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value) }
+    });
+    await makeStore(createLocalStorageReadingProgressStorage()).save('main', 'book-1', { char_offset: 42 });
+    const own = createInMemoryReadingProgressStorage();
+
+    await makeStore(startingFromLocalStorage(own)).save('main', 'book-2', { char_offset: 7 });
+    values.clear();
+
+    const store = makeStore(startingFromLocalStorage(own));
+    expect(await store.get('main', 'book-1')).toEqual({ char_offset: 42 });
+    expect(await store.get('main', 'book-2')).toEqual({ char_offset: 7 });
+    vi.unstubAllGlobals();
   });
 });

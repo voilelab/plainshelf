@@ -23,7 +23,7 @@ function normalizeCount(value: unknown): number | null {
   return value;
 }
 
-function normalizeEntry(value: unknown): ProgressEntry | null {
+export function parseProgressEntry(value: unknown): ProgressEntry | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return null;
   }
@@ -47,7 +47,7 @@ function normalizeShelf(value: unknown): Record<string, ProgressEntry> {
   const books: Record<string, ProgressEntry> = {};
   for (const [bookID, entryValue] of Object.entries(value as Record<string, unknown>)) {
     const trimmedID = bookID.trim();
-    const entry = normalizeEntry(entryValue);
+    const entry = parseProgressEntry(entryValue);
     if (trimmedID && entry !== null) {
       books[trimmedID] = entry;
     }
@@ -168,18 +168,34 @@ export function withBookReadingOffset(
   return setBookEntry(doc, trimmedShelfKey, trimmedBookID, { offset: normalizedOffset, at });
 }
 
+function keepLaterEntries(
+  added: Record<string, ProgressEntry>,
+  existing: Record<string, ProgressEntry>
+): Record<string, ProgressEntry> {
+  const books = { ...existing };
+  for (const [bookID, entry] of Object.entries(added)) {
+    if (!books[bookID] || entry.at > books[bookID].at) {
+      books[bookID] = entry;
+    }
+  }
+  return books;
+}
+
 export function withMovedReadingProgress(
   doc: ReadingProgressDocument,
   fromKey: string,
   toKey: string
 ): ReadingProgressDocument {
-  return withMovedShelf(doc, fromKey, toKey, (moved, existing) => {
-    const books = { ...existing };
-    for (const [bookID, entry] of Object.entries(moved)) {
-      if (!books[bookID] || entry.at > books[bookID].at) {
-        books[bookID] = entry;
-      }
-    }
-    return books;
-  });
+  return withMovedShelf(doc, fromKey, toKey, keepLaterEntries);
+}
+
+export function withMergedReadingProgress(
+  doc: ReadingProgressDocument,
+  shelfKey: string,
+  entries: Record<string, ProgressEntry>
+): ReadingProgressDocument {
+  return {
+    ...doc,
+    shelves: { ...doc.shelves, [shelfKey]: keepLaterEntries(entries, doc.shelves[shelfKey] ?? {}) }
+  };
 }
