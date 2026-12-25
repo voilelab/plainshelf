@@ -168,10 +168,30 @@ export async function downloadSource(bookId: string, sourceId: string): Promise<
   return { blob, name: name ?? sourceId };
 }
 
-export async function sourceDownloadLink(bookId: string, sourceId: string): Promise<string | null> {
+async function directLink(path: string): Promise<string | null> {
   if (isMockApiMode()) return null;
-  const path = sourceDownloadPath(bookId, sourceId);
   return (await isReadableWithoutToken(path)) ? buildApiUrl(path) : null;
+}
+
+export function sourceDownloadLink(bookId: string, sourceId: string): Promise<string | null> {
+  return directLink(sourceDownloadPath(bookId, sourceId));
+}
+
+function bookPackagePath(bookId: string): string {
+  return buildShelfApiPath(`/books/${encodeURIComponent(bookId)}/package.zip`);
+}
+
+export async function downloadBookPackage(bookId: string): Promise<DownloadedFile> {
+  if (isMockApiMode()) {
+    throw new Error('Book packages are not served in mock API mode');
+  }
+
+  const { blob, name } = await fetchFile(bookPackagePath(bookId));
+  return { blob, name: name ?? `${bookId}.bookpkg.zip` };
+}
+
+export function bookPackageLink(bookId: string): Promise<string | null> {
+  return directLink(bookPackagePath(bookId));
 }
 
 function sourceAssetPath(bookId: string, sourceId: string, name: string): string {

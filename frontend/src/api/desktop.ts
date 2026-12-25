@@ -124,6 +124,7 @@ interface DesktopAppBinding {
   GetShelfDetails: (shelfID: string) => Promise<DesktopShelfDetails>;
   ModifyShelf: (params: DesktopModifyShelfParams) => Promise<void>;
   SaveSourceDownload: (shelfID: string, bookID: string, sourceID: string) => Promise<void>;
+  SaveBookPackage: (shelfID: string, bookID: string) => Promise<void>;
   OpenSourceExternally: (shelfID: string, bookID: string, sourceID: string) => Promise<DesktopExternalOpenResult>;
   OpenExternalURL: (url: string) => Promise<void>;
   GetLANShare: () => Promise<DesktopLANShareStatus>;
@@ -311,6 +312,10 @@ export async function saveDesktopSource(
   sourceID: string
 ): Promise<void> {
   await callDesktop('SaveSourceDownload', shelfID, bookID, sourceID);
+}
+
+export async function saveDesktopBookPackage(bookID: string): Promise<void> {
+  await callDesktop('SaveBookPackage', getActiveShelfID(), bookID);
 }
 
 export async function openDesktopSourceExternally(

@@ -506,6 +506,15 @@ not branch on the format; see
 A failure after the response has started closes the connection, so a cut-off file
 is not mistaken for a complete one.
 
+`GET /api/shelves/{shelf_id}/books/{book_id}/package.zip` streams the whole
+`.bookpkg` folder as a zip. It leaves out PlainShelf's own unfinished temporary
+files and nothing else. After the last file it lists the folder again and
+compares names, sizes, and modification times with the first listing; if
+anything differs, it closes the connection without finishing the zip, so the
+file cannot be opened. An edit that keeps a file's size and falls within the
+storage's timestamp resolution is not noticed, and on pCloud neither is an edit
+that keeps the size and is newer than its cached listing.
+
 Uploading and deleting an illustration are ordinary writes: they need the same
 access a metadata edit does, and a read-only server refuses them. Deleting one
 leaves the text alone — a link to a removed file renders as its alt text rather

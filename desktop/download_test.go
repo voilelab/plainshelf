@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"os"
 	"path/filepath"
@@ -53,5 +54,32 @@ func TestSaveSourceDownload(t *testing.T) {
 	native.path = ""
 	if err := desktopApp.SaveSourceDownload("alpha", book.ID(), source.ID()); err != nil {
 		t.Fatalf("cancelled dialog: %v", err)
+	}
+}
+
+func TestSaveBookPackage(t *testing.T) {
+	desktopApp := startedDesktopAppWithConfs(t, []*shelf.ShelfConfWithID{
+		{ID: "alpha", ShelfConf: shelf.ShelfConf{LibRoot: t.TempDir()}},
+	})
+	native := &savingNative{path: filepath.Join(t.TempDir(), "saved.zip")}
+	desktopApp.native = native
+	book, err := mustShelf(t, desktopApp, "alpha").NewBook(nil, "Paper")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := desktopApp.SaveBookPackage("alpha", book.ID()); err != nil {
+		t.Fatal(err)
+	}
+	if native.suggested != "Paper.bookpkg.zip" {
+		t.Errorf("suggested name = %q", native.suggested)
+	}
+	saved, err := zip.OpenReader(native.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer saved.Close()
+	if _, err := saved.Open(filepath.Base(book.PackagePath()) + "/" + shelf.BookMetaFile); err != nil {
+		t.Errorf("saved package has no book.json: %v", err)
 	}
 }

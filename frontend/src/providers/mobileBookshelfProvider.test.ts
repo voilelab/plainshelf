@@ -13,7 +13,7 @@ vi.mock('@/storage/readHistory', () => ({
   getReadHistoryIDs: getReadHistoryIDsMock
 }));
 
-import { ApiError, setActiveShelfID, setApiBase } from '@/api/client';
+import { ApiError, InterruptedDownloadError, setActiveShelfID, setApiBase } from '@/api/client';
 import type { Book, PaginatedBooks, ReadingProgress } from '@/types/book';
 import type { SourceMeta } from '@/types/source';
 import type { BookshelfReader } from './bookshelfProvider';
@@ -1346,5 +1346,25 @@ describe('MobileBookshelfProvider downloadSource', () => {
   it('passes on a server refusal instead of exporting the cached text', async () => {
     const provider = failing(await cachedText('txt', 'body'), statusError(404));
     await expect(provider.downloadSource('b1', 'src-1')).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('MobileBookshelfProvider downloadBookPackage', () => {
+  const packaging = (downloadBookPackage: BookshelfReader['downloadBookPackage'], online = true) => new MobileBookshelfProvider(
+    { downloadBookPackage } as Partial<BookshelfReader> as BookshelfReader,
+    new InMemoryMobileBookCache(),
+    () => online,
+    new InMemoryMobileCoverCache()
+  );
+
+  it('needs the server, because a downloaded copy is not the whole package', async () => {
+    const remote = vi.fn().mockRejectedValue(unreachableError());
+    await expect(packaging(remote, false).downloadBookPackage('b1')).rejects.toBeInstanceOf(ServerUnreachableError);
+    expect(remote).not.toHaveBeenCalled();
+    await expect(packaging(remote).downloadBookPackage('b1')).rejects.toBeInstanceOf(ServerUnreachableError);
+  });
+
+  it.each([statusError(404), new InterruptedDownloadError()])('passes on %s', async (err) => {
+    await expect(packaging(vi.fn().mockRejectedValue(err)).downloadBookPackage('b1')).rejects.toBe(err);
   });
 });

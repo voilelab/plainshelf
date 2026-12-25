@@ -174,6 +174,7 @@
                   :downloading="downloading"
                   @download-current="downloadBook(book)"
                   @download-source="downloadSource(id, $event)"
+                  @download-package="downloadBookPackage(id)"
                 />
                 <button
                   v-if="showOfflineDownloadButton"
@@ -397,6 +398,7 @@ const {
   openBookFolder,
   downloadBook,
   downloadSource,
+  downloadBookPackage,
   requestMove,
   cancelMove,
   submitMove,

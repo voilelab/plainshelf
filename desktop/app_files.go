@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,18 +38,32 @@ func (a *DesktopApp) SaveSourceDownload(shelfID, bookID, sourceID string) error 
 		return util.Errorf("%w", err)
 	}
 	defer download.Close()
+	return a.saveDownload(download.Name, download.Write)
+}
 
-	savePath, err := a.native.saveFile("Save book", download.Name, saveFileFilters(download.Name))
+func (a *DesktopApp) SaveBookPackage(shelfID, bookID string) error {
+	if a.app == nil {
+		return util.NewError("desktop backend app instance is nil")
+	}
+	download, err := a.app.OpenBookPackage(shelfID, bookID)
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
+	return a.saveDownload(download.Name, download.Write)
+}
+
+func (a *DesktopApp) saveDownload(name string, write func(io.Writer) error) error {
+	savePath, err := a.native.saveFile("Save book", name, saveFileFilters(name))
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
 	if savePath == "" {
 		return nil
 	}
-	return writeDownloadFile(savePath, download)
+	return writeDownloadFile(savePath, write)
 }
 
-func writeDownloadFile(savePath string, download *server.SourceDownload) error {
+func writeDownloadFile(savePath string, write func(io.Writer) error) error {
 	tmp, err := os.CreateTemp(filepath.Dir(savePath), ".plainshelf-*.part")
 	if err != nil {
 		return util.Errorf("creating file: %w", err)
@@ -56,7 +71,7 @@ func writeDownloadFile(savePath string, download *server.SourceDownload) error {
 	defer os.Remove(tmp.Name())
 	defer tmp.Close()
 
-	if err := download.Write(tmp); err != nil {
+	if err := write(tmp); err != nil {
 		return util.Errorf("writing file: %w", err)
 	}
 	if err := tmp.Close(); err != nil {

@@ -10,7 +10,7 @@ import type {
 } from '@/types/book';
 import { fileExtension, isFileFormat, originalFileName, type DownloadedFile, type SourceMeta, type SourcePageList } from '@/types/source';
 import type { ComicOverlapReport, FingerprintStatus, SimilarBookPair } from '@/api/books';
-import { ApiError, getActiveShelfID } from '@/api/client';
+import { ApiError, getActiveShelfID, InterruptedDownloadError } from '@/api/client';
 import {
   addReadHistory as addLocalReadHistory,
   clearReadHistory as clearLocalReadHistory
@@ -398,6 +398,16 @@ export class MobileBookshelfProvider implements BookshelfReader {
     const cached = await this.cachedSourceFile(bookId, sourceId);
     if (cached) return cached;
     throw new ServerUnreachableError();
+  }
+
+  async downloadBookPackage(bookId: string): Promise<DownloadedFile> {
+    if (!this.isOnline()) throw new ServerUnreachableError();
+    try {
+      return await this.remote.downloadBookPackage(bookId);
+    } catch (err) {
+      if (err instanceof InterruptedDownloadError || !isMissingResponseError(err)) throw err;
+      throw new ServerUnreachableError(err);
+    }
   }
 
   private async cachedSourceFile(bookId: string, sourceId: string): Promise<DownloadedFile | null> {

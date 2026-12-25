@@ -15,8 +15,9 @@ const mocks = vi.hoisted(() => ({
   fetchFolders: vi.fn(),
   folders: ['', 'fiction', 'notes'],
   sourceDownloadLink: vi.fn(),
+  bookPackageLink: vi.fn(),
   platform: { downloadsByLink: true } as Record<string, unknown>,
-  provider: { listSources: vi.fn(), downloadSource: vi.fn() }
+  provider: { listSources: vi.fn(), downloadSource: vi.fn(), downloadBookPackage: vi.fn() }
 }));
 
 vi.mock('vue-router', () => ({
@@ -32,7 +33,10 @@ vi.mock('@/providers', () => ({
   getBookshelfProvider: () => mocks.provider
 }));
 
-vi.mock('@/api/sources', () => ({ sourceDownloadLink: mocks.sourceDownloadLink }));
+vi.mock('@/api/sources', () => ({
+  sourceDownloadLink: mocks.sourceDownloadLink,
+  bookPackageLink: mocks.bookPackageLink
+}));
 
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks.platform }));
 
@@ -54,6 +58,7 @@ vi.mock('@/composables/useToasts', () => ({
 
 vi.mock('@/i18n', () => ({ t: (key: string) => key }));
 
+import { InterruptedDownloadError } from '@/api/client';
 import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import { useBookActions } from './useBookActions';
 
@@ -249,6 +254,35 @@ describe('useBookActions download', () => {
     await useBookActions().downloadBook(book({ current_source: '' }));
 
     expect(saveSourceToFile).toHaveBeenCalledWith('book-1', chosen);
+  });
+
+  it('saves the whole book by link, by fetch, or through the platform', async () => {
+    mocks.bookPackageLink.mockResolvedValueOnce('/api/package.zip').mockResolvedValue(null);
+    mocks.provider.downloadBookPackage.mockResolvedValue({ blob: new Blob(['x']), name: 'Dune.bookpkg.zip' });
+
+    await useBookActions().downloadBookPackage('book-1');
+    await useBookActions().downloadBookPackage('book-1');
+    expect(clicked).toEqual([
+      { href: '/api/package.zip', name: '' },
+      { href: 'blob:file', name: 'Dune.bookpkg.zip' }
+    ]);
+
+    const saveBookPackageToFile = vi.fn();
+    mocks.platform = { saveBookPackageToFile };
+    await useBookActions().downloadBookPackage('book-1');
+    expect(saveBookPackageToFile).toHaveBeenCalledWith('book-1');
+    expect(clicked).toHaveLength(2);
+  });
+
+  it('says a broken-off download did not finish', async () => {
+    mocks.bookPackageLink.mockResolvedValue(null);
+    mocks.provider.downloadBookPackage.mockRejectedValue(new InterruptedDownloadError());
+
+    const actions = useBookActions();
+    await actions.downloadBookPackage('book-1');
+
+    expect(actions.actionError.value).toBe('bookDetail.errors.downloadInterrupted');
+    expect(clicked).toEqual([]);
   });
 
   it('reports a failed download', async () => {
