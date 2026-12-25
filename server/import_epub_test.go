@@ -212,8 +212,8 @@ func TestEPUBImportComment(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := epubImportComment(tt.book); got != tt.want {
-				t.Errorf("epubImportComment() = %q, want %q", got, tt.want)
+			if got := convertedComment("EPUB", tt.book); got != tt.want {
+				t.Errorf("convertedComment() = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -284,7 +284,7 @@ func TestEPUBImageFailuresKeepImport(t *testing.T) {
 			{Name: "valid.png", Data: testutil.OnePixelPNG()},
 		},
 	}
-	book, err := shelfData.NewBookWith(nil, "Book", app.handlers.imports.initEPUBBook(parsed, epub.Rendered{Text: "Body", Format: "md"}, epubOriginal(bytes.NewReader([]byte("PK")), 2, "book.epub")))
+	book, err := shelfData.NewBookWith(nil, "Book", app.handlers.imports.initConvertedBook(parsed, epub.Rendered{Text: "Body", Format: "md"}, epubOriginal(bytes.NewReader([]byte("PK")), 2, "book.epub")))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -230,6 +230,9 @@ epub_import_strategy:
   include_description: true
 ```
 
+The same default applies to [FB2 files](fb2-import.md), which use Markdown when it
+is `images`.
+
 A value saved from the settings page takes precedence over the config file.
 Deleting the saved value reverts to the config file, and then to the built-in
 default (`markdown`, description included).

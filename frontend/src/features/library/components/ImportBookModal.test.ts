@@ -87,15 +87,32 @@ describe('ImportBookModal format groups', () => {
     ['zh-Hant', '只保存', '不能在 PlainShelf 閱讀，只能下載']
   ] as const)('says in %s before sending that some originals are only kept', async (locale, label, reading) => {
     setLocale(locale);
-    const host = await mount([file('a.AZW3'), file('b.fb2.zip'), file('c.kepub.epub'), file('d.zip')]);
+    const host = await mount([file('a.AZW3'), file('b.cbr'), file('c.kepub.epub'), file('d.zip')]);
 
     const group = host.querySelector('[data-format="file"]');
     expect(group?.querySelector('.format-badge')?.textContent).toBe(label);
-    expect([...(group?.querySelectorAll('.file-name') ?? [])].map((name) => name.textContent)).toEqual(['a.AZW3', 'b.fb2.zip']);
+    expect([...(group?.querySelectorAll('.file-name') ?? [])].map((name) => name.textContent)).toEqual(['a.AZW3', 'b.cbr']);
     expect(readingOf(host, 'file')).toBe(reading);
     expect(host.querySelector('[data-format="epub"] .file-name')?.textContent).toBe('c.kepub.epub');
     expect(host.querySelector('[data-format="other"] .file-name')?.textContent).toBe('d.zip');
     expect(mocks.importBook).not.toHaveBeenCalled();
+  });
+
+  it('converts FB2 without offering comic pages', async () => {
+    mocks.getEpubImportStrategySetting.mockResolvedValue({ preset: 'plain', include_description: true });
+    const host = await mount([file('a.fb2'), file('b.FB2.zip'), file('c.fbz')]);
+    expect(host.querySelectorAll('[data-format="fb2"] .file-name')).toHaveLength(3);
+    expect(readingOf(host, 'fb2')).toBe('Plain text');
+    const options = [...host.querySelectorAll<HTMLOptionElement>('[data-testid="epub-advanced"] option')];
+    expect(options.map((option) => option.value)).toEqual(['markdown', 'plain']);
+  });
+
+  it('says after the import that a damaged FB2 was only kept', async () => {
+    mocks.importBook.mockResolvedValue({ id: 'book', format: 'file' });
+    const host = await mount([file('a.fb2')]);
+    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
+    await flush();
+    expect(host.querySelector('[data-testid="import-notice"]')?.textContent).toContain('a.fb2');
   });
 
   it('lists the kept-only types in the file picker', async () => {

@@ -41,8 +41,8 @@ func (c *imageCollector) keep(docDir, href string) string {
 		return ""
 	}
 
-	data, err := readZipEntryLimit(c.files, entry.Name, maxImageBytes)
-	if err != nil || c.totalBytes+int64(len(data)) > maxTotalImageBytes {
+	data, err := readZipEntryLimit(c.files, entry.Name, MaxImageBytes)
+	if err != nil || c.totalBytes+int64(len(data)) > MaxTotalImageBytes {
 		c.markDropped(entry)
 		return ""
 	}

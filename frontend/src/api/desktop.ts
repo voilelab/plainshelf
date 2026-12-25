@@ -6,6 +6,7 @@ import type { ShelfSourceCheck, ShelfSourceKind } from '@/utils/shelfSourceCheck
 interface DesktopImportBookResult {
   path?: string;
   id?: string;
+  format?: string;
   error?: string;
 }
 

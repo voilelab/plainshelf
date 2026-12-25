@@ -14,9 +14,10 @@ import (
 )
 
 type DesktopImportBookResult struct {
-	Path  string `json:"path"`
-	ID    string `json:"id,omitempty"`
-	Error string `json:"error,omitempty"`
+	Path   string `json:"path"`
+	ID     string `json:"id,omitempty"`
+	Format string `json:"format,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 func (a *DesktopApp) OpenBookFiles() ([]string, error) {
@@ -113,6 +114,7 @@ func (a *DesktopApp) ImportBookFromLocalPath(shelfID string, localPath string, f
 		return result, nil
 	}
 	result.ID = book.ID()
+	result.Format = book.GetMeta().Format
 	return result, nil
 }
 
