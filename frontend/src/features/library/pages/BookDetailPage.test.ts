@@ -173,7 +173,7 @@ vi.mock('@/composables/useShelvesStore', async () => {
   };
 });
 
-vi.mock('@/composables/useOfflineDownload', async () => {
+vi.mock('@/features/library/composables/useOfflineDownload', async () => {
   const { ref } = await import('vue');
   return {
     useOfflineDownload: () => ({

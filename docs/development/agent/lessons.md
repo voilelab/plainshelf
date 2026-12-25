@@ -94,7 +94,7 @@ Read the relevant section before working in that area. Add entries according to
   content in an inner full-height wrapper.
 - **Stable object props:** hoist object/array props passed to Reka controls such
   as `hitAreaMargins`; new identities during a drag can re-register controls and
-  leave pointer events disabled. (`frontend/src/composables/useSidebarLayout.ts`)
+  leave pointer events disabled. (`frontend/src/layouts/composables/useSidebarLayout.ts`)
 - **Desktop zoom:** viewport-filling `vh`/`vw` values inside the zoomed app must
   account for `--app-zoom`; verify overflow and popper placement in
   `?desktop-shell-preview=1`. (`frontend/src/styles.css`)

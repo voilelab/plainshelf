@@ -387,7 +387,7 @@
 
 <script setup lang="ts">
 import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
-import { useShelfUnavailableNotice } from '@/composables/useShelfUnavailableNotice';
+import { useShelfUnavailableNotice } from '@/layouts/composables/useShelfUnavailableNotice';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import {
@@ -422,7 +422,7 @@ import { useBookStore } from '@/composables/useBookStore';
 import { useFolderManagement } from '@/composables/useFolderManagement';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
-import { useShelfPicker } from '@/composables/useShelfPicker';
+import { useShelfPicker } from '@/layouts/composables/useShelfPicker';
 import { useShelfBackdrop } from '@/composables/useShelfBackdrop';
 import { useServerMode } from '@/composables/useServerMode';
 import { useWriteAccess } from '@/composables/useWriteAccess';
@@ -430,7 +430,7 @@ import {
   RAIL_SIDEBAR_WIDTH,
   SIDEBAR_RESIZE_HIT_AREA_MARGINS,
   useSidebarLayout
-} from '@/composables/useSidebarLayout';
+} from '@/layouts/composables/useSidebarLayout';
 import { MAINTENANCE_NAV_ITEMS } from '@/utils/maintenance';
 import { useI18n } from '@/i18n';
 

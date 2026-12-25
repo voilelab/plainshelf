@@ -17,8 +17,8 @@ vi.mock('@/providers', () => ({
 }));
 
 const { useShelfRefresh } = await import('./useShelfRefresh');
-const { useBookStore } = await import('./useBookStore');
-const { useToasts } = await import('./useToasts');
+const { useBookStore } = await import('@/composables/useBookStore');
+const { useToasts } = await import('@/composables/useToasts');
 const { ShelfScanInProgressError, ShelfScanRateLimitedError } = await import('@/api/shelves');
 const { t } = await import('@/i18n');
 
@@ -178,11 +178,11 @@ describe('useShelfRefresh', () => {
   });
 });
 
-vi.mock('./useShelfCapabilities', async () => {
+vi.mock('@/composables/useShelfCapabilities', async () => {
   const { computed } = await import('vue');
   return { useShelfCapabilities: () => ({
     rescan: computed(() => capability.rescan),
     snapshotAt: computed(() => capability.snapshotAt)
   }) };
 });
-vi.mock('./useShelvesStore', () => ({ useShelvesStore: () => ({ fetchShelves: async () => {} }) }));
+vi.mock('@/composables/useShelvesStore', () => ({ useShelvesStore: () => ({ fetchShelves: async () => {} }) }));
