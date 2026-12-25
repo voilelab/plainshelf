@@ -21,6 +21,7 @@ import { bookshelfWriter } from '@/providers';
 import type { BookTransferMode } from '@/api/books';
 import {
   buildFolderTreeNodes,
+  createdFolderDestination,
   getFolderPath,
   normalizeFolderPath
 } from '@/utils/folders';
@@ -80,10 +81,6 @@ function folderMoveReversal(
     name: segments[segments.length - 1] ?? '',
     targetName: targetFolder.split('/').filter(Boolean).at(-1) ?? ''
   };
-}
-
-export function createdFolderDestination(parentPath: string, name: string): string {
-  return normalizeFolderPath(`${parentPath}/${name}`);
 }
 
 export function useFolderManagement() {
@@ -703,3 +700,5 @@ export function useFolderManagement() {
     confirmDeleteFolder
   };
 }
+
+export type FolderManagement = ReturnType<typeof useFolderManagement>;

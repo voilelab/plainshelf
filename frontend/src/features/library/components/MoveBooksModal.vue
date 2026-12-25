@@ -65,7 +65,7 @@
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import { createFolder } from '@/api/folders';
-import { createdFolderDestination } from '@/composables/useFolderManagement';
+import { createdFolderDestination } from '@/utils/folders';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useI18n } from '@/i18n';
 

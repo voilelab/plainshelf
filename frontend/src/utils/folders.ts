@@ -60,6 +60,10 @@ export function normalizeFolderPath(path: string): string {
   return segments.length === 0 ? ROOT_FOLDER_PATH : segments.join('/');
 }
 
+export function createdFolderDestination(parentPath: string, name: string): string {
+  return normalizeFolderPath(`${parentPath}/${name}`);
+}
+
 function toComparableFolderPath(path: string): string {
   return normalizeFolderPath(path);
 }

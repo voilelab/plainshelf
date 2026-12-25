@@ -1,69 +1,6 @@
 <template>
   <div class="layout-root" :class="shelfBackdropClass" :style="shelfBackdropStyle">
-    <DeleteModal
-      :open="pendingDeleteFolderPath.length > 0"
-      :title="t('layout.deleteFolder.title')"
-      :item-name="pendingDeleteFolderPath"
-      :description="t('layout.deleteFolder.description')"
-      :busy="isDeletingPendingFolder"
-      :error="deleteFolderError"
-      @cancel="cancelPendingDeleteFolder"
-      @confirm="confirmDeleteFolder"
-    />
-    <RenameFolderModal
-      :open="pendingRenameFolderPath.length > 0"
-      :current-name="pendingRenameFolderName"
-      :busy="isRenamingPendingFolder"
-      :error="renameFolderError"
-      @cancel="cancelPendingRenameFolder"
-      @submit="confirmRenameFolder"
-    />
-    <ConfirmModal
-      :open="pendingNsfwReveal !== null"
-      :title="t('layout.folderReveal.title')"
-      :confirm-text="t('layout.folderReveal.confirm')"
-      variant="danger"
-      @cancel="cancelNsfwReveal"
-      @confirm="confirmNsfwReveal"
-    >
-      <p>
-        {{
-          pendingNsfwReveal && pendingNsfwReveal.hiddenBooks > 0
-            ? t('layout.folderReveal.bookCount', { count: pendingNsfwReveal.hiddenBooks })
-            : t('layout.folderReveal.folderOnly')
-        }}
-      </p>
-      <p>{{ t('layout.folderReveal.note') }}</p>
-    </ConfirmModal>
-    <FolderIconModal
-      :open="pendingIconFolderPath.length > 0"
-      :folder-name="pendingIconFolderName"
-      :current-icon="pendingFolderIcon"
-      :busy="savingFolderIcon"
-      :error="folderIconError"
-      @cancel="cancelChangeFolderIcon"
-      @submit="confirmChangeFolderIcon"
-    />
-    <CreateFolderModal
-      :open="showCreateFolderModal"
-      :busy="creatingFolder"
-      :error="createFolderError"
-      @cancel="closeCreateFolderModal"
-      @submit="onSubmitCreateFolder"
-    />
-    <TransferFolderModal
-      :open="transferFolderTarget.length > 0"
-      :folder-name="transferFolderName"
-      :busy="transferFolderRunning"
-      :started="transferFolderStarted"
-      :finished="transferFolderFinished"
-      :status="transferFolderStatus"
-      :percentage="transferFolderPercentage"
-      :chain="transferFolderChain"
-      :error="transferFolderError"
-      @close="cancelTransferFolder"
-      @submit="submitTransferFolder"
-    />
+    <FolderDialogs :folder-management="folderManagement" />
     <BookBatchProgressModal />
 
     <div
@@ -80,305 +17,44 @@
       :keyboard-resize-by="16"
       class="layout-splitter"
     >
-    <SplitterPanel
-      ref="sidebarPanelRef"
-      as="aside"
-      class="sidebar"
-      :class="{ 'sidebar-drawer-open': isNarrowViewport && drawerOpen, 'sidebar-rail': isRailSidebar }"
-      size-unit="px"
-      :default-size="240"
-      :min-size="isRailSidebar ? RAIL_SIDEBAR_WIDTH : 200"
-      :max-size="isRailSidebar ? RAIL_SIDEBAR_WIDTH : 300"
-    >
-      <button
-        class="collapse-btn"
-        type="button"
-        :aria-label="isRailSidebar ? t('layout.expandSidebar') : t('layout.collapseSidebar')"
-        @click="toggleSidebarMode"
+      <SplitterPanel
+        ref="sidebarPanelRef"
+        as="aside"
+        class="sidebar"
+        :class="{ 'sidebar-drawer-open': isNarrowViewport && drawerOpen, 'sidebar-rail': isRailSidebar }"
+        size-unit="px"
+        :default-size="240"
+        :min-size="isRailSidebar ? RAIL_SIDEBAR_WIDTH : 200"
+        :max-size="isRailSidebar ? RAIL_SIDEBAR_WIDTH : 300"
       >
-        {{ isRailSidebar ? '→' : '←' }}
-      </button>
+        <LayoutSidebar
+          :rail="isRailSidebar"
+          :show-rail-nav="showRailNav"
+          :collapsed-sections="collapsedSidebarSections"
+          :has-active-shelf="hasActiveShelf"
+          :folder-management="folderManagement"
+          @toggle-mode="toggleSidebarMode"
+          @toggle-section="toggleSidebarSection"
+        />
+      </SplitterPanel>
 
-      <SidebarRailNav v-if="showRailNav" :items="railNavItems" />
-
-      <div v-if="!isRailSidebar || isNarrowViewport" class="sidebar-inner">
-        <section class="sidebar-section" :aria-label="t('layout.shelf.label')">
-          <label class="sidebar-shelf-label">
-            <span class="sidebar-section-title">{{ t('layout.shelf.label') }}</span>
-            <SelectRoot
-              :model-value="shelfPicker.value.value"
-              :disabled="shelfPicker.disabled.value"
-              @update:model-value="onShelfSelect"
-            >
-              <SelectTrigger class="button sidebar-shelf-select">
-                <SelectValue :placeholder="shelfPicker.placeholder.value" />
-              </SelectTrigger>
-              <SelectPortal>
-                <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
-                  <SelectViewport>
-                    <SelectItem v-for="item in shelfPicker.items.value" :key="item.id" class="reka-menu-item" :value="item.id">
-                      <SelectItemText>{{ item.name }}</SelectItemText>
-                      <span v-if="item.typeLabel" class="sidebar-shelf-type">{{ item.typeLabel }}</span>
-                    </SelectItem>
-                  </SelectViewport>
-                </SelectContent>
-              </SelectPortal>
-            </SelectRoot>
-          </label>
-          <RouterLink v-if="shelfManageTo" :to="shelfManageTo" class="sidebar-shelf-manage">
-            {{ t('layout.shelf.manage') }}
-          </RouterLink>
-          <p v-if="shelfPicker.error.value" class="sidebar-error" role="alert">{{ shelfPicker.error.value }}</p>
-        </section>
-
-        <template v-if="hasActiveShelf">
-          <div class="sidebar-nav-divider" role="presentation"></div>
-
-          <section class="sidebar-section" :aria-label="t('layout.sections.reading')">
-            <button
-              type="button"
-              class="sidebar-section-toggle"
-              :aria-label="t('layout.sectionToggleLabels.reading')"
-              :aria-expanded="!collapsedSidebarSections.reading"
-              aria-controls="sidebar-section-reading"
-              @click="toggleSidebarSection('reading')"
-            >
-              <span class="sidebar-section-title" aria-hidden="true">{{ t('layout.sections.reading') }}</span>
-              <span class="sidebar-section-toggle-icon" aria-hidden="true">{{ collapsedSidebarSections.reading ? '▸' : '▾' }}</span>
-            </button>
-            <nav
-              v-show="!collapsedSidebarSections.reading"
-              id="sidebar-section-reading"
-              class="sidebar-nav-list sidebar-foldable-content"
-              :aria-label="t('layout.sections.reading')"
-            >
-              <RouterLink
-                to="/home"
-                class="sidebar-nav-item"
-                exact-active-class="active"
-              >
-                <SidebarNavIcon name="dashboard" />
-                <span>{{ t('layout.dashboard') }}</span>
-              </RouterLink>
-              <RouterLink
-                v-if="!isMobileShell"
-                to="/read-history"
-                class="sidebar-nav-item"
-                exact-active-class="active"
-              >
-                <SidebarNavIcon name="recently-read" />
-                <span>{{ t('layout.recentlyRead') }}</span>
-              </RouterLink>
-              <RouterLink
-                to="/series"
-                class="sidebar-nav-item"
-                :class="{ active: onSeriesRoute }"
-              >
-                <SidebarNavIcon name="series" />
-                <span>{{ t('layout.series') }}</span>
-              </RouterLink>
-              <RouterLink
-                v-if="libraryEditingAvailable"
-                to="/trash"
-                class="sidebar-nav-item"
-                exact-active-class="active"
-              >
-                <SidebarNavIcon name="trash" />
-                <span>{{ t('layout.trash') }}</span>
-              </RouterLink>
-            </nav>
-          </section>
-
-          <div class="sidebar-nav-divider" role="presentation"></div>
-
-          <section class="sidebar-section" :aria-label="t('layout.sections.folders')">
-            <div class="sidebar-header-row sidebar-foldable-header">
-              <button
-                type="button"
-                class="sidebar-section-toggle"
-                :aria-label="t('layout.sectionToggleLabels.folders')"
-                :aria-expanded="!collapsedSidebarSections.folders"
-                aria-controls="sidebar-section-folders"
-                @click="toggleSidebarSection('folders')"
-              >
-                <span class="sidebar-section-title" aria-hidden="true">{{ t('layout.sections.folders') }}</span>
-                <span class="sidebar-section-toggle-icon" aria-hidden="true">{{ collapsedSidebarSections.folders ? '▸' : '▾' }}</span>
-              </button>
-              <button
-                v-if="!readOnly"
-                type="button"
-                class="sidebar-section-add"
-                :aria-label="t('layout.createFolder.add')"
-                :title="t('layout.createFolder.add')"
-                @click="openCreateFolderModal('/')"
-              >
-                <span aria-hidden="true">+</span>
-              </button>
-            </div>
-
-            <div v-show="!collapsedSidebarSections.folders" id="sidebar-section-folders" class="sidebar-foldable-content">
-              <div v-if="foldersLoading" class="sidebar-status">{{ t('layout.createFolder.loadingFolders') }}</div>
-              <div v-else-if="foldersError" class="sidebar-status sidebar-error sidebar-folder-error" role="alert">
-                <p>{{ foldersError }}</p>
-                <button type="button" class="button" @click="fetchFolders">{{ t('common.retry') }}</button>
-              </div>
-              <FolderTree
-                v-show="!foldersLoading && !foldersError"
-                :nodes="folderTree"
-                :selected="currentFolder"
-                :deleting-map="deletingFolderMap"
-                :read-only="readOnly"
-                :can-open-folder="canOpenFolder"
-                :can-transfer-folder="canTransferFolder"
-                :folder-meta="folderMeta"
-                @select="onSelectFolder"
-                @create-folder="openCreateFolderModal"
-                @move-book="onMoveBook"
-                @delete-folder="requestDeleteFolder"
-                @rename-folder="requestRenameFolder"
-                @open-folder="onOpenFolder"
-                @transfer-folder="requestTransferFolder"
-                @move-folder="onMoveFolder"
-                @change-icon="requestChangeFolderIcon"
-              />
-              <p v-if="moveBookError" class="sidebar-error" role="alert">
-                {{ moveBookError }}
-              </p>
-              <p v-if="deleteFolderError && !pendingDeleteFolderPath" class="sidebar-error sidebar-error-pre" role="alert">
-                {{ deleteFolderError }}
-              </p>
-              <p v-if="folderOperationError" class="sidebar-error sidebar-error-pre" role="alert">
-                {{ folderOperationError }}
-              </p>
-            </div>
-          </section>
-
-          <div v-if="libraryEditingAvailable" class="sidebar-nav-divider" role="presentation"></div>
-
-          <section
-            v-if="libraryEditingAvailable"
-            class="sidebar-section"
-            :aria-label="t('layout.sections.maintenance')"
-          >
-            <button
-              type="button"
-              class="sidebar-section-toggle"
-              :aria-label="t('layout.sectionToggleLabels.maintenance')"
-              :aria-expanded="!collapsedSidebarSections.maintenance"
-              aria-controls="sidebar-section-maintenance"
-              @click="toggleSidebarSection('maintenance')"
-            >
-              <span class="sidebar-section-title" aria-hidden="true">{{ t('layout.sections.maintenance') }}</span>
-              <span class="sidebar-section-toggle-icon" aria-hidden="true">{{ collapsedSidebarSections.maintenance ? '▸' : '▾' }}</span>
-            </button>
-            <nav
-              v-show="!collapsedSidebarSections.maintenance"
-              id="sidebar-section-maintenance"
-              class="sidebar-nav-list sidebar-foldable-content"
-              :aria-label="t('layout.sections.maintenance')"
-            >
-              <RouterLink
-                v-for="item in MAINTENANCE_NAV_ITEMS"
-                :key="item.key"
-                :to="item.to"
-                class="sidebar-nav-item"
-                exact-active-class="active"
-              >
-                <SidebarNavIcon v-if="item.icon" :name="item.icon" />
-                <span>{{ t(item.labelKey) }}</span>
-              </RouterLink>
-            </nav>
-          </section>
-        </template>
-
-        <template v-if="hasDownloadsStore && !isMobileShell">
-          <div class="sidebar-nav-divider" role="presentation"></div>
-          <section class="sidebar-section" :aria-label="t('layout.downloads')">
-            <nav class="sidebar-nav-list" :aria-label="t('layout.downloads')">
-              <RouterLink to="/downloads" class="sidebar-nav-item" exact-active-class="active">
-                <SidebarNavIcon name="downloads" />
-                <span>{{ t('layout.downloads') }}</span>
-              </RouterLink>
-            </nav>
-          </section>
-        </template>
-
-        <div v-if="!isMobileShell" class="sidebar-nav-divider" role="presentation"></div>
-
-        <section
-          v-if="!isMobileShell"
-          class="sidebar-section"
-          :aria-label="t('layout.sections.admin')"
-        >
-          <button
-            type="button"
-            class="sidebar-section-toggle"
-            :aria-label="t('layout.sectionToggleLabels.admin')"
-            :aria-expanded="!collapsedSidebarSections.admin"
-            aria-controls="sidebar-section-admin"
-            @click="toggleSidebarSection('admin')"
-          >
-            <span class="sidebar-section-title" aria-hidden="true">{{ t('layout.sections.admin') }}</span>
-            <span class="sidebar-section-toggle-icon" aria-hidden="true">{{ collapsedSidebarSections.admin ? '▸' : '▾' }}</span>
-          </button>
-          <nav
-            v-show="!collapsedSidebarSections.admin"
-            id="sidebar-section-admin"
-            class="sidebar-nav-list sidebar-foldable-content"
-            :aria-label="t('layout.sections.admin')"
-          >
-            <RouterLink
-              v-if="hasActiveShelf && serverAdminAvailable"
-              to="/admin/logs"
-              class="sidebar-nav-item"
-              exact-active-class="active"
-            >
-              <SidebarNavIcon name="logs" />
-              <span>{{ t('layout.adminLogs') }}</span>
-            </RouterLink>
-            <RouterLink to="/settings" class="sidebar-nav-item" exact-active-class="active">
-              <SidebarNavIcon name="settings" />
-              <span>{{ t('layout.settings') }}</span>
-            </RouterLink>
-          </nav>
-        </section>
-      </div>
-    </SplitterPanel>
-
-    <SplitterResizeHandle
-      as="div"
-      class="reka-resize-handle"
-      :class="{ 'rail-hidden': isRailSidebar }"
-      :disabled="isRailSidebar"
-      :hit-area-margins="SIDEBAR_RESIZE_HIT_AREA_MARGINS"
-    />
-
-    <SplitterPanel as="main" class="main-content">
-      <!-- Reka UI 2.10.5 SplitterPanel applies inline overflow: hidden (utils/style.ts). -->
-      <div class="main-scroll">
-      <div v-if="readOnlyBannerKey" class="read-only-banner" role="status">
-        {{ t(readOnlyBannerKey) }}
-      </div>
-      <MainTopbar
-        :narrow="isNarrowViewport"
-        :drawer-open="drawerOpen"
-        :location-label="currentLocationLabel"
-        :back-to="topbarBackTo"
-        @toggle-drawer="drawerOpen = !drawerOpen"
+      <SplitterResizeHandle
+        as="div"
+        class="reka-resize-handle"
+        :class="{ 'rail-hidden': isRailSidebar }"
+        :disabled="isRailSidebar"
+        :hit-area-margins="SIDEBAR_RESIZE_HIT_AREA_MARGINS"
       />
 
-      <ShelfCredentialNotice v-if="hasActiveShelf && route.name !== 'mobile-shelf-reconnect'" />
-
-      <div class="page-area" :class="{ 'page-area-tabbar': isMobileShell }">
-        <RouterView v-if="canShowRouteContent" />
-        <section v-else class="no-shelf-panel" role="status">
-          <h2>{{ t('layout.shelf.unavailableTitle') }}</h2>
-          <p>{{ shelfUnavailableMessage }}</p>
-          <RouterLink :to="shelfUnavailableActionTo" class="button">{{ shelfUnavailableActionLabel }}</RouterLink>
-        </section>
-      </div>
-      </div>
-    </SplitterPanel>
+      <SplitterPanel as="main" class="main-content">
+        <LayoutMain
+          :narrow="isNarrowViewport"
+          :drawer-open="drawerOpen"
+          :has-active-shelf="hasActiveShelf"
+          :current-folder="currentFolder"
+          @toggle-drawer="drawerOpen = !drawerOpen"
+        />
+      </SplitterPanel>
     </SplitterGroup>
 
     <MobileTabBar v-if="isMobileShell" />
@@ -386,53 +62,25 @@
 </template>
 
 <script setup lang="ts">
-import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
-import { useShelfUnavailableNotice } from '@/layouts/composables/useShelfUnavailableNotice';
-import { computed, onMounted, ref } from 'vue';
-import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
-import {
-  SelectContent,
-  SelectItem,
-  SelectItemText,
-  SelectPortal,
-  SelectRoot,
-  SelectTrigger,
-  SelectValue,
-  SelectViewport,
-  SplitterGroup,
-  SplitterPanel,
-  SplitterResizeHandle,
-  type AcceptableValue
-} from 'reka-ui';
-import CreateFolderModal from '@/components/CreateFolderModal.vue';
+import { computed, onMounted } from 'vue';
+import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
 import BookBatchProgressModal from '@/components/BookBatchProgressModal.vue';
-import ConfirmModal from '@/components/ConfirmModal.vue';
-import DeleteModal from '@/components/DeleteModal.vue';
-import FolderIconModal from '@/components/FolderIconModal.vue';
-import FolderTree from '@/components/FolderTree.vue';
-import MainTopbar from '@/components/MainTopbar.vue';
 import MobileTabBar from '@/components/MobileTabBar.vue';
-import RenameFolderModal from '@/components/RenameFolderModal.vue';
-import TransferFolderModal from '@/components/TransferFolderModal.vue';
-import ShelfCredentialNotice from '@/components/ShelfCredentialNotice.vue';
-import SidebarNavIcon from '@/components/SidebarNavIcon.vue';
-import SidebarRailNav, { type SidebarRailItem } from '@/components/SidebarRailNav.vue';
-import { getBookshelfProvider, isMobileRuntime } from '@/providers';
 import { useBookStore } from '@/composables/useBookStore';
-import { useFolderManagement } from '@/composables/useFolderManagement';
 import { useFolderStore } from '@/composables/useFolderStore';
-import { useShelvesStore } from '@/composables/useShelvesStore';
-import { useShelfPicker } from '@/layouts/composables/useShelfPicker';
-import { useShelfBackdrop } from '@/composables/useShelfBackdrop';
 import { useServerMode } from '@/composables/useServerMode';
-import { useWriteAccess } from '@/composables/useWriteAccess';
+import { useShelfBackdrop } from '@/composables/useShelfBackdrop';
+import { useShelvesStore } from '@/composables/useShelvesStore';
+import FolderDialogs from '@/layouts/components/FolderDialogs.vue';
+import LayoutMain from '@/layouts/components/LayoutMain.vue';
+import LayoutSidebar from '@/layouts/components/LayoutSidebar.vue';
+import { useFolderManagement } from '@/layouts/composables/useFolderManagement';
 import {
   RAIL_SIDEBAR_WIDTH,
   SIDEBAR_RESIZE_HIT_AREA_MARGINS,
   useSidebarLayout
 } from '@/layouts/composables/useSidebarLayout';
-import { MAINTENANCE_NAV_ITEMS } from '@/utils/maintenance';
-import { useI18n } from '@/i18n';
+import { isMobileRuntime } from '@/providers';
 
 const {
   sidebarPanelRef,
@@ -445,183 +93,16 @@ const {
   toggleSidebarSection
 } = useSidebarLayout();
 
-const route = useRoute();
-const router = useRouter();
-
-const hasDownloadsStore = computed(() =>
-  useShelfCapabilities().download.value && Boolean(getBookshelfProvider().listDownloadedBookEntries)
-);
-
 const isMobileShell = isMobileRuntime();
 
 const { books, loading, fetchBooks } = useBookStore();
-const { loading: foldersLoading, error: foldersError, loaded: foldersLoaded, fetchFolders } = useFolderStore();
-const {
-  moveBookError,
-  showCreateFolderModal,
-  creatingFolder,
-  createFolderError,
-  deleteFolderError,
-  folderOperationError,
-  pendingRenameFolderPath,
-  renameFolderError,
-  deletingFolderMap,
-  pendingDeleteFolderPath,
-  pendingIconFolderPath,
-  pendingIconFolderName,
-  pendingFolderIcon,
-  savingFolderIcon,
-  folderIconError,
-  requestChangeFolderIcon,
-  cancelChangeFolderIcon,
-  confirmChangeFolderIcon,
-  folderMeta,
-  currentFolder,
-  folderTree,
-  canOpenFolder,
-  isDeletingPendingFolder,
-  pendingRenameFolderName,
-  isRenamingPendingFolder,
-  clearFolderErrors,
-  onSelectFolder,
-  openCreateFolderModal,
-  closeCreateFolderModal,
-  onSubmitCreateFolder,
-  onMoveBook,
-  requestRenameFolder,
-  cancelPendingRenameFolder,
-  confirmRenameFolder,
-  pendingNsfwReveal,
-  cancelNsfwReveal,
-  confirmNsfwReveal,
-  canTransferFolder,
-  transferFolderTarget,
-  transferFolderName,
-  transferFolderChain,
-  transferFolderStatus,
-  transferFolderPercentage,
-  transferFolderError,
-  transferFolderStarted,
-  transferFolderRunning,
-  transferFolderFinished,
-  requestTransferFolder,
-  cancelTransferFolder,
-  submitTransferFolder,
-  onMoveFolder,
-  onOpenFolder,
-  requestDeleteFolder,
-  cancelPendingDeleteFolder,
-  confirmDeleteFolder
-} = useFolderManagement();
-const { t } = useI18n();
-const { loading: shelvesLoading, loaded: shelvesLoaded, selectedShelfID, ensureShelvesLoaded } = useShelvesStore();
+const { loading: foldersLoading, loaded: foldersLoaded, fetchFolders } = useFolderStore();
+const folderManagement = useFolderManagement();
+const { currentFolder } = folderManagement;
+const { loaded: shelvesLoaded, selectedShelfID, ensureShelvesLoaded } = useShelvesStore();
 const { fetchServerMode } = useServerMode();
 const { layoutClass: shelfBackdropClass, layoutStyle: shelfBackdropStyle } = useShelfBackdrop();
-const { writesEnabled, writeDisabledReason, libraryEditingAvailable, serverAdminAvailable } =
-  useWriteAccess();
-const readOnly = computed(() => !writesEnabled.value);
-const readOnlyBannerKey = computed(() => {
-  if (writeDisabledReason.value === 'server-read-only') {
-    return 'layout.readOnly.banner' as const;
-  }
-  if (writeDisabledReason.value === 'shelf-read-only') {
-    return 'layout.readOnly.shelfBanner' as const;
-  }
-  return null;
-});
 const hasActiveShelf = computed(() => shelvesLoaded.value && selectedShelfID.value.length > 0);
-const onSeriesRoute = computed(() => route.name === 'series-list' || route.name === 'series-detail');
-const railNavItems = computed<SidebarRailItem[]>(() => {
-  const items: SidebarRailItem[] = [];
-  if (hasActiveShelf.value) {
-    items.push({ to: '/home', icon: 'dashboard', label: t('layout.dashboard') });
-    items.push({ to: '/read-history', icon: 'recently-read', label: t('layout.recentlyRead') });
-    items.push({ to: '/series', icon: 'series', label: t('layout.series') });
-    if (libraryEditingAvailable.value) {
-      items.push({ to: '/trash', icon: 'trash', label: t('layout.trash') });
-    }
-  }
-  if (hasDownloadsStore.value) {
-    items.push({ to: '/downloads', icon: 'downloads', label: t('layout.downloads') });
-  }
-  if (hasActiveShelf.value && serverAdminAvailable.value) {
-    items.push({ to: '/admin/logs', icon: 'logs', label: t('layout.adminLogs') });
-  }
-  items.push({ to: '/settings', icon: 'settings', label: t('layout.settings') });
-  return items;
-});
-const topbarBackTo = computed<RouteLocationRaw | null>(() => {
-  const to = route.meta.backTo;
-  return to ? { path: to.path, query: { ...route.query, ...to.query } } : null;
-});
-const canShowRouteContent = computed(() => route.meta.shelfOptional === true || hasActiveShelf.value);
-const {
-  message: shelfUnavailableMessage,
-  actionLabel: shelfUnavailableActionLabel,
-  actionTo: shelfUnavailableActionTo
-} = useShelfUnavailableNotice(shelvesLoading);
-const shelfPicker = useShelfPicker({
-  onServerShelfSelected: async () => {
-    clearFolderErrors();
-    await Promise.all([fetchFolders(), fetchBooks()]);
-    await router.push({ path: '/books', query: { page: '1' } });
-  }
-});
-
-const shelfManageTo = computed<RouteLocationRaw | null>(() => {
-  const to = shelfPicker.manageTo;
-  if (!to || typeof to === 'string') {
-    return to;
-  }
-  return { ...to, query: { ...route.query, ...(to.query ?? {}) } };
-});
-
-const ROUTE_LOCATION_LABEL_KEYS: Record<string, string> = {
-  home: 'layout.dashboard',
-  library: 'layout.library',
-  'read-history': 'layout.recentlyRead',
-  'series-list': 'layout.series',
-  'series-detail': 'layout.series',
-  trash: 'layout.trash',
-  downloads: 'layout.downloads',
-  'admin-logs': 'layout.adminLogs',
-  settings: 'layout.settings',
-  'mobile-shelf-add': 'layout.shelf.manage',
-  'mobile-shelf-edit': 'layout.shelf.manage',
-  'mobile-shelf-reconnect': 'layout.shelf.manage',
-  'duplicate-content': 'maintenance.duplicateContent',
-  'similar-content': 'maintenance.similarContent',
-  'not-found': 'notFound.title'
-};
-
-const currentFolderLeaf = computed(() => {
-  const segments = (currentFolder.value ?? '').split('/').filter((segment) => segment.length > 0);
-  return segments[segments.length - 1] ?? '';
-});
-
-const currentLocationLabel = computed(() => {
-  const name = typeof route.name === 'string' ? route.name : '';
-
-  if (name === 'library' && currentFolderLeaf.value) {
-    return currentFolderLeaf.value;
-  }
-
-  const key = ROUTE_LOCATION_LABEL_KEYS[name];
-  return key ? t(key) : '';
-});
-
-async function onShelfSelect(value: AcceptableValue): Promise<void> {
-  if (typeof value !== 'string') {
-    return;
-  }
-
-  const nextID = value.trim();
-  if (!nextID || nextID === shelfPicker.value.value) {
-    return;
-  }
-
-  await shelfPicker.select(nextID);
-}
 
 onMounted(async () => {
   await fetchServerMode();
@@ -674,249 +155,15 @@ onMounted(async () => {
     var(--shelf-backdrop-image) center / cover no-repeat;
 }
 
-.collapse-btn {
-  align-items: center;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  font-size: 12px;
-  font-weight: 700;
-  height: 24px;
-  justify-content: center;
-  margin: 12px auto 0;
-  width: 24px;
-}
-
-.collapse-btn:hover {
-  background: var(--surface-sunken);
-}
-
 .reka-resize-handle.rail-hidden {
   display: none;
 }
 
-.sidebar-inner {
-  flex: 1;
-  min-height: 0;
-  min-width: 176px;
-  overflow-y: auto;
-  padding: 8px;
-}
-
-.sidebar-header-row {
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-
-.sidebar-foldable-header {
-  gap: 8px;
-}
-
-.sidebar-section-toggle {
-  align-items: center;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--text-subtle);
-  cursor: pointer;
-  display: flex;
-  flex: 1;
-  gap: 4px;
-  justify-content: space-between;
-  min-height: 28px;
-  min-width: 0;
-  padding: 0 4px 0 0;
-  text-align: left;
-}
-
-.sidebar-section-toggle:hover {
-  background: var(--surface-sunken);
-  border-color: var(--border);
-}
-
-.sidebar-section-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.sidebar-section-toggle .sidebar-section-title {
-  flex: 1;
-}
-
-.sidebar-section-add {
-  align-items: center;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--text-subtle);
-  cursor: pointer;
-  display: inline-flex;
-  flex: 0 0 auto;
-  font-size: 16px;
-  height: 28px;
-  justify-content: center;
-  line-height: 1;
-  width: 28px;
-}
-
-.sidebar-section-add:hover {
-  background: var(--surface-sunken);
-  border-color: var(--border);
-}
-
-.sidebar-section-add:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-@media (pointer: coarse) {
-  .sidebar-section-add {
-    height: 40px;
-    width: 40px;
-  }
-}
-
-.sidebar-section-toggle-icon {
-  color: var(--muted);
-  flex: 0 0 auto;
-  font-size: 12px;
-  line-height: 1;
-}
-
-.sidebar-foldable-content {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.sidebar-folder-error {
-  display: grid;
-  gap: 8px;
-  margin: 4px 8px;
-}
-
-.sidebar-folder-error p {
-  margin: 0;
-}
-
-.sidebar-folder-error .button {
-  justify-self: start;
-}
-
-.sidebar-error {
-  color: var(--danger-text);
-  font-size: 12px;
-  line-height: 1.4;
-  margin: 8px 8px 0;
-}
-
-.sidebar-error-pre {
-  white-space: pre-line;
-}
-
-.sidebar-status {
-  color: var(--text-subtle);
-  font-size: 12px;
-  line-height: 1.4;
-  margin: 2px 8px 0;
-}
-
-/* ── Main content ── */
 .main-content {
   flex: 1;
   max-width: none;
   background: var(--surface);
   min-width: 0;
-}
-
-.main-scroll {
-  height: 100%;
-  overflow-y: auto;
-}
-
-.read-only-banner {
-  background: var(--warning-soft);
-  border-bottom: 1px solid var(--warning-border);
-  color: var(--warning-text);
-  font-size: 13px;
-  font-weight: 700;
-  padding: 8px 24px;
-}
-
-/* The scrolling content reaches the bottom/* The scrolling content reaches the bottom and side edges of the window, so it
-   needs those insets to keep the last row — pagination, the mobile action bar's
-   neighbours — clear of the gesture bar and of a landscape cutout. No top
-   inset: .topbar sits above it inside the same scroller and already consumes
-   that one, and adding it here would count it twice. */
-.page-area {
-  padding: 16px calc(24px + env(safe-area-inset-right, 0px))
-    calc(16px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px));
-}
-
-/* On the mobile shell a fixed bottom tab bar (MobileTabBar) overlays the
-   viewport, so the last row of scrolled content needs room to clear it: the
-   bar's own height plus the bottom inset it already carries. */
-.page-area-tabbar {
-  padding-bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
-}
-
-.no-shelf-panel {
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  color: var(--text);
-  display: grid;
-  gap: 10px;
-  margin: 32px auto;
-  max-width: 560px;
-  padding: 24px;
-}
-
-.no-shelf-panel h2,
-.no-shelf-panel p {
-  margin: 0;
-}
-
-.no-shelf-panel .button {
-  justify-self: start;
-}
-
-.sidebar-shelf-label {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  padding: 4px 8px;
-}
-
-.sidebar-shelf-select {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text);
-  flex: 1;
-  font-size: 13px;
-  min-height: 30px;
-  min-width: 0;
-  padding: 0 6px;
-}
-
-/* Source type of a shelf, shown only on the mobile shell where one list can
-   hold both PlainShelf servers and pCloud folders. */
-.sidebar-shelf-type {
-  color: var(--text-secondary);
-  font-size: 11px;
-  margin-left: auto;
-  padding-left: 8px;
-}
-
-.sidebar-shelf-manage {
-  color: var(--text-secondary);
-  font-size: 12px;
-  margin-top: 6px;
 }
 
 /* ── Narrow viewport (mobile): sidebar becomes an off-canvas drawer ── */
@@ -954,10 +201,8 @@ onMounted(async () => {
     transform: translateX(0);
   }
 
-  .collapse-btn,
   .reka-resize-handle {
     display: none;
   }
-
 }
 </style>

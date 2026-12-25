@@ -641,7 +641,7 @@ if (!readOnly.value) {
 </script>
 
 <style scoped>
-/* The parent `.page-area` (MainLayout.vue) already reserves 16px top/bottom
+/* The parent `.page-area` (LayoutMain.vue) already reserves 16px top/bottom
    and 24px + safe-area left/right around routed pages. Negative margins here
    cancel that reserved space so the shell's background reaches every edge of
    the scroll area, while the padding below re-adds the same amount on top of
