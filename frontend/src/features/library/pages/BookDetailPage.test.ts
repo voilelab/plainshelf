@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   routerPush: vi.fn(),
   fetchDetail: vi.fn(),
   dismissActionError: vi.fn(),
+  actionError: null as any,
   ensureShelvesLoaded: vi.fn(),
   goBack: vi.fn(),
   cancelMetadataLeave: vi.fn(),
@@ -117,10 +118,11 @@ vi.mock('@/composables/useUnsavedChangesGuard', async () => {
 vi.mock('@/composables/useBookActions', async () => {
   const { ref } = await import('vue');
   const empty = () => {};
+  mocks.actionError = ref('');
   return {
     useBookActions: () => ({
       downloading: ref(false),
-      actionError: ref(''),
+      actionError: mocks.actionError,
       deleteTarget: ref(null),
       deleting: ref(false),
       moveTarget: ref(null),
@@ -338,6 +340,7 @@ beforeEach(() => {
   mocks.routerPush.mockReset();
   mocks.fetchDetail.mockReset().mockResolvedValue(undefined);
   mocks.dismissActionError.mockReset();
+  mocks.actionError.value = '';
   mocks.ensureShelvesLoaded.mockReset();
   mocks.goBack.mockReset();
   mocks.cancelMetadataLeave.mockReset();
@@ -374,6 +377,24 @@ afterEach(() => {
   mounted?.app.unmount();
   mounted?.host.remove();
   mounted = null;
+});
+
+describe('BookDetailPage action error', () => {
+  it('appears after the buttons and scrolls into view', async () => {
+    const scrolled: { element: Element; options: unknown }[] = [];
+    Element.prototype.scrollIntoView = function (options) { scrolled.push({ element: this, options }); };
+    const host = mountPage();
+    await flush();
+
+    mocks.actionError.value = 'Connect to the server';
+    await flush();
+
+    const alerts = host.querySelectorAll('[role="alert"]');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].textContent).toContain('Connect to the server');
+    expect(host.querySelector('.primary-actions')?.nextElementSibling).toBe(alerts[0]);
+    expect(scrolled).toEqual([{ element: alerts[0], options: { block: 'nearest' } }]);
+  });
 });
 
 describe('BookDetailPage metadata editor', () => {

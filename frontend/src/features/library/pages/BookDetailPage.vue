@@ -89,12 +89,6 @@
       <div v-if="showDownloadRequiredMessage" class="detail-notice download-required-notice" role="status">
         {{ t('bookDetail.messages.downloadRequired') }}
       </div>
-      <div v-if="actionError" class="error detail-error" role="alert">
-        <p>{{ actionError }}</p>
-        <button class="button" type="button" @click="dismissActionError">
-          {{ t('bookDetail.actions.dismiss') }}
-        </button>
-      </div>
       <div v-if="loading" class="loading detail-notice">{{ t('bookDetail.loading') }}</div>
       <div v-else-if="error" class="error detail-error" role="alert">
         <p>{{ error }}</p>
@@ -255,6 +249,12 @@
                 </DropdownMenuRoot>
               </div>
 
+              <div v-if="actionError" ref="actionErrorBox" class="error detail-error" role="alert">
+                <p>{{ actionError }}</p>
+                <button class="button" type="button" @click="dismissActionError">
+                  {{ t('bookDetail.actions.dismiss') }}
+                </button>
+              </div>
               <p v-if="offlineDownloadError" class="offline-download-error" role="alert">
                 {{ offlineDownloadError }}
               </p>
@@ -267,7 +267,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   DropdownMenuContent,
@@ -408,6 +408,9 @@ const {
     void router.push({ path: `/books/${copy.id}`, query: { copied: '1' } });
   }
 });
+
+const actionErrorBox = useTemplateRef<HTMLElement>('actionErrorBox');
+watch(actionErrorBox, (box) => box?.scrollIntoView({ block: 'nearest' }));
 
 const { canOpenExternally, opensPdfExternally, openExternally, isOpeningExternally } = useExternalOpen();
 const epubOriginal = computed(() =>

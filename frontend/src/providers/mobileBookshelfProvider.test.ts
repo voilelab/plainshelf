@@ -21,6 +21,7 @@ import { InMemoryMobileBookCache } from './mobileBookCache';
 import { setShowNsfwOnDevice } from '@/composables/useDeviceNsfwPreference';
 import { InMemoryMobileCoverCache } from './mobileCoverCache';
 import { DOWNLOAD_SHELF_CHANGED_ERROR, MobileBookshelfProvider } from './mobileBookshelfProvider';
+import { ServerUnreachableError } from './serverUnreachableError';
 
 const SERVER_A = 'http://10.0.2.2:20000';
 const SERVER_B = 'http://192.168.1.50:20000';
@@ -1281,17 +1282,46 @@ describe('MobileBookshelfProvider downloadSource', () => {
 
   it('refuses an offline export that would drop pictures', async () => {
     for (const [format, content] of [['md', '![f](assets/fig.png)'], ['images', '1.png\n']] as const) {
-      await expect(offline(await cachedText(format, content)).downloadSource('b1', 'src-1')).rejects.toThrow('reachable');
+      await expect(offline(await cachedText(format, content)).downloadSource('b1', 'src-1'))
+        .rejects.toBeInstanceOf(ServerUnreachableError);
     }
   });
 
+  const failing = (cache: InMemoryMobileBookCache, err: Error) => new MobileBookshelfProvider(
+    { downloadSource: vi.fn().mockRejectedValue(err) } as Partial<BookshelfReader> as BookshelfReader,
+    cache,
+    () => true,
+    new InMemoryMobileCoverCache()
+  );
+
+  it.each([unreachableError(), timeoutError()])('names the unreachable server when nothing is exportable: %s', async (err) => {
+    const provider = failing(await cachedText('images', '1.png\n'), err);
+    await expect(provider.downloadSource('b1', 'src-1')).rejects.toBeInstanceOf(ServerUnreachableError);
+    await expect(provider.downloadSource('not-downloaded', 'src-1')).rejects.toBeInstanceOf(ServerUnreachableError);
+  });
+
+  it.each([['txt', 'body'], ['md', '# Title']] as const)('exports a downloaded %s while the server is unreachable', async (format, content) => {
+    const { name } = await failing(await cachedText(format, content), unreachableError()).downloadSource('b1', 'src-1');
+    expect(name).toBe(`A-B.${format}`);
+  });
+
+  it('exports a downloaded PDF original while the server is unreachable', async () => {
+    const cache = await cachedText('pdf', 'scan.pdf\n');
+    await cache.saveCachedAsset('b1', 'src-1', 'scan.pdf', new Blob(['%PDF-']));
+    const { name } = await failing(cache, unreachableError()).downloadSource('b1', 'src-1');
+    expect(name).toBe('A-B.pdf');
+  });
+
+  it.each([
+    statusError(401),
+    statusError(404),
+    new ApiError('the shelf source is unavailable', { status: 503, code: 'SOURCE_UNAVAILABLE' })
+  ])('keeps the answer of a server that responded: %s', async (err) => {
+    await expect(failing(await cachedText('images', '1.png\n'), err).downloadSource('b1', 'src-1')).rejects.toBe(err);
+  });
+
   it('passes on a server refusal instead of exporting the cached text', async () => {
-    const provider = new MobileBookshelfProvider(
-      { downloadSource: vi.fn().mockRejectedValue(statusError(404)) } as Partial<BookshelfReader> as BookshelfReader,
-      await cachedText('txt', 'body'),
-      () => true,
-      new InMemoryMobileCoverCache()
-    );
+    const provider = failing(await cachedText('txt', 'body'), statusError(404));
     await expect(provider.downloadSource('b1', 'src-1')).rejects.toBeInstanceOf(ApiError);
   });
 });
