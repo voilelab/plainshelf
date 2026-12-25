@@ -58,6 +58,7 @@ export interface DavShelfEntry extends ShelfEntryBase {
   davSource: ShelfSourceKind;
   davUrl: string;
   davUsername?: string;
+  previousDavUrls?: string[];
 }
 
 export type ShelfEntry = ServerShelfEntry | PCloudShelfEntry | LocalShelfEntry | DavShelfEntry;
@@ -154,13 +155,17 @@ function parseShelfEntry(raw: unknown): ShelfEntry | null {
 
   if (record.type === 'dav') {
     const davUsername = normalizeString(record.davUsername);
+    const previousDavUrls = Array.isArray(record.previousDavUrls)
+      ? record.previousDavUrls.map(normalizeString).filter(Boolean)
+      : [];
     return {
       id,
       type: 'dav',
       name,
       davSource: record.davSource === 'webdav' ? 'webdav' : 'plainshelf',
       davUrl: normalizeString(record.davUrl),
-      ...(davUsername ? { davUsername } : {})
+      ...(davUsername ? { davUsername } : {}),
+      ...(previousDavUrls.length ? { previousDavUrls } : {})
     };
   }
 
@@ -476,7 +481,11 @@ export async function moveDavShelfEntries(entryIDs: string[], davUrl: string, to
       if (previous !== token) await setShelfEntryToken(id, token);
     }
     await commit(
-      before.map((entry) => (entry.type === 'dav' && previousTokens.has(entry.id) ? { ...entry, davUrl } : entry)),
+      before.map((entry) =>
+        entry.type === 'dav' && previousTokens.has(entry.id)
+          ? { ...entry, davUrl, previousDavUrls: [...(entry.previousDavUrls ?? []), entry.davUrl] }
+          : entry
+      ),
       activeEntryID
     );
   } catch (cause) {
@@ -486,6 +495,19 @@ export async function moveDavShelfEntries(entryIDs: string[], davUrl: string, to
     await commit(before, activeEntryID).catch(() => undefined);
     throw cause;
   }
+}
+
+export async function forgetPreviousDavUrls(entryIDs: string[]): Promise<void> {
+  await commit(
+    entries.map((entry) => {
+      if (entry.type !== 'dav' || !entryIDs.includes(entry.id)) {
+        return entry;
+      }
+      const { previousDavUrls: _, ...settled } = entry;
+      return settled;
+    }),
+    activeEntryID
+  );
 }
 
 export async function addShelfEntry(entry: ShelfEntry): Promise<void> {

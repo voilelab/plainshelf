@@ -7,7 +7,8 @@ import {
   serializeReadHistoryDocument,
   withClearedShelf,
   withLimit,
-  withReadEntry
+  withReadEntry,
+  withMovedReadHistory
 } from './document';
 
 describe('parseReadHistoryDocument', () => {
@@ -121,5 +122,12 @@ describe('withLimit', () => {
     doc = withReadEntry(doc, 'shelf-1', 'book-1');
 
     expect(withLimit(doc, 0).shelves).toEqual({});
+  });
+});
+
+describe('withMovedReadHistory', () => {
+  it('puts the moved books first, lists each once, and keeps to the limit', () => {
+    const doc = { version: 1, limit: 3, shelves: { old: ['b', 'a'], new: ['a', 'c', 'd'] } };
+    expect(withMovedReadHistory(doc, 'old', 'new').shelves).toEqual({ new: ['b', 'a', 'c'] });
   });
 });

@@ -1,6 +1,7 @@
 import { openEmbeddedPCloudShelf } from '@/providers/embeddedPCloud';
 import { LocalShelf } from '@/providers/localShelf';
 import { getActiveShelfEntry, getShelfEntries, moveDavShelfEntries, type DavShelfEntry } from '@/providers/mobileConfig';
+import { settleMovedReadingData } from '@/providers/movedReadingData';
 
 async function offlineScope(entry: DavShelfEntry): Promise<string> {
   const { scope } = await LocalShelf.sourceShelfOfflineScope({
@@ -27,6 +28,7 @@ export async function moveSharedShelf(target: DavShelfEntry, url: string, token:
   try {
     await LocalShelf.moveShareOffline({ fromUrl: target.davUrl, toUrl: url, entryIds });
     await moveDavShelfEntries(entryIds, url, token);
+    await settleMovedReadingData();
   } finally {
     const active = getActiveShelfEntry();
     if (active?.type === 'dav') {

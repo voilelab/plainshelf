@@ -16,6 +16,7 @@ import {
   READING_STATS_RETENTION_DAYS,
   serializeReadingStatsDocument,
   toIsoDate,
+  withMovedReadingStats,
   withReadingSeconds,
   type ReadingStatsDocument
 } from './document';
@@ -44,9 +45,14 @@ export class ReadingStatsStore extends DeviceDocumentStore<ReadingStatsDocument>
   async add(key: string, date: string, seconds: number): Promise<void> {
     await this.mutate((doc) => withReadingSeconds(doc, key, date, seconds));
   }
+
+  async move(fromKey: string, toKey: string): Promise<void> {
+    await this.mutate((doc) => withMovedReadingStats(doc, fromKey, toKey));
+  }
 }
 
-type ReadingStatsBackend = Pick<ReadingStatsStore, 'range' | 'add'>;
+type ReadingStatsBackend = Pick<ReadingStatsStore, 'range' | 'add'> &
+  Partial<Pick<ReadingStatsStore, 'move'>>;
 
 class DesktopReadingStats implements ReadingStatsBackend {
   async range(key: string, from: string, to: string): Promise<Record<string, number>> {
@@ -125,4 +131,8 @@ export function addReadingSeconds(bookID: string, seconds: number, date: string)
     return Promise.resolve();
   }
   return getReadingStatsStore().add(requireStatsKey(), date, seconds);
+}
+
+export async function moveReadingStats(fromKey: string, toKey: string): Promise<void> {
+  await getReadingStatsStore().move?.(fromKey, toKey);
 }

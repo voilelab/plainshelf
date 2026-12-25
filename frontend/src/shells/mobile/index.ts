@@ -23,6 +23,7 @@ import {
   type ShelfEntry
 } from '@/providers/mobileConfig';
 import { shelfSourceNeedsSecret } from '@/utils/shelfSourceCheck';
+import { settleMovedReadingData } from '@/providers/movedReadingData';
 import { registerShell } from '@/providers/shell';
 import { createMobileDeviceDocumentStorage } from './deviceDocumentStorage';
 import { activeMobileShelfInfo } from './shelfInfo';
@@ -96,4 +97,5 @@ export async function installMobileShell(): Promise<void> {
       );
     }
   });
+  await settleMovedReadingData();
 }

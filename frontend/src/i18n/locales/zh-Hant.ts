@@ -37,7 +37,7 @@ const zhHant = {
     differentNoneShared: '這個書架上次的 {saved} 本書都不在新位址，看起來是 ID 相同的另一個書架。沒有做任何變更。請改為新增書架。',
     noSavedBooks: 'token 不同，而且這台裝置沒有這個書架的書單可以比對。確定是同一個書架再更新。',
     emptyShelf: 'token 不同，而且新位址的書架沒有書可以比對。確定是同一個書架再更新。',
-    moveHelp: '更新後會保留書架名稱和下載的書。閱讀位置、閱讀紀錄和統計依位址分開存放，會重新開始。',
+    moveHelp: '更新後會保留書架名稱、下載的書，以及閱讀位置、閱讀紀錄和統計。',
     confirmMove: '更新位址',
     addressUpdated: '已更新位址',
     compareFailed: '無法比對新位址的書。沒有做任何變更。',

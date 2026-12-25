@@ -79,3 +79,20 @@ export function buildDeviceDocumentKey(apiBase: string, shelfID: string): string
   const base = apiBase.trim();
   return base ? `${base}|${shelfID}` : shelfID;
 }
+
+export function withMovedShelf<D extends { shelves: Record<string, unknown> }>(
+  doc: D,
+  fromKey: string,
+  toKey: string,
+  merge: (moved: D['shelves'][string], existing: D['shelves'][string]) => D['shelves'][string]
+): D {
+  const moved = doc.shelves[fromKey];
+  if (moved === undefined || fromKey === toKey) {
+    return doc;
+  }
+  const shelves = { ...doc.shelves };
+  delete shelves[fromKey];
+  const existing = doc.shelves[toKey] as D['shelves'][string] | undefined;
+  shelves[toKey] = existing === undefined ? moved : merge(moved as D['shelves'][string], existing);
+  return { ...doc, shelves };
+}

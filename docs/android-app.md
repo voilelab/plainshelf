@@ -457,11 +457,13 @@ cannot tell the copy from the original. To compare, the app contacts the new
 address with the token from the share, never with the saved one.
 
 **Update address** first checks the new address, then changes the saved address
-and token and keeps the shelf's name and downloaded books. Entries for the same
-address share their downloads and move together; reconnect the computer's other
+and token and keeps the shelf's name, downloaded books, reading positions,
+history and statistics. Reading data already kept for the new address is merged:
+each book keeps its later position, and reading time on the same day adds up.
+Entries for the same address share their downloads and move together; reconnect the computer's other
 shelves one by one. If any step fails or the app is closed midway, the shelf
 keeps its old address and downloads. The app also changes nothing when the device
 already has downloaded books for the new address: open that shelf, or remove its
-downloads and try again. Reading positions, history and statistics are filed by
-address and start over. Editing a shelf's URL by hand does not move its
-downloads.
+downloads and try again. If the address is saved but the reading data cannot be
+moved, the next app start retries. Editing a shelf's URL by hand moves neither
+downloads nor reading data.

@@ -1,3 +1,4 @@
+import { withMovedShelf } from '@/storage/deviceDocument';
 
 export const READING_PROGRESS_DOCUMENT_VERSION = 2;
 
@@ -165,4 +166,20 @@ export function withBookReadingOffset(
   }
 
   return setBookEntry(doc, trimmedShelfKey, trimmedBookID, { offset: normalizedOffset, at });
+}
+
+export function withMovedReadingProgress(
+  doc: ReadingProgressDocument,
+  fromKey: string,
+  toKey: string
+): ReadingProgressDocument {
+  return withMovedShelf(doc, fromKey, toKey, (moved, existing) => {
+    const books = { ...existing };
+    for (const [bookID, entry] of Object.entries(moved)) {
+      if (!books[bookID] || entry.at > books[bookID].at) {
+        books[bookID] = entry;
+      }
+    }
+    return books;
+  });
 }

@@ -37,7 +37,7 @@ const en = {
     differentNoneShared: 'None of the {saved} books last seen on this shelf are at the new address, so it looks like another shelf with the same ID. Nothing was changed. Add it as a new shelf instead.',
     noSavedBooks: 'The token is different, and this device has no saved book list for this shelf to compare with. Update only if you know this is the same shelf.',
     emptyShelf: 'The token is different, and the shelf at the new address has no books to compare. Update only if you know this is the same shelf.',
-    moveHelp: 'Updating keeps the shelf name and downloaded books. Reading positions, history and statistics are kept per address and start over.',
+    moveHelp: 'Updating keeps the shelf name and downloaded books, along with your reading positions, history and statistics.',
     confirmMove: 'Update address',
     addressUpdated: 'Address updated',
     compareFailed: 'Could not compare the books at the new address. Nothing was changed.',
