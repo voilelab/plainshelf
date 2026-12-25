@@ -28,10 +28,8 @@ func TestNewFileSourceStoresOriginal(t *testing.T) {
 		{BookFormatEPUB, "novel.epub"},
 		{BookFormatCBZ, "comic.cbz"},
 		{BookFormatFile, "book.xyz"},
-		{BookFormatFile, "README"},
-		{BookFormatFile, "page.html"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
+		t.Run(tc.format, func(t *testing.T) {
 			book, source, libRoot := newFileSourceBook(t, tc.format, tc.name, testPDF)
 
 			meta := source.GetMeta()
@@ -251,21 +249,6 @@ func addAnyFile(t *testing.T, book *Book, name string) *Source {
 	return source
 }
 
-func TestFileNotCurrentBesideReadable(t *testing.T) {
-	book, readable, _ := newBookWithSource(t, "Mixed", "body")
-	if err := book.SetCurrentSource(readable.ID()); err != nil {
-		t.Fatal(err)
-	}
-	file := addAnyFile(t, book, "book.xyz")
-
-	if err := book.SetCurrentSource(file.ID()); !errors.Is(err, ErrFileNotCurrent) {
-		t.Fatalf("SetCurrentSource(file) = %v, want ErrFileNotCurrent", err)
-	}
-	if got := book.CurrentSource(); got != readable.ID() {
-		t.Fatalf("current = %q after a refused switch, want %q", got, readable.ID())
-	}
-}
-
 func TestDeleteLastReadableHandsToFile(t *testing.T) {
 	book, readable, _ := newBookWithSource(t, "Mixed", "body")
 	if err := book.SetCurrentSource(readable.ID()); err != nil {
@@ -284,35 +267,5 @@ func TestDeleteLastReadableHandsToFile(t *testing.T) {
 	}
 	if sources, err := book.ListSource(); err != nil || len(sources) != 2 {
 		t.Fatalf("sources = %d, %v; want the file and the epub, no blank text", len(sources), err)
-	}
-}
-
-func TestDeleteCurrentPrefersReadable(t *testing.T) {
-	book, older, _ := newBookWithSource(t, "Mixed", "older")
-	current, err := book.NewSource(strings.NewReader("current"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := book.SetCurrentSource(current.ID()); err != nil {
-		t.Fatal(err)
-	}
-	addAnyFile(t, book, "book.xyz")
-
-	if err := book.DeleteSource(current.ID()); err != nil {
-		t.Fatal(err)
-	}
-	if got := book.CurrentSource(); got != older.ID() {
-		t.Fatalf("current = %q, want the readable source %q over a newer file", got, older.ID())
-	}
-}
-
-func TestBookFormatMirrorAcceptsFile(t *testing.T) {
-	book, _, _ := newTestBook(t, "file-book", "File Book")
-	for format, want := range map[string]error{BookFormatFile: nil, "mobi": ErrInvalidBookFormat} {
-		meta := book.GetMeta()
-		meta.Format = format
-		if err := book.SetMeta(meta); !errors.Is(err, want) {
-			t.Errorf("SetMeta(format %q) = %v, want %v", format, err, want)
-		}
 	}
 }

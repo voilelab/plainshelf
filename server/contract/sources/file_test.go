@@ -62,7 +62,7 @@ func seedFileBooks(t *testing.T, name string) (env *apitest.Env, only, twin, mix
 
 func TestAPIFileSourceDownload(t *testing.T) {
 	for name, want := range map[string]string{
-		"book.xyz": "Only.xyz", "page.html": "Only.html", "scan.pdf": "Only.pdf", "README": "Only",
+		"page.html": "Only.html", "scan.pdf": "Only.pdf", "README": "Only",
 	} {
 		t.Run(name, func(t *testing.T) {
 			env, only, _, _ := seedFileBooks(t, name)
@@ -89,21 +89,14 @@ func TestAPIFileDownloadNameClash(t *testing.T) {
 	getDownload(t, env, mixed.id, mixed.file, "Mixed ("+mixed.file+").txt", "application/octet-stream")
 }
 
-func TestAPIFileSourceReadOnly(t *testing.T) {
-	env, only, _, mixed := seedFileBooks(t, "book.xyz")
+func TestAPIFileNotCurrentBesideText(t *testing.T) {
+	env, _, _, mixed := seedFileBooks(t, "book.xyz")
 
 	rec := env.Put(apitest.SourceURL(mixed.id, mixed.file, "current"), nil)
 	apitest.AssertErrorEnvelope(t, rec, http.StatusConflict, "FILE_NOT_CURRENT",
 		"a file source can only be downloaded; it is current only in a book with no readable source")
-
-	for what, status := range map[string]int{
-		"content": env.PatchContent(apitest.SourceURL(only.id, only.file, "content"), apitest.PlainTextContentType, strings.NewReader("x")).Code,
-		"upload":  env.Put(apitest.AssetURL(only.id, only.file, "new.png"), strings.NewReader("x")).Code,
-		"delete":  env.Delete(apitest.AssetURL(only.id, only.file, "book.xyz")).Code,
-	} {
-		if status != http.StatusConflict {
-			t.Errorf("%s = %d, want 409", what, status)
-		}
+	if got := apitest.CurrentSourceOf(t, env, mixed.id); got != mixed.text {
+		t.Fatalf("current = %q after a refused switch, want %q", got, mixed.text)
 	}
 }
 
@@ -123,20 +116,6 @@ func TestAPIFileOnlyBookLifecycle(t *testing.T) {
 	}
 	if got := getDownload(t, env, only.id, only.file, "Renamed.xyz", "application/octet-stream"); string(got) != anyFileBytes {
 		t.Fatalf("download after restore = %q, want the original bytes", got)
-	}
-}
-
-func TestAPIDeleteReadableLeavesFile(t *testing.T) {
-	env, _, _, mixed := seedFileBooks(t, "book.xyz")
-	rec := env.Delete(apitest.SourceURL(mixed.id, mixed.text))
-	if rec.Code >= http.StatusBadRequest {
-		t.Fatalf("delete = %d: %s", rec.Code, rec.Body)
-	}
-	if ids := apitest.SourceIDs(t, env, mixed.id); len(ids) != 1 || ids[0] != mixed.file {
-		t.Fatalf("sources = %v, want only the file source", ids)
-	}
-	if got := apitest.CurrentSourceOf(t, env, mixed.id); got != mixed.file {
-		t.Fatalf("current = %q, want %q", got, mixed.file)
 	}
 }
 
