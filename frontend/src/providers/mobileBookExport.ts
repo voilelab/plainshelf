@@ -1,4 +1,5 @@
 import { Directory, Filesystem } from '@capacitor/filesystem';
+import { isMissingError } from '@/providers/mobileCacheFs';
 import type { DownloadedFile } from '@/types/source';
 
 const WRITE_CHUNK_BYTES = 768 * 1024;
@@ -23,14 +24,60 @@ export async function writeBlobInChunks(target: { path: string; directory: Direc
   }
 }
 
-export async function exportMobileFile({ blob, name }: DownloadedFile): Promise<string> {
-  const path = `PlainShelf/${name}`;
-  const target = { path, directory: Directory.Documents };
+type DocumentsFile = { path: string; directory: Directory };
+
+function documentsFile(name: string): DocumentsFile {
+  return { path: `PlainShelf/${name}`, directory: Directory.Documents };
+}
+
+function moveFile(from: DocumentsFile, to: DocumentsFile): Promise<void> {
+  return Filesystem.rename({
+    from: from.path,
+    directory: from.directory,
+    to: to.path,
+    toDirectory: to.directory
+  });
+}
+
+function removeIfPossible(file: DocumentsFile): Promise<void> {
+  return Filesystem.deleteFile(file).catch(() => undefined);
+}
+
+async function moveExistingAside(target: DocumentsFile, aside: DocumentsFile): Promise<boolean> {
   try {
-    await writeBlobInChunks(target, blob);
+    await moveFile(target, aside);
+    return true;
   } catch (err) {
-    await Filesystem.deleteFile(target).catch(() => undefined);
+    if (isMissingError(err)) return false;
+    await removeIfPossible(aside);
     throw err;
   }
-  return `Documents/${path}`;
+}
+
+// @capacitor/filesystem 8.1.3 on Android deletes the destination of a rename
+// before it renames (renameFile in ionfilesystem-android 1.1.0), so a failed
+// rename over an existing file loses that file.
+async function replaceFile(target: DocumentsFile, replacement: DocumentsFile, aside: DocumentsFile): Promise<void> {
+  const hadExisting = await moveExistingAside(target, aside);
+  try {
+    await moveFile(replacement, target);
+  } catch (err) {
+    await (hadExisting ? moveFile(aside, target).catch(() => undefined) : removeIfPossible(target));
+    throw err;
+  }
+  if (hadExisting) await removeIfPossible(aside);
+}
+
+export async function exportMobileFile({ blob, name }: DownloadedFile): Promise<string> {
+  const target = documentsFile(name);
+  const attempt = crypto.randomUUID().slice(0, 8);
+  const partial = documentsFile(`${name}.${attempt}.part`);
+  try {
+    await writeBlobInChunks(partial, blob);
+    await replaceFile(target, partial, documentsFile(`${name}.${attempt}.previous`));
+  } catch (err) {
+    await removeIfPossible(partial);
+    throw err;
+  }
+  return `Documents/${target.path}`;
 }
