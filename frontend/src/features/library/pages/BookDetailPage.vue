@@ -159,6 +159,15 @@
                 >
                   {{ t('externalOpen.openEpub') }}
                 </button>
+                <button
+                  v-if="viewableEpub"
+                  class="button"
+                  type="button"
+                  data-testid="view-epub-original"
+                  @click="viewEpubOriginal(viewableEpub.id)"
+                >
+                  {{ t('bookDetail.actions.viewEpub') }}
+                </button>
                 <BookDownloadMenu
                   :sources="sources"
                   :current-source-id="currentSource?.id ?? book.current_source ?? ''"
@@ -297,6 +306,7 @@ import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { booksRouteForFolderPath, getFolderPath } from '@/utils/folders';
 import { useI18n } from '@/i18n';
 import { isBookNsfw, type Book } from '@/types/book';
@@ -419,14 +429,21 @@ const {
   openExternally,
   isOpeningExternally
 } = useExternalOpen();
-const epubOriginal = computed(() =>
-  canOpenExternally.value
-    ? sources.value
-        .filter((source) => source.format === 'epub')
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .at(0)
-    : undefined
+const newestEpub = computed(() =>
+  sources.value
+    .filter((source) => source.format === 'epub')
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .at(0)
 );
+const epubOriginal = computed(() => (canOpenExternally.value ? newestEpub.value : undefined));
+const viewableEpub = computed(() =>
+  getPlatformCapabilities().viewsEpubOriginals ? newestEpub.value : undefined
+);
+
+function viewEpubOriginal(sourceId: string): void {
+  void router.push({ name: 'epub-original', params: { bookId: id.value, sourceId } });
+}
+
 const readsExternally = computed(() => opensPdfExternally.value && book.value?.format === 'pdf');
 const externalOpenNote = computed(() => {
   if (!epubOriginal.value && !readsExternally.value) return '';

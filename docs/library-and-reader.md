@@ -70,6 +70,31 @@ get the same name, the source that is not current has its ID added.
 The desktop app asks where to save the file. On Android the button is called
 **Export file**; see [Android app](android-app.md).
 
+## Viewing an original EPUB in the browser
+
+In a web browser, a book with a kept EPUB original has **View original EPUB** on
+its page. It shows the publisher's layout, fonts and pictures, including
+vertical and right-to-left books. **Read** still opens the converted text.
+
+Turn pages with **Prev** and **Next** or the arrow keys, and jump with
+**Contents** or the links inside the book. The view reopens where you left it on
+this browser. That position is separate from the book's reading progress, which
+it does not change, and it adds nothing to read history or reading time.
+
+The layout is not guaranteed to match an EPUB program, so **Download original**
+is always there. In particular:
+
+- Scripts in the book do not run, and nothing is loaded from other websites.
+  Links to websites do nothing.
+- In some versions of Safari and other WebKit browsers, links inside the book do
+  nothing. Use **Contents** instead. The arrow keys may not work there after you
+  click the page; the buttons always do.
+- Annotations, search and read-along audio are not available.
+
+The desktop and Android apps open the original [in another
+program](#opening-a-file-in-another-program) instead. The browser demo does not
+have this view.
+
 ## Opening a file in another program
 
 The desktop app can open an EPUB or PDF in the program your computer uses for

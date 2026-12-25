@@ -633,6 +633,20 @@ describe('BookDetailPage opening originals in another program', () => {
     expect(externalNote(host)?.textContent).toContain('read-only copy');
   });
 
+  it('views the newest EPUB original in the app only where the platform can', async () => {
+    mocks.platform = { viewsEpubOriginals: true };
+    mocks.sources.value = sources;
+    const host = mountPage();
+    await flush();
+
+    host.querySelector<HTMLButtonElement>('[data-testid="view-epub-original"]')?.click();
+    expect(mocks.routerPush).toHaveBeenCalledWith({
+      name: 'epub-original',
+      params: { bookId: 'book-1', sourceId: 'new-epub' }
+    });
+    expect(openEpubButton(host)).toBeNull();
+  });
+
   it('says that a changeable shelf opens a copy where the platform always copies', async () => {
     mocks.platform = { openSourceExternally: vi.fn(), externalOpenUsesCopy: true };
     mocks.sources.value = sources;
@@ -648,6 +662,7 @@ describe('BookDetailPage opening originals in another program', () => {
     await flush();
 
     expect(openEpubButton(host)).toBeNull();
+    expect(host.querySelector('[data-testid="view-epub-original"]')).toBeNull();
     expect(externalNote(host)).toBeNull();
   });
 

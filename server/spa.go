@@ -60,9 +60,9 @@ func contentSecurityPolicy(nonce string) string {
 	return strings.Join([]string{
 		"default-src 'self'",
 		"script-src 'self' 'nonce-" + nonce + "'",
-		"style-src 'self' 'unsafe-inline'",
+		"style-src 'self' 'unsafe-inline' blob:",
 		"img-src 'self' data: blob:",
-		"font-src 'self' data:",
+		"font-src 'self' data: blob:",
 		"connect-src 'self'",
 		"manifest-src 'self'",
 		"object-src 'none'",

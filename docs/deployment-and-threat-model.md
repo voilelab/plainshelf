@@ -368,6 +368,21 @@ another service on your network. The request is limited to prevent that:
 The check needs to see the real address, so proxy settings in the environment
 are not used for these downloads.
 
+## Showing an original EPUB
+
+The web app can show a kept EPUB with its own markup and styles, which are not
+trusted either. Each section is rendered in an iframe whose `sandbox` does not
+include `allow-scripts`, so scripts, event attributes and `javascript:` links in
+the book do not run and cannot read the token. The frame inherits the page's
+content security policy, which blocks images, fonts, styles and frames from
+other addresses. For the book's own styles and fonts, which are unpacked in the
+browser, that policy allows `blob:` in `style-src` and `font-src`; `script-src`
+does not allow it. Preconnect and prefetch hints, nested frames and links to
+other websites are removed before a section is shown, because a browser may open
+a connection for them that the policy does not stop.
+
+The browser demo is hosted without that policy, so it does not offer the view.
+
 ## Where credentials live
 
 PlainShelf operates no hosted service that holds your accounts, library,

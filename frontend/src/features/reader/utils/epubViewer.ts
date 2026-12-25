@@ -1,0 +1,136 @@
+import { Book, type Contents, type NavItem, type Packaging, type Section } from '@likecoin/epub-ts';
+import type { PageDirection } from '@/types/source';
+import { cleanSectionHtml, disableUnhandledLinks, ensureHead } from './epubMarkup';
+
+export interface EpubTocEntry {
+  title: string;
+  target: string;
+}
+
+interface EpubViewerEvents {
+  onRelocated(position: { cfi: string; href: string }): void;
+  onDirection(direction: PageDirection): void;
+  onSectionError(): void;
+  onKeydown(event: KeyboardEvent): void;
+}
+
+export interface EpubViewer {
+  toc: EpubTocEntry[];
+  next(): Promise<void>;
+  previous(): Promise<void>;
+  goTo(target: string): Promise<void>;
+  destroy(): void;
+}
+
+function openWithoutBrokenNavigation(book: Book): void {
+  const loadNavigation = book.loadNavigation.bind(book);
+  book.loadNavigation = (packaging) =>
+    loadNavigation(packaging).catch(() =>
+      loadNavigation({ navPath: '', ncxPath: '' } as Packaging)
+    );
+}
+
+function cleanSectionsAfterReplacements(book: Book): void {
+  const { serialize } = book.spine.hooks;
+  const replacements = [...serialize.list()];
+  serialize.clear();
+  serialize.register(async (output: string, section: Section) => {
+    await Promise.all(replacements.map((replace) => replace(output, section)));
+    section.output = cleanSectionHtml(section.output!);
+  });
+}
+
+function decodePath(path: string): string {
+  try {
+    return decodeURI(path);
+  } catch {
+    return path;
+  }
+}
+
+function flattenToc(book: Book): EpubTocEntry[] {
+  const { navPath, ncxPath } = book.packaging;
+  const navUrl = new URL(book.resolve(navPath || ncxPath), 'http://epub.invalid');
+  const flatten = (items: NavItem[]): EpubTocEntry[] =>
+    items.flatMap((item) => {
+      const children = flatten(item.subitems ?? []);
+      if (!item.href) return children;
+      if (!URL.canParse(item.href, navUrl)) return children;
+      const { pathname, hash } = new URL(item.href, navUrl);
+      return [{ title: item.label.trim(), target: book.path!.relative(decodePath(pathname)) + hash }, ...children];
+    });
+  return flatten(book.navigation.toc);
+}
+
+export async function openEpubViewer(
+  data: ArrayBuffer,
+  element: HTMLElement,
+  savedCfi: string | null,
+  events: EpubViewerEvents
+): Promise<EpubViewer> {
+  const book = new Book();
+  openWithoutBrokenNavigation(book);
+  book.spine.hooks.content.list().unshift(ensureHead);
+
+  try {
+    await book.open(data);
+    await book.opened;
+    await book.replacementsReady;
+    cleanSectionsAfterReplacements(book);
+
+    const direction = book.packaging.metadata.direction === 'rtl' ? 'rtl' : 'ltr';
+    book.packaging.metadata.direction = direction;
+    const rendition = book.renderTo(element, { width: '100%', height: '100%' });
+    rendition.hooks.content.register((contents: Contents) => {
+      disableUnhandledLinks(contents.document);
+      events.onDirection(contents.writingMode() === 'vertical-rl' ? 'rtl' : direction);
+    });
+    let shownIndex = 0;
+    let failedIndex: number | null = null;
+    rendition.on('relocated', ({ start }) => {
+      shownIndex = start.index;
+      failedIndex = null;
+      events.onRelocated({ cfi: start.cfi, href: decodePath(start.href) });
+    });
+    rendition.on('keydown', (event: KeyboardEvent) => events.onKeydown(event));
+
+    async function showSection(target?: string | number): Promise<void> {
+      const section = book.spine.get(target);
+      try {
+        await rendition.display(target);
+      } catch {
+        failedIndex = section?.index ?? failedIndex;
+        events.onSectionError();
+      }
+    }
+
+    async function turn(step: 1 | -1): Promise<void> {
+      if (failedIndex !== null) {
+        if (book.spine.get(failedIndex + step)) await showSection(failedIndex + step);
+        return;
+      }
+      let failed = false;
+      const onError = () => { failed = true; };
+      rendition.on('displayerror', onError);
+      await (step === 1 ? rendition.next() : rendition.prev());
+      rendition.off('displayerror', onError);
+      if (!failed) return;
+      failedIndex = shownIndex + step;
+      events.onSectionError();
+    }
+
+    if (!book.spine.first()) throw new Error('The EPUB has no readable section');
+    if (!savedCfi || !(await rendition.display(savedCfi).catch(() => undefined))) await showSection();
+
+    return {
+      toc: flattenToc(book),
+      next: () => turn(1),
+      previous: () => turn(-1),
+      goTo: showSection,
+      destroy: () => book.destroy()
+    };
+  } catch (err) {
+    book.destroy();
+    throw err;
+  }
+}

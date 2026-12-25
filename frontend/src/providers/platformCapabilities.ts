@@ -53,6 +53,7 @@ export interface PlatformCapabilities {
   openSourceExternally?(bookId: string, sourceId: string): Promise<ExternalOpenResult>;
   externalOpenUsesCopy?: boolean;
   downloadsByLink?: boolean;
+  viewsEpubOriginals?: boolean;
   openReader?(id: string, section?: number): Promise<void>;
   openExternalUrl?(url: string): Promise<void>;
   getStorageEstimate?(): Promise<StorageEstimateResult>;
@@ -68,6 +69,7 @@ declare global {
 export function createBrowserPlatform(): PlatformCapabilities {
   return {
     downloadsByLink: true,
+    viewsEpubOriginals: true,
     async openExternalUrl(url) {
       window.open(url, '_blank', 'noopener,noreferrer');
     }
@@ -83,7 +85,7 @@ function wasmDemoPlatform(): PlatformCapabilities | undefined {
   if (!host) return undefined;
   let platform = wasmDemo.get(host);
   if (!platform) {
-    platform = { ...browser, downloadsByLink: false, ...host };
+    platform = { ...browser, downloadsByLink: false, viewsEpubOriginals: false, ...host };
     wasmDemo.set(host, platform);
   }
   return platform;

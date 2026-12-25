@@ -1023,6 +1023,7 @@ const zhHant = {
       reread: '重新閱讀',
       more: '更多',
       edit: '編輯',
+      viewEpub: '檢視 EPUB 原檔',
       editSources: '編輯內文',
       updateStats: '更新內容統計',
       updatingStats: '更新統計中...',
@@ -1374,6 +1375,14 @@ const zhHant = {
       unreadable: '無法開啟這份 PDF，檔案可能已損毀。',
       passwordProtected: '這份 PDF 有密碼保護，無法在這裡開啟。',
       downloadOriginal: '下載原檔'
+    },
+    epubOriginal: {
+      contents: '目錄',
+      download: '下載原檔',
+      notice: '顯示效果可能與原書不同。',
+      loading: '正在載入 EPUB 原檔…',
+      unreadable: '這個 EPUB 已損壞，或這裡不支援。仍然可以下載原檔。',
+      sectionFailed: '書中的這個部分無法顯示。可以改看其他部分，或下載原檔。'
     },
     fileOnly: {
       message: '此格式目前僅能下載。',
