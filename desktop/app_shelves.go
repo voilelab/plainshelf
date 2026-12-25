@@ -236,8 +236,12 @@ func (a *DesktopApp) shelfDetails(entry desktopShelfEntry) *DesktopShelfDetails 
 	}
 	if entry.Source != nil {
 		details.Source, details.URL, details.Username = entry.Source.Type, entry.Source.URL, entry.Source.Username
-		if _, open := a.app.ShelfManager().GetShelf(entry.ID); !open {
+	}
+	if _, open := a.app.ShelfManager().GetShelf(entry.ID); !open {
+		if entry.Source != nil {
 			details.OpenError = shelfOpenFailedMsg
+		} else {
+			details.OpenError = a.openFailures.reason(entry.ID)
 		}
 	}
 	return details
@@ -267,11 +271,14 @@ func (a *DesktopApp) RetryShelf(shelfID string) error {
 		return util.Errorf("loading shelf config: %w", err)
 	}
 	entry := conf.find(strings.TrimSpace(shelfID))
-	if entry == nil || entry.Source == nil {
-		return util.NewError("configured virtual shelf not found")
+	if entry == nil {
+		return util.Errorf("shelf with ID %q not found in config", shelfID)
 	}
 	if _, open := a.app.ShelfManager().GetShelf(entry.ID); open {
 		return nil
+	}
+	if entry.Source == nil {
+		return a.openLocalShelf(a.app, *entry, localLockWait)
 	}
 	if err := a.app.AddShelf(toShelfConfWithID(*entry)); err != nil {
 		return util.NewError(shelfOpenFailedMsg)
@@ -374,11 +381,12 @@ func (a *DesktopApp) RemoveShelf(shelfID string) error {
 		return util.Errorf("saving shelf config: %w", err)
 	}
 
-	if _, open := a.app.ShelfManager().GetShelf(shelfID); open || source == nil {
+	if _, open := a.app.ShelfManager().GetShelf(shelfID); open {
 		if err := a.app.RemoveShelf(shelfID); err != nil {
 			return util.Errorf("removing shelf from runtime: %w", err)
 		}
 	}
+	a.openFailures.clear(shelfID)
 
 	if a.lanShare != nil {
 		if err := a.lanShare.forgetShelf(shelfID); err != nil {

@@ -397,7 +397,7 @@ func TestFailedVirtualShelfManagement(t *testing.T) {
 	if err != nil || len(details) != 1 {
 		t.Fatalf("after removal = %+v, %v", details, err)
 	}
-	if err := a.RetryShelf(details[0].ID); err == nil {
-		t.Fatal("retry accepted a local shelf")
+	if err := a.RetryShelf(details[0].ID); err != nil {
+		t.Fatalf("retry an open local shelf: %v", err)
 	}
 }

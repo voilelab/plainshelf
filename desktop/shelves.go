@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/voilelab/plainshelf/internal/fsutil"
 	"github.com/voilelab/plainshelf/internal/jsonopt"
 	"github.com/voilelab/plainshelf/internal/readingprogress"
 	"github.com/voilelab/plainshelf/internal/util"
@@ -120,7 +121,7 @@ func saveDesktopShelves(configPath string, conf *desktopShelvesConfig) error {
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
-	if err := os.WriteFile(configPath, data, 0o600); err != nil {
+	if err := fsutil.WriteTextFileDurable(configPath, filepath.Base(configPath)+".*.tmp", string(data)); err != nil {
 		return util.Errorf("%w", err)
 	}
 	return nil

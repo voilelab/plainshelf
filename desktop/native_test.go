@@ -130,7 +130,8 @@ func TestDomReadyShelfErrorsWarnWithoutQuit(t *testing.T) {
 	app.DomReady(t.Context())
 
 	if len(native.messages) != 1 || native.messages[0].kind != warningDialog ||
-		!strings.Contains(native.messages[0].message, "unreachable") {
+		!strings.Contains(native.messages[0].message, "unreachable") ||
+		!strings.Contains(native.messages[0].message, "Settings → Shelves") {
 		t.Fatalf("shown messages = %+v, want one shelf warning", native.messages)
 	}
 	if native.quits != 0 {
