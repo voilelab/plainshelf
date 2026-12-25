@@ -491,7 +491,7 @@ versioned files into three kinds:
 
 | Path | Versioned? | Kind |
 |---|---|---|
-| `books/**/book.json` | Yes — `schema_version`, described on this page | User data |
+| `books/**/book.json` | Yes — `schema_version`, described on this page; unknown top-level fields survive a write | User data |
 | `books/**/sources/{id}/meta.json` | Yes — `schema_version`; schema v1 owns source `format` | User data |
 | `trash/**/trash.json` | Yes — `schema_version`; schema v2 owns the book's restore path | User data |
 | `books/**/folder.json` | Yes — `schema_version`; written member by member, so unknown members survive a write — see [`folder.json` schema v1](#folderjson-schema-v1) | User data |
@@ -520,11 +520,11 @@ directions.
   `EnsureWritable`, and its counterparts for sources and trash), so the data is
   safe but the older build cannot edit it. A file at a version the older build
   *does* accept, carrying a field only the newer one knows, hits no guard at
-  all: the field is simply dropped the next time the older build writes that
-  book, because unknown keys are not carried over — see
-  [Unknown fields are not covered](compatibility-policy.md#unknown-fields-are-not-covered).
+  all. `book.json` and `folder.json` keep that field when the older build writes
+  them; a source's `meta.json` and `trash.json` drop it. See
+  [Unknown fields](compatibility-policy.md#unknown-fields).
 
 So "backward compatible from `1.0.0-rc1` on" does not read as "mixed versions are
 now safe". Unversioned files and optional fields still cannot make mixed-version
 *writes* safe in general. Upgrade every build that writes to a shelf together,
-or accept that the older one loses what the newer one added.
+or accept that the older one can lose what the newer one added.
