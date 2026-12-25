@@ -646,12 +646,14 @@ describe('a dav entry', () => {
       await upsertShelfEntry(serverEntry());
     });
 
-    it('changes only the address and token of the given entries', async () => {
+    it('changes the address and token of the given entries and remembers the old address', async () => {
       const before = await loadShelfEntries();
       await moveDavShelfEntries(['entry-3', 'entry-4'], newUrl, 'new');
       expect(await loadShelfEntries()).toEqual({
         ...before,
-        entries: before.entries.map((entry) => (entry.type === 'dav' ? { ...entry, davUrl: newUrl } : entry))
+        entries: before.entries.map((entry) => 
+          entry.type === 'dav' ? { ...entry, davUrl: newUrl, previousDavUrls: [entry.davUrl] } : entry
+        )
       });
       expect(secureStore.get('plainshelf.mobile.secret.entry-3')).toBe('new');
       expect(secureStore.get('plainshelf.mobile.secret.entry-4')).toBe('new');

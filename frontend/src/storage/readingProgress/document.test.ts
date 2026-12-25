@@ -6,7 +6,8 @@ import {
   getBookReadingOffset,
   parseReadingProgressDocument,
   serializeReadingProgressDocument,
-  withBookReadingOffset
+  withBookReadingOffset,
+  withMovedReadingProgress
 } from './document';
 
 describe('parseReadingProgressDocument', () => {
@@ -123,5 +124,25 @@ describe('getBookReadingEntry', () => {
     let doc = withBookReadingOffset(createReadingProgressDocument(), 'main', 'book-1', 42, 1000);
     doc = withBookReadingOffset(doc, 'main', 'book-1', 0, 3000);
     expect(getBookReadingEntry(doc, 'main', 'book-1')).toEqual({ offset: 0, at: 3000 });
+  });
+});
+
+describe('withMovedReadingProgress', () => {
+  const doc = {
+    version: 2,
+    shelves: {
+      old: { a: { offset: 1, at: 9 }, b: { offset: 2, at: 1 }, c: { offset: 3, at: 1 } },
+      new: { a: { offset: 7, at: 1 }, b: { offset: 8, at: 9 } }
+    }
+  };
+
+  it('keeps the later position of each book', () => {
+    expect(withMovedReadingProgress(doc, 'old', 'new').shelves).toEqual({
+      new: { a: { offset: 1, at: 9 }, b: { offset: 8, at: 9 }, c: { offset: 3, at: 1 } }
+    });
+  });
+
+  it.each([['missing', 'new'], ['old', 'old']])('changes nothing from %s to %s', (from, to) => {
+    expect(withMovedReadingProgress(doc, from, to)).toBe(doc);
   });
 });
