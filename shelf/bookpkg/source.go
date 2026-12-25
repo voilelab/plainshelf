@@ -1,7 +1,9 @@
 package bookpkg
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"io"
 	"io/fs"
 	"path"
@@ -65,9 +67,13 @@ func (r *Source) writeRoot() (fsutil.FS, error) {
 }
 
 func (r *Source) EnsureWritable() error {
-	if r.meta.SchemaVersion > SourceMetaSchemaVersion {
+	return ensureSourceSchemaWritable(r.meta.SchemaVersion)
+}
+
+func ensureSourceSchemaWritable(version int) error {
+	if version > SourceMetaSchemaVersion {
 		return util.Errorf("%w: meta.json is schema_version %d, this build writes %d",
-			ErrUnsupportedSourceSchemaVersion, r.meta.SchemaVersion, SourceMetaSchemaVersion)
+			ErrUnsupportedSourceSchemaVersion, version, SourceMetaSchemaVersion)
 	}
 	return nil
 }
@@ -204,7 +210,12 @@ func (r *Source) UpdateComment(comment string) error {
 func (r *Source) writebackMeta(root fsutil.FS, meta *SourceMeta) error {
 	metaFilePath := path.Join(r.folderPath, SourceMetaFile)
 
-	bs, err := json.Marshal(meta, jsonopt.Disk())
+	unknown, err := unknownSourceFieldsToKeep(r.root, r.folderPath)
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
+
+	bs, err := json.Marshal(sourceMetaFile{SourceMeta: *meta, Unknown: unknown}, jsonopt.Disk())
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
@@ -218,7 +229,12 @@ func (r *Source) writebackMeta(root fsutil.FS, meta *SourceMeta) error {
 	return nil
 }
 
-func openSource(rt fsutil.ReadFS, sourcePath string) (*Source, error) {
+type sourceMetaFile struct {
+	SourceMeta
+	Unknown jsontext.Value `json:",embed"`
+}
+
+func readSourceMetaFile(rt fsutil.ReadFS, sourcePath string) (*sourceMetaFile, error) {
 	metaPath := path.Join(sourcePath, SourceMetaFile)
 	metaFile, err := rt.Open(metaPath)
 	if err != nil {
@@ -226,15 +242,37 @@ func openSource(rt fsutil.ReadFS, sourcePath string) (*Source, error) {
 	}
 	defer metaFile.Close()
 
-	var meta SourceMeta
-	if err := json.UnmarshalRead(metaFile, &meta); err != nil {
+	var file sourceMetaFile
+	if err := json.UnmarshalRead(metaFile, &file); err != nil {
 		return nil, util.Errorf("%w", NameMetadataDecodeError(metaPath, err))
+	}
+	return &file, nil
+}
+
+func unknownSourceFieldsToKeep(rt fsutil.ReadFS, sourcePath string) (jsontext.Value, error) {
+	file, err := readSourceMetaFile(rt, sourcePath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	if err := ensureSourceSchemaWritable(file.SchemaVersion); err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	return file.Unknown, nil
+}
+
+func openSource(rt fsutil.ReadFS, sourcePath string) (*Source, error) {
+	file, err := readSourceMetaFile(rt, sourcePath)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
 	}
 
 	return &Source{
 		root:       rt,
 		folderPath: sourcePath,
-		meta:       &meta,
+		meta:       &file.SourceMeta,
 	}, nil
 }
 

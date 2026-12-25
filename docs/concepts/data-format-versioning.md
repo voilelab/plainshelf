@@ -171,8 +171,8 @@ one-off migration tool that once did this shelf-wide has been removed.
 Two fields survive in older `meta.json` files and no longer do anything:
 
 - **`split_config`** was a per-source chapter model. It is now just an ignored
-  unknown key: it decodes into nothing, cannot be set, and is dropped the next
-  time anything rewrites that source's `meta.json`, the same as any other
+  unknown key: nothing reads it, it cannot be set, and it stays in that source's
+  `meta.json` when something rewrites the file, the same as any other
   unrecognized key. The chapters it once produced are not reconstructed on read;
   the source-editor conversion above is how you get them back.
 - **`default_split_config`** was a shelf-wide fallback split that earlier
@@ -492,7 +492,7 @@ versioned files into three kinds:
 | Path | Versioned? | Kind |
 |---|---|---|
 | `books/**/book.json` | Yes — `schema_version`, described on this page; unknown top-level fields survive a write | User data |
-| `books/**/sources/{id}/meta.json` | Yes — `schema_version`; schema v1 owns source `format` | User data |
+| `books/**/sources/{id}/meta.json` | Yes — `schema_version`; schema v1 owns source `format`; unknown top-level fields survive a write | User data |
 | `trash/**/trash.json` | Yes — `schema_version`; schema v2 owns the book's restore path | User data |
 | `books/**/folder.json` | Yes — `schema_version`; written member by member, so unknown members survive a write — see [`folder.json` schema v1](#folderjson-schema-v1) | User data |
 | `app/scan-cache.json` | Yes — `schema_version` (`schemaVersion` in `shelf/scancache/scancache.go`); v2 added the kept files such as `folder.json`, so a v1 snapshot is not reused; no migration, discarded and rebuilt on any mismatch, unlike `books/` and `trash/` which are upgraded in place | Local cache |
@@ -520,8 +520,8 @@ directions.
   `EnsureWritable`, and its counterparts for sources and trash), so the data is
   safe but the older build cannot edit it. A file at a version the older build
   *does* accept, carrying a field only the newer one knows, hits no guard at
-  all. `book.json` and `folder.json` keep that field when the older build writes
-  them; a source's `meta.json` and `trash.json` drop it. See
+  all. `book.json`, a source's `meta.json` and `folder.json` keep that field when
+  the older build writes them; `trash.json` drops it. See
   [Unknown fields](compatibility-policy.md#unknown-fields).
 
 So "backward compatible from `1.0.0-rc1` on" does not read as "mixed versions are

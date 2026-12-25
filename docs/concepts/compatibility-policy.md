@@ -35,9 +35,9 @@ Concretely, for a shelf you are running on a 0.x build today:
   refuses it (see [When PlainShelf refuses to
   write](data-format-versioning.md#when-plainshelf-refuses-to-write)). It does **not** cover a field a
   newer build added *without* raising the version: that object still reads as a
-  version the older build accepts, so the guard does not fire. `book.json`
-  carries such a field through; source `meta.json` and `trash.json` drop it on
-  the older build's next write. See [Unknown fields](#unknown-fields).
+  version the older build accepts, so the guard does not fire. `book.json` and
+  source `meta.json` carry such a field through; `trash.json` drops it on the
+  older build's next write. See [Unknown fields](#unknown-fields).
 
 Beyond that write refusal, treat the 0.x on-disk format as unstable: keep a
 backup before each upgrade, and do not rely on the frozen commitments below.
@@ -116,19 +116,19 @@ What happens to it when PlainShelf writes the file differs per file:
   key in `series`, are not kept.
 - **`folder.json` keeps it** too, and is described [on its
   own](data-format-versioning.md#folderjson-schema-v1).
-- **Source `meta.json` drops it** on any change to that source: editing its
-  comment, replacing its content, or a background hash repair.
+- **Source `meta.json` keeps it** the same way, on any change to that source:
+  editing its comment, replacing its content, or a background hash repair.
   [`split_config`](data-format-versioning.md#giving-a-legacy-source-chapters-again)
-  is the worked example: a field PlainShelf itself once wrote, now dropped like
-  any other key it does not know.
+  is the worked example: a field PlainShelf itself once wrote, now kept but not
+  read.
 - **`trash.json` drops it** when it is written, which happens once, when the
   book is moved to the trash, and never by listing or restoring it. A key added
   to an existing record therefore survives until that book is trashed again.
 
-Builds from before `book.json` kept unknown fields still drop them, including
-`nsfw` and `series` where the build predates those. Marking a whole folder in
-[`shelf.json`](data-model.md#shelfjson) avoids that for adult content, because
-a book edit never writes that file.
+Builds from before `book.json` and source `meta.json` kept unknown fields still
+drop them, including `nsfw` and `series` where the build predates those. Marking
+a whole folder in [`shelf.json`](data-model.md#shelfjson) avoids that for adult
+content, because a book edit never writes that file.
 
 PlainShelf keeps an unknown field without checking or showing it, and the HTTP
 API does not return it. A later release may define a field with the same name, and
@@ -167,10 +167,10 @@ would then read yours as its own.
 ### What we do not promise
 
 - **Top-level keys PlainShelf does not recognize are removed the next time it
-  writes a source `meta.json` or a `trash.json`**; see [Unknown
-  fields](#unknown-fields) above. That is why editing a source from an older
-  build can lose values only a newer one knows about: run one version against a
-  shelf, or upgrade both. A read-only reader, such as the Android client on a
+  writes a `trash.json`**; see [Unknown fields](#unknown-fields) above. Unknown
+  members inside a known field are removed from `book.json` too, so an older
+  build can still lose values only a newer one knows about: run one version
+  against a shelf, or upgrade both. A read-only reader, such as the Android client on a
   pCloud shelf, never rewrites a book and so loses nothing, but it can still be
   built against an older schema than the shelf and show stale or missing fields
   (see [What a version mismatch costs a remote
