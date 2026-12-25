@@ -12,7 +12,9 @@ v0.0.1 downloads), headless Chromium with software WebGL2, and the debug APK of
 commit `1cbff45`. The image had Android 17 and WebView 158. The export rows are
 from a second run that day, with wasmdroid commit `fbafdc7` and the APK of
 commit `1e7b393`; the landscape row is from 2026-12-25, with wasmdroid commit
-`fbafdc7` and the APK of commit `5594bf7`.
+`fbafdc7` and the APK of commit `5594bf7`. The local shelf, WebDAV, LAN share
+and devtools rows are from later that day, with wasmdroid commit `0be2318` and
+the APK of commit `0be9202`.
 
 | Tried | Result |
 |---|---|
@@ -21,8 +23,13 @@ commit `1e7b393`; the landscape row is from 2026-12-25, with wasmdroid commit
 | Download a book, stop the server, read the book | Works |
 | Export a comic, a PDF, an illustrated Markdown book, and kept CBZ and EPUB originals | Works; each file in `Documents/PlainShelf/` has the SHA-256 of the server's download |
 | Export a downloaded PDF with the server stopped, then export it again over the first file | Works |
+| Fill the phone's storage to test a full disk | Not possible: `fallocate` is refused, and writing the file instead ran the 16 GB host out of memory and killed the browser |
 | Open an external link | Opens the phone's browser as a Custom Tab; the target page was not checked |
-| Create a local shelf | Works; importing into it was not tried |
+| Create a local shelf, import several files through the system picker, edit, trash and restore | Works |
+| Export a local shelf as a zip and import it again | Works |
+| Connect to another PlainShelf over WebDAV, with the server's `dav_export` on `127.0.0.1:20001` inside the phone | Works, including reconnecting with pasted share text after the token changed |
+| Share a local shelf on the network | Starts on the phone's `10.0.2.15`; checked only from the phone's own Terminal |
+| Read the app's DOM over the WebView's devtools socket | Works; see step 5 |
 | Landscape with the navigation buttons on either side | Works; run `wm user-rotation lock 1` or `lock 3` in the Terminal, and `lock 0` to go back |
 | adb | Not possible: this version's local page has no **Allow adb** setting |
 | QR scan | Not possible: the phone has no camera service |
@@ -111,8 +118,17 @@ the phone instead:
 ## 5. Check and report
 
 Drive the app with Playwright's mouse on the phone's canvas and take a
-screenshot for each result; the canvas has no DOM to query. Four things look
-like app bugs and are not:
+screenshot for each result; the canvas has no DOM to query.
+
+To read the app's text or run a script in it, use the debug APK's devtools
+socket, `@webview_devtools_remote_<pid>` in the phone's `/proc/net/unix`. The
+host cannot reach it, so add a small static arm64 program that sends
+`Runtime.evaluate` over that socket, and run it from the Terminal. Use real
+touches for gestures, the back button and the file picker. To change pages from
+a script, use the app's own router; a hand-made `history.pushState` opens
+`https://localhostundefined/` in the phone's browser.
+
+Four things look like app bugs and are not:
 
 - `keyboard.type` loses Shift inside the phone, so `:` arrives as `;`. Hold
   Shift with `keyboard.down` and press the key.

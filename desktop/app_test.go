@@ -47,7 +47,7 @@ func TestBookFileFilters(t *testing.T) {
 	}
 
 	filter := filters[0]
-	const want = "*.txt;*.md;*.epub;*.cbz;*.pdf;*.mobi;*.prc;*.azw;*.azw3;*.azw4;*.kfx;*.fb2;*.zip;*.fbz;*.kepub;*.cbr;*.cb7;*.cbt;*.djvu;*.docx"
+	const want = "*.txt;*.md;*.epub;*.cbz;*.pdf;*.fb2;*.zip;*.fbz;*.mobi;*.prc;*.azw;*.azw3;*.azw4;*.kfx;*.kepub;*.cbr;*.cb7;*.cbt;*.djvu;*.docx"
 	if filter.pattern != want {
 		t.Fatalf("filter pattern = %q, want %q", filter.pattern, want)
 	}

@@ -492,18 +492,18 @@ const en = {
     epubImport: {
       title: 'Import defaults',
       description:
-        'Every import keeps the original file, and formats PlainShelf can read get a copy suited to reading. Only EPUB has a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
+        'Every import keeps the original file, and formats PlainShelf can read get a copy suited to reading. EPUB and FB2 have a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
       formats: {
         text: 'TXT and Markdown',
         textOutcome: 'Saved as UTF-8 text and read directly.',
         pdfOutcome: 'Original kept and read directly.',
         cbzOutcome: 'Original kept; read as the comic pages unpacked from it.',
-        file: 'Kindle, FB2, KEPUB, CBR, CB7, CBT, DJVU and DOCX',
+        file: 'Kindle, KEPUB, CBR, CB7, CBT, DJVU and DOCX',
         fileOutcome: 'Original kept for download; cannot be read in PlainShelf.'
       },
-      presetLabel: 'EPUB: convert to',
+      presetLabel: 'EPUB and FB2: convert to',
       presetHelp:
-        'Markdown stores chapters as H2 headings and keeps supported illustrations. Plain text has no chapter navigation or Markdown images. Comic pages suit an EPUB made of page images; an EPUB without them is converted to Markdown instead.',
+        'Markdown stores chapters as H2 headings and keeps supported illustrations. Plain text has no chapter navigation or Markdown images. Comic pages suit an EPUB made of page images; an EPUB without them, or any FB2, is converted to Markdown instead.',
       presetMarkdown: 'Markdown (chapter headings)',
       presetPlain: 'Plain text',
       presetImages: 'Comic pages (images)',
@@ -1877,9 +1877,9 @@ const en = {
       done: 'Done',
       closeLabel: 'Close import dialog',
       description:
-        'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here. Kindle, FB2, KEPUB, CBR, CB7, CBT, DJVU and DOCX files are only kept: you can download them again, but not read them in PlainShelf.',
+        'Upload a TXT, Markdown, EPUB, FB2, CBZ or PDF file to create a new book entry, or drag-and-drop files here. Kindle, KEPUB, CBR, CB7, CBT, DJVU and DOCX files are only kept: you can download them again, but not read them in PlainShelf.',
       fileLabel: 'Book File',
-      advanced: 'Advanced: EPUB conversion for this import',
+      advanced: 'Advanced: conversion for this import',
       groups: {
         count: {
           one: '{count} file',
@@ -1936,6 +1936,10 @@ const en = {
       },
       results: {
         one: 'Imported 1 book.',
+        notConverted: {
+          one: '{count} file could not be converted, so only the original was kept: {files}. The book page says why.',
+          other: '{count} files could not be converted, so only the originals were kept: {files}. Each book page says why.'
+        },
         many: 'Imported {count} books.',
         partial: 'Imported {count} of {total} books.'
       }
@@ -2035,6 +2039,7 @@ const en = {
     fileSource: {
       readOnly: 'Original file kept as imported',
       notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here.',
+      fb2Notice: 'This source keeps the original FB2 file as it was imported. It cannot be edited; the reader opens a source converted from it.',
       archiveNotice: 'This source keeps the original EPUB or CBZ file as it was imported. The book is read from a source made from it, so this one cannot be edited or made current.'
     },
     editor: {

@@ -15,6 +15,7 @@ import {
   addReadHistory as addLocalReadHistory,
   clearReadHistory as clearLocalReadHistory
 } from '@/storage/readHistory';
+import { getLocalReadingProgress, saveLocalReadingProgress } from '@/storage/readingProgress';
 import { mapWithConcurrency } from '@/utils/concurrency';
 import { sanitizeDownloadName } from '@/utils/downloadName';
 import { referencedAssetNames } from '@/utils/markdownLineSyntax';
@@ -225,28 +226,12 @@ export class MobileBookshelfProvider implements BookshelfReader {
     return this.remote.listFolders();
   }
 
-  async getReadProgress(bookId: string): Promise<ReadingProgress> {
-    const cached = await this.cache.getReadProgress(bookId);
-    if (cached) {
-      return cached;
-    }
-
-    if (this.isOnline()) {
-      try {
-        return await this.remote.getReadProgress(bookId);
-      } catch (err) {
-        if (!isServerUnreachableError(err)) {
-          throw err;
-        }
-        return { char_offset: 0 };
-      }
-    }
-
-    return { char_offset: 0 };
+  getReadProgress(bookId: string): Promise<ReadingProgress> {
+    return getLocalReadingProgress(bookId);
   }
 
   saveReadProgress(bookId: string, progress: BookmarkPayload): Promise<void> {
-    return this.cache.saveReadProgress(bookId, progress);
+    return saveLocalReadingProgress(bookId, progress);
   }
 
   addReadHistory(bookId: string): Promise<void> {

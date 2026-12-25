@@ -1,6 +1,6 @@
 import { Filesystem } from '@capacitor/filesystem';
 
-import type { Book, BookContent, DownloadState, ReadingProgress } from '@/types/book';
+import type { Book, BookContent, DownloadState } from '@/types/book';
 import type { SourceMeta } from '@/types/source';
 import { currentCacheScopeKey } from './cacheScope';
 import {
@@ -10,13 +10,13 @@ import {
   type MobileBookCache
 } from './mobileBookCache';
 import {
-  BASE_DIR,
   base64ToBlob,
   blobToBase64,
   CACHE_DIRECTORY,
   deleteFileIgnoringMissing,
   encode,
   hashComponent,
+  LEGACY_BOOKS_DIR,
   readJsonFile,
   readTextFile,
   rmdirIgnoringMissing,
@@ -26,7 +26,6 @@ import {
 } from './mobileCacheFs';
 
 
-const LEGACY_BOOKS_DIR = `${BASE_DIR}/books`;
 
 function bookDir(booksDir: string, bookId: string): string {
   return `${booksDir}/${encode(bookId)}`;
@@ -38,10 +37,6 @@ function manifestPath(booksDir: string, bookId: string): string {
 
 function contentPath(booksDir: string, bookId: string): string {
   return `${bookDir(booksDir, bookId)}/content.txt`;
-}
-
-function progressPath(booksDir: string, bookId: string): string {
-  return `${bookDir(booksDir, bookId)}/progress.json`;
 }
 
 function sourcesDir(booksDir: string, bookId: string): string {
@@ -128,16 +123,6 @@ export class FilesystemMobileBookCache implements MobileBookCache {
   async saveCachedSourceContent(bookId: string, sourceId: string, content: string): Promise<void> {
     const booksDir = await this.resolveBooksDir();
     await writeTextFile(sourcePath(booksDir, bookId, sourceId), content);
-  }
-
-  async getReadProgress(bookId: string): Promise<ReadingProgress | null> {
-    const booksDir = await this.resolveBooksDir();
-    return readJsonFile<ReadingProgress>(progressPath(booksDir, bookId));
-  }
-
-  async saveReadProgress(bookId: string, progress: ReadingProgress): Promise<void> {
-    const booksDir = await this.resolveBooksDir();
-    await writeJsonFile(progressPath(booksDir, bookId), { ...progress });
   }
 
   async getCachedCover(bookId: string): Promise<Blob | null> {

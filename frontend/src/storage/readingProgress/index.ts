@@ -1,5 +1,6 @@
 import { getActiveShelfID, getApiBase, isMockApiMode } from '@/api/client';
 import { hasDesktopReadingProgressBinding } from '@/api/desktop';
+import { getShell } from '@/providers/shell';
 import type { BookmarkPayload, ReadingProgress } from '@/types/book';
 import { buildDeviceDocumentKey, DeviceDocumentStore } from '@/storage/deviceDocument';
 import {
@@ -10,6 +11,7 @@ import {
   parseReadingProgressDocument,
   serializeReadingProgressDocument,
   withBookReadingOffset,
+  withMergedReadingProgress,
   withMovedReadingProgress,
   type ProgressEntry,
   type ReadingProgressDocument
@@ -18,6 +20,8 @@ import {
   createDesktopReadingProgressStorage,
   createInMemoryReadingProgressStorage,
   createLocalStorageReadingProgressStorage,
+  MOBILE_READING_PROGRESS_PATH,
+  startingFromLocalStorage,
   type ReadingProgressStorage
 } from './storage';
 
@@ -50,6 +54,10 @@ export class ReadingProgressStore extends DeviceDocumentStore<ReadingProgressDoc
   async move(fromKey: string, toKey: string): Promise<void> {
     await this.mutate((doc) => withMovedReadingProgress(doc, fromKey, toKey));
   }
+
+  async merge(shelfKey: string, entries: Record<string, ProgressEntry>): Promise<void> {
+    await this.mutate((doc) => withMergedReadingProgress(doc, shelfKey, entries));
+  }
 }
 
 function createMockReadingProgressStorage(): ReadingProgressStorage {
@@ -81,7 +89,8 @@ function createReadingProgressStorage(): ReadingProgressStorage {
     return createDesktopReadingProgressStorage();
   }
 
-  return createLocalStorageReadingProgressStorage();
+  const fromShell = getShell()?.createDeviceDocumentStorage?.(MOBILE_READING_PROGRESS_PATH);
+  return fromShell ? startingFromLocalStorage(fromShell) : createLocalStorageReadingProgressStorage();
 }
 
 let store: ReadingProgressStore | null = null;
@@ -124,4 +133,11 @@ export function saveLocalReadingProgress(
 
 export function moveLocalReadingProgress(fromKey: string, toKey: string): Promise<void> {
   return getReadingProgressStore().move(fromKey, toKey);
+}
+
+export function mergeLocalReadingProgress(
+  shelfKey: string,
+  entries: Record<string, ProgressEntry>
+): Promise<void> {
+  return getReadingProgressStore().merge(shelfKey, entries);
 }

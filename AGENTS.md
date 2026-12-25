@@ -11,7 +11,7 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
 - Keep single-user, local/private operation as the default.
 - DRM removal, OCR, multi-user accounts, cloud sync, public sharing, and plugins
   are outside the current scope unless the user changes it.
-- Kindle, FB2, KEPUB, DJVU, DOCX, and comic archives other than CBZ can be
+- Kindle, KEPUB, DJVU, DOCX, and comic archives other than CBZ can be
   imported, DRM or not, but only to be kept unchanged in a `file` source and
   downloaded. Do not promise that they can be read.
 - PDF is kept as its original file in a `pdf` source and read from it; PlainShelf
@@ -24,6 +24,9 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
 - The desktop app opens a PDF or EPUB original of a writable local shelf in the
   system's default program in place, so that program's edits reach the shelf.
   Any other shelf, and every shelf in the Android app, opens a read-only copy.
+- FB2 is converted at import to text/Markdown, which is what the reader reads;
+  the original is kept unchanged in a `file` source. A file that cannot be
+  converted is still imported, with only that original.
 - CBZ is unpacked into an `images` source, which is what the reader reads, and
   the archive is also kept unchanged in a `cbz` source that never becomes the
   current source. Pages keep their original image type; do not transcode them.

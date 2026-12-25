@@ -438,7 +438,7 @@ only on the device that recorded it:
   site data for that origin destroys it, and no server-side restore brings it
   back.
 - **Android:** progress, history, and reading time are in the app's private
-  storage and WebView storage on the device; reinstalling the app without a
+  storage on the device; reinstalling the app without a
   device backup loses them.
 
 ### When a restore fails to start
@@ -497,7 +497,7 @@ here is exactly where they are:
 |---|---|---|
 | Browser | `localStorage` keys `plainshelf.readingProgress`, `plainshelf.readHistory`, `plainshelf.readingStats` | Per browser profile **and per origin**. |
 | Desktop | `reading_progress.json`, `read_history.json`, `reading_stats.json` in the app data directory | Deliberately files, not WebView storage, so clearing WebView data does not take them. |
-| Android | Read history and reading time in `plainshelf-cache/read-history.json` and `plainshelf-cache/reading-stats.json` in the app's private storage. Reading progress in WebView `localStorage` for a shelf the app opens itself (local, pCloud, WebDAV), and in a per-book `progress.json` in the app's private storage for an external PlainShelf server connection | Not covered by a shelf backup or the shelf export. |
+| Android | `plainshelf-cache/reading-progress.json`, `plainshelf-cache/read-history.json` and `plainshelf-cache/reading-stats.json` in the app's private storage. Removing a download or a shelf keeps them | Not covered by a shelf backup or the shelf export. |
 
 What follows from that:
 

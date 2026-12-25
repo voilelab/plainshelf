@@ -27,6 +27,7 @@
 
       <div v-if="success" class="success">{{ success }}</div>
       <div v-if="error" class="error">{{ error }}</div>
+      <p v-if="notice" class="import-notice" role="status" data-testid="import-notice">{{ notice }}</p>
 
 
       <form class="import-form" @submit.prevent="onSubmit">
@@ -78,7 +79,7 @@
           </div>
         </section>
 
-        <details v-if="hasEpub" class="epub-advanced" data-testid="epub-advanced">
+        <details v-if="hasConvertible" class="epub-advanced" data-testid="epub-advanced">
           <summary>{{ t('libraryForms.importBook.advanced') }}</summary>
           <label class="field">
             <span class="label">{{ t('libraryForms.importBook.convertTo') }}</span>
@@ -148,7 +149,9 @@ const { t } = useI18n();
 const epubPresetOptions = computed<{ value: EpubImportPreset; label: string }[]>(() => [
   { value: 'markdown', label: t('libraryForms.importBook.presetMarkdown') },
   { value: 'plain', label: t('libraryForms.importBook.presetPlain') },
-  { value: 'images', label: t('libraryForms.importBook.presetImages') }
+  ...(hasEpub.value || epubStrategy.value.preset === 'images'
+    ? [{ value: 'images' as const, label: t('libraryForms.importBook.presetImages') }]
+    : [])
 ]);
 
 function statusLabel(status: string): string {
@@ -180,6 +183,7 @@ const {
   cancelRequested,
   success,
   error,
+  notice,
   epubStrategy,
   epubOverridden,
   progress,
@@ -206,13 +210,16 @@ const selectedFiles = ref<File[]>([]);
 const stagedLocalPaths = ref<string[]>([]);
 
 function epubReading(): string {
-  const preset = epubStrategy.value.preset;
-  if (preset === 'images') {
+  if (epubStrategy.value.preset === 'images') {
     return epubOverridden.value
       ? t('libraryForms.importBook.groups.toPages')
       : t('libraryForms.importBook.groups.toPagesOrMarkdown');
   }
-  return preset === 'plain'
+  return textReading();
+}
+
+function textReading(): string {
+  return epubStrategy.value.preset === 'plain'
     ? t('libraryForms.importBook.groups.toPlain')
     : t('libraryForms.importBook.groups.toMarkdown');
 }
@@ -228,6 +235,8 @@ function outcome(format: ImportFormat): { original: string; reading: string } {
       return { original: t('libraryForms.importBook.groups.kept'), reading: t('libraryForms.importBook.groups.toPages') };
     case 'epub':
       return { original: t('libraryForms.importBook.groups.kept'), reading: epubReading() };
+    case 'fb2':
+      return { original: t('libraryForms.importBook.groups.kept'), reading: textReading() };
     case 'file':
       return { original: t('libraryForms.importBook.groups.kept'), reading: t('libraryForms.importBook.groups.notReadable') };
     default:
@@ -251,6 +260,7 @@ const groups = computed(() =>
 );
 
 const hasEpub = computed(() => groups.value.some((group) => group.format === 'epub'));
+const hasConvertible = computed(() => hasEpub.value || groups.value.some((group) => group.format === 'fb2'));
 
 const showProgress = computed(() => submitting.value && progress.value.total > 1);
 const completed = computed(() => Boolean(success.value) && files.value.length === 0 && !submitting.value);
@@ -507,6 +517,15 @@ watch(
 .import-modal.is-drop-target {
   border: 2px dashed var(--accent-strong);
   box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.18);
+}
+
+.import-notice {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 10px 14px;
 }
 
 .import-header {

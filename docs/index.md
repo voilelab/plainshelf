@@ -74,7 +74,7 @@ pCloud, another device's LAN share, or its own local storage.
 
 PlainShelf prioritizes readable local files, stable internal IDs, backup-friendly
 storage, and a focused reading experience. A PDF is kept and read as its
-original file, without OCR or editing ([PDF import](pdf-import.md)). Kindle, FB2,
+original file, without OCR or editing ([PDF import](pdf-import.md)). Kindle,
 KEPUB, CBR/CB7/CBT, DJVU and DOCX files can be
 [kept and downloaded](getting-started.md#files-that-are-only-kept), not read. DRM
 removal, OCR, multi-user accounts, cloud sync, public sharing, and plugins are
@@ -86,7 +86,8 @@ other client is aware of it.
 An imported EPUB is converted to plain text or Markdown, or, for an image-only
 comic, to an images source, and stored like any other book; the original
 `.epub` is kept unchanged beside it. What survives the conversion, illustrations
-included, is in [EPUB import](epub-import.md).
+included, is in [EPUB import](epub-import.md). An FB2 file is converted and kept
+the same way ([FB2 import](fb2-import.md)).
 
 [CBZ import](cbz-import.md) extracts images and keeps the archive unchanged beside them.
 An images source stores its ordered page list as text and its original images
