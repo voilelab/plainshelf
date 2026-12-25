@@ -178,6 +178,9 @@ book](concepts/shelf-cache-and-io.md#importing-a-large-book) has the measured
 memory, disk and timeout behavior.
 
 CBR, CB7 and CBT archives are
-[only kept](getting-started.md#files-that-are-only-kept), not unpacked, and an
-encrypted CBZ is not supported. A PDF is imported as its
-own file; see [PDF import](pdf-import.md).
+[only kept](getting-started.md#files-that-are-only-kept), not unpacked. To read
+one, extract it, pack the images into a ZIP file, change its extension to
+`.cbz`, and import that.
+
+An encrypted CBZ is not supported. A PDF is imported as its own file; see
+[PDF import](pdf-import.md).
