@@ -59,13 +59,15 @@ export async function readJsonFile<T>(path: string): Promise<T | null> {
   }
 }
 
-// Capacitor Filesystem 8.1.3 web writeFile separately checks and creates the parent; concurrent mkdir throws "Directory already exists" (dist/esm/web.js).
+// Capacitor Filesystem 8.1.3 writeFile checks and creates the parent separately, so concurrent writes race: web throws "Current directory does already exist." (dist/esm/web.js), Android rejects with OS-PLUG-FILE-0011 (README.md).
+const MISSING_PARENT_ERROR_CODE = 'OS-PLUG-FILE-0011';
+
 async function writeFileCreatingParents(options: WriteFileOptions): Promise<void> {
   try {
     await Filesystem.writeFile(options);
     return;
   } catch (error) {
-    if (!isDirectoryExistsError(error)) {
+    if (!isDirectoryExistsError(error) && !isMissingParentError(error)) {
       throw error;
     }
   }
@@ -135,6 +137,15 @@ export function isMissingError(error: unknown): boolean {
 function isDirectoryExistsError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return /already exist/i.test(message);
+}
+
+function isMissingParentError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === MISSING_PARENT_ERROR_CODE
+  );
 }
 
 export async function blobToBase64(blob: Blob): Promise<string> {
