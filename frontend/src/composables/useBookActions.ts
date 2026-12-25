@@ -8,6 +8,7 @@ import { useTaskChainProgress } from '@/composables/useTaskChainProgress';
 import { useToasts } from '@/composables/useToasts';
 import { useReaderLaunch } from '@/composables/useReaderLaunch';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
+import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import type { BookTransferMode } from '@/api/books';
 import { sourceDownloadLink } from '@/api/sources';
 import type { Book } from '@/types/book';
@@ -46,10 +47,16 @@ async function saveInBrowser(bookId: string, sourceId: string, byLink: boolean):
 
 async function readableSourceId(book: Book): Promise<string> {
   const sources = await getBookshelfProvider().listSources(book.id);
+  if (sources.length === 0 && book.current_source) return book.current_source;
   const current = sources.find((source) => source.id === book.current_source);
   const chosen = current ?? sources.filter((source) => !isArchiveFormat(source.format)).at(-1) ?? sources.at(-1);
   if (!chosen) throw new Error(t('bookDetail.errors.downloadFailed'));
   return chosen.id;
+}
+
+function downloadErrorMessage(err: unknown): string {
+  if (err instanceof ServerUnreachableError) return t('bookDetail.errors.exportNeedsServer');
+  return err instanceof Error ? err.message : t('bookDetail.errors.downloadFailed');
 }
 
 export function useBookActions(options: UseBookActionsOptions = {}) {
@@ -143,7 +150,7 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
         await saveInBrowser(bookId, sourceId, platform.downloadsByLink === true);
       }
     } catch (err) {
-      actionError.value = err instanceof Error ? err.message : t('bookDetail.errors.downloadFailed');
+      actionError.value = downloadErrorMessage(err);
     } finally {
       downloading.value = false;
     }

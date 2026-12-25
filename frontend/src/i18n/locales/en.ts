@@ -1081,6 +1081,7 @@ const en = {
       loadFailed: 'Failed to load detail',
       deleteFailed: 'Failed to delete book',
       downloadFailed: 'Failed to download book',
+      exportNeedsServer: 'Connect to the server to export this version.',
       openFolderFailed: 'Failed to open book folder',
       moveFailed: 'Failed to move book',
       copyFailed: 'Failed to copy book',

@@ -158,7 +158,7 @@ Keep in mind:
   without covers.
 - **Not every browser is tested.** Chromium runs the demo's automated check on
   every change, and Firefox runs it nightly. Safari's storage has not been
-  verified, because the WebKit engine used in testing does not provide it.
+  verified, because the automated WebKit check runs without persistent storage.
 
 For daily use, [install PlainShelf](installation.md). Your files then live in a
 folder you control and can back up, rather than inside a browser.

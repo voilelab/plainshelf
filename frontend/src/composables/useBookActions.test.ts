@@ -54,6 +54,7 @@ vi.mock('@/composables/useToasts', () => ({
 
 vi.mock('@/i18n', () => ({ t: (key: string) => key }));
 
+import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import { useBookActions } from './useBookActions';
 
 function book(overrides: Partial<Book> = {}): Book {
@@ -246,5 +247,17 @@ describe('useBookActions download', () => {
 
     expect(actions.actionError.value).toBe('gone');
     expect(actions.downloading.value).toBe(false);
+  });
+
+  it('says the export needs the server when no source is cached', async () => {
+    const saveSourceToFile = vi.fn().mockRejectedValue(new ServerUnreachableError(new TypeError('Failed to fetch')));
+    mocks.platform = { saveSourceToFile };
+    mocks.provider.listSources.mockResolvedValue([]);
+
+    const actions = useBookActions();
+    await actions.downloadBook(book({ current_source: 'src' }));
+
+    expect(saveSourceToFile).toHaveBeenCalledWith('book-1', 'src');
+    expect(actions.actionError.value).toBe('bookDetail.errors.exportNeedsServer');
   });
 });

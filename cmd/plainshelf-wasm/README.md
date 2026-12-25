@@ -129,9 +129,10 @@ Last, a link straight to a route opens it.
 - Persistence needs OPFS; without it the demo falls back to
   memory and logs a warning. `smoke.mjs` runs in chromium on every pull request
   and in firefox and webkit nightly (`SMOKE_BROWSER`). Playwright's Linux
-  WebKit has no OPFS, unlike Safari, so its run sets `SMOKE_EXPECT_MEMORY=1`:
-  persistence checks are skipped and the fallback is checked instead. Any other
-  engine without OPFS fails the run rather than skipping.
+  WebKit refuses OPFS in the ephemeral context the smoke test opens, so its run
+  sets `SMOKE_EXPECT_MEMORY=1`: persistence checks are skipped and the fallback
+  is checked instead. Any other engine without OPFS fails the run rather than
+  skipping.
 - Import is refused where the demo runs in memory, since the reload that
   follows would lose it; `/_demo/storage` asks the serving tab whether it
   persists. The Demo bar's note uses the same answer.

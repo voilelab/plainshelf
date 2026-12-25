@@ -34,10 +34,10 @@ import {
 } from './mobileBookCache';
 import { InMemoryMobileCoverCache, type MobileCoverCache } from './mobileCoverCache';
 import { ServerBookshelfProvider } from './serverBookshelfProvider';
+import { ServerUnreachableError } from './serverUnreachableError';
 
 const OFFLINE_BOOK_CACHE_MISS_ERROR = 'Book is not downloaded and the app is offline';
 const OFFLINE_SOURCE_CACHE_MISS_ERROR = 'Source is not downloaded and the app is offline';
-const OFFLINE_EXPORT_UNAVAILABLE_ERROR = 'This version can only be exported while the server is reachable';
 const OFFLINE_DOWNLOAD_UNAVAILABLE_ERROR = 'Cannot download book while offline';
 export const DOWNLOAD_SHELF_CHANGED_ERROR =
   'The shelf changed while the book was downloading; the download was discarded';
@@ -68,11 +68,15 @@ function imageMimeType(name: string): string {
 
 const SOURCE_UNREACHABLE_CODES = new Set(['SOURCE_UNAVAILABLE', 'BOOK_NOT_DOWNLOADED']);
 
+function isMissingResponseError(err: unknown): boolean {
+  return !(err instanceof ApiError) || err.isTimeout;
+}
+
 function isServerUnreachableError(err: unknown): boolean {
-  if (!(err instanceof ApiError)) {
+  if (isMissingResponseError(err)) {
     return true;
   }
-  return err.isTimeout || SOURCE_UNREACHABLE_CODES.has(err.code ?? '');
+  return err instanceof ApiError && SOURCE_UNREACHABLE_CODES.has(err.code ?? '');
 }
 
 class ShelfChangedError extends Error {
@@ -395,13 +399,13 @@ export class MobileBookshelfProvider implements BookshelfReader {
         if (!isServerUnreachableError(err)) throw err;
         const cached = await this.cachedSourceFile(bookId, sourceId);
         if (cached) return cached;
-        throw err;
+        throw isMissingResponseError(err) ? new ServerUnreachableError(err) : err;
       }
     }
 
     const cached = await this.cachedSourceFile(bookId, sourceId);
     if (cached) return cached;
-    throw new Error(OFFLINE_EXPORT_UNAVAILABLE_ERROR);
+    throw new ServerUnreachableError();
   }
 
   private async cachedSourceFile(bookId: string, sourceId: string): Promise<DownloadedFile | null> {

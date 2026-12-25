@@ -5,6 +5,17 @@
   const supported = typeof navigator.storage?.getDirectory === 'function' &&
     typeof globalThis.FileSystemFileHandle?.prototype.createSyncAccessHandle === 'function';
 
+  // WebKit 27.2 exposes getDirectory in an ephemeral session but rejects it with UnknownError.
+  async function openStorageRoot() {
+    if (!supported) return undefined;
+    try {
+      return await navigator.storage.getDirectory();
+    } catch (err) {
+      console.warn('plainshelf: the browser refused OPFS', err);
+      return undefined;
+    }
+  }
+
   // Names are stored percent-encoded: Chromium 141 resolves a non-ASCII OPFS
   // name to the parent directory, which flattened every CJK-titled book.
   const toOPFS = (name) => encodeURIComponent(name);
@@ -183,11 +194,12 @@
   self.plainshelfStorage = {
     persistent: false,
     async load() {
-      if (!supported) {
+      const storageRoot = await openStorageRoot();
+      if (!storageRoot) {
         console.warn('plainshelf: OPFS is unavailable; the demo will not survive a reload');
         return;
       }
-      opfs = opfsBackend(await (await navigator.storage.getDirectory()).getDirectoryHandle(ROOT, { create: true }));
+      opfs = opfsBackend(await storageRoot.getDirectoryHandle(ROOT, { create: true }));
       await opfs.restore('');
       memfs.takeDirtyParentsFirst();
       memfs.takeRemovedChildrenFirst();
