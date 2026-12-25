@@ -30,7 +30,7 @@ func (h *importHandlers) importPDF(data *shelf.ShelfData, r io.Reader, filename,
 		return nil, &importInputError{cause: errNotPDF}
 	}
 	original := originalFile{name: originalAssetName(filename, ".pdf"), format: shelf.BookFormatPDF, data: file}
-	return original.createBook(data, filename, title, folders)
+	return original.createBook(data, filename, title, folders, "")
 }
 
 func originalAssetName(filename, ext string) string {

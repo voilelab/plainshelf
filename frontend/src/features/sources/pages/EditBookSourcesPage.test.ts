@@ -200,6 +200,23 @@ describe('EditBookSourcesPage originals', () => {
     });
   });
 
+  it.each([['Novel.FB2.zip', true], ['Novel.mobi', false]])('for a kept %s, offers a conversion: %s', async (name, offered) => {
+    sources.value = [source('orig', 'file')];
+    content.value = `${name}\n`;
+    const host = await mount();
+    const form = host.querySelector<HTMLFormElement>('[data-testid="archive-derive"]');
+    expect(form !== null).toBe(offered);
+    expect([...(form?.querySelectorAll('option') ?? [])].map((option) => option.value)).toEqual(offered ? ['markdown', 'plain'] : []);
+    form?.requestSubmit();
+    await nextTick();
+    if (offered) {
+      expect(deriveFromOriginal).toHaveBeenCalledWith('orig', {
+        strategy: { preset: 'markdown', include_description: true },
+        setCurrent: true
+      });
+    }
+  });
+
   it('splits a CBZ original without a layout choice', async () => {
     sources.value = [source('orig', 'cbz'), source('conv', 'images')];
     const host = await mount();

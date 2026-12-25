@@ -656,10 +656,11 @@ to the newest such source the same way. Editing the content and changing its
 assets are refused as for a PDF source, and so is creating one through `POST
 …/sources`.
 
-`POST …/sources/{source-id}/derive` converts an archive source again and adds
-the result as a new source, answering `201` with its metadata. An optional JSON
+`POST …/sources/{source-id}/derive` converts an archive source again, or a
+[`file` source](#other-original-files) holding an FB2 file, and adds the result
+as a new source, answering `201` with its metadata. An optional JSON
 body carries `strategy`, in the same shape as the EPUB import strategy (it
-applies to an `epub` source and falls back to the configured one), and
+applies to an `epub` or FB2 source and falls back to the configured one), and
 `set_current`, which makes the new source current. Any other source is refused
 with `400 NOT_ARCHIVE_SOURCE`, and the request needs write access like every
 other change.
@@ -680,8 +681,10 @@ sources/{source-id}/
 The shelf does not check the extension, and the name may have none. It must
 still be a single safe file name: a path separator, `..` or a leading dot is
 refused. PlainShelf cannot read or convert the file, only keep it and give it
-back. Import creates such a source for a fixed list of
-[ebook file types](../getting-started.md#files-that-are-only-kept).
+back. The exception is a name ending in `.fb2`, `.fb2.zip` or `.fbz`, which
+`derive` can convert. Import creates such a source for an
+[FB2 file](../fb2-import.md), beside the converted text, and for a fixed list of
+[ebook file types that are only kept](../getting-started.md#files-that-are-only-kept).
 
 A `file` source can be the current source only in a book with no readable one,
 meaning nothing but `file`, `epub` and `cbz` sources. The reader then says the

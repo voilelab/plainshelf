@@ -474,18 +474,18 @@ const zhHant = {
     epubImport: {
       title: '匯入預設',
       description:
-        '每次匯入都會保留原檔；PlainShelf 能閱讀的格式會另外準備閱讀用的版本。只有 EPUB 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
+        '每次匯入都會保留原檔；PlainShelf 能閱讀的格式會另外準備閱讀用的版本。EPUB 與 FB2 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
       formats: {
         text: 'TXT 與 Markdown',
         textOutcome: '存成 UTF-8 文字，直接閱讀。',
         pdfOutcome: '保留原檔並直接閱讀。',
         cbzOutcome: '保留原檔；閱讀從中拆出的漫畫頁面。',
-        file: 'Kindle、FB2、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX',
+        file: 'Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX',
         fileOutcome: '保留原檔供下載；不能在 PlainShelf 閱讀。'
       },
-      presetLabel: 'EPUB：轉換成',
+      presetLabel: 'EPUB 與 FB2：轉換成',
       presetHelp:
-        'Markdown 以 H2 保存章節並保留支援的圖片；純文字沒有章節導覽，也不支援 Markdown 圖片。漫畫頁面適合由頁面圖片組成的 EPUB；沒有頁面圖片的 EPUB 會改轉成 Markdown。',
+        'Markdown 以 H2 保存章節並保留支援的圖片；純文字沒有章節導覽，也不支援 Markdown 圖片。漫畫頁面適合由頁面圖片組成的 EPUB；沒有頁面圖片的 EPUB 與所有 FB2 會改轉成 Markdown。',
       presetMarkdown: 'Markdown（章節標題）',
       presetPlain: '純文字',
       presetImages: '漫畫頁面（圖片）',
@@ -1791,9 +1791,9 @@ const zhHant = {
       title: '匯入書籍',
       done: '完成',
       closeLabel: '關閉匯入對話框',
-      description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。Kindle、FB2、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
+      description: '上傳 TXT、Markdown、EPUB、FB2、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
       fileLabel: '書籍檔案',
-      advanced: '進階：這次匯入的 EPUB 轉換方式',
+      advanced: '進階：這次匯入的轉換方式',
       groups: {
         count: '{count} 個檔案',
         original: '原檔',
@@ -1843,6 +1843,7 @@ const zhHant = {
       },
       results: {
         one: '已匯入 1 本書。',
+        notConverted: '有 {count} 個檔案無法轉換，只保存了原檔：{files}。原因寫在書籍頁面。',
         many: '已匯入 {count} 本書。',
         partial: '已匯入 {count} 本書，共 {total} 本。'
       }
@@ -1937,6 +1938,7 @@ const zhHant = {
     fileSource: {
       readOnly: '保留匯入時的原檔',
       notice: '這份內容保留匯入時的原檔，無法在這裡編輯或轉換。',
+      fb2Notice: '這份內容保留匯入時的 FB2 原檔，無法編輯；閱讀時使用由它轉換出來的版本。',
       archiveNotice: '這份內容保留匯入時的 EPUB 或 CBZ 原檔。閱讀時使用由它產生的版本，所以無法編輯，也不能設為目前版本。'
     },
     editor: {

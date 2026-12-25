@@ -17,6 +17,11 @@ type fileBook struct{ id, file, text string }
 
 func seedFileBooks(t *testing.T, name string) (env *apitest.Env, only, twin, mixed fileBook) {
 	t.Helper()
+	return seedFileBooksWith(t, name, anyFileBytes)
+}
+
+func seedFileBooksWith(t *testing.T, name, data string) (env *apitest.Env, only, twin, mixed fileBook) {
+	t.Helper()
 
 	libRoot := t.TempDir()
 	s, err := shelf.NewShelf(&shelf.ShelfConf{LibRoot: libRoot, LockMode: "none", BookCacheWriterID: "file-seed"})
@@ -39,7 +44,7 @@ func seedFileBooks(t *testing.T, name string) (env *apitest.Env, only, twin, mix
 			}
 			seeded.text = source.ID()
 		}
-		source, err := book.NewFileSource(name, strings.NewReader(anyFileBytes), shelf.NewSourceOptions{Format: shelf.BookFormatFile})
+		source, err := book.NewFileSource(name, strings.NewReader(data), shelf.NewSourceOptions{Format: shelf.BookFormatFile})
 		if err != nil {
 			t.Fatal(err)
 		}

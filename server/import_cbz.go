@@ -56,6 +56,7 @@ type imagesBook struct {
 type originalFile struct {
 	name   string
 	format string
+	kind   string
 	data   io.Reader
 }
 

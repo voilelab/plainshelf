@@ -180,7 +180,7 @@
           @set-current="onSetCurrentSource"
         />
         <div v-else-if="isFileSource && activeSourceId" class="file-source-notice" data-testid="file-source-notice">
-          <p>{{ isArchiveSource ? t('sources.fileSource.archiveNotice') : t('sources.fileSource.notice') }}</p>
+          <p>{{ fileNotice }}</p>
           <button
             v-if="writesEnabled && canMakeFileCurrent && activeSourceId !== book?.current_source"
             class="button"
@@ -191,8 +191,8 @@
             {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
           </button>
           <ArchiveDeriveForm
-            v-if="isArchiveSource && writesEnabled"
-            :format="activeSourceMeta?.format === 'cbz' ? 'cbz' : 'epub'"
+            v-if="derivableFormat && writesEnabled"
+            :format="derivableFormat"
             :busy="creating"
             :error="deriveError"
             @derive="onDeriveFromOriginal"
@@ -326,7 +326,10 @@ import {
 } from '@/features/sources/utils/chapterEdits';
 import { useI18n } from '@/i18n';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
-import { isArchiveFormat, isFileFormat, isReadableFormat, type DeriveSourceOptions } from '@/types/source';
+import {
+  isArchiveFormat, isFB2File, isFileFormat, isReadableFormat, originalFileName,
+  type DerivableFormat, type DeriveSourceOptions
+} from '@/types/source';
 import { findExternalImages } from '@/features/sources/utils/externalImages';
 import { countTextChapters } from '@/features/sources/utils/sourceConversions';
 import { sourceLabel } from '@/utils/sourceLabel';
@@ -413,6 +416,15 @@ const caretOffset = ref(0);
 const isImagesSource = computed(() => activeSourceMeta.value?.format === 'images');
 const isFileSource = computed(() => isFileFormat(activeSourceMeta.value?.format));
 const isArchiveSource = computed(() => isArchiveFormat(activeSourceMeta.value?.format));
+const derivableFormat = computed<DerivableFormat | null>(() => {
+  const format = activeSourceMeta.value?.format;
+  if (isArchiveFormat(format)) return format;
+  return format === 'file' && isFB2File(originalFileName(content.value) ?? '') ? 'fb2' : null;
+});
+const fileNotice = computed(() => {
+  if (isArchiveSource.value) return t('sources.fileSource.archiveNotice');
+  return derivableFormat.value === 'fb2' ? t('sources.fileSource.fb2Notice') : t('sources.fileSource.notice');
+});
 const canMakeFileCurrent = computed(() =>
   isReadableFormat(activeSourceMeta.value?.format)
   || (!isArchiveSource.value && !sources.value.some((source) => isReadableFormat(source.format)))

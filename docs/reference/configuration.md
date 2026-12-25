@@ -467,7 +467,9 @@ loopback HTTP; use HTTPS when credentials cross the network.
 ### `app_conf.epub_import_strategy`
 
 The default conversion options for an EPUB import that does not carry its own.
-See [EPUB import](../epub-import.md) for what each one produces.
+See [EPUB import](../epub-import.md) for what each one produces. An
+[FB2 import](../fb2-import.md) uses the same defaults, with `markdown` in place of
+`images`.
 
 | Key | Type | Default | What it does |
 |---|---|---|---|

@@ -204,7 +204,7 @@ var apiErrorTable = []struct {
 	{errNotArchiveSource, apiError{
 		code:    "NOT_ARCHIVE_SOURCE",
 		status:  http.StatusBadRequest,
-		message: "only an epub or cbz source can be converted again",
+		message: "only an epub, cbz or fb2 original can be converted",
 	}},
 	{shelf.ErrArchiveNotCurrent, apiError{
 		code:    "ARCHIVE_NOT_CURRENT",

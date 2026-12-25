@@ -16,11 +16,10 @@ const (
 	maxFileImportSize = 512 << 20
 )
 
-var readableImportExts = []string{".txt", ".md", ".epub", ".cbz", ".pdf"}
+var readableImportExts = []string{".txt", ".md", ".epub", ".cbz", ".pdf", ".fb2", ".fb2.zip", ".fbz"}
 
 var originalImportExts = []string{
 	".mobi", ".prc", ".azw", ".azw3", ".azw4", ".kfx",
-	".fb2", ".fb2.zip", ".fbz",
 	".kepub",
 	".cbr", ".cb7", ".cbt",
 	".djvu", ".docx",
@@ -36,9 +35,17 @@ var originalImportFormat = importFormat{
 	create:       (*importHandlers).createOriginalBook,
 }
 
+var fb2ImportFormat = importFormat{
+	label:        "fb2",
+	anyMediaType: true,
+	maxSize:      maxFileImportSize,
+	create:       (*importHandlers).createFB2Book,
+}
+
 func ImportPickerExts() []string {
-	exts := slices.Clone(readableImportExts)
-	for _, ext := range originalImportExts {
+	all := slices.Concat(readableImportExts, originalImportExts)
+	exts := make([]string, 0, len(all))
+	for _, ext := range all {
 		exts = append(exts, filepath.Ext(ext))
 	}
 	return exts
@@ -84,6 +91,9 @@ var importFormats = map[string]importFormat{
 		maxSize:       maxFileImportSize,
 		create:        (*importHandlers).createCBZBook,
 	},
+	".fb2":     fb2ImportFormat,
+	".fb2.zip": fb2ImportFormat,
+	".fbz":     fb2ImportFormat,
 	".pdf": {
 		label:         shelf.BookFormatPDF,
 		mediaTypes:    []string{"application/pdf", "application/x-pdf", "application/octet-stream"},
