@@ -8,6 +8,9 @@ import {
 } from 'vue-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@wailsio/runtime', () => import('#testing/wailsRuntime'));
+
+import { bindWails, emitWails, unbindWails } from '#testing/wailsRuntime';
 import { handleBack } from './useBackHandler';
 import {
   historyTraversalDirection,
@@ -63,6 +66,8 @@ afterEach(() => {
   mounted?.app.unmount();
   mounted?.host.remove();
   mounted = null;
+  vi.unstubAllGlobals();
+  unbindWails();
 });
 
 describe('history traversal direction', () => {
@@ -196,5 +201,76 @@ describe('unsaved changes guard', () => {
 
     controls.confirmLeave();
     expect(goBack).toHaveBeenCalledOnce();
+  });
+});
+
+describe('closing the desktop window', () => {
+  function bindDesktop() {
+    vi.stubGlobal('__PLAINSHELF_DESKTOP__', {});
+    const bindings = {
+      SetUnsavedChanges: vi.fn(async (_unsaved: boolean) => undefined),
+      AcknowledgeCloseRequest: vi.fn(async () => undefined),
+      DiscardAndClose: vi.fn(async () => undefined)
+    };
+    bindWails({ DesktopApp: bindings });
+    return bindings;
+  }
+
+  async function requestClose(bindings: ReturnType<typeof bindDesktop>): Promise<void> {
+    await vi.waitFor(() => {
+      emitWails('close-requested', null);
+      expect(bindings.AcknowledgeCloseRequest).toHaveBeenCalled();
+    });
+  }
+
+  it('reports each change of the dirty state in order and clears it on unmount', async () => {
+    const bindings = bindDesktop();
+    const dirty = ref(false);
+    const { router } = await mountGuard(dirty);
+
+    dirty.value = true;
+    dirty.value = false;
+    dirty.value = true;
+    await vi.waitFor(() =>
+      expect(bindings.SetUnsavedChanges.mock.calls).toEqual([[false], [true], [false], [true]])
+    );
+
+    dirty.value = false;
+    await router.push('/other');
+    await vi.waitFor(() => expect(bindings.SetUnsavedChanges).toHaveBeenCalledTimes(6));
+    expect(bindings.SetUnsavedChanges).toHaveBeenLastCalledWith(false);
+  });
+
+  it('asks before closing and keeps the editor when the user stays', async () => {
+    const bindings = bindDesktop();
+    const dirty = ref(true);
+    const { controls } = await mountGuard(dirty);
+
+    await requestClose(bindings);
+    expect(controls.showDiscardConfirmation.value).toBe(true);
+
+    controls.cancelLeave();
+    expect(dirty.value).toBe(true);
+    expect(bindings.DiscardAndClose).not.toHaveBeenCalled();
+  });
+
+  it('closes the app after the user discards the changes', async () => {
+    const bindings = bindDesktop();
+    const { controls } = await mountGuard(ref(true));
+
+    await requestClose(bindings);
+    controls.confirmLeave();
+
+    await vi.waitFor(() => expect(bindings.DiscardAndClose).toHaveBeenCalledOnce());
+  });
+
+  it('closes without asking when the changes were saved in the meantime', async () => {
+    const bindings = bindDesktop();
+    const { controls } = await mountGuard(ref(false));
+
+    await requestClose(bindings);
+
+    expect(controls.showDiscardConfirmation.value).toBe(false);
+    await vi.waitFor(() => expect(bindings.DiscardAndClose).toHaveBeenCalled());
   });
 });

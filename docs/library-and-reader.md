@@ -331,6 +331,14 @@ PlainShelf connects to the sites directly and does not use a proxy from the
 environment, and it refuses addresses on a private network. See [Requests to
 other websites](deployment-and-threat-model.md#requests-to-other-websites).
 
+## Closing the desktop app with unsaved changes
+
+If a source in the source editor, or the details on a book's page, still have
+unsaved changes when you close the desktop window or quit the app, PlainShelf
+asks first. **Keep editing** leaves the window and your changes as they are;
+**Discard** closes the app without saving them. If the window has stopped
+responding, the app closes after about five seconds without asking.
+
 ## Importing several files on macOS
 
 In the macOS desktop app you can select or drop several files at once, and
