@@ -51,6 +51,7 @@ vi.mock('@/providers/cacheScope', () => ({ cacheScopeKeyForEntry: (entry: { id: 
 vi.mock('@/features/mobile/utils/reloadIntoApp', () => ({ reloadIntoApp: mocks.reloadIntoApp }));
 vi.mock('@/features/mobile/components/MobileLanSharePanel.vue', () => ({ default: { render: () => null } }));
 
+import { handleBack } from '@/composables/useBackHandler';
 import MobileShelvesPanel from './MobileShelvesPanel.vue';
 
 const local = { id: 'e1', type: 'local', name: 'Phone', localShelfId: 'local-1' };
@@ -116,6 +117,19 @@ afterEach(() => {
 });
 
 describe('removing a local shelf', () => {
+  it('is called off by the Android back button', async () => {
+    const host = await mountPage();
+    [...host.querySelectorAll<HTMLButtonElement>('.mobile-shelves-item button')]
+      .find((b) => b.textContent?.trim() === 'Remove')!.click();
+    await flush();
+
+    expect(handleBack()).toBe(true);
+    await flush();
+    expect(host.querySelector('.mobile-shelves-confirm')).toBeNull();
+    expect(mocks.removeShelf).not.toHaveBeenCalled();
+    expect(handleBack()).toBe(false);
+  });
+
   it('keeps the entry, and the running app on it, when the removal fails', async () => {
     mocks.removeShelf.mockRejectedValue(new Error('plainshelf: background tasks are still running'));
 

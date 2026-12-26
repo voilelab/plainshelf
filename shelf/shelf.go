@@ -42,6 +42,7 @@ type Shelf struct {
 	close     func() error
 	shelfLock ShelfLock
 	structMu  sync.RWMutex
+	bookLocks sync.Map
 	bookCache *bookCache
 	ready     atomic.Bool
 	readyCh   chan struct{}

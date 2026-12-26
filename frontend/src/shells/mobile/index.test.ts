@@ -48,6 +48,7 @@ vi.mock('@/providers/movedReadingData', () => ({ settleMovedReadingData: h.settl
 vi.mock('@/providers/progressFiles', () => ({ settleProgressFiles: h.settleFiles }));
 vi.mock('@/providers/shell', () => ({ registerShell: h.registerShell }));
 vi.mock('./deviceDocumentStorage', () => ({ createMobileDeviceDocumentStorage: vi.fn() }));
+vi.mock('./backButton', () => ({ installBackButton: vi.fn() }));
 vi.mock('./shelfInfo', () => ({ activeMobileShelfInfo: vi.fn() }));
 vi.mock('./routerGuard', () => ({ installMobileRouterGuards: vi.fn() }));
 vi.mock('./shelfPicker', () => ({ createMobileShelfPicker: vi.fn() }));

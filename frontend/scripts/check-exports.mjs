@@ -66,7 +66,6 @@ const ALLOWED = new Set([
   'src/composables/useUnsavedChangesGuard.ts#historyTraversalDirection',
   'src/features/library/composables/useImportBook.ts#ImportUnit',
   'src/features/library/utils/bookDetail.ts#normalizeReadingPercent',
-  'src/features/library/utils/mobileBack.ts#MobileBackActions',
   'src/features/mobile/composables/usePCloudFolderBrowser.ts#PCloudFolderRef',
   'src/features/reader/composables/useReaderPresentation.ts#shouldUseMobileReader',
   'src/features/reader/composables/useReaderSettings.ts#DEFAULT_READER_FONT',

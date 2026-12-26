@@ -36,7 +36,7 @@ type pageDirectionRequest struct {
 }
 
 func (h *sourceHandlers) replacePages(w http.ResponseWriter, r *http.Request) {
-	source, ok := h.loadWritableSource(w, r, "failed to reorder source pages")
+	shelfData, book, source, ok := h.loadWritableSource(w, r, "failed to reorder source pages")
 	if !ok {
 		return
 	}
@@ -50,15 +50,12 @@ func (h *sourceHandlers) replacePages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.pageEdits.Lock()
-	defer h.pageEdits.Unlock()
-
-	pages, err := source.ReplacePages(request.MD5Hash, request.Pages)
+	pages, err := shelfData.ReplaceSourcePages(book.ID(), source.ID(), request.MD5Hash, request.Pages)
 	h.writePageEdit(w, r, pages, err, "failed to reorder source pages")
 }
 
 func (h *sourceHandlers) insertPage(w http.ResponseWriter, r *http.Request) {
-	source, ok := h.loadWritableSource(w, r, "failed to add source page")
+	shelfData, book, source, ok := h.loadWritableSource(w, r, "failed to add source page")
 	if !ok {
 		return
 	}
@@ -85,15 +82,12 @@ func (h *sourceHandlers) insertPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.pageEdits.Lock()
-	defer h.pageEdits.Unlock()
-
-	pages, err := source.InsertPage(md5Hash, position, data, ext)
+	pages, err := shelfData.InsertSourcePage(book.ID(), source.ID(), md5Hash, position, data, ext)
 	h.writePageEdit(w, r, pages, err, "failed to add source page")
 }
 
 func (h *sourceHandlers) deletePage(w http.ResponseWriter, r *http.Request) {
-	source, ok := h.loadWritableSource(w, r, "failed to delete source page")
+	shelfData, book, source, ok := h.loadWritableSource(w, r, "failed to delete source page")
 	if !ok {
 		return
 	}
@@ -107,15 +101,12 @@ func (h *sourceHandlers) deletePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.pageEdits.Lock()
-	defer h.pageEdits.Unlock()
-
-	pages, err := source.DeletePage(md5Hash, assetName)
+	pages, err := shelfData.DeleteSourcePage(book.ID(), source.ID(), md5Hash, assetName)
 	h.writePageEdit(w, r, pages, err, "failed to delete source page")
 }
 
 func (h *sourceHandlers) setPageDirection(w http.ResponseWriter, r *http.Request) {
-	source, ok := h.loadWritableSource(w, r, "failed to set page direction")
+	shelfData, book, source, ok := h.loadWritableSource(w, r, "failed to set page direction")
 	if !ok {
 		return
 	}
@@ -126,24 +117,25 @@ func (h *sourceHandlers) setPageDirection(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if err := source.SetPageDirection(request.PageDirection); err != nil {
+	updated, err := shelfData.SetSourcePageDirection(book.ID(), source.ID(), request.PageDirection)
+	if err != nil {
 		h.writeErr(w, r, err, "failed to set page direction")
 		return
 	}
 
-	h.writeJSON(w, http.StatusOK, source.GetMeta())
+	h.writeJSON(w, http.StatusOK, updated)
 }
 
-func (h *sourceHandlers) loadWritableSource(w http.ResponseWriter, r *http.Request, failure string) (*shelf.Source, bool) {
-	_, book, source, ok := h.loadBookSource(w, r)
+func (h *sourceHandlers) loadWritableSource(w http.ResponseWriter, r *http.Request, failure string) (*shelf.ShelfData, *shelf.Book, *shelf.Source, bool) {
+	shelfData, book, source, ok := h.loadBookSource(w, r)
 	if !ok {
-		return nil, false
+		return nil, nil, nil, false
 	}
 	if err := book.EnsureWritable(); err != nil {
 		h.writeErr(w, r, err, failure)
-		return nil, false
+		return nil, nil, nil, false
 	}
-	return source, true
+	return shelfData, book, source, true
 }
 
 func (h *sourceHandlers) writePageEdit(w http.ResponseWriter, r *http.Request, pages *shelf.PageList, err error, failure string) {

@@ -88,6 +88,10 @@
     {
       "name": "unknown-book-fields",
       "covers": "A writable schema v1 book.json carrying members this build does not know, one nested and one differing from title only in case: every known field reads as if they were absent, and the book stays editable."
+    },
+    {
+      "name": "unknown-source-fields",
+      "covers": "A schema v1 source meta.json carrying members this build does not know, one nested and one differing from format only in case: every known field reads as if they were absent."
     }
   ]
 }

@@ -24,7 +24,7 @@ func (s *Shelf) OpenFingerprintCache(algo FingerprintAlgo) (*FingerprintCache, e
 		Algo:       algo,
 		Logger:     s.Logger,
 		LiveBooks:  s.liveBookIDs,
-		RepairHash: (*Source).RepairContentHash,
+		RepairHash: s.repairSourceHash,
 	})
 	if err != nil {
 		return nil, util.Errorf("%w", err)

@@ -8,30 +8,10 @@ import {
 } from 'vue-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const mobile = vi.hoisted(() => ({
-  isMobileRuntime: vi.fn(() => false),
-  addListener: vi.fn(),
-  backHandler: null as null | (() => void),
-  remove: vi.fn().mockResolvedValue(undefined)
-}));
-
-const desktop = vi.hoisted(() => ({ active: false }));
-
 vi.mock('@wailsio/runtime', () => import('#testing/wailsRuntime'));
 
-vi.mock('@/providers/runtime', () => ({
-  isMobileRuntime: mobile.isMobileRuntime,
-  isWailsRuntime: () => desktop.active,
-  isDesktopHost: () => desktop.active,
-  isReaderRuntime: () => false
-}));
-
-vi.mock('@capacitor/app', () => ({
-  App: {
-    addListener: mobile.addListener
-  }
-}));
 import { bindWails, emitWails, unbindWails } from '#testing/wailsRuntime';
+import { handleBack } from './useBackHandler';
 import {
   historyTraversalDirection,
   useUnsavedChangesGuard
@@ -86,12 +66,8 @@ afterEach(() => {
   mounted?.app.unmount();
   mounted?.host.remove();
   mounted = null;
-  desktop.active = false;
+  vi.unstubAllGlobals();
   unbindWails();
-  mobile.isMobileRuntime.mockReturnValue(false);
-  mobile.addListener.mockReset();
-  mobile.backHandler = null;
-  mobile.remove.mockClear();
 });
 
 describe('history traversal direction', () => {
@@ -216,16 +192,10 @@ describe('unsaved changes guard', () => {
   });
 
   it('routes Android system back through the same dirty confirmation', async () => {
-    mobile.isMobileRuntime.mockReturnValue(true);
-    mobile.addListener.mockImplementation(async (_event: string, handler: () => void) => {
-      mobile.backHandler = handler;
-      return { remove: mobile.remove };
-    });
     const goBack = vi.fn();
     const { controls } = await mountGuard(ref(true), goBack);
-    await vi.waitFor(() => expect(mobile.backHandler).not.toBeNull());
 
-    mobile.backHandler?.();
+    expect(handleBack()).toBe(true);
     expect(controls.showDiscardConfirmation.value).toBe(true);
     expect(goBack).not.toHaveBeenCalled();
 
@@ -236,7 +206,7 @@ describe('unsaved changes guard', () => {
 
 describe('closing the desktop window', () => {
   function bindDesktop() {
-    desktop.active = true;
+    vi.stubGlobal('__PLAINSHELF_DESKTOP__', {});
     const bindings = {
       SetUnsavedChanges: vi.fn(async (_unsaved: boolean) => undefined),
       AcknowledgeCloseRequest: vi.fn(async () => undefined),

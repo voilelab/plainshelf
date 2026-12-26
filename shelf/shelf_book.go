@@ -242,12 +242,14 @@ func (s *Shelf) MoveBookAndEditMeta(bookID string, newFolders FolderPath, baseRe
 }
 
 func setEditedMeta(book *Book, baseRevision *string, edit func(*BookMeta)) error {
+	if baseRevision != nil {
+		if err := book.CheckRevision(*baseRevision); err != nil {
+			return util.Errorf("%w", err)
+		}
+	}
 	meta := book.GetMeta()
 	edit(meta)
-	if baseRevision == nil {
-		return book.SetMeta(meta)
-	}
-	return book.SetMetaAt(*baseRevision, meta)
+	return book.SetMeta(meta)
 }
 
 func (s *Shelf) undoBookMove(root fsutil.FS, movedPath, originalPath string, folders FolderPath) error {

@@ -37,7 +37,7 @@ func (h *bookHandlers) getCover(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *bookHandlers) updateCover(w http.ResponseWriter, r *http.Request) {
-	_, book, ok := h.loadBook(w, r)
+	shelfData, book, ok := h.loadBook(w, r)
 	if !ok {
 		return
 	}
@@ -81,7 +81,7 @@ func (h *bookHandlers) updateCover(w http.ResponseWriter, r *http.Request) {
 		ext = ".jpg"
 	}
 
-	if err := book.SetCover(data, ext); err != nil {
+	if err := shelfData.SetBookCover(book.ID(), data, ext); err != nil {
 		h.writeErr(w, r, err, "failed to update book cover")
 		return
 	}
@@ -90,12 +90,12 @@ func (h *bookHandlers) updateCover(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *bookHandlers) deleteCover(w http.ResponseWriter, r *http.Request) {
-	_, book, ok := h.loadBook(w, r)
+	shelfData, book, ok := h.loadBook(w, r)
 	if !ok {
 		return
 	}
 
-	if err := book.DeleteCover(); err != nil {
+	if err := shelfData.DeleteBookCover(book.ID()); err != nil {
 		h.writeErr(w, r, err, "failed to delete book cover")
 		return
 	}

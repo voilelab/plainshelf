@@ -1,0 +1,50 @@
+{
+  "folders": [
+    "/"
+  ],
+  "folder_meta": {},
+  "books": [
+    {
+      "path": "books/extended.bookpkg",
+      "folders": [],
+      "id": "s6x9zm4jr7pa3dge",
+      "title": "Extended source",
+      "format": "txt",
+      "authors": [],
+      "tags": [],
+      "identifiers": {},
+      "language": "en",
+      "comments": "",
+      "star": 0,
+      "created_at": "",
+      "updated_at": "",
+      "published_at": "",
+      "cover": "",
+      "cover_present": false,
+      "schema_version_on_disk": 1,
+      "read_only": false,
+      "nsfw": false,
+      "current_source_field": "20260601-090000",
+      "current_source": "20260601-090000",
+      "sources": [
+        {
+          "id": "20260601-090000",
+          "schema_version": 1,
+          "created_at": "2026-06-01T09:00:00Z",
+          "comment": "",
+          "format": "txt",
+          "page_direction": "",
+          "md5_hash": "1aa22cc3b8c95a5fde5df511a230c653",
+          "has_content": true,
+          "line_count": 1,
+          "char_count": 50,
+          "assets": [],
+          "pages": [],
+          "unlisted": [],
+          "size_bytes": 50
+        }
+      ]
+    }
+  ],
+  "book_caches": []
+}
