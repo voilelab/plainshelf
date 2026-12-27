@@ -145,6 +145,9 @@ interface DesktopAppBinding {
     offset: number,
     at: number
   ) => Promise<void>;
+  SetUnsavedChanges: (unsaved: boolean) => Promise<void>;
+  AcknowledgeCloseRequest: () => Promise<void>;
+  DiscardAndClose: () => Promise<void>;
 }
 
 type DeviceDocumentBinding = Pick<
@@ -286,6 +289,25 @@ export function onDesktopLANShareChanged(
 ): () => void {
   if (!inDesktopApp()) return () => {};
   return onWailsEvent('lan-share-changed', (data) => callback(data as DesktopLANShareStatus));
+}
+
+let unsavedReports: Promise<void> = Promise.resolve();
+
+export function reportDesktopUnsavedChanges(unsaved: boolean): void {
+  if (!inDesktopApp()) return;
+  unsavedReports = unsavedReports
+    .then(() => callDesktop('SetUnsavedChanges', unsaved))
+    .catch(() => undefined);
+}
+
+export function onDesktopCloseRequested(
+  requestLeave: (close: () => Promise<void>) => void
+): () => void {
+  if (!inDesktopApp()) return () => {};
+  return onWailsEvent('close-requested', () => {
+    requestLeave(() => callDesktop('DiscardAndClose'));
+    void callDesktop('AcknowledgeCloseRequest').catch(() => undefined);
+  });
 }
 
 export async function importDesktopBookFromLocalPath(

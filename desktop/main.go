@@ -25,6 +25,7 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
+		ShouldQuit: func() bool { return !app.beforeClose(context.Background()) },
 		OnShutdown: app.Shutdown,
 	})
 	appMenu, err := toWailsMenu(applicationMenu(app, runtime.GOOS))

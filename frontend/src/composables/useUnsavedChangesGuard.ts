@@ -4,6 +4,7 @@ import {
   onMounted,
   ref,
   toValue,
+  watch,
   type MaybeRefOrGetter
 } from 'vue';
 import {
@@ -12,6 +13,7 @@ import {
   useRouter,
   type RouteLocationNormalized
 } from 'vue-router';
+import { onDesktopCloseRequested, reportDesktopUnsavedChanges } from '@/api/desktop';
 import { useBackHandler } from '@/composables/useBackHandler';
 
 type LeaveAction = () => void | Promise<unknown>;
@@ -49,6 +51,7 @@ export function useUnsavedChangesGuard(
   const pendingLeave = ref<LeaveAction | null>(null);
   const showDiscardConfirmation = computed(() => pendingLeave.value !== null);
   let allowNextRouteLeave = false;
+  let stopCloseRequests: (() => void) | null = null;
 
   function dirtyNow(): boolean {
     options.beforeCheck?.();
@@ -118,11 +121,17 @@ export function useUnsavedChangesGuard(
 
   useBackHandler(true, () => requestLeave());
 
+  watch(() => toValue(isDirty), reportDesktopUnsavedChanges, { flush: 'sync' });
+
   onMounted(() => {
+    reportDesktopUnsavedChanges(toValue(isDirty));
+    stopCloseRequests = onDesktopCloseRequested(requestLeave);
     window.addEventListener('beforeunload', onBeforeUnload);
   });
 
   onBeforeUnmount(() => {
+    stopCloseRequests?.();
+    reportDesktopUnsavedChanges(false);
     window.removeEventListener('beforeunload', onBeforeUnload);
   });
 
