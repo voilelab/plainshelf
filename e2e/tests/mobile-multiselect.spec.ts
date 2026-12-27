@@ -26,7 +26,7 @@ async function longPressWithCompatibilityClick(page: Page, row: Locator): Promis
   await row.click();
 }
 
-test('mobile library marks download state on every row and refreshes it after a batch download', async ({ page }) => {
+test('mobile library marks download state on every row, refreshes it after a batch download, and keeps its place', async ({ page }) => {
   const { baseUrl } = getServer();
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -54,6 +54,20 @@ test('mobile library marks download state on every row and refreshes it after a 
   await downloadDialog.getByRole('button', { name: 'Close' }).click();
 
   await expect(badge).toHaveText('Downloaded');
+
+  await page.setViewportSize({ width: 390, height: 420 });
+  const scroller = page.locator('.main-scroll');
+  const scrollTop = () => scroller.evaluate((element) => Math.round(element.scrollTop));
+  await scroller.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  const left = await scrollTop();
+  expect(left).toBeGreaterThan(100);
+  await row.evaluate((element: HTMLElement) => element.click());
+  await expect(page.getByRole('heading', { name: 'download-state-hello' })).toBeInViewport();
+  expect(await scrollTop(), 'the book page opens at its top').toBe(0);
+
+  await page.goBack();
+  await expect(row).toBeVisible();
+  await expect.poll(scrollTop, { message: 'back returns to where the book was picked' }).toBe(left);
 });
 
 test('mobile library keeps the download badge inside its row and notices above the tab bar', async ({ page }) => {
