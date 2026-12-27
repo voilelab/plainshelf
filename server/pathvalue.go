@@ -25,12 +25,8 @@ func readSourceID(r *http.Request) (string, error) {
 	return decodePathID("source_id", r.PathValue("source_id"))
 }
 
-// readAssetName deliberately does not url.PathUnescape, unlike its neighbours
-// here: ServeMux has already unescaped the wildcard, so decoding a second time
-// rewrites any name that legitimately contains a percent escape. A file named
-// "chart%20one.png" would be read as "chart one.png" and quietly serve a
-// different file.
-
+// net/http.ServeMux has already unescaped the wildcard: unescaping again would
+// serve "chart one.png" for a file named "chart%20one.png".
 func readAssetName(r *http.Request) (string, error) {
 
 	assetName := r.PathValue("asset_name")

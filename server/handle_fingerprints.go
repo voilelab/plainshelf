@@ -146,9 +146,8 @@ func (h *fingerprintHandlers) findSimilarBooks(w http.ResponseWriter, r *http.Re
 
 	confirmed := r.URL.Query().Get("confirm") == "1"
 	if confirmed {
-		// http.Server.WriteTimeout installs a connection deadline before this
-		// handler runs. Move it for this request only; extending the browser's
-		// timeout cannot keep a server-side 60-second deadline alive.
+		// http.Server.WriteTimeout sets the connection's write deadline before the
+		// handler runs.
 		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(confirmedSimilarTimeout)); err != nil && !errors.Is(err, http.ErrNotSupported) {
 			h.Warn("failed to extend the confirmed similarity response deadline", "error", err)
 		}
