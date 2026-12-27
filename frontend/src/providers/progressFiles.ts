@@ -3,6 +3,7 @@ import { currentCacheScopeKey } from '@/providers/cacheScope';
 import {
   CACHE_DIRECTORY,
   deleteFileIgnoringMissing,
+  encode,
   isMissingError,
   LEGACY_BOOKS_DIR,
   scopeDir,
@@ -47,16 +48,46 @@ async function readProgressFile(path: string): Promise<ProgressEntry | null> {
   }
 }
 
-async function listProgressFiles(booksDir: string): Promise<ProgressFile[]> {
+async function moveProgressFiles(shelfKey: string, booksDir: string, names: string[]): Promise<unknown[]> {
+  const failures: unknown[] = [];
   const found: ProgressFile[] = [];
-  for (const name of await listDirectories(booksDir)) {
+  for (const name of names) {
     const path = `${booksDir}/${name}/progress.json`;
-    const entry = await readProgressFile(path);
-    if (entry) {
-      found.push({ path, bookID: decodeURIComponent(name), entry });
+    try {
+      const entry = await readProgressFile(path);
+      if (entry) found.push({ path, bookID: decodeURIComponent(name), entry });
+    } catch (err) {
+      failures.push(err);
     }
   }
-  return found;
+  if (found.length === 0) return failures;
+  try {
+    await mergeLocalReadingProgress(
+      shelfKey,
+      Object.fromEntries(found.map(({ bookID, entry }) => [bookID, entry]))
+    );
+    for (const { path } of found) {
+      await deleteFileIgnoringMissing(path);
+    }
+  } catch (err) {
+    failures.push(err);
+  }
+  return failures;
+}
+
+async function moveOrThrow(shelfKey: string, booksDir: string, names: string[]): Promise<void> {
+  if (!shelfKey) return;
+  const failures = await moveProgressFiles(shelfKey, booksDir, names);
+  if (failures.length > 0) throw failures[0];
+}
+
+export function moveBookProgressFile(shelfKey: string, booksDir: string, bookID: string): Promise<void> {
+  return moveOrThrow(shelfKey, booksDir, [encode(bookID)]);
+}
+
+export async function moveShelfProgressFiles(shelfKey: string): Promise<void> {
+  const booksDir = `${scopeDir(shelfKey)}/books`;
+  await moveOrThrow(shelfKey, booksDir, await listDirectories(booksDir));
 }
 
 async function listShelfBooksDirs(): Promise<Array<{ shelfKey: string; booksDir: string }>> {
@@ -77,21 +108,17 @@ export async function settleProgressFiles(): Promise<void> {
     if (localStorage.getItem(SETTLED_KEY)) {
       return;
     }
+    const failures: unknown[] = [];
     for (const { shelfKey, booksDir } of await listShelfBooksDirs()) {
-      const files = await listProgressFiles(booksDir);
-      if (files.length === 0) {
-        continue;
-      }
-      await mergeLocalReadingProgress(
-        shelfKey,
-        Object.fromEntries(files.map(({ bookID, entry }) => [bookID, entry]))
-      );
-      for (const { path } of files) {
-        await deleteFileIgnoringMissing(path);
+      try {
+        failures.push(...await moveProgressFiles(shelfKey, booksDir, await listDirectories(booksDir)));
+      } catch (err) {
+        failures.push(err);
       }
     }
+    if (failures.length > 0) throw new AggregateError(failures);
     localStorage.setItem(SETTLED_KEY, '1');
   } catch (err) {
-    console.error('Could not move the reading positions out of the downloads; the next start retries.', err);
+    console.error('Could not move all reading positions out of the downloads; the next start retries.', err);
   }
 }

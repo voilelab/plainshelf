@@ -114,6 +114,7 @@ import { useI18n } from '@/i18n';
 import MobileLanSharePanel from '@/features/mobile/components/MobileLanSharePanel.vue';
 import { LocalShelf, localShelfErrorKey, localShelfExportFileName } from '@/providers/localShelf';
 import { removeCacheScope } from '@/providers/mobileCacheFs';
+import { moveShelfProgressFiles } from '@/providers/progressFiles';
 import { cacheScopeKeyForEntry } from '@/providers/cacheScope';
 import {
   addShelfEntry,
@@ -339,6 +340,9 @@ async function onRemove(): Promise<void> {
       const remaining = entries.value.filter((entry) => entry.id !== target.id);
       const cacheScope = cacheScopeKeyForEntry(target);
       const sharedCache = remaining.some((entry) => cacheScopeKeyForEntry(entry) === cacheScope);
+      if (!sharedCache) {
+        await moveShelfProgressFiles(cacheScope);
+      }
       if (target.type === 'pcloud' || target.type === 'dav') {
         const peers = remaining.filter((entry) => entry.type === target.type);
         const scopes = await Promise.all(peers.map(offlineScopeForEntry));
