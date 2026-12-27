@@ -1,6 +1,6 @@
 <template>
   <!-- Reka UI 2.10.5 SplitterPanel applies inline overflow: hidden (utils/style.ts). -->
-  <div class="main-scroll">
+  <div ref="scrollContainer" class="main-scroll">
     <div v-if="readOnlyBannerKey" class="read-only-banner" role="status">
       {{ t(readOnlyBannerKey) }}
     </div>
@@ -14,7 +14,7 @@
 
     <ShelfCredentialNotice v-if="hasActiveShelf && route.name !== 'mobile-shelf-reconnect'" />
 
-    <div class="page-area" :class="{ 'page-area-tabbar': isMobileShell }">
+    <div ref="pageArea" class="page-area" :class="{ 'page-area-tabbar': isMobileShell }">
       <RouterView v-if="canShowRouteContent" />
       <ShelfUnavailablePanel v-else />
     </div>
@@ -22,10 +22,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, type RouteLocationRaw } from 'vue-router';
 import MainTopbar from '@/components/MainTopbar.vue';
 import ShelfCredentialNotice from '@/components/ShelfCredentialNotice.vue';
+import { usePageScroll } from '@/composables/usePageScroll';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useI18n } from '@/i18n';
 import ShelfUnavailablePanel from '@/layouts/components/ShelfUnavailablePanel.vue';
@@ -43,6 +44,10 @@ const { t } = useI18n();
 const route = useRoute();
 const { writeDisabledReason } = useWriteAccess();
 const isMobileShell = isMobileRuntime();
+
+const scrollContainer = ref<HTMLElement | null>(null);
+const pageArea = ref<HTMLElement | null>(null);
+usePageScroll(scrollContainer, pageArea);
 
 const readOnlyBannerKey = computed(() => {
   if (writeDisabledReason.value === 'server-read-only') {
