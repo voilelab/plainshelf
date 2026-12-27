@@ -1318,6 +1318,30 @@ describe('MobileBookshelfProvider downloadSource', () => {
     await expect(offline(cache).downloadSource('b1', 'src-1')).resolves.toEqual({ blob: original, name: 'A-B.pdf' });
   });
 
+  it('exports each version under a name of its own, the current one under the title alone', async () => {
+    const cache = await cachedText('txt', 'one');
+    await cache.saveDownloadedBook({
+      book: makeBook('b1', { title: 'A/B', current_source: 'src-1' }),
+      sources: [
+        { ...makeSource('src-1'), format: 'txt' },
+        { ...makeSource('src-2'), format: 'txt' },
+        { ...makeSource('src-3'), format: 'md' },
+        { ...makeSource('src-4'), format: 'file' }
+      ],
+      downloaded_at: '2026-01-01T00:00:00Z'
+    });
+    await cache.saveCachedSourceContent('b1', 'src-2', 'two');
+    await cache.saveCachedSourceContent('b1', 'src-3', 'three');
+    await cache.saveCachedSourceContent('b1', 'src-4', 'notes.TXT');
+    await cache.saveCachedAsset('b1', 'src-4', 'notes.TXT', new Blob(['four']));
+    const provider = offline(cache);
+
+    const names = await Promise.all(['src-1', 'src-2', 'src-3', 'src-4'].map(async (id) =>
+      (await provider.downloadSource('b1', id)).name
+    ));
+    expect(names).toEqual(['A-B.txt', 'A-B (src-2).txt', 'A-B.md', 'A-B (src-4).TXT']);
+  });
+
   it.each([['book.xyz', 'A-B.xyz'], ['README', 'A-B']])('exports the file original %s as %s', async (stored, name) => {
     const cache = await cachedText('file', `${stored}\n`);
     const original = new Blob(['any bytes']);

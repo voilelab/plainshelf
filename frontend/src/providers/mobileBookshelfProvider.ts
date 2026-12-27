@@ -99,6 +99,22 @@ function presentPageNames(pageList: SourcePageList): string[] {
   return [...new Set(pageList.pages.filter((page) => !page.missing).map((page) => page.name))];
 }
 
+function exportExtension(source: SourceMeta, content: string): string {
+  switch (source.format) {
+    case 'file':
+      return fileExtension(originalFileName(content) ?? '');
+    case 'images':
+      return '.cbz';
+    case 'md':
+    case 'pdf':
+    case 'epub':
+    case 'cbz':
+      return `.${source.format}`;
+    default:
+      return '.txt';
+  }
+}
+
 function textSourceAssets(
   book: Book,
   sources: SourceMeta[],
@@ -403,19 +419,30 @@ export class MobileBookshelfProvider implements BookshelfReader {
     ]);
     if (!book || !source || content === null || source.format === 'images') return null;
 
-    const base = sanitizeDownloadName(book.title || book.id);
+    const extension = exportExtension(source, content);
+    const title = sanitizeDownloadName(book.title || book.id);
+    const sharesName = sourceId !== book.current_source
+      && (await this.cachedExportExtensions(bookId, sourceId)).includes(extension.toLowerCase());
+    const name = `${title}${sharesName ? ` (${sourceId})` : ''}${extension}`;
     if (isFileFormat(source.format)) {
       const original = originalFileName(content);
       if (!original) return null;
       const blob = await this.cache.getCachedAsset(bookId, sourceId, original);
-      const extension = source.format === 'file' ? fileExtension(original) : `.${source.format}`;
-      return blob && { blob, name: `${base}${extension}` };
+      return blob && { blob, name };
     }
     if (source.format === 'md' && referencedAssetNames(content).length > 0) return null;
     return {
       blob: new Blob([content], { type: 'text/plain;charset=utf-8' }),
-      name: `${base}.${source.format === 'md' ? 'md' : 'txt'}`
+      name
     };
+  }
+
+  private async cachedExportExtensions(bookId: string, exceptSourceId: string): Promise<string[]> {
+    const others = (await this.cache.listCachedSources(bookId)).filter(({ id }) => id !== exceptSourceId);
+    return Promise.all(others.map(async (source) => {
+      const content = source.format === 'file' ? await this.cache.getCachedSourceContent(bookId, source.id) : null;
+      return exportExtension(source, content ?? '').toLowerCase();
+    }));
   }
 
   async getSourceAssetsBundle(bookId: string, sourceId: string, names: string[]): Promise<Blob> {
