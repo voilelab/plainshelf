@@ -568,7 +568,17 @@ it('loads configured failed virtual shelves and refreshes runtime shelves after 
   expect(m.shelfOpError.value).not.toContain('secret');
 });
 
-
+it('does not blame the network when a local shelf fails to open again', async () => {
+  const local = { id: 'usb', name: 'USB', source: '', url: '', read_only: false, open_error: 'locked' };
+  provider.value = {
+    listShelfDetails: vi.fn().mockResolvedValue([local]),
+    retryShelf: vi.fn().mockRejectedValue(new Error('locked'))
+  };
+  const m = useShelfForm();
+  await m.ensureShelvesLoaded();
+  await m.retryShelf('usb');
+  expect(m.shelfOpError.value).toBe('Could not open this shelf.');
+});
 
 describe('LAN QR import', () => {
   const listed = [{ id: 'one', name: 'One', url: 'http://lan/dav/one/' }];

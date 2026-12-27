@@ -58,6 +58,13 @@ a directory you back up separately, choose **Existing folder** and
 type the **Folder path** in or pick it with **Browse**; a directory you chose is
 kept even if you then change the name.
 
+If a shelf cannot be opened at startup, for example because its drive is
+unreachable or another PlainShelf holds its lock, the app starts anyway and says
+which shelf was skipped and why. The shelf stays listed in **Settings →
+Shelves** with that reason: fix the cause and choose **Retry**, or **Delete** to
+take it off the list. The app waits only a few seconds for a locked shelf. The
+server differs: it refuses to start when one of its shelves cannot be opened.
+
 ### On the server
 
 The server, Docker included, takes its shelves from the config file: its

@@ -620,6 +620,50 @@ it('shows source and safe failure state with retry and remove, without local-onl
   app.unmount();
 });
 
+it('shows why a local desktop shelf is closed, with retry and remove', () => {
+  state.desktop = true;
+  const retryShelf = vi.fn();
+  const requestRemoveShelf = vi.fn();
+  mgmt.value = buildManagement({
+    shelves: ref([
+      { id: 'usb', name: 'USB', source: '', open_error: 'mkdir /mnt/usb: permission denied' }
+    ]),
+    retryShelf,
+    requestRemoveShelf
+  });
+  const { host, app } = mount();
+  const row = host.querySelector('tbody tr')!;
+  expect(row.textContent).toContain('Could not open this shelf: mkdir /mnt/usb: permission denied');
+  expect(row.textContent).not.toContain('needs your permission');
+  expect(row.textContent).not.toContain('Modify');
+  const click = (label: string) =>
+    Array.from(row.querySelectorAll('button')).find((b) => b.textContent?.trim() === label)?.click();
+  click('Retry');
+  click('Delete');
+  expect(retryShelf).toHaveBeenCalledWith('usb');
+  expect(requestRemoveShelf).toHaveBeenCalledWith(expect.objectContaining({ id: 'usb' }));
+  expect(hasButton(host, 'Add a shelf')).toBe(true);
+  app.unmount();
+});
+
+it('exports the book cache of open shelves only', async () => {
+  state.desktop = true;
+  shelvesApi.exportShelfBookCache.mockResolvedValue(undefined);
+  mgmt.value = buildManagement({
+    shelves: ref([
+      { id: 'usb', name: 'USB', source: '', open_error: 'gone' },
+      { id: 'local', name: 'Local', source: '', open_error: '' }
+    ])
+  });
+  const { host, app } = mount();
+  Array.from(host.querySelectorAll('button'))
+    .find((b) => b.textContent?.trim() === 'Update now')
+    ?.click();
+  await settle();
+  expect(shelvesApi.exportShelfBookCache.mock.calls).toEqual([['local']]);
+  app.unmount();
+});
+
 it('hides the read-only toggle while modifying a virtual shelf', () => {
   mgmt.value = buildManagement({
     showModifyShelfModal: ref(true),
