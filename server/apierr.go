@@ -216,6 +216,11 @@ var apiErrorTable = []struct {
 		status:  http.StatusConflict,
 		message: "a file source can only be downloaded; it is current only in a book with no readable source",
 	}},
+	{shelf.ErrPackageLink, apiError{
+		code:    "BOOK_LINK_NOT_INSIDE",
+		status:  http.StatusConflict,
+		message: "the book's folder holds a symbolic link that does not lead to another place inside the book; replace or remove the link, then download again",
+	}},
 
 	{fsutil.ErrSourceUnauthorized, apiError{
 		code:    "SOURCE_UNAUTHORIZED",

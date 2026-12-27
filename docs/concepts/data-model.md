@@ -509,7 +509,9 @@ is not mistaken for a complete one.
 
 `GET /api/shelves/{shelf_id}/books/{book_id}/package.zip` streams the whole
 `.bookpkg` folder as a zip. It leaves out PlainShelf's own unfinished temporary
-files and nothing else. After the last file it lists the folder again and
+files and nothing else. A symbolic link is packed as what it points to; one that
+leads out of the book's folder, or back to a folder that holds it, is refused
+with `409 BOOK_LINK_NOT_INSIDE`. After the last file it lists the folder again and
 compares names, sizes, and modification times with the first listing; if
 anything differs, it closes the connection without finishing the zip, so the
 file cannot be opened. An edit that keeps a file's size and falls within the

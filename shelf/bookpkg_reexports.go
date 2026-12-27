@@ -60,6 +60,7 @@ var (
 	ErrArchiveNotCurrent              = bookpkg.ErrArchiveNotCurrent
 	ErrFileNotCurrent                 = bookpkg.ErrFileNotCurrent
 	ErrPackageChanged                 = bookpkg.ErrPackageChanged
+	ErrPackageLink                    = bookpkg.ErrPackageLink
 )
 
 type MalformedMetadataError = bookpkg.MalformedMetadataError
