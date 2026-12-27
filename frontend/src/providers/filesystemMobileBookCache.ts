@@ -24,6 +24,7 @@ import {
   writeJsonFile,
   writeTextFile
 } from './mobileCacheFs';
+import { moveBookProgressFile } from './progressFiles';
 
 
 
@@ -88,7 +89,9 @@ export class FilesystemMobileBookCache implements MobileBookCache {
   }
 
   async removeDownloadedBook(bookId: string): Promise<void> {
+    const scopeKey = currentCacheScopeKey();
     const booksDir = await this.resolveBooksDir();
+    await moveBookProgressFile(scopeKey, booksDir, bookId);
     await deleteFileIgnoringMissing(manifestPath(booksDir, bookId));
     await rmdirIgnoringMissing(bookDir(booksDir, bookId));
   }

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   removeVirtualShelfOffline: vi.fn(),
   sourceShelfOfflineScope: vi.fn(),
   removeCacheScope: vi.fn(),
+  moveShelfProgressFiles: vi.fn(),
   exportShelf: vi.fn(),
   importShelf: vi.fn(),
   addShelfEntry: vi.fn(),
@@ -47,6 +48,7 @@ vi.mock('@/providers/localShelf', async (importOriginal) => ({
   }
 }));
 vi.mock('@/providers/mobileCacheFs', () => ({ removeCacheScope: mocks.removeCacheScope }));
+vi.mock('@/providers/progressFiles', () => ({ moveShelfProgressFiles: mocks.moveShelfProgressFiles }));
 vi.mock('@/providers/cacheScope', () => ({ cacheScopeKeyForEntry: (entry: { id: string; scope?: string }) => entry.scope ?? entry.id }));
 vi.mock('@/features/mobile/utils/reloadIntoApp', () => ({ reloadIntoApp: mocks.reloadIntoApp }));
 vi.mock('@/features/mobile/components/MobileLanSharePanel.vue', () => ({ default: { render: () => null } }));
@@ -91,6 +93,7 @@ async function removeFirst(): Promise<HTMLElement> {
 beforeEach(() => {
   mocks.removeVirtualShelfOffline.mockReset().mockResolvedValue(undefined);
   mocks.removeCacheScope.mockReset().mockResolvedValue(undefined);
+  mocks.moveShelfProgressFiles.mockReset().mockResolvedValue(undefined);
   mocks.sourceShelfOfflineScope.mockReset().mockImplementation(async ({ url, username }) => {
     const canonical = new URL(url);
     if (!canonical.pathname.endsWith('/')) canonical.pathname += '/';
@@ -433,5 +436,30 @@ describe('removing entries that share a scope', () => {
     await removeFirst();
     expect(mocks.removeVirtualShelfOffline).toHaveBeenCalledWith({ scope: 'alias', source: 'webdav', url: target.davUrl, username: 'alice' });
     expect(mocks.removeCacheScope).toHaveBeenCalledWith('alias');
+  });
+});
+
+describe('removing a server shelf with reading positions among its downloads', () => {
+  beforeEach(() => {
+    mocks.loadShelfEntries.mockResolvedValue({ entries: [server, local], activeEntryID: 'e1' });
+  });
+
+  it('moves the positions out before the downloads go', async () => {
+    await removeFirst();
+
+    expect(mocks.moveShelfProgressFiles).toHaveBeenCalledWith('e2');
+    expect(mocks.moveShelfProgressFiles.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.removeCacheScope.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('keeps the shelf and its downloads when they cannot be moved', async () => {
+    mocks.moveShelfProgressFiles.mockRejectedValue(new Error('read failed'));
+
+    const host = await removeFirst();
+
+    expect(mocks.deleteShelfEntry).not.toHaveBeenCalled();
+    expect(mocks.removeCacheScope).not.toHaveBeenCalled();
+    expect(host.querySelector('.mobile-shelves-error')?.textContent).toContain('read failed');
   });
 });
