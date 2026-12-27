@@ -81,6 +81,11 @@ one book or to move the book to another shelf; see
 If the book changes while the zip is being made, the download fails instead of
 saving a mix of old and new files. Download it again.
 
+If you put a symbolic link in the book's folder, the zip holds a copy of what it
+points to, as long as that is inside the same book. A link to anywhere else, such
+as another book, makes the download fail, so the zip never holds other files of
+yours and is never missing one without telling you.
+
 ## Viewing an original EPUB in the browser
 
 In a web browser, a book with a kept EPUB original has **View original EPUB** on

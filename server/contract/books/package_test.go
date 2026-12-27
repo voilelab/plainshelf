@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"mime"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -52,4 +53,15 @@ func TestAPIBookPackageReadOnlyShelf(t *testing.T) {
 	if _, err := zr.Open(dir + "/" + shelf.BookMetaFile); err != nil {
 		t.Errorf("package has no book.json: %v", err)
 	}
+}
+
+func TestAPIBookPackageOutsideLink(t *testing.T) {
+	env := apitest.New(t)
+	bookID := apitest.ImportTextBook(t, env, "Linked", "", "linked.txt", "text").Meta.ID
+	if err := os.Symlink("..", filepath.Join(filepath.Dir(env.BookMetaPath(t, bookID)), "link")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	rec := env.Get(apitest.BookURL(bookID, "package.zip"))
+	apitest.AssertErrorEnvelope(t, rec, http.StatusConflict, "BOOK_LINK_NOT_INSIDE",
+		"the book's folder holds a symbolic link that does not lead to another place inside the book; replace or remove the link, then download again")
 }

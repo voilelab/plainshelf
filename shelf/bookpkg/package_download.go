@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"os"
 	"path"
 	"slices"
 	"strings"
@@ -14,6 +15,8 @@ import (
 )
 
 var ErrPackageChanged = util.NewError("the book changed while it was being packed")
+
+var ErrPackageLink = util.NewError("the book folder holds a link that does not lead to another place inside the book")
 
 type packageEntry struct {
 	relPath string
@@ -53,7 +56,7 @@ func listPackage(root fsutil.ReadFS, folder, relDir string) ([]packageEntry, err
 		relPath := path.Join(relDir, child.Name())
 		info, err := child.Info()
 		if err == nil && info.Mode()&fs.ModeSymlink != 0 {
-			info, err = root.Stat(path.Join(folder, relPath))
+			info, err = followPackageLink(root, folder, relPath)
 		}
 		if err != nil {
 			return nil, util.Errorf("%w", err)
@@ -79,6 +82,32 @@ func listPackage(root fsutil.ReadFS, folder, relDir string) ([]packageEntry, err
 		slices.SortFunc(entries, func(a, b packageEntry) int { return strings.Compare(a.relPath, b.relPath) })
 	}
 	return entries, nil
+}
+
+func followPackageLink(root fsutil.ReadFS, folder, relPath string) (fs.FileInfo, error) {
+	within, ok := root.(fsutil.StatWithinFS)
+	if !ok {
+		return nil, util.Errorf("%w: %s", ErrPackageLink, relPath)
+	}
+	target, err := within.StatWithin(folder, relPath)
+	if err != nil {
+		return nil, util.Errorf("%w: %s: %w", ErrPackageLink, relPath, err)
+	}
+	if !target.IsDir() {
+		return target, nil
+	}
+	for dir := path.Dir(relPath); ; dir = path.Dir(dir) {
+		parent, err := within.StatWithin(folder, dir)
+		if err != nil {
+			return nil, util.Errorf("%w", err)
+		}
+		if os.SameFile(target, parent) {
+			return nil, util.Errorf("%w: %s leads back to a folder that holds it", ErrPackageLink, relPath)
+		}
+		if dir == "." {
+			return target, nil
+		}
+	}
 }
 
 func (d *PackageDownload) Write(w io.Writer) error {

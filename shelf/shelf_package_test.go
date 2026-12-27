@@ -133,6 +133,58 @@ func TestBookPackageOpensInAnotherShelf(t *testing.T) {
 	}
 }
 
+func linkInBook(t *testing.T, libRoot string, book *Book, target string) {
+	t.Helper()
+
+	if err := os.Symlink(filepath.FromSlash(target), filepath.Join(libRoot, book.PackagePath(), "link")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+}
+
+func openReadOnly(t *testing.T, libRoot, bookID string) *Book {
+	t.Helper()
+
+	book, err := newTestShelf(t, &ShelfConf{LibRoot: libRoot, ReadOnly: true}).GetBook(bookID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return book
+}
+
+func TestBookPackageFollowsLinkInBook(t *testing.T) {
+	libRoot := t.TempDir()
+	_, book := seedPackageBook(t, libRoot)
+	linkInBook(t, libRoot, book, path.Join(SourcesFolder, book.CurrentSource()))
+	for name, opened := range map[string]*Book{"writable": book, "read-only": openReadOnly(t, libRoot, book.ID())} {
+		text, err := fs.ReadFile(packBook(t, opened), path.Join(path.Base(book.PackagePath()), "link", SourceFile))
+		if err != nil || !strings.HasPrefix(string(text), "# Map") {
+			t.Errorf("%s shelf: linked text = %q, %v", name, text, err)
+		}
+	}
+}
+
+func TestBookPackageRefusesOutsideLink(t *testing.T) {
+	for name, target := range map[string]string{
+		"another book":      "../../other.bookpkg",
+		"another book file": "../../other.bookpkg/book.json",
+		"app folder":        "../../../app",
+		"outside the shelf": "../../../..",
+		"the book itself":   ".",
+		"nothing":           "missing",
+	} {
+		t.Run(name, func(t *testing.T) {
+			libRoot := t.TempDir()
+			_, book := seedPackageBook(t, libRoot)
+			linkInBook(t, libRoot, book, target)
+			for name, opened := range map[string]*Book{"writable": book, "read-only": openReadOnly(t, libRoot, book.ID())} {
+				if _, err := opened.OpenPackageDownload(); !errors.Is(err, bookpkg.ErrPackageLink) {
+					t.Errorf("%s shelf: error = %v, want ErrPackageLink", name, err)
+				}
+			}
+		})
+	}
+}
+
 type writeHook struct {
 	bytes.Buffer
 	onWrite func()
