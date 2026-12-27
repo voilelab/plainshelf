@@ -322,7 +322,7 @@ Each book is stored as a directory whose name ends with `.bookpkg`:
 | `CURRENT_SOURCE.txt` | Human-readable hint, in English, that points to the active source. The server writes it whenever the current source changes and never parses it back — `current_source` in `book.json` is the source of truth — so deleting it is safe. Shelves written by older builds carry the same hint as `CURRENT_VERSION_LOCATION.txt`; the next write replaces it with `CURRENT_SOURCE.txt` rather than leaving both. |
 | `cover.(jpg\|png\|webp\|gif)` | Optional cover image |
 | `sources/{source-id}/source.txt` | The content and, for Markdown, its chapter structure; for an `images` source, the ordered page list |
-| `sources/{source-id}/meta.json` | Source-level metadata, including `schema_version` and authoritative `format` for new sources |
+| `sources/{source-id}/meta.json` | Source-level metadata, including `schema_version` and authoritative `format` for new sources. The folder name is the source's ID; when `id` in this file differs, as in a source folder copied by hand, it is ignored, and the next write to the file corrects it |
 | `sources/{source-id}/assets/` | Optional illustrations this source's text references; for an `images` source, its pages |
 
 A book read through the API carries `revision`, a hash of its `book.json`

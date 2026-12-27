@@ -268,6 +268,7 @@ func openSource(rt fsutil.ReadFS, sourcePath string) (*Source, error) {
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
+	file.ID = path.Base(sourcePath)
 
 	return &Source{
 		root:       rt,
