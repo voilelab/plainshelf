@@ -5,6 +5,7 @@ import { createApp, h, nextTick, reactive, type App } from 'vue';
 const mocks = vi.hoisted(() => ({
   importBook: vi.fn(),
   importBookFromLocalPath: vi.fn(),
+  filePickerMatchesByMime: false,
   getEpubImportStrategySetting: vi.fn()
 }));
 
@@ -57,6 +58,7 @@ function readingOf(host: HTMLElement, format: string): string {
 }
 
 beforeEach(() => {
+  mocks.filePickerMatchesByMime = false;
   setLocale('en');
   mocks.importBook.mockReset().mockResolvedValue({ id: 'book' });
   mocks.importBookFromLocalPath.mockReset().mockResolvedValue({ id: 'book' });
@@ -118,6 +120,21 @@ describe('ImportBookModal format groups', () => {
   it('lists the kept-only types in the file picker', async () => {
     const accept = (await mount([])).querySelector('input')?.accept.split(',');
     expect(accept).toEqual(expect.arrayContaining(['.txt', '.mobi', '.kfx', '.fb2.zip', '.zip', '.kepub', '.cbr', '.djvu', '.docx']));
+  });
+
+  it.each([true, false])('shows unknown types only where the picker matches by MIME: %s', async (byMime) => {
+    mocks.filePickerMatchesByMime = byMime;
+    const accept = (await mount([])).querySelector('input')?.accept.split(',');
+    expect(accept?.includes('application/octet-stream')).toBe(byMime);
+  });
+
+  it('refuses an unknown file with the supported types and creates no book', async () => {
+    const host = await mount([file('photo.bin')]);
+    expect(host.querySelector('[data-format="other"]')?.textContent).toContain('Not supported');
+    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
+    await flush();
+    expect(host.querySelector('.file-error')?.textContent).toMatch(/cannot be imported.*\.azw3/);
+    expect(mocks.importBook).not.toHaveBeenCalled();
   });
 
   it('shows no EPUB choice without an EPUB', async () => {

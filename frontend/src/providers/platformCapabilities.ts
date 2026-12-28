@@ -60,6 +60,7 @@ export interface PlatformCapabilities {
   openExternalUrl?(url: string): Promise<void>;
   getStorageEstimate?(): Promise<StorageEstimateResult>;
   coversMustBeFetchedAsBlob?: boolean;
+  filePickerMatchesByMime?: boolean;
 }
 
 declare global {

@@ -17,7 +17,7 @@ const importExtensions = [...readableFormats.map((format) => `.${format}`), ...f
 
 export const importExtensionList = importExtensions.join(', ');
 
-export const importAccept = [
+const importAcceptTypes = [
   ...importExtensions,
   '.zip',
   'text/plain',
@@ -26,7 +26,11 @@ export const importAccept = [
   'application/vnd.comicbook+zip',
   'application/x-cbz',
   'application/pdf'
-].join(',');
+];
+
+export function importAccept(filePickerMatchesByMime = false): string {
+  return [...importAcceptTypes, ...(filePickerMatchesByMime ? ['application/octet-stream'] : [])].join(',');
+}
 
 export function importFormatOf(filename: string): ImportFormat {
   if (isFB2File(filename.trim())) return 'fb2';

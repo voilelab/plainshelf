@@ -60,6 +60,10 @@ it('keeps browser preview downloads on the browser path', () => {
   expect(createMobilePlatform().openSourceExternally).toBeUndefined();
   expect(createMobilePlatform().coversMustBeFetchedAsBlob).toBe(true);
 });
+it.each([[true, true], [false, undefined]])('native %s sets MIME matching to %s', (native, expected) => {
+  mocks.native = native;
+  expect(createMobilePlatform().filePickerMatchesByMime).toBe(expected);
+});
 it('exports non-UTF-8 bytes unchanged to shared Documents', async () => {
   mocks.native = true;
   const bytes = [0x25, 0x50, 0x44, 0x46, 0xff, 0xfe, 0x00, 0x80];
