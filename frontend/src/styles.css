@@ -879,7 +879,8 @@ a {
 
 .book-card-view[draggable="true"],
 .book-list-row[draggable="true"],
-.book-title-row[draggable="true"] {
+.book-title-row[draggable="true"],
+.is-long-press-selectable {
   -webkit-user-select: none;
   user-select: none;
 }

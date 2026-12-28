@@ -56,8 +56,10 @@ in place, as on the desktop.
 
 Reading a book from a server or pCloud requires it to be downloaded first, so every book
 in the library list carries a marker saying whether it is *Not downloaded* or
-*Downloaded*. Long-pressing a book starts a selection, and the bar at the bottom
-downloads everything selected in one go; the markers update when it finishes.
+*Downloaded*. Long-pressing a book starts a selection, tapping other books adds
+them, and the bar at the bottom downloads everything selected in one go; the
+markers update when it finishes. A shelf on the device itself has no such
+selection, so long-pressing a book there opens its menu instead.
 
 **Series** in the side menu lists the shelf's series and opens one to show its
 books in series order, as on the desktop.

@@ -7,7 +7,9 @@ import { useServer } from './support/server';
 
 const getServer = useServer();
 
-async function longPressWithCompatibilityClick(page: Page, row: Locator): Promise<void> {
+const HOLD_PAST_MENU_DELAY_MS = 900;
+
+async function longPress(page: Page, row: Locator): Promise<void> {
   await row.dispatchEvent('pointerdown', {
     pointerType: 'touch',
     pointerId: 1,
@@ -15,7 +17,7 @@ async function longPressWithCompatibilityClick(page: Page, row: Locator): Promis
     clientY: 24,
     isPrimary: true
   });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(HOLD_PAST_MENU_DELAY_MS);
   await row.dispatchEvent('pointerup', {
     pointerType: 'touch',
     pointerId: 1,
@@ -23,7 +25,19 @@ async function longPressWithCompatibilityClick(page: Page, row: Locator): Promis
     clientY: 24,
     isPrimary: true
   });
-  await row.click();
+}
+
+async function longPressWithCompatibilityClick(page: Page, row: Locator): Promise<void> {
+  await longPress(page, row);
+  await row.dispatchEvent('click');
+}
+
+async function expectFirstTapSelects(page: Page, pressed: Locator, other: Locator): Promise<void> {
+  await expect(pressed).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await other.click();
+  await expect(other).toHaveAttribute('aria-selected', 'true');
+  await expect(pressed).toHaveAttribute('aria-selected', 'true');
 }
 
 test('mobile library marks download state on every row, refreshes it after a batch download, and keeps its place', async ({ page }) => {
@@ -32,6 +46,7 @@ test('mobile library marks download state on every row, refreshes it after a bat
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, 'download-state-hello');
+  await importBookAs(page, helloFixturePath, 'second-pick');
 
   const webRow = page.locator('.book-card-view', { hasText: 'download-state-hello' });
   await expect(webRow).toBeVisible();
@@ -45,6 +60,10 @@ test('mobile library marks download state on every row, refreshes it after a bat
   await expect(badge).toHaveText('Not downloaded');
 
   await longPressWithCompatibilityClick(page, row);
+  const secondPick = page.locator('.book-card-view', { hasText: 'second-pick' });
+  await expectFirstTapSelects(page, row, secondPick);
+  await secondPick.click();
+  await expect(secondPick).toHaveAttribute('aria-selected', 'false');
   await page
     .locator('.mobile-selection-actions')
     .getByRole('button', { name: 'Download to device' })
@@ -77,6 +96,7 @@ test('mobile library keeps the download badge inside its row and notices above t
   await addFolder(page, 'badgelayout/a-rather-long-nested-folder-name');
   await selectFolder(page, 'a-rather-long-nested-folder-name');
   await importBookAs(page, helloFixturePath, 'badge-layout-book');
+  await importBookAs(page, helloFixturePath, 'second-row');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await connectMobile(page, baseUrl);
@@ -100,6 +120,11 @@ test('mobile library keeps the download badge inside its row and notices above t
   expect(layout.overflow).toBeLessThanOrEqual(0);
   expect(layout.folderOverhang).toBeLessThanOrEqual(0);
   expect(layout.badgeClipped).toBeLessThanOrEqual(0);
+
+  await longPress(page, row);
+  await expectFirstTapSelects(page, row, page.locator('.book-list-row', { hasText: 'second-row' }));
+  await page.keyboard.press('Escape');
+  await expect(row).toHaveAttribute('aria-selected', 'false');
 
   const moreActions = page.getByRole('button', { name: 'More library actions' });
   const rescan = page.getByRole('menuitem', { name: 'Update book list' });

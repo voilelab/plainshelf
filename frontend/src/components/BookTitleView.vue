@@ -7,7 +7,7 @@
       :selected-ids="selectedIds"
       :can-open-book-folder="canOpenBookFolder"
       :read-only="readOnly"
-      :disabled="mobileSelection"
+      :disabled="mobileSelection && selectable"
       @activate="emit('activate', $event)"
       @batch-move="emit('batch-move')"
       @batch-delete="emit('batch-delete')"
@@ -30,7 +30,7 @@
         <button
           type="button"
           class="book-title-row"
-          :class="{ 'has-selection': selectable }"
+          :class="{ 'has-selection': selectable, 'is-long-press-selectable': mobileSelection && selectable }"
           :draggable="selectable && !mobileSelection"
           :aria-pressed="selectable ? selectedIds.has(book.id) : undefined"
           @click="interactions.onClick($event, book.id)"

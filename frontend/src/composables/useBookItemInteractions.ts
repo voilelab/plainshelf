@@ -28,6 +28,7 @@ export function useBookItemInteractions(options: UseBookItemInteractionsOptions)
   }
 
   function onPointerDown(event: PointerEvent, id: string): void {
+    suppressNextClick = false;
     if (!toValue(options.mobile) || event.pointerType === 'mouse') return;
     cancelLongPress();
     pointerStart = { id, x: event.clientX, y: event.clientY };
