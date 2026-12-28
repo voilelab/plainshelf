@@ -83,11 +83,11 @@
         </thead>
         <tbody>
           <tr v-for="book in visibleItems" :key="book.id">
-            <td>{{ book.title }}</td>
-            <td>{{ formatAuthors(book.authors) }}</td>
-            <td>{{ formatFolder(book.original_folder) }}</td>
-            <td>{{ book.original_path ?? '-' }}</td>
-            <td>{{ formatDeletedAt(book.deleted_at) }}</td>
+            <td class="trash-title">{{ book.title }}</td>
+            <td :data-label="t('trash.columns.authors')">{{ formatAuthors(book.authors) }}</td>
+            <td :data-label="t('trash.columns.originalFolder')">{{ formatFolder(book.original_folder) }}</td>
+            <td :data-label="t('trash.columns.originalPath')">{{ book.original_path ?? '-' }}</td>
+            <td :data-label="t('trash.columns.deletedAt')">{{ formatDeletedAt(book.deleted_at) }}</td>
             <td class="actions">
               <template v-if="!readOnly">
                 <button
@@ -417,5 +417,53 @@ onMounted(() => {
   background: var(--danger);
   border-color: var(--danger);
   color: var(--on-accent);
+}
+
+@media (max-width: 760px) {
+  .trash-page {
+    padding: 0 0 16px;
+  }
+
+  .trash-table,
+  .trash-table tbody,
+  .trash-table tr {
+    display: block;
+  }
+
+  .trash-table thead {
+    display: none;
+  }
+
+  .trash-table tr {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0;
+  }
+
+  .trash-table td {
+    border: 0;
+    display: flex;
+    gap: 8px;
+    overflow-wrap: anywhere;
+    padding: 2px 0;
+  }
+
+  .trash-table td[data-label] {
+    font-size: 13px;
+  }
+
+  .trash-table td[data-label]::before {
+    color: var(--muted);
+    content: attr(data-label);
+    flex: 0 0 96px;
+  }
+
+  .trash-table .trash-title {
+    font-weight: 600;
+  }
+
+  .trash-table .actions {
+    justify-content: flex-end;
+    padding-top: 8px;
+  }
 }
 </style>

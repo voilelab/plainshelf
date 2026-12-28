@@ -1899,6 +1899,8 @@ const en = {
       closeLabel: 'Close import dialog',
       description:
         'Upload a TXT, Markdown, EPUB, FB2, CBZ or PDF file to create a new book entry, or drag-and-drop files here. Kindle, KEPUB, CBR, CB7, CBT, DJVU and DOCX files are only kept: you can download them again, but not read them in PlainShelf.',
+      descriptionMobile:
+        'Choose TXT, Markdown, EPUB, FB2, CBZ or PDF files to create new book entries. Kindle, KEPUB, CBR, CB7, CBT, DJVU and DOCX files are only kept: you can download them again, but not read them in PlainShelf.',
       fileLabel: 'Book File',
       advanced: 'Advanced: conversion for this import',
       groups: {
