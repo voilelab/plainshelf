@@ -106,6 +106,17 @@ describe('MobileBookshelfProvider — server-unreachable-while-online fallback',
       expect(listBooks).toHaveBeenCalledTimes(1);
     });
 
+    it('marks only a listing served from the cache as downloaded-only', async () => {
+      await seedDownloadedBook(cache, 'book-1');
+      const full: PaginatedBooks = { items: [makeBook('book-1'), makeBook('book-2')], total: 2, page: 1, pageSize: 20 };
+      const listBooks = vi.fn().mockRejectedValueOnce(unreachableError()).mockResolvedValue(full);
+
+      const provider = makeProvider({ listBooks });
+      expect((await provider.listBooks(1, 20)).downloaded_only).toBe(true);
+      expect((await provider.listBooks(1, 20)).downloaded_only).toBeUndefined();
+      expect((await makeProvider({ listBooks }, () => false).listBooks(1, 20)).downloaded_only).toBe(true);
+    });
+
     it('keeps the series of a downloaded book in the fallback listing', async () => {
       await cache.saveDownloadedBook({
         book: makeBook('book-1', { series: { name: 'Saga', index: 2 } }),

@@ -122,4 +122,23 @@ describe('useBookStore', () => {
     await vi.runAllTimersAsync();
     expect(loaded.value).toBe(true);
   });
+
+  it('reports a downloaded-only listing until the full one or an error replaces it', async () => {
+    const { downloadedOnly, fetchBooks } = await freshStore();
+    const offline = { items: [{ id: 'a' }], downloaded_only: true };
+
+    listBooks.mockResolvedValueOnce(offline);
+    await fetchBooks();
+    expect(downloadedOnly.value).toBe(true);
+
+    listBooks.mockResolvedValueOnce({ items: [{ id: 'a' }, { id: 'b' }] });
+    await fetchBooks();
+    expect(downloadedOnly.value).toBe(false);
+
+    listBooks.mockResolvedValueOnce(offline);
+    await fetchBooks();
+    listBooks.mockRejectedValueOnce(new Error('boom'));
+    await fetchBooks();
+    expect(downloadedOnly.value).toBe(false);
+  });
 });

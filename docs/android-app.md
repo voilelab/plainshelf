@@ -59,6 +59,10 @@ in the library list carries a marker saying whether it is *Not downloaded* or
 *Downloaded*. Long-pressing a book starts a selection, and the bar at the bottom
 downloads everything selected in one go; the markers update when it finishes.
 
+When the app cannot reach a PlainShelf server, the library lists only the books
+downloaded from it and says so above the list. The downloaded books still open.
+**Retry** asks the server again and brings the full list back once it answers.
+
 **Series** in the side menu lists the shelf's series and opens one to show its
 books in series order, as on the desktop.
 

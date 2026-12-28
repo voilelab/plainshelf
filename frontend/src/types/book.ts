@@ -137,4 +137,5 @@ export interface PaginatedBooks {
   total: number;
   page: number;
   pageSize: number;
+  downloaded_only?: boolean;
 }

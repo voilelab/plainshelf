@@ -39,8 +39,13 @@ test('downloads books for offline reading and isolates removal between books', a
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, 'storage-offline-hello');
   await importBookAs(page, anotherFixturePath, 'storage-offline-another');
+  await importBookAs(page, anotherFixturePath, 'storage-online-only');
 
   await connectMobile(page, baseUrl);
+  const onlineOnlyRow = page.getByRole('heading', { name: 'storage-online-only', exact: true });
+  const offlineNotice = page.locator('.downloaded-only-notice');
+  await expect(onlineOnlyRow).toBeVisible();
+  await expect(offlineNotice).toHaveCount(0);
 
   const helloId = await getBookIdByTitle(page, 'storage-offline-hello');
   const anotherId = await getBookIdByTitle(page, 'storage-offline-another');
@@ -61,13 +66,20 @@ test('downloads books for offline reading and isolates removal between books', a
     .locator('.book-card-view')
     .getByRole('heading', { name: 'storage-offline-hello', exact: true });
   await expect(helloRow).toBeVisible();
+  await expect(offlineNotice).toContainText('Only downloaded books are listed');
+  await expect(onlineOnlyRow).toHaveCount(0);
   await helloRow.click();
   await expect(page).toHaveURL(/\/books\/[^/]+$/);
   await expect(page.getByRole('button', { name: 'Start reading' })).toBeVisible();
   await reopenMobileAt(page, baseUrl, `/reader/${helloId}`);
   await expect(page.getByText('Hello from PlainShelf E2E.')).toBeVisible();
 
+  await reopenMobileAt(page, baseUrl, '/books');
+  await expect(offlineNotice).toBeVisible();
   await goOnline(page);
+  await offlineNotice.getByRole('button', { name: 'Retry' }).click();
+  await expect(offlineNotice).toHaveCount(0);
+  await expect(onlineOnlyRow).toBeVisible();
   await removeDownloadViaHook(page, helloId);
 
   await goOffline(page);
