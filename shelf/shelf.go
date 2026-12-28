@@ -81,6 +81,8 @@ type ShelfConf struct {
 	Logger  logutil.LogConf `yaml:"logger" json:"logger"`
 	LibRoot string          `yaml:"lib_root" json:"lib_root"`
 
+	RequireLibRoot bool `yaml:"-" json:"-"`
+
 	Source *SourceConf `yaml:"source" json:"source,omitzero"`
 
 	ReadOnly bool `yaml:"read_only" json:"read_only"`
@@ -202,7 +204,7 @@ func NewShelf(conf *ShelfConf) (*Shelf, error) {
 	var rt *os.Root
 	rt, err = os.OpenRoot(conf.LibRoot)
 	if err != nil {
-		if conf.ReadOnly {
+		if conf.ReadOnly || conf.RequireLibRoot {
 			return nil, util.Errorf("%w", err)
 		}
 
