@@ -291,6 +291,12 @@ every other key is under `shared`. Go decides which keys are per app
 cross-process file lock the reading documents use, so the two apps writing
 different keys at once keep both.
 
+Go also reads `plainshelf.locale`, for the text the web page does not draw: the
+desktop and reader menus, file dialogs, warnings, and the macOS LAN sharing menu
+(`internal/nativetext`). They stay in English until a language has been chosen.
+The menu bar takes a new language at the next start, dialogs at once. The
+operating system words its own buttons and lists inside a file dialog.
+
 Go alone reads and writes `plainshelf.window` (`internal/windowstate`). A new
 window takes the last saved size and position; one that would open off every
 screen, or larger than the screens, is moved and shrunk to fit. All reader

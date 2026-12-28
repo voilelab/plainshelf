@@ -25,7 +25,10 @@ const (
 	maxValueBytes = 4096
 )
 
-const WindowKey = "plainshelf.window"
+const (
+	LocaleKey = "plainshelf.locale"
+	WindowKey = "plainshelf.window"
+)
 
 var appScopedKeys = []string{"plainshelf.shelf", WindowKey}
 

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/voilelab/plainshelf/internal/nativetext"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/shelf"
@@ -22,7 +23,8 @@ type DesktopImportBookResult struct {
 }
 
 func (a *DesktopApp) OpenBookFiles() ([]string, error) {
-	paths, err := a.native.openFiles("Select books to import", bookFileFilters())
+	text := a.text()
+	paths, err := a.native.openFiles(text.Label("Select books to import"), bookFileFilters(text))
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
@@ -53,7 +55,8 @@ func (a *DesktopApp) SaveBookPackage(shelfID, bookID string) error {
 }
 
 func (a *DesktopApp) saveDownload(name string, write func(io.Writer) error) error {
-	savePath, err := a.native.saveFile("Save book", name, saveFileFilters(name))
+	text := a.text()
+	savePath, err := a.native.saveFile(text.Label("Save book"), name, saveFileFilters(text, name))
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
@@ -83,14 +86,15 @@ func writeDownloadFile(savePath string, write func(io.Writer) error) error {
 	return nil
 }
 
-func bookFileFilters() []fileFilter {
-	return []fileFilter{{label: "Books", pattern: "*" + strings.Join(server.ImportPickerExts(), ";*")}}
+func bookFileFilters(text nativetext.Text) []fileFilter {
+	return []fileFilter{{label: text.Label("Books"), pattern: "*" + strings.Join(server.ImportPickerExts(), ";*")}}
 }
 
-func saveFileFilters(suggestedName string) []fileFilter {
+func saveFileFilters(text nativetext.Text, suggestedName string) []fileFilter {
 	ext := strings.ToLower(filepath.Ext(suggestedName))
 	pattern := "*" + ext
-	return []fileFilter{{label: strings.ToUpper(strings.TrimPrefix(ext, ".")) + " Files (" + pattern + ")", pattern: pattern}}
+	label := text.Format("%s Files (%s)", strings.ToUpper(strings.TrimPrefix(ext, ".")), pattern)
+	return []fileFilter{{label: label, pattern: pattern}}
 }
 
 func normalizeSelectedLocalPaths(paths []string) []string {
@@ -134,7 +138,7 @@ func (a *DesktopApp) ImportBookFromLocalPath(shelfID string, localPath string, f
 }
 
 func (a *DesktopApp) OpenShelfDirectory() (string, error) {
-	dir, err := a.native.openDirectory("Select shelf directory")
+	dir, err := a.native.openDirectory(a.text().Label("Select shelf directory"))
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}

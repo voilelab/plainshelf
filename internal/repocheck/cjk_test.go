@@ -16,6 +16,8 @@ import (
 var cjkStringAllowlist = map[string]string{
 	"internal/util/detect_lang.go":    "Han character sets used to tell zh-Hant from zh-Hans",
 	"internal/testutil/epub.go":       "CJK EPUB fixture content for tests",
+	"internal/nativetext/zh_hant.go":  "Traditional Chinese catalog for the native menus and dialogs",
+	"desktop/open_failure_text.go":    "Traditional Chinese reasons for a shelf that could not be opened",
 	"server/contract/apitest/book.go": "non-ASCII tail every imported fixture carries, so the decoding path is exercised",
 }
 

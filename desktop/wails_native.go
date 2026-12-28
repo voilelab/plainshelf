@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/voilelab/plainshelf/internal/nativetext"
 	"github.com/voilelab/plainshelf/internal/preferences"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/internal/windowstate"
@@ -25,6 +26,8 @@ type wailsNative struct {
 	notifier *lazyNotifier
 	tracker  *windowstate.Tracker
 
+	preferences *preferences.Store
+
 	trayMu sync.Mutex
 	tray   *application.SystemTray
 }
@@ -32,6 +35,7 @@ type wailsNative struct {
 func (w *wailsNative) attach(app *application.App, window *application.WebviewWindow, store *preferences.Store) {
 	w.app = app
 	w.window = window
+	w.preferences = store
 	w.tracker = windowstate.NewTracker(trackedWindow{window}, store)
 	changed := func(*application.WindowEvent) { w.tracker.Changed() }
 	window.OnWindowEvent(events.Common.WindowDidMove, changed)
@@ -135,7 +139,7 @@ func (w *wailsNative) showMessage(kind dialogKind, title, message string) error 
 	}
 	dismissed := make(chan struct{})
 	dialog.SetTitle(title).SetMessage(message).AttachToWindow(w.window)
-	dialog.AddButton("OK").SetAsDefault().OnClick(func() { close(dismissed) })
+	dialog.AddButton(nativetext.Read(w.preferences).Label("OK")).SetAsDefault().OnClick(func() { close(dismissed) })
 	dialog.Show()
 	<-dismissed
 	return nil
@@ -201,20 +205,20 @@ func (w *wailsNative) setTrayMenu(items []menuItem) {
 	}
 	if w.tray == nil {
 		w.tray = w.app.SystemTray.New().SetTemplateIcon(trayTemplateIcon)
-		w.tray.SetTooltip("PlainShelf is sharing on LAN")
+		w.tray.SetTooltip(nativetext.Read(w.preferences).Label("PlainShelf is sharing on LAN"))
 	}
 	w.tray.SetMenu(menu)
 	w.tray.Show()
 }
 
-func toWailsMenu(specs []menuSpec) (*application.Menu, error) {
+func toWailsMenu(specs []menuSpec, text nativetext.Text) (*application.Menu, error) {
 	root := application.NewMenu()
 	for _, spec := range specs {
 		switch spec.role {
 		case appMenuRole:
-			root.AddRole(application.AppMenu)
+			addRoleMenu(root, application.AppMenu, text)
 		case editMenuRole:
-			root.AddRole(application.EditMenu)
+			addRoleMenu(root, application.EditMenu, text)
 		default:
 			if err := addWailsMenuItems(root.AddSubmenu(spec.label), spec.items); err != nil {
 				return nil, err
@@ -241,4 +245,22 @@ func addWailsMenuItems(menu *application.Menu, items []menuItem) error {
 		}
 	}
 	return nil
+}
+
+func addRoleMenu(root *application.Menu, role application.Role, text nativetext.Text) {
+	menu := application.NewMenu()
+	menu.AddRole(role)
+	translateRoleMenu(menu, text)
+	root.Append(menu)
+}
+
+func translateRoleMenu(menu *application.Menu, text nativetext.Text) {
+	for i := 0; menu.ItemAt(i) != nil; i++ {
+		item := menu.ItemAt(i)
+		item.SetLabel(text.Label(item.Label()))
+		if submenu := item.GetSubmenu(); submenu != nil {
+			submenu.SetLabel(item.Label())
+			translateRoleMenu(submenu, text)
+		}
+	}
 }
