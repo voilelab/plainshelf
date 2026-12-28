@@ -9,6 +9,7 @@
       >
         <SelectTrigger class="button sidebar-shelf-select">
           <SelectValue :placeholder="picker.placeholder.value" />
+          <span v-if="selectedOrigin" class="sidebar-shelf-origin" :title="selectedOrigin">{{ selectedOrigin }}</span>
         </SelectTrigger>
         <SelectPortal>
           <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
@@ -16,6 +17,9 @@
               <SelectItem v-for="item in picker.items.value" :key="item.id" class="reka-menu-item" :value="item.id">
                 <SelectItemText>{{ item.name }}</SelectItemText>
                 <span v-if="item.typeLabel" class="sidebar-shelf-type">{{ item.typeLabel }}</span>
+                <span v-if="item.originLabel" class="sidebar-shelf-origin" :title="item.originLabel">
+                  {{ item.originLabel }}
+                </span>
               </SelectItem>
             </SelectViewport>
           </SelectContent>
@@ -50,6 +54,10 @@ const props = defineProps<{ picker: ShelfPicker }>();
 
 const { t } = useI18n();
 const route = useRoute();
+
+const selectedOrigin = computed(
+  () => props.picker.items.value.find((item) => item.id === props.picker.value.value)?.originLabel
+);
 
 const manageTo = computed<RouteLocationRaw | null>(() => {
   const to = props.picker.manageTo;
@@ -97,6 +105,15 @@ async function onShelfSelect(value: AcceptableValue): Promise<void> {
   font-size: 11px;
   margin-left: auto;
   padding-left: 8px;
+}
+
+.sidebar-shelf-origin {
+  color: var(--text-secondary);
+  display: block;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-shelf-manage {

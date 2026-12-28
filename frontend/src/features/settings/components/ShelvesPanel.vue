@@ -75,7 +75,7 @@
     :open="showAddShelfModal"
     :title="t('settings.shelves.addShelfTitle')"
     :confirm-text="newShelfLocationMode === 'qr' ? t('settings.shelves.qrConfirm') : t('settings.shelves.addShelfSubmit')"
-    :cancel-text="t('common.cancel')"
+    :cancel-text="qrImported ? t('settings.shelves.qrDone') : t('common.cancel')"
     :busy-text="t('settings.shelves.addShelfAdding')"
     :busy="addingShelf"
     :confirm-disabled="!canSubmitAddShelf"
@@ -469,6 +469,10 @@ const {
   closeModifyShelfModal,
   onSubmitModifyShelf
 } = useShelfManagement();
+
+const qrImported = computed(() =>
+  qrResults.value.some((result) => result.status === 'added' || result.status === 'exists')
+);
 
 interface LocationOption {
   value: 'new' | 'existing' | 'remote';

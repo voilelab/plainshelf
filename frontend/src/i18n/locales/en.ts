@@ -276,6 +276,7 @@ const en = {
     },
     shelf: {
       label: 'Shelf',
+      remote: 'Remote',
       loading: 'Loading shelves...',
       empty: 'No shelves configured',
       unavailableTitle: 'No shelf selected',
@@ -677,6 +678,7 @@ const en = {
       addShelfFolderPlaceholder: 'No folder chosen',
       folderNeedsPermission: 'The browser needs your permission to open this folder again.',
       qrConfirm: 'Import shelves',
+      qrDone: 'Done',
       qrTitle: 'Paste QR content to add them all',
       qrPaste: 'QR JSON content',
       qrPreview: 'Preview shelves',

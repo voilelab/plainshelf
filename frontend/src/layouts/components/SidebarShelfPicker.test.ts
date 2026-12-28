@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { computed, defineComponent, ref } from 'vue';
+import { computed, defineComponent, nextTick, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '#testing/mount';
@@ -77,6 +77,28 @@ describe('SidebarShelfPicker', () => {
     const host = await render(fakePicker());
 
     expect([...host.querySelectorAll('.sidebar-shelf-type')].map((el) => el.textContent)).toEqual(['pCloud']);
+  });
+
+  it('tells a remote shelf from a local one of the same name', async () => {
+    const items = computed(() => [
+      { id: 'local', name: 'Default Shelf', typeLabel: '' },
+      { id: 'remote', name: 'Default Shelf', typeLabel: '', originLabel: 'Remote · 192.168.1.5:20001' }
+    ]);
+    const value = ref('local');
+    const host = await render(fakePicker({ items, value: computed(() => value.value) }));
+    const itemOrigins = () =>
+      [...host.querySelectorAll('.reka-menu-item')].map(
+        (el) => el.querySelector('.sidebar-shelf-origin')?.textContent?.trim()
+      );
+    const triggerOrigin = () =>
+      host.querySelector('.sidebar-shelf-select .sidebar-shelf-origin')?.textContent?.trim();
+
+    expect(itemOrigins()).toEqual([undefined, 'Remote · 192.168.1.5:20001']);
+    expect(triggerOrigin()).toBeUndefined();
+
+    value.value = 'remote';
+    await nextTick();
+    expect(triggerOrigin()).toBe('Remote · 192.168.1.5:20001');
   });
 
   it('keeps the current query on the manage link', async () => {

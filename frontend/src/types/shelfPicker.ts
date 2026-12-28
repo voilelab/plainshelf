@@ -5,6 +5,7 @@ export interface ShelfPickerItem {
   id: string;
   name: string;
   typeLabel: string;
+  originLabel?: string;
 }
 
 export interface ShelfPicker {

@@ -267,6 +267,7 @@ const zhHant = {
     },
     shelf: {
       label: '書架',
+      remote: '遠端',
       loading: '載入書架中...',
       empty: '尚未設定書架',
       unavailableTitle: '尚未選擇書架',
@@ -645,6 +646,7 @@ const zhHant = {
       addShelfFolderPlaceholder: '尚未選擇資料夾',
       folderNeedsPermission: '瀏覽器需要你再次允許，才能開啟這個資料夾。',
       qrConfirm: '匯入書架',
+      qrDone: '完成',
       qrTitle: '貼上 QR 內容一次加入',
       qrPaste: 'QR JSON 內容',
       qrPreview: '預覽書架',

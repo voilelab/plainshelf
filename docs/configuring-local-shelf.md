@@ -233,6 +233,9 @@ read-only, to other devices on the same network. It is the server's
   **Copy share text** puts the same JSON on the clipboard, for a device
   without a camera: send it there any way you like and paste it under
   **Add a shelf**. It works past the QR code's size limit too.
+  The imported shelf keeps its name; the sidebar's shelf menu marks it
+  **Remote** with the host it comes from, and adds the shelf ID when two
+  shelves from one host share a name.
   **Replace token** revokes the old one at once.
 - **Pair a new device** shows a six-digit code, `123 456`, with a three-minute
   countdown, for an Android phone without a camera: type the share's address

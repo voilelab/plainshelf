@@ -24,6 +24,7 @@ vi.mock('@/components/ConfirmModal.vue', () => ({
   default: defineComponent({
     props: {
       open: { type: Boolean, default: false },
+      cancelText: { type: String, default: undefined },
       initialFocus: { type: String, default: undefined }
     },
     setup: (props, { slots }) => {
@@ -38,7 +39,7 @@ vi.mock('@/components/ConfirmModal.vue', () => ({
         { immediate: true }
       );
       return () =>
-        h('div', { class: 'modal-stub', ref: root }, props.open ? slots.default?.() : undefined);
+        h('div', { class: 'modal-stub', 'data-cancel-text': props.cancelText, ref: root }, props.open ? slots.default?.() : undefined);
     }
   })
 }));
@@ -697,6 +698,25 @@ it('renders the QR preview and per-source results in the add dialog', async () =
   const preview = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Preview shelves');
   preview!.click();
   expect(previewQR).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ['nothing imported yet', [], 'Cancel'],
+  ['every import failed', ['SOURCE_UNAVAILABLE'], 'Cancel'],
+  ['a shelf was added', ['added', 'SOURCE_UNAVAILABLE'], 'Done'],
+  ['the shelf was already there', ['exists'], 'Done']
+])('names the way out of the import dialog: %s', async (_case, statuses, expected) => {
+  state.desktop = true;
+  mgmt.value = buildManagement({
+    showAddShelfModal: ref(true),
+    newShelfLocationMode: ref('qr'),
+    qrResults: ref(statuses.map((status) => ({ name: 'Two', url: 'http://lan/dav/two/', status })))
+  });
+  const { host } = mount();
+  await nextTick();
+
+  const dialog = host.querySelector('[data-testid="shelf-qr-json"]')?.closest<HTMLElement>('.modal-stub');
+  expect(dialog?.dataset.cancelText).toBe(expected);
 });
 
 describe('ShelvesPanel in the browser demo', () => {
