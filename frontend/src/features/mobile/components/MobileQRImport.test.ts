@@ -112,10 +112,16 @@ describe('Android QR import', () => {
     expect(mocks.save).not.toHaveBeenCalled();
     expect(mocks.check).not.toHaveBeenCalled();
   });
-  it.each(['unsupported QR version (expected v:1)', 'QR token is missing or invalid', 'QR url must be an HTTP(S) URL'])('shows shared parser rejection: %s', async (reason) => {
-    mocks.parse.mockRejectedValue(new Error(reason));
+  it.each([
+    ['unsupported QR version (expected v:1)', 'Update PlainShelf on both devices'],
+    ['QR token is missing or invalid', 'not a complete LAN share'],
+    ['QR url must be an HTTP(S) URL', 'not a complete LAN share']
+  ])('explains the parser rejection without its text: %s', async (reason, shown) => {
+    mocks.parse.mockRejectedValue(new Error(`github.com/voilelab/plainshelf/internal/lanshare.Parse: ${reason}`));
     const host = await scanned();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain(reason);
+    const alert = host.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain(shown);
+    expect(alert).not.toContain('lanshare');
     expect(mocks.save).not.toHaveBeenCalled();
     expect(mocks.check).not.toHaveBeenCalled();
   });
@@ -173,16 +179,30 @@ describe('Android QR import', () => {
     button(host, 'Import shelves').click(); await flush();
     expect(mocks.save).toHaveBeenCalledWith({ id: 'new', type: 'dav', name: 'One', davSource: 'plainshelf', davUrl: one.url }, 'secret-token');
   });
-  it('shows a parser rejection of pasted text', async () => {
-    mocks.parse.mockRejectedValue(new Error('invalid QR JSON'));
+  it('explains rejected pasted text in the interface language', async () => {
+    setLocale('zh-Hant');
+    mocks.parse.mockRejectedValue(new Error('github.com/voilelab/plainshelf/internal/lanshare.Parse: invalid QR JSON'));
     const { host } = mountComponent(MobileQRImport);
     const area = host.querySelector('textarea')!;
     area.value = 'not json';
     area.dispatchEvent(new Event('input'));
     await flush();
-    button(host, 'Preview shelves').click(); await flush();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('invalid QR JSON');
+    button(host, '預覽書架').click(); await flush();
+    const alert = host.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain('請在分享端重新複製分享內容');
+    expect(alert).not.toContain('lanshare');
     expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it('explains an unexpected pairing answer without its text', async () => {
+    mocks.pair.mockRejectedValue(new Error('github.com/voilelab/plainshelf/internal/lanshare.Pair: pairing failed: HTTP 500'));
+    const { host } = mountComponent(MobileQRImport);
+    type(input(host, 'Share address'), '192.168.1.20:20001');
+    type(input(host, 'Pairing code'), '123456');
+    await flush();
+    button(host, 'Pair').click(); await flush();
+    const alert = host.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain('That address answered');
+    expect(alert).not.toContain('lanshare');
   });
   it('drops a scan answering after the form is closed', async () => {
     let resolve!: (value: { cancelled: boolean; text: string }) => void;

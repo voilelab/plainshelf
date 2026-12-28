@@ -1,4 +1,4 @@
-import { buildShelfApiPath, fetchJson, getActiveShelfID, isMockApiMode, setActiveShelfID, type ApiTarget } from './client';
+import { ApiError, buildShelfApiPath, fetchJson, getActiveShelfID, isMockApiMode, setActiveShelfID, type ApiTarget } from './client';
 import { mockListBooks } from './mocks/books';
 import { getMockFolders } from './mocks/folders';
 import { getShell } from '@/providers/shell';
@@ -38,7 +38,7 @@ export async function listServerShelves(target?: ApiTarget): Promise<ShelfInfo[]
     ? await fetchJson<unknown>('/api/shelves', undefined, { target })
     : await fetchJson<unknown>('/api/shelves');
   if (!Array.isArray(shelves)) {
-    throw new Error('Invalid shelves response from server.');
+    throw new ApiError('Invalid shelves response from server.');
   }
 
   return shelves

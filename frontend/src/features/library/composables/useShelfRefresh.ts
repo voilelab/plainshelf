@@ -4,6 +4,8 @@ import { computed, ref } from 'vue';
 import { ShelfScanInProgressError, ShelfScanRateLimitedError } from '@/api/shelves';
 import { ApiError } from '@/api/client';
 import { getBookshelfProvider } from '@/providers';
+import { getShell } from '@/providers/shell';
+import { connectionErrorKey } from '@/utils/connectionError';
 import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useToasts } from '@/composables/useToasts';
@@ -12,6 +14,12 @@ import { t } from '@/i18n';
 const lastSyncedAt = ref<number | null>(null);
 const refreshing = ref(false);
 const error = ref('');
+
+async function reconnectNoticeShown(): Promise<boolean> {
+  const { fetchShelves, selectedShelf } = useShelvesStore();
+  await fetchShelves();
+  return selectedShelf.value?.credentialRefused === true && Boolean(getShell()?.shelfReconnectTo?.());
+}
 
 export function useShelfRefresh() {
   const provider = getBookshelfProvider();
@@ -51,10 +59,12 @@ export function useShelfRefresh() {
       } else if (err instanceof ShelfScanRateLimitedError) {
         showToast(t('library.scanRateLimited', { seconds: err.retryAfterSeconds }));
       } else {
-        error.value = err instanceof Error ? err.message : t('library.refreshFailed');
-        if (err instanceof ApiError && err.code === 'SOURCE_UNAUTHORIZED') {
-          await useShelvesStore().fetchShelves();
+        const refused = err instanceof ApiError && err.code === 'SOURCE_UNAUTHORIZED';
+        if (refused && (await reconnectNoticeShown())) {
+          return;
         }
+        const key = connectionErrorKey(err);
+        error.value = key ? t(key) : err instanceof Error ? err.message : t('library.refreshFailed');
       }
     } finally {
       refreshing.value = false;

@@ -25,6 +25,8 @@ vi.mock('@/features/reader/utils/pdfDocument', () => ({
 }));
 
 import { useReader } from './useReader';
+import { NetworkError } from '@/api/client';
+import { t } from '@/i18n';
 import { rememberedPdfPageCount } from '@/utils/pdfPageCounts';
 
 interface Deferred<T> {
@@ -79,6 +81,15 @@ describe('useReader source consistency', () => {
     expect(reader.sections.value).toEqual([]);
     expect(mocks.getSourcePages).not.toHaveBeenCalled();
     expect(reader.error.value).toBe('');
+  });
+
+  it('explains a server that cannot be reached', async () => {
+    mocks.getBook.mockRejectedValue(new NetworkError(new TypeError('Failed to fetch')));
+
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+
+    expect(reader.error.value).toBe(t('downloads.detail.sourceUnavailable'));
   });
 
   it('falls back to the book content when the current source is gone', async () => {

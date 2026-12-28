@@ -78,6 +78,17 @@ describe('useSourceCheck', () => {
     expect(state.error.value).toContain('Wrong token');
   });
 
+  it('explains a check that throws without its text', async () => {
+    const check = vi.fn(() => Promise.reject(new Error('internal/davfs.ParseURL: invalid URL')));
+    const { fields, state } = setup(check);
+    fields.url.value = '192.168.1.20:20001/dav/a/';
+    fields.secret.value = 'tok';
+
+    await expect(state.ensureChecked()).resolves.toBe(false);
+    expect(state.error.value).toContain('http://');
+    expect(state.error.value).not.toContain('davfs');
+  });
+
   it('reuses a passed check instead of asking again', async () => {
     const check = vi.fn(() => Promise.resolve({ books: 1 }));
     const { fields, state } = setup(check);

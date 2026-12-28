@@ -9,6 +9,14 @@ export class ServerUnreachableError extends Error {
   }
 }
 
+export class BookNotDownloadedError extends ServerUnreachableError {
+  constructor() {
+    super();
+    this.message = 'The book is not downloaded and the server is unreachable';
+    this.name = 'BookNotDownloadedError';
+  }
+}
+
 export function isMissingResponseError(err: unknown): boolean {
   return !(err instanceof ApiError) || err.isTimeout;
 }

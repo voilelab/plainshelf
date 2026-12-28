@@ -24,4 +24,7 @@ func TestParseLANShareQRBridge(t *testing.T) {
 	if out, err := ParseLANShareQR("{private-token"); err == nil || out != "" || !strings.Contains(err.Error(), "invalid QR JSON") || strings.Contains(err.Error(), "private-token") {
 		t.Fatalf("bridge lost safe parser error: output %q, error %v", out, err)
 	}
+	if _, err := ParseLANShareQR(`{"v":2}`); err == nil || !strings.Contains(err.Error(), "unsupported QR version") {
+		t.Fatalf("MobileQRImport.vue matches this text to translate it, got %v", err)
+	}
 }

@@ -41,6 +41,13 @@ export class ApiError extends Error {
   }
 }
 
+export class NetworkError extends TypeError {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = 'NetworkError';
+  }
+}
+
 type ApiMode = 'live' | 'mock';
 
 declare global {
@@ -298,7 +305,10 @@ async function fetchWithTimeout(
         cause: err
       });
     }
-    throw err;
+    if (callerSignal?.aborted || err instanceof ApiError) {
+      throw err;
+    }
+    throw new NetworkError(err);
   } finally {
     clearTimeout(timer);
   }

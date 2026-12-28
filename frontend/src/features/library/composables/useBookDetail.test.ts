@@ -17,6 +17,8 @@ vi.mock('@/providers', () => ({
 
 import { getReadingAction, resolveReadingPercent } from '@/features/library/utils/bookDetail';
 import { useBookDetail } from './useBookDetail';
+import { BookNotDownloadedError } from '@/providers/serverUnreachableError';
+import { t } from '@/i18n';
 import { rememberPdfPageCount } from '@/utils/pdfPageCounts';
 
 describe('useBookDetail', () => {
@@ -250,6 +252,15 @@ describe('useBookDetail', () => {
       expect(detail.progressContentLength.value).toBeNull();
       expect(mocks.getSourceContent).not.toHaveBeenCalled();
     });
+  });
+
+  it('explains a book that is neither downloaded nor reachable', async () => {
+    mocks.getBook.mockRejectedValue(new BookNotDownloadedError());
+
+    const detail = useBookDetail(() => 'book-1');
+    await detail.fetchDetail();
+
+    expect(detail.error.value).toBe(t('downloads.detail.notDownloaded'));
   });
 
   it('reports an error when the book itself cannot be fetched', async () => {
