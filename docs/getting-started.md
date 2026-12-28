@@ -115,7 +115,9 @@ title. A file with DRM is kept as it is: PlainShelf does not decrypt it. The siz
 limit is the same as for a PDF.
 
 The file picker also shows ordinary `.zip` files, because `.fb2.zip` ends the
-same way, but importing one is refused.
+same way, but importing one is refused. On Android it also shows files whose type
+Android does not know, because `.azw3`, `.kfx`, `.fb2` and similar books are among
+them; importing any other such file is refused too.
 
 ### After the import
 

@@ -43,7 +43,8 @@ export function createMobilePlatform(): PlatformCapabilities {
         return exportMobileFile(await getBookshelfProvider().downloadBookPackage(bookId));
       },
       openSourceExternally,
-      externalOpenUsesCopy: true
+      externalOpenUsesCopy: true,
+      filePickerMatchesByMime: true
     } : {})
   };
 }

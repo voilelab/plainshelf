@@ -37,7 +37,7 @@
             ref="bookInput"
             class="input file-input"
             type="file"
-            :accept="importAccept"
+            :accept="importAccept(getPlatformCapabilities().filePickerMatchesByMime)"
             :disabled="submitting"
             multiple
             @change="onBookFileChange"
@@ -135,6 +135,7 @@ import BaseDialog from '@/components/BaseDialog.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useImportBook, type ImportSubmitResult } from '@/features/library/composables/useImportBook';
 import { importAccept, importFormatOf, importFormatOrder, type ImportFormat } from '@/features/library/importFormats';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
