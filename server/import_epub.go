@@ -13,18 +13,6 @@ import (
 	"github.com/voilelab/plainshelf/shelf"
 )
 
-type epubInputError struct {
-	cause error
-}
-
-func (e *epubInputError) Error() string { return e.cause.Error() }
-func (e *epubInputError) Unwrap() error { return e.cause }
-
-func isEPUBInputError(err error) bool {
-	_, ok := errors.AsType[*epubInputError](err)
-	return ok
-}
-
 func parseImportStrategy(raw string, fallback epub.Strategy) (epub.Strategy, string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -58,12 +46,12 @@ func epubBookTitle(supplied, filename, parsedTitle string) string {
 	return filename
 }
 
-func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered, original *originalFile) func(*shelf.Book) error {
+func (h *importHandlers) initConvertedBook(parsed *epub.Book, rendered epub.Rendered, original *originalFile) func(*shelf.Book) error {
 	return func(book *shelf.Book) error {
 		if _, err := book.NewFileSource(original.name, original.data, shelf.NewSourceOptions{Format: original.format}); err != nil {
 			return util.Errorf("%w", err)
 		}
-		source, err := h.writeEPUBSource(book, parsed, rendered)
+		source, err := h.writeConvertedSource(book, original.kind, parsed, rendered)
 		if err != nil {
 			return err
 		}
@@ -71,7 +59,7 @@ func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered,
 			return util.Errorf("%w", err)
 		}
 
-		h.setEPUBCoverBestEffort(book, parsed)
+		h.setCoverBestEffort(book, parsed)
 
 		meta := book.GetMeta()
 		meta.Format = rendered.Format
@@ -93,36 +81,36 @@ func (h *importHandlers) initEPUBBook(parsed *epub.Book, rendered epub.Rendered,
 	}
 }
 
-func (h *importHandlers) writeEPUBSource(book *shelf.Book, parsed *epub.Book, rendered epub.Rendered) (*shelf.Source, error) {
-	options := shelf.NewSourceOptions{Format: rendered.Format, Comment: epubImportComment(parsed)}
+func (h *importHandlers) writeConvertedSource(book *shelf.Book, kind string, parsed *epub.Book, rendered epub.Rendered) (*shelf.Source, error) {
+	options := shelf.NewSourceOptions{Format: rendered.Format, Comment: convertedComment(kind, parsed)}
 	source, err := book.NewSourceWithOptions(strings.NewReader(rendered.Text), options)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
-	h.writeEPUBImagesBestEffort(source, parsed)
+	h.writeImagesBestEffort(source, parsed)
 	return source, nil
 }
 
-func epubImportComment(parsed *epub.Book) string {
+func convertedComment(kind string, parsed *epub.Book) string {
 	switch n := parsed.DroppedImages; {
 	case n <= 0:
 		return ""
 	case n == 1:
-		return "Converted from EPUB. 1 embedded image was dropped."
+		return "Converted from " + kind + ". 1 embedded image was dropped."
 	default:
-		return fmt.Sprintf("Converted from EPUB. %d embedded images were dropped.", n)
+		return fmt.Sprintf("Converted from %s. %d embedded images were dropped.", kind, n)
 	}
 }
 
-func (h *importHandlers) writeEPUBImagesBestEffort(source *shelf.Source, parsed *epub.Book) {
+func (h *importHandlers) writeImagesBestEffort(source *shelf.Source, parsed *epub.Book) {
 	for _, image := range parsed.Images {
 		if err := source.WriteAsset(image.Name, image.Data); err != nil {
-			h.Error("failed to store epub illustration", "error", err, "asset", image.Name)
+			h.Error("failed to store illustration", "error", err, "asset", image.Name)
 		}
 	}
 }
 
-func (h *importHandlers) setEPUBCoverBestEffort(book *shelf.Book, parsed *epub.Book) {
+func (h *importHandlers) setCoverBestEffort(book *shelf.Book, parsed *epub.Book) {
 	if len(parsed.Cover) == 0 {
 		return
 	}
@@ -133,14 +121,14 @@ func (h *importHandlers) setEPUBCoverBestEffort(book *shelf.Book, parsed *epub.B
 	if h.settings.coverToJPG() || !shelf.IsSupportedImageExt(ext) {
 		converted, err := imgutil.AnyToJPG(data)
 		if err != nil {
-			h.Error("failed to convert epub cover to JPEG", "error", err)
+			h.Error("failed to convert cover to JPEG", "error", err)
 			return
 		}
 		data, ext = converted, ".jpg"
 	}
 
 	if err := book.SetCover(data, ext); err != nil {
-		h.Error("failed to store epub cover", "error", err)
+		h.Error("failed to store cover", "error", err)
 	}
 }
 
@@ -189,18 +177,27 @@ func (h *importHandlers) importEPUB(
 
 	parsed, err := epub.Parse(r, size, strategy.ParseOptions())
 	if err != nil {
-		return nil, &epubInputError{cause: err}
+		return nil, &importInputError{cause: err}
 	}
 
 	rendered := epub.Render(parsed, strategy)
 	title := epubBookTitle(suppliedTitle, filename, parsed.Title)
 
-	book, err := shelfData.NewBookWith(folderParts, title, h.initEPUBBook(parsed, rendered, original))
+	book, err := shelfData.NewBookWith(folderParts, title, h.initConvertedBook(parsed, rendered, original))
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
 
 	return book, nil
+}
+
+func (h *importHandlers) createEPUBBook(shelfData *shelf.ShelfData, file importFile) (*shelf.Book, error) {
+	strategy, message, err := parseImportStrategy(file.epubStrategy, h.settings.epubImportStrategy())
+	if err != nil {
+		return nil, &importStrategyError{message: message, cause: err}
+	}
+	isDefault := strings.TrimSpace(file.epubStrategy) == ""
+	return h.importEPUBWithDefault(shelfData, file, file.size, file.name, file.title, file.folder, strategy, isDefault)
 }
 
 func (h *importHandlers) importEPUBWithDefault(
@@ -235,7 +232,7 @@ func (h *importHandlers) importEPUBComic(
 ) (*shelf.Book, error) {
 	parsed, err := epub.ParseComic(r, size)
 	if err != nil {
-		return nil, &epubInputError{cause: err}
+		return nil, &importInputError{cause: err}
 	}
 
 	book := imagesBook{
@@ -254,13 +251,14 @@ func (h *importHandlers) importEPUBComic(
 			}
 		},
 	}
-	return book.create(shelfData, folderParts, func(err error) error { return &epubInputError{cause: err} })
+	return book.create(shelfData, folderParts)
 }
 
 func epubOriginal(r io.ReaderAt, size int64, filename string) *originalFile {
 	return &originalFile{
 		name:   originalAssetName(filename, ".epub"),
 		format: shelf.BookFormatEPUB,
+		kind:   "EPUB",
 		data:   io.NewSectionReader(r, 0, size),
 	}
 }
@@ -275,6 +273,5 @@ func inheritOptionalImportFields(strategy, fallback epub.Strategy) epub.Strategy
 func titleLooksLikeFilename(title, filename string) bool {
 	return title == "" ||
 		strings.EqualFold(title, filename) ||
-		strings.EqualFold(title, strings.TrimSuffix(filename, ".epub")) ||
-		strings.EqualFold(title, strings.TrimSuffix(filename, ".EPUB"))
+		strings.EqualFold(title, deriveTitleFromFilename(filename))
 }

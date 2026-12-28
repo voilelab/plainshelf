@@ -26,7 +26,7 @@
       <label class="mobile-shelf-form-field">
         <span class="mobile-shelf-form-label">
           {{ t('mobileShelfForm.nameLabel') }}
-          <span class="mobile-shelf-form-optional">{{ t('shelfSource.optional') }}</span>
+          <span v-if="type !== 'local'" class="mobile-shelf-form-optional">{{ t('shelfSource.optional') }}</span>
         </span>
         <input
           v-model="name"
@@ -78,12 +78,14 @@
         <label class="mobile-shelf-form-field">
           <span class="mobile-shelf-form-label">{{ t('mobileShelfForm.shelfLabel') }}</span>
           <SelectRoot
-            :model-value="shelfId"
+            :model-value="shelves.length ? shelfId : ''"
             :disabled="shelvesLoading || shelves.length === 0"
             @update:model-value="onShelfSelect"
           >
             <SelectTrigger class="button mobile-shelf-form-shelf-select">
-              <SelectValue :placeholder="t('mobileShelfForm.shelfPlaceholder')" />
+              <SelectValue
+                :placeholder="t(shelves.length ? 'mobileShelfForm.shelfPlaceholder' : 'mobileShelfForm.shelfLoadFirst')"
+              />
             </SelectTrigger>
             <SelectPortal>
               <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
@@ -224,7 +226,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -238,7 +240,7 @@ import {
   SelectViewport,
   type AcceptableValue
 } from 'reka-ui';
-import { surfaceError } from '@/composables/useErrorIncident';
+import { reportErrorIncident, surfaceError } from '@/composables/useErrorIncident';
 import { useI18n } from '@/i18n';
 import { listServerShelves, type ShelfInfo } from '@/api/shelves';
 import { buildAuthorizeUrl, generateRequestId, pollForToken } from '@/api/pcloud/auth';
@@ -252,6 +254,7 @@ import {
   type ShelfSourceType
 } from '@/providers/mobileConfig';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
+import { isServerUrl, normalizeServerUrl, serverSetupErrorKey } from '@/features/mobile/utils/serverSetup';
 import { checkPCloudShelf } from '@/features/mobile/utils/pcloudSetup';
 import type { ShelfSourceKind } from '@/utils/shelfSourceCheck';
 import MobileQRImport from '@/features/mobile/components/MobileQRImport.vue';
@@ -326,6 +329,16 @@ const token = ref('');
 const shelfId = ref('');
 const shelves = ref<ShelfInfo[]>([]);
 const shelvesLoading = ref(false);
+let serverRevision = 0;
+watch(
+  [serverUrl, token],
+  () => {
+    serverRevision++;
+    shelves.value = [];
+    shelvesLoading.value = false;
+  },
+  { flush: 'sync' }
+);
 
 const pcloudClientId = ref('');
 const pcloudAccessToken = ref('');
@@ -377,7 +390,7 @@ const canSave = computed(() => {
     return davCheck.ready.value;
   }
   return type.value === 'server'
-    ? serverUrl.value.trim().length > 0 && shelfId.value.length > 0
+    ? shelves.value.some((shelf) => shelf.id === shelfId.value)
     : isAuthorized.value && pcloudShelfRoot.value.trim().length > 0 && pcloudBookCount.value !== null;
 });
 
@@ -434,19 +447,33 @@ function onTypeSelect(next: FormMode): void {
 }
 
 async function loadShelves(): Promise<void> {
+  serverUrl.value = normalizeServerUrl(serverUrl.value);
+  if (!isServerUrl(serverUrl.value)) {
+    localError.value = t('mobileShelfForm.serverUrlInvalid');
+    return;
+  }
+  const revision = serverRevision;
   shelvesLoading.value = true;
   try {
     const loaded = await listServerShelves({ apiBase: serverUrl.value, token: token.value });
+    if (revision !== serverRevision) {
+      return;
+    }
     shelves.value = loaded;
     if (!loaded.some((shelf) => shelf.id === shelfId.value)) {
       shelfId.value = '';
     }
   } catch (err) {
+    if (revision !== serverRevision) {
+      return;
+    }
     shelves.value = [];
-    shelfId.value = '';
-    localError.value = surfaceError(err);
+    reportErrorIncident(err);
+    localError.value = t(serverSetupErrorKey(err));
   } finally {
-    shelvesLoading.value = false;
+    if (revision === serverRevision) {
+      shelvesLoading.value = false;
+    }
   }
 }
 
@@ -626,7 +653,7 @@ async function onSave(): Promise<void> {
   if (kind === 'qr') {
     return;
   }
-  if (kind === 'server' && shelfId.value.length === 0) {
+  if (kind === 'server' && !canSave.value) {
     localError.value = t('mobileShelfForm.shelfRequired');
     return;
   }

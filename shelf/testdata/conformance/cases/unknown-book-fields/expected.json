@@ -1,0 +1,33 @@
+{
+  "folders": [
+    "/"
+  ],
+  "folder_meta": {},
+  "books": [
+    {
+      "path": "books/annotated.bookpkg",
+      "folders": [],
+      "id": "u5w8yk3hq6nz2cfd",
+      "title": "Annotated by hand",
+      "format": "",
+      "authors": [],
+      "tags": [],
+      "identifiers": {},
+      "language": "en",
+      "comments": "",
+      "star": 3,
+      "created_at": "",
+      "updated_at": "",
+      "published_at": "",
+      "cover": "",
+      "cover_present": false,
+      "schema_version_on_disk": 1,
+      "read_only": false,
+      "nsfw": false,
+      "current_source_field": "",
+      "current_source": null,
+      "sources": []
+    }
+  ],
+  "book_caches": []
+}

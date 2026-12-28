@@ -19,6 +19,7 @@ import {
   serializeReadHistoryDocument,
   withClearedShelf,
   withLimit,
+  withMovedReadHistory,
   withReadEntry,
   type ReadHistoryDocument
 } from './document';
@@ -57,12 +58,17 @@ export class ReadHistoryStore extends DeviceDocumentStore<ReadHistoryDocument> {
   async setLimit(limit: number): Promise<void> {
     await this.mutate((doc) => withLimit(doc, limit));
   }
+
+  async move(fromKey: string, toKey: string): Promise<void> {
+    await this.mutate((doc) => withMovedReadHistory(doc, fromKey, toKey));
+  }
 }
 
 type ReadHistoryBackend = Pick<
   ReadHistoryStore,
   'list' | 'add' | 'clear' | 'getLimit' | 'setLimit'
->;
+> &
+  Partial<Pick<ReadHistoryStore, 'move'>>;
 
 class DesktopReadHistory implements ReadHistoryBackend {
   private queue: Promise<unknown> = Promise.resolve();
@@ -167,4 +173,8 @@ export function getReadHistoryLimit(): Promise<number> {
 
 export function setReadHistoryLimit(limit: number): Promise<void> {
   return getReadHistoryStore().setLimit(limit);
+}
+
+export async function moveReadHistory(fromKey: string, toKey: string): Promise<void> {
+  await getReadHistoryStore().move?.(fromKey, toKey);
 }

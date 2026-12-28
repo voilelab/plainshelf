@@ -3,11 +3,13 @@ package main
 import (
 	"encoding/json/v2"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/voilelab/plainshelf/internal/fsutil"
 	"github.com/voilelab/plainshelf/internal/jsonopt"
 	"github.com/voilelab/plainshelf/internal/readingprogress"
 	"github.com/voilelab/plainshelf/internal/util"
@@ -97,6 +99,11 @@ func loadOrMigrateDesktopShelves(configPath, dataRoot string) (*desktopShelvesCo
 	}
 
 	conf := defaultDesktopShelvesConfig(dataRoot)
+	for _, entry := range conf.Shelves {
+		if err := os.MkdirAll(entry.LibRoot, 0o755); err != nil {
+			log.Printf("Failed to create the default shelf folder: %v", err)
+		}
+	}
 	if err := saveDesktopShelves(configPath, conf); err != nil {
 		return nil, util.Errorf("%w", err)
 	}
@@ -120,7 +127,7 @@ func saveDesktopShelves(configPath string, conf *desktopShelvesConfig) error {
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
-	if err := os.WriteFile(configPath, data, 0o600); err != nil {
+	if err := fsutil.WriteTextFileDurable(configPath, filepath.Base(configPath)+".*.tmp", string(data)); err != nil {
 		return util.Errorf("%w", err)
 	}
 	return nil
@@ -131,6 +138,7 @@ func toShelfConfWithID(entry desktopShelfEntry) shelf.ShelfConfWithID {
 		ID:                entry.ID,
 		Name:              entry.Name,
 		LibRoot:           entry.LibRoot,
+		RequireLibRoot:    true,
 		ScanInterval:      entry.ScanInterval,
 		BookCheckInterval: entry.BookCheckInterval,
 		ReadOnly:          entry.ReadOnly,

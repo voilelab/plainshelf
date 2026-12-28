@@ -93,7 +93,7 @@ export default defineConfig({
     // Unmounts whatever testing/mount.ts mounted, so no test file owns its own
     // teardown any more.
     setupFiles: ['./testing/setup.ts'],
-    css: { include: [/\/src\/styles\.css$/] },
+    css: { include: [/\/src\/styles\.css(\?raw)?$/] },
     reporters: ['default', './scripts/slowest-tests-reporter.mjs']
   },
   server: {

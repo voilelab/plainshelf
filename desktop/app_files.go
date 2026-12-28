@@ -1,9 +1,7 @@
 package main
 
 import (
-	"net/http"
-	"net/http/httptest"
-	"net/url"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,13 +10,15 @@ import (
 	"strings"
 
 	"github.com/voilelab/plainshelf/internal/util"
+	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/shelf"
 )
 
 type DesktopImportBookResult struct {
-	Path  string `json:"path"`
-	ID    string `json:"id,omitempty"`
-	Error string `json:"error,omitempty"`
+	Path   string `json:"path"`
+	ID     string `json:"id,omitempty"`
+	Format string `json:"format,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 func (a *DesktopApp) OpenBookFiles() ([]string, error) {
@@ -29,44 +29,68 @@ func (a *DesktopApp) OpenBookFiles() ([]string, error) {
 	return normalizeSelectedLocalPaths(paths), nil
 }
 
-func (a *DesktopApp) SaveBookContent(shelfID, bookID, suggestedName string) error {
-	savePath, err := a.native.saveFile("Save book", suggestedName, saveFileFilters(suggestedName))
+func (a *DesktopApp) SaveSourceDownload(shelfID, bookID, sourceID string) error {
+	if a.app == nil {
+		return util.NewError("desktop backend app instance is nil")
+	}
+	download, err := a.app.OpenSourceDownload(shelfID, bookID, sourceID)
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
+	defer download.Close()
+	return a.saveDownload(download.Name, download.Write)
+}
+
+func (a *DesktopApp) SaveBookPackage(shelfID, bookID string) error {
+	if a.app == nil {
+		return util.NewError("desktop backend app instance is nil")
+	}
+	download, err := a.app.OpenBookPackage(shelfID, bookID)
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
+	return a.saveDownload(download.Name, download.Write)
+}
+
+func (a *DesktopApp) saveDownload(name string, write func(io.Writer) error) error {
+	savePath, err := a.native.saveFile("Save book", name, saveFileFilters(name))
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
 	if savePath == "" {
 		return nil
 	}
+	return writeDownloadFile(savePath, write)
+}
 
-	apiPath, err := url.JoinPath("/api/shelves", shelfID, "books", bookID, "content")
+func writeDownloadFile(savePath string, write func(io.Writer) error) error {
+	tmp, err := os.CreateTemp(filepath.Dir(savePath), ".plainshelf-*.part")
 	if err != nil {
-		return util.Errorf("building content path: %w", err)
+		return util.Errorf("creating file: %w", err)
 	}
-	req := httptest.NewRequest(http.MethodGet, apiPath, nil)
+	defer os.Remove(tmp.Name())
+	defer tmp.Close()
 
-	rec := httptest.NewRecorder()
-	a.GetAPIHandler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		return util.Errorf("fetching book content: HTTP %d", rec.Code)
-	}
-
-	if err := os.WriteFile(savePath, rec.Body.Bytes(), 0o600); err != nil {
+	if err := write(tmp); err != nil {
 		return util.Errorf("writing file: %w", err)
 	}
-
+	if err := tmp.Close(); err != nil {
+		return util.Errorf("writing file: %w", err)
+	}
+	if err := os.Rename(tmp.Name(), savePath); err != nil {
+		return util.Errorf("writing file: %w", err)
+	}
 	return nil
 }
 
 func bookFileFilters() []fileFilter {
-	return []fileFilter{{label: "Books (*.txt, *.md, *.epub, *.cbz, *.pdf)", pattern: "*.txt;*.md;*.epub;*.cbz;*.pdf"}}
+	return []fileFilter{{label: "Books", pattern: "*" + strings.Join(server.ImportPickerExts(), ";*")}}
 }
 
 func saveFileFilters(suggestedName string) []fileFilter {
-	if strings.EqualFold(filepath.Ext(suggestedName), ".pdf") {
-		return []fileFilter{{label: "PDF Files (*.pdf)", pattern: "*.pdf"}}
-	}
-	return []fileFilter{{label: "Text Files (*.txt)", pattern: "*.txt"}}
+	ext := strings.ToLower(filepath.Ext(suggestedName))
+	pattern := "*" + ext
+	return []fileFilter{{label: strings.ToUpper(strings.TrimPrefix(ext, ".")) + " Files (" + pattern + ")", pattern: pattern}}
 }
 
 func normalizeSelectedLocalPaths(paths []string) []string {
@@ -105,6 +129,7 @@ func (a *DesktopApp) ImportBookFromLocalPath(shelfID string, localPath string, f
 		return result, nil
 	}
 	result.ID = book.ID()
+	result.Format = book.GetMeta().Format
 	return result, nil
 }
 

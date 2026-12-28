@@ -95,6 +95,30 @@
   --mobile-tab-bar-height: 56px;
 }
 
+:root {
+  --safe-area-block: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  --safe-area-inline: calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+}
+
+:root {
+  --motion-fast: 120ms;
+  --motion-medium: 150ms;
+  --motion-slow: 200ms;
+  --motion-loop: 1.2s;
+  --ease-standard: ease;
+  --ease-enter: ease-out;
+  --ease-loop: ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0s;
+    --motion-medium: 0s;
+    --motion-slow: 0s;
+    --motion-loop: 0s;
+  }
+}
+
 :root[data-theme='dark'],
 .reading-surface[data-reader-theme='dark'] {
   color-scheme: dark;
@@ -205,7 +229,6 @@
     --tooltip-bg: rgb(226 232 240 / 0.95);
     --tooltip-text: #0f172a;
     --scrim: rgb(0 0 0 / 0.64);
-  --scrim: rgb(0 0 0 / 0.64);
     --shadow-rgb: 0 0 0;
     --text: #e4e9f0;
     --text-secondary: #bac4d1;
@@ -351,6 +374,15 @@
   --reader-selection: rgb(120 150 200 / 0.36);
 }
 
+.reading-surface ::highlight(reader-search) {
+  background-color: var(--reader-mark);
+}
+
+.reading-surface ::highlight(reader-search-current) {
+  background-color: var(--reader-ink);
+  color: var(--reader-on-ink);
+}
+
 .reading-surface ::selection {
   background: var(--reader-selection);
 }
@@ -436,7 +468,7 @@ a {
   opacity: 0.5;
 }
 
-.button:disabled:hover {
+.button:disabled:hover:where(:not(.primary, .danger)) {
   background: var(--button-bg);
 }
 
@@ -529,7 +561,10 @@ a {
   line-height: 1.25;
   min-height: 26px;
   padding: 1px 8px;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color var(--motion-medium) var(--ease-standard),
+    border-color var(--motion-medium) var(--ease-standard),
+    color var(--motion-medium) var(--ease-standard);
 }
 
 .sidebar-nav-item:hover {
@@ -636,12 +671,34 @@ a {
   z-index: var(--z-modal);
 }
 
+/* Reka UI 2.10.5 blocks the page behind a modal with pointer-events on body, which an auto value here would undo; visibility lets taps through the gaps. */
+.notice-stack {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  z-index: var(--z-toast);
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: flex-start;
+  gap: 8px;
+  visibility: hidden;
+}
+
+#app:has(.mobile-tab-bar) .notice-stack {
+  bottom: calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
+}
+
+.notice-stack > * {
+  visibility: visible;
+}
+
+.notice-stack > :has(.reka-toast-viewport) {
+  margin-left: auto;
+}
+
 /* Reka UI 2.10.5 ToastRootImpl renders a fragment with teleported content; ToastViewport defaults to an ol. */
 .reka-toast-viewport {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -664,7 +721,7 @@ a {
   box-shadow: 0 8px 24px rgb(var(--shadow-rgb) / 0.14);
   color: var(--text);
   font-size: 13px;
-  transition: opacity 150ms ease;
+  transition: opacity var(--motion-medium) var(--ease-standard);
 }
 
 .reka-toast[data-state='closed'] {
@@ -716,12 +773,6 @@ a {
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .reka-toast {
-    transition: none;
-  }
-}
-
 .reka-resize-handle {
   background: var(--border);
   cursor: col-resize;
@@ -747,7 +798,9 @@ a {
   opacity: 0;
   position: absolute;
   top: 8px;
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition:
+    opacity var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
   width: 24px;
   z-index: 2;
 }
@@ -831,7 +884,8 @@ a {
 
 .book-card-view[draggable="true"],
 .book-list-row[draggable="true"],
-.book-title-row[draggable="true"] {
+.book-title-row[draggable="true"],
+.is-long-press-selectable {
   -webkit-user-select: none;
   user-select: none;
 }

@@ -1,46 +1,28 @@
 // @vitest-environment jsdom
-import { createApp, defineComponent, h, nextTick, type App } from 'vue';
+import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mobile = vi.hoisted(() => ({
-  isMobileRuntime: vi.fn(() => true),
-  addListener: vi.fn(),
-  backHandler: null as null | (() => void),
-  remove: vi.fn().mockResolvedValue(undefined)
-}));
-
-vi.mock('@/providers/runtime', () => ({
-  isMobileRuntime: mobile.isMobileRuntime
-}));
-
-vi.mock('@capacitor/app', () => ({
-  App: { addListener: mobile.addListener }
-}));
-
+import { handleBack } from '@/composables/useBackHandler';
 import { useToasts } from '@/composables/useToasts';
 import { useReaderBackButton } from './useReaderBackButton';
 
 let app: App | null = null;
 
-async function mountReader(closeOpenModal: () => boolean = () => false) {
+async function mountReader(closeSearchHit: () => boolean = () => false, dialogOpen = ref(false)) {
   const leave = vi.fn();
   const Reader = defineComponent({
     setup() {
-      useReaderBackButton({ closeOpenModal, leave, confirmMessage: () => 'press again' });
+      useReaderBackButton({ closeSearchHit, dialogOpen: () => dialogOpen.value, leave, confirmMessage: () => 'press again' });
       return () => h('main');
     }
   });
   app = createApp(Reader);
   app.mount(document.createElement('div'));
-  await vi.dynamicImportSettled();
   await nextTick();
   return { leave };
 }
 
-function pressBack(): void {
-  if (!mobile.backHandler) throw new Error('back handler not installed');
-  mobile.backHandler();
-}
+const pressBack = handleBack;
 
 function toastMessages(): string[] {
   return useToasts().toasts.value.map((toast) => toast.message);
@@ -48,14 +30,6 @@ function toastMessages(): string[] {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  mobile.isMobileRuntime.mockReturnValue(true);
-  mobile.backHandler = null;
-  mobile.remove.mockClear();
-  mobile.addListener.mockReset();
-  mobile.addListener.mockImplementation(async (_event: string, handler: () => void) => {
-    mobile.backHandler = handler;
-    return { remove: mobile.remove };
-  });
 });
 
 afterEach(() => {
@@ -89,11 +63,11 @@ describe('useReaderBackButton', () => {
     expect(toastMessages()).toEqual(['press again']);
   });
 
-  it('closes an open dialog instead of leaving', async () => {
-    let modalOpen = true;
+  it('closes a shown search result instead of leaving', async () => {
+    let hitShown = true;
     const { leave } = await mountReader(() => {
-      const wasOpen = modalOpen;
-      modalOpen = false;
+      const wasOpen = hitShown;
+      hitShown = false;
       return wasOpen;
     });
 
@@ -106,11 +80,18 @@ describe('useReaderBackButton', () => {
     expect(leave).toHaveBeenCalledTimes(1);
   });
 
-  it('installs no listener outside the mobile runtime', async () => {
-    mobile.isMobileRuntime.mockReturnValue(false);
-    await mountReader();
+  it('asks again after a dialog was opened and closed in between', async () => {
+    const dialogOpen = ref(false);
+    const { leave } = await mountReader(undefined, dialogOpen);
 
-    expect(mobile.addListener).not.toHaveBeenCalled();
+    pressBack();
+    dialogOpen.value = true;
+    expect(toastMessages()).toEqual([]);
+    dialogOpen.value = false;
+
+    pressBack();
+    expect(leave).not.toHaveBeenCalled();
+    expect(toastMessages()).toEqual(['press again']);
   });
 
   it('removes its listener and toast on unmount', async () => {
@@ -120,7 +101,7 @@ describe('useReaderBackButton', () => {
     app?.unmount();
     app = null;
 
-    expect(mobile.remove).toHaveBeenCalledTimes(1);
+    expect(pressBack()).toBe(false);
     expect(toastMessages()).toEqual([]);
   });
 });

@@ -111,6 +111,19 @@ describe('long press on a touch device', () => {
     expect(harness.activations).toHaveLength(1);
   });
 
+  it('activates on the first tap after a press that emitted no click', () => {
+    harness = setup({ mobile: true });
+    harness.api.onPointerDown(touch('b1', 24, 24), 'b1');
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    harness.api.cancelLongPress();
+
+    harness.api.onPointerDown(touch('b2', 24, 24), 'b2');
+    harness.api.cancelLongPress();
+    harness.api.onClick(new MouseEvent('click'), 'b2');
+
+    expect(harness.activations.map(({ id }) => id)).toEqual(['b2']);
+  });
+
   it('ignores a mouse press, and a touch press on the desktop shell', () => {
     harness = setup({ mobile: true });
     harness.api.onPointerDown({ pointerType: 'mouse', clientX: 1, clientY: 1 } as PointerEvent, 'b1');

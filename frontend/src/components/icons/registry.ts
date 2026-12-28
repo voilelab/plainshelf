@@ -1,12 +1,17 @@
 import IconCheck from '~icons/tabler/check';
+import IconChevronDown from '~icons/tabler/chevron-down';
 import IconChevronRight from '~icons/tabler/chevron-right';
+import IconChevronUp from '~icons/tabler/chevron-up';
 import IconCloud from '~icons/tabler/cloud';
 import IconDevices from '~icons/tabler/devices';
 import IconFolder from '~icons/tabler/folder';
 import IconFolderPlus from '~icons/tabler/folder-plus';
 import IconQrcode from '~icons/tabler/qrcode';
+import IconSearch from '~icons/tabler/search';
 import IconServer from '~icons/tabler/server';
 import IconArrowLeft from '~icons/tabler/arrow-left';
+import IconArrowBackUp from '~icons/tabler/arrow-back-up';
+import IconArrowForwardUp from '~icons/tabler/arrow-forward-up';
 import IconBaselineDensityMedium from '~icons/tabler/baseline-density-medium';
 import IconBooks from '~icons/tabler/books';
 import IconCopy from '~icons/tabler/copy';
@@ -42,13 +47,18 @@ export const ICONS = {
   menu: IconMenu2,
   info: IconInfoCircle,
   back: IconArrowLeft,
+  'jump-back': IconArrowBackUp,
+  'jump-forward': IconArrowForwardUp,
   check: IconCheck,
+  'chevron-down': IconChevronDown,
   'chevron-right': IconChevronRight,
+  'chevron-up': IconChevronUp,
   cloud: IconCloud,
   devices: IconDevices,
   folder: IconFolder,
   'folder-plus': IconFolderPlus,
   qrcode: IconQrcode,
+  search: IconSearch,
   server: IconServer,
   'sort-ascending': IconSortAscending,
   'sort-descending': IconSortDescending

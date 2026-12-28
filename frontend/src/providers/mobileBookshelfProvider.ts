@@ -8,14 +8,16 @@ import type {
   ReadingProgress,
   TrashedBookListing
 } from '@/types/book';
-import { originalFileName, type SourceMeta, type SourcePageList } from '@/types/source';
+import { fileExtension, isFileFormat, originalFileName, type DownloadedFile, type SourceMeta, type SourcePageList } from '@/types/source';
 import type { ComicOverlapReport, FingerprintStatus, SimilarBookPair } from '@/api/books';
-import { ApiError, getActiveShelfID } from '@/api/client';
+import { ApiError, getActiveShelfID, InterruptedDownloadError } from '@/api/client';
 import {
   addReadHistory as addLocalReadHistory,
   clearReadHistory as clearLocalReadHistory
 } from '@/storage/readHistory';
+import { getLocalReadingProgress, saveLocalReadingProgress } from '@/storage/readingProgress';
 import { mapWithConcurrency } from '@/utils/concurrency';
+import { sanitizeDownloadName } from '@/utils/downloadName';
 import { referencedAssetNames } from '@/utils/markdownLineSyntax';
 import { currentCacheScopeKey } from './cacheScope';
 import { collectReadHistoryBooks } from './readHistoryBooks';
@@ -33,10 +35,13 @@ import {
 } from './mobileBookCache';
 import { InMemoryMobileCoverCache, type MobileCoverCache } from './mobileCoverCache';
 import { ServerBookshelfProvider } from './serverBookshelfProvider';
+import {
+  BookNotDownloadedError,
+  isMissingResponseError,
+  isServerUnreachableError,
+  ServerUnreachableError
+} from './serverUnreachableError';
 
-const OFFLINE_BOOK_CACHE_MISS_ERROR = 'Book is not downloaded and the app is offline';
-const OFFLINE_SOURCE_CACHE_MISS_ERROR = 'Source is not downloaded and the app is offline';
-const OFFLINE_DOWNLOAD_UNAVAILABLE_ERROR = 'Cannot download book while offline';
 export const DOWNLOAD_SHELF_CHANGED_ERROR =
   'The shelf changed while the book was downloading; the download was discarded';
 
@@ -62,15 +67,6 @@ function imageMimeType(name: string): string {
     default:
       return '';
   }
-}
-
-const SOURCE_UNREACHABLE_CODES = new Set(['SOURCE_UNAVAILABLE', 'BOOK_NOT_DOWNLOADED']);
-
-function isServerUnreachableError(err: unknown): boolean {
-  if (!(err instanceof ApiError)) {
-    return true;
-  }
-  return err.isTimeout || SOURCE_UNREACHABLE_CODES.has(err.code ?? '');
 }
 
 class ShelfChangedError extends Error {
@@ -101,11 +97,27 @@ function presentPageNames(pageList: SourcePageList): string[] {
   return [...new Set(pageList.pages.filter((page) => !page.missing).map((page) => page.name))];
 }
 
+function exportExtension(source: SourceMeta, content: string): string {
+  switch (source.format) {
+    case 'file':
+      return fileExtension(originalFileName(content) ?? '');
+    case 'images':
+      return '.cbz';
+    case 'md':
+    case 'pdf':
+    case 'epub':
+    case 'cbz':
+      return `.${source.format}`;
+    default:
+      return '.txt';
+  }
+}
+
 function textSourceAssets(
   book: Book,
   sources: SourceMeta[],
   texts: SourceText[]
-): { markdown: SourceAssets[]; pdf: SourceAssets[] } {
+): { markdown: SourceAssets[]; originals: SourceAssets[] } {
   const format = sources.find((source) => source.id === book.current_source)?.format ?? book.format ?? 'txt';
   const current = book.current_source
     ? texts.filter(({ sourceId }) => sourceId === book.current_source)
@@ -114,19 +126,20 @@ function textSourceAssets(
     case 'md':
       return {
         markdown: current.map(({ sourceId, content }) => ({ sourceId, names: referencedAssetNames(content) })),
-        pdf: []
+        originals: []
       };
     case 'pdf':
+    case 'file':
       return {
         markdown: [],
-        pdf: current.map(({ sourceId, content }) => {
+        originals: current.map(({ sourceId, content }) => {
           const name = originalFileName(content);
-          if (!name) throw new Error(`Source ${sourceId} names no PDF file`);
+          if (!name) throw new Error(`Source ${sourceId} names no original file`);
           return { sourceId, names: [name] };
         })
       };
     default:
-      return { markdown: [], pdf: [] };
+      return { markdown: [], originals: [] };
   }
 }
 
@@ -176,7 +189,8 @@ export class MobileBookshelfProvider implements BookshelfReader {
       items,
       total: downloaded.length,
       page,
-      pageSize
+      pageSize,
+      downloaded_only: true
     };
   }
 
@@ -203,7 +217,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.applyCachedCover(cached);
     }
 
-    throw new Error(OFFLINE_BOOK_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   async getBookContent(bookId: string): Promise<BookContent> {
@@ -216,20 +230,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.remote.getBookContent(bookId);
     }
 
-    throw new Error(OFFLINE_BOOK_CACHE_MISS_ERROR);
-  }
-
-  async downloadBookContent(bookId: string): Promise<Blob> {
-    const cached = await this.cache.getCachedBookContent(bookId);
-    if (cached) {
-      return new Blob([cached.content], { type: 'text/plain;charset=utf-8' });
-    }
-
-    if (this.isOnline()) {
-      return this.remote.downloadBookContent(bookId);
-    }
-
-    throw new Error(OFFLINE_BOOK_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   listFolderMeta() {
@@ -240,28 +241,12 @@ export class MobileBookshelfProvider implements BookshelfReader {
     return this.remote.listFolders();
   }
 
-  async getReadProgress(bookId: string): Promise<ReadingProgress> {
-    const cached = await this.cache.getReadProgress(bookId);
-    if (cached) {
-      return cached;
-    }
-
-    if (this.isOnline()) {
-      try {
-        return await this.remote.getReadProgress(bookId);
-      } catch (err) {
-        if (!isServerUnreachableError(err)) {
-          throw err;
-        }
-        return { char_offset: 0 };
-      }
-    }
-
-    return { char_offset: 0 };
+  getReadProgress(bookId: string): Promise<ReadingProgress> {
+    return getLocalReadingProgress(bookId);
   }
 
   saveReadProgress(bookId: string, progress: BookmarkPayload): Promise<void> {
-    return this.cache.saveReadProgress(bookId, progress);
+    return saveLocalReadingProgress(bookId, progress);
   }
 
   addReadHistory(bookId: string): Promise<void> {
@@ -362,7 +347,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return cached;
     }
 
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   async getSourceContent(bookId: string, sourceId: string): Promise<string> {
@@ -375,14 +360,14 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.remote.getSourceContent(bookId, sourceId);
     }
 
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   async getSourcePages(bookId: string, sourceId: string): Promise<SourcePageList> {
     const cached = await this.cache.getCachedSource(bookId, sourceId);
     if (cached?.page_list) return cached.page_list;
     if (this.isOnline()) return this.remote.getSourcePages(bookId, sourceId);
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   async getSourceAsset(bookId: string, sourceId: string, name: string): Promise<Blob> {
@@ -395,7 +380,68 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.remote.getSourceAsset(bookId, sourceId, name);
     }
 
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
+  }
+
+  async downloadSource(bookId: string, sourceId: string): Promise<DownloadedFile> {
+    if (this.isOnline()) {
+      try {
+        return await this.remote.downloadSource(bookId, sourceId);
+      } catch (err) {
+        if (!isServerUnreachableError(err)) throw err;
+        const cached = await this.cachedSourceFile(bookId, sourceId);
+        if (cached) return cached;
+        throw isMissingResponseError(err) ? new ServerUnreachableError(err) : err;
+      }
+    }
+
+    const cached = await this.cachedSourceFile(bookId, sourceId);
+    if (cached) return cached;
+    throw new ServerUnreachableError();
+  }
+
+  async downloadBookPackage(bookId: string): Promise<DownloadedFile> {
+    if (!this.isOnline()) throw new ServerUnreachableError();
+    try {
+      return await this.remote.downloadBookPackage(bookId);
+    } catch (err) {
+      if (err instanceof InterruptedDownloadError || !isMissingResponseError(err)) throw err;
+      throw new ServerUnreachableError(err);
+    }
+  }
+
+  private async cachedSourceFile(bookId: string, sourceId: string): Promise<DownloadedFile | null> {
+    const [book, source, content] = await Promise.all([
+      this.cache.getCachedBook(bookId),
+      this.cache.getCachedSource(bookId, sourceId),
+      this.cache.getCachedSourceContent(bookId, sourceId)
+    ]);
+    if (!book || !source || content === null || source.format === 'images') return null;
+
+    const extension = exportExtension(source, content);
+    const title = sanitizeDownloadName(book.title || book.id);
+    const sharesName = sourceId !== book.current_source
+      && (await this.cachedExportExtensions(bookId, sourceId)).includes(extension.toLowerCase());
+    const name = `${title}${sharesName ? ` (${sourceId})` : ''}${extension}`;
+    if (isFileFormat(source.format)) {
+      const original = originalFileName(content);
+      if (!original) return null;
+      const blob = await this.cache.getCachedAsset(bookId, sourceId, original);
+      return blob && { blob, name };
+    }
+    if (source.format === 'md' && referencedAssetNames(content).length > 0) return null;
+    return {
+      blob: new Blob([content], { type: 'text/plain;charset=utf-8' }),
+      name
+    };
+  }
+
+  private async cachedExportExtensions(bookId: string, exceptSourceId: string): Promise<string[]> {
+    const others = (await this.cache.listCachedSources(bookId)).filter(({ id }) => id !== exceptSourceId);
+    return Promise.all(others.map(async (source) => {
+      const content = source.format === 'file' ? await this.cache.getCachedSourceContent(bookId, source.id) : null;
+      return exportExtension(source, content ?? '').toLowerCase();
+    }));
   }
 
   async getSourceAssetsBundle(bookId: string, sourceId: string, names: string[]): Promise<Blob> {
@@ -403,7 +449,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.remote.getSourceAssetsBundle(bookId, sourceId, names);
     }
 
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   getPersistedShelfID(): string {
@@ -416,7 +462,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
 
   async downloadBook(bookId: string): Promise<void> {
     if (!this.isOnline()) {
-      throw new Error(OFFLINE_DOWNLOAD_UNAVAILABLE_ERROR);
+      throw new ServerUnreachableError();
     }
 
     const scope = currentCacheScopeKey();
@@ -438,10 +484,10 @@ export class MobileBookshelfProvider implements BookshelfReader {
     const pageAssets = await this.fetchPageAssets(bookId, sources);
     assertShelfUnchanged(scope);
 
-    const { markdown, pdf } = textSourceAssets(book, sources, sourceTexts);
+    const { markdown, originals } = textSourceAssets(book, sources, sourceTexts);
     const assetsSize = await this.storeSourceAssets(bookId, scope, markdown, false)
       + await this.storeSourceAssets(bookId, scope, pageAssets, true)
-      + await this.storeSourceAssetsPerFile(bookId, scope, pdf, true);
+      + await this.storeSourceAssetsPerFile(bookId, scope, originals, true);
     assertShelfUnchanged(scope);
 
     const contentSize = byteSize(bookContent.content);

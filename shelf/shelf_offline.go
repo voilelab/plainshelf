@@ -441,6 +441,10 @@ func (s *Shelf) SnapshotAt() (time.Time, bool) {
 	return s.bookCache.lastScanStart, !s.bookCache.lastScanStart.IsZero()
 }
 
+func (s *Shelf) CredentialRefused() bool {
+	return s.breaker.credentialRefused()
+}
+
 func (s *Shelf) DownloadBook(bookID string) (Download, error) {
 	if s.offline == nil {
 		return Download{}, util.Errorf("%w", ErrDownloadUnsupported)

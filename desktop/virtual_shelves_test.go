@@ -56,6 +56,12 @@ func (f *fakeSecrets) Delete(id string) error {
 
 func davExport(t *testing.T) (url, token string) {
 	t.Helper()
+	_, url, token = davExportApp(t)
+	return url, token
+}
+
+func davExportApp(t *testing.T) (exporter *server.App, url, token string) {
+	t.Helper()
 	dir := t.TempDir()
 	exporter, err := server.NewApp(&server.AppConf{
 		Shelves:   []*shelf.ShelfConfWithID{{ID: "default_shelf", LibRoot: filepath.Join(dir, "shelf")}},
@@ -76,7 +82,7 @@ func davExport(t *testing.T) (url, token string) {
 	}
 	srv := httptest.NewServer(exporter.DAVExportHandler(tokenFile))
 	t.Cleanup(srv.Close)
-	return srv.URL + "/dav/default_shelf/", strings.TrimSpace(string(bs))
+	return exporter, srv.URL + "/dav/default_shelf/", strings.TrimSpace(string(bs))
 }
 
 func desktopAppWithSecrets(t *testing.T, secrets *fakeSecrets) *DesktopApp {
@@ -96,7 +102,7 @@ func desktopAppWithSecrets(t *testing.T, secrets *fakeSecrets) *DesktopApp {
 			a.app.Close()
 		}
 	})
-	if err := a.AddShelf(AddShelfParams{Name: "Local", LibRoot: filepath.Join(dir, "local")}); err != nil {
+	if err := a.AddShelf(AddShelfParams{Name: "Local", LibRoot: filepath.Join(dir, "local"), CreateLibRoot: true}); err != nil {
 		t.Fatalf("AddShelf local: %v", err)
 	}
 	return a
@@ -391,7 +397,7 @@ func TestFailedVirtualShelfManagement(t *testing.T) {
 	if err != nil || len(details) != 1 {
 		t.Fatalf("after removal = %+v, %v", details, err)
 	}
-	if err := a.RetryShelf(details[0].ID); err == nil {
-		t.Fatal("retry accepted a local shelf")
+	if err := a.RetryShelf(details[0].ID); err != nil {
+		t.Fatalf("retry an open local shelf: %v", err)
 	}
 }

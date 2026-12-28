@@ -2,10 +2,11 @@ const zhHant = {
   mobileQR: {
     scan: '掃描區網分享 QR code',
     pasteLabel: '或貼上在分享端複製的分享內容',
-    open: '開啟匯入的書庫',
+    open: '開啟匯入的書架',
     unavailable: '此裝置無法掃描 QR code，請在下方貼上分享內容，或手動輸入網址與 token。',
     failed: '掃描失敗。請允許相機權限、檢查相機後重試，或手動輸入網址與 token。',
-    invalid: '無效的區網分享 QR 內容。',
+    invalid: '這不是完整的區網分享內容。請在分享端重新複製分享內容或顯示 QR code，再試一次。',
+    unsupportedVersion: '這份分享來自不同版本的 PlainShelf。請把兩台裝置的 PlainShelf 都更新後，重新分享一次。',
     pairTitle: '或用配對碼',
     pairHelp: '在電腦的「分享到區網」按「配對新裝置」，再輸入它的位址和顯示的配對碼。',
     pairAddress: '分享端位址',
@@ -15,7 +16,36 @@ const zhHant = {
     pairNotWaiting: '這個位址沒有等待中的配對碼，可能已過期、用過或作廢。請在電腦上按「配對新裝置」取得新碼。',
     pairUnreachable: '連不到這個位址的分享端。請確認兩台裝置在同一個網路。',
     pairAddressInvalid: '請輸入分享端的 IP 位址，例如 192.168.1.20:20001。',
-    pairCodeInvalid: '配對碼是 6 位數字。'
+    pairCodeInvalid: '配對碼是 6 位數字。',
+    pairFailed: '這個位址有回應，但不是可以使用的分享。請確認它和分享端顯示的位址相同，再到分享端按「配對新裝置」重試。',
+    previewHelp: '確認後會把新書架加為唯讀來源。這台裝置上已有的書架會保留名稱和下載的書，只換成新 token。每個書架都會先檢查，失敗的保持原樣。',
+    willAdd: '新增',
+    willReplaceToken: '更換 token',
+    tokenReplaced: '已更新 token'
+  },
+  mobileReconnect: {
+    title: '重新連線「{name}」',
+    help: '分享端電腦重裝過、IP 位址變了或換過 token 時，在這裡取得新的連線資料。書架名稱和下載的書都會保留。',
+    previewHelp: '這台裝置上的這些書架會換成新 token。每個書架都會先檢查，失敗的保留舊 token。',
+    confirm: '更新 token',
+    open: '開啟書架',
+    manual: '手動輸入 token',
+    savedAddress: '已儲存的位址',
+    newAddress: '新位址',
+    comparing: '正在比對新位址的書和上次的書單…',
+    sameShare: 'token 和書架 ID 都與已儲存的相同，是同一個分享換了位址。',
+    overlap: 'token 不同，但這個書架上次的 {saved} 本書中，有 {shared} 本也在新位址。確定是自己的電腦再更新；書架如果整個複製到另一台電腦，看起來也會一樣。',
+    different: '這個書架上次的 {saved} 本書中，只有 {shared} 本在新位址，看起來是 ID 相同的另一個書架。沒有做任何變更。請改為新增書架。',
+    differentNoneShared: '這個書架上次的 {saved} 本書都不在新位址，看起來是 ID 相同的另一個書架。沒有做任何變更。請改為新增書架。',
+    noSavedBooks: 'token 不同，而且這台裝置沒有這個書架的書單可以比對。確定是同一個書架再更新。',
+    emptyShelf: 'token 不同，而且新位址的書架沒有書可以比對。確定是同一個書架再更新。',
+    moveHelp: '更新後會保留書架名稱、下載的書，以及閱讀位置、閱讀紀錄和統計。',
+    confirmMove: '更新位址',
+    addressUpdated: '已更新位址',
+    compareFailed: '無法比對新位址的書。沒有做任何變更。',
+    moveFailed: '無法更新位址。書架仍使用原本的位址、token 和下載的書。',
+    occupied: '這台裝置已經有新位址的下載，所以沒有做任何變更。請開啟該位址的書架，或移除它的下載後再試一次。',
+    notShared: '這個分享不包含這個書架。請確認選對電腦，並且已在「分享到區網」勾選這個書架。'
   },
   mobileLanFinder: {
     title: '這個網路上的分享',
@@ -193,12 +223,12 @@ const zhHant = {
       failed: '開啟資料夾失敗。'
     },
     transferFolder: {
-      shortAction: '轉移到其他書庫…',
-      title: '將資料夾轉移到其他書庫',
-      description: '將「{folder}」資料夾（含其中所有內容）複製或搬移到另一個書庫。',
-      shelfLabel: '目標書庫',
-      chooseShelf: '請選擇書庫',
-      noShelves: '沒有其他可轉移的書庫。',
+      shortAction: '轉移到其他書架…',
+      title: '將資料夾轉移到其他書架',
+      description: '將「{folder}」資料夾（含其中所有內容）複製或搬移到另一個書架。',
+      shelfLabel: '目標書架',
+      chooseShelf: '請選擇書架',
+      noShelves: '沒有其他可轉移的書架。',
       parentLabel: '目標位置',
       parentHint: '資料夾會保留原名，放在此位置：{destination}',
       rootFolder: '所有書籍（最上層）',
@@ -206,10 +236,10 @@ const zhHant = {
       foldersFailed: '載入目標資料夾失敗。',
       modeLabel: '動作',
       modeCopy: '複製',
-      modeCopyHint: '在目標書庫產生新書，不會帶走閱讀進度。',
+      modeCopyHint: '在目標書架產生新書，不會帶走閱讀進度。',
       readOnlySource: '這個書架是唯讀的，只能把資料夾複製出去。',
       modeMove: '搬移',
-      modeMoveHint: '保留同一批書與其閱讀進度，並從目前書庫移除整個資料夾。',
+      modeMoveHint: '保留同一批書與其閱讀進度，並從目前書架移除整個資料夾。',
       confirm: '轉移',
       close: '關閉',
       progressLabel: '轉移進度',
@@ -217,13 +247,13 @@ const zhHant = {
       failedCount: '{failed} 本失敗',
       pending: '準備中…',
       running: '轉移中…',
-      completedCopy: '資料夾已複製到目標書庫。',
-      completedMove: '資料夾已搬移到目標書庫。',
+      completedCopy: '資料夾已複製到目標書架。',
+      completedMove: '資料夾已搬移到目標書架。',
       partial: '轉移完成，但過程中發生問題。',
       failed: '轉移失敗。',
       errors: {
-        conflictFolder: '目標書庫已有同名資料夾。請改選其他位置，或先為那邊的資料夾改名。',
-        conflictBookId: '目標書庫已經有這些書，搬移會覆蓋它們：{ids}。請改用複製，或先在那邊移除這些書。',
+        conflictFolder: '目標書架已有同名資料夾。請改選其他位置，或先為那邊的資料夾改名。',
+        conflictBookId: '目標書架已經有這些書，搬移會覆蓋它們：{ids}。請改用複製，或先在那邊移除這些書。',
         failed: '無法啟動轉移。'
       }
     },
@@ -239,13 +269,16 @@ const zhHant = {
     },
     shelf: {
       label: '書架',
+      remote: '遠端',
       loading: '載入書架中...',
       empty: '尚未設定書架',
       unavailableTitle: '尚未選擇書架',
       unavailableDescription: '請先設定至少一個書架，才能瀏覽與閱讀書籍。',
       unusableDescription: '目前使用的書架缺少設定或 token，修正後才能繼續閱讀。',
       manage: '管理書架',
-      fix: '修正這個書架'
+      fix: '修正這個書架',
+      credentialRefused: '書架所在的裝置拒絕了已儲存的 token，請重新連線來更新。',
+      reconnect: '重新連線'
     },
     dashboard: '首頁',
     library: '書庫',
@@ -271,8 +304,8 @@ const zhHant = {
     shelfNotReady: '書架仍在啟動中，尚未就緒。',
     empty: {
       title: '書架還是空的',
-      description: 'PlainShelf 會直接從你的書架資料夾讀取書籍。把檔案放進那個資料夾，或直接在這裡匯入，就能開始使用。',
-      readOnlyDescription: '這個書架還沒有書。之後放進書架資料夾的書都會出現在這裡。',
+      description: '匯入第一本書就能開始使用。PlainShelf 會把書存進你的書架資料夾。',
+      readOnlyDescription: '這個書架還沒有書。',
       import: '匯入書籍',
       docs: '閱讀新手指南',
       pathLabel: '書架資料夾：',
@@ -369,15 +402,16 @@ const zhHant = {
     },
     lanShare: {
       title: '分享到區網',
-      label: '以唯讀分享選定的書庫',
+      label: '以唯讀分享選定的書架',
       description:
-        '開啟一個唯讀匯出，同一個網路上的其他裝置可以用下方的網址和 token 把它當書庫開啟，無法經由它修改任何東西。關閉時這個 App 不開任何網路連接埠。',
+        '開啟一個唯讀匯出，同一個網路上的其他裝置可以用下方的網址和 token 把它當書架開啟，無法經由它修改任何東西。關閉時這個 App 不開任何網路連接埠。',
       addressLabel: '網路位址',
       noAddress: '找不到區網位址。請連上網路後再試一次。',
-      shelvesLabel: '要分享的書庫',
-      noneShared: '尚未勾選任何書庫，目前沒有分享任何內容。',
+      shelvesLabel: '要分享的書架',
+      noneShared: '尚未勾選任何書架，目前沒有分享任何內容。',
       urlLabel: '網址',
       tokenLabel: '存取權杖',
+      revealToken: '顯示存取權杖',
       qrAlt: '含網址和 token 的 QR code',
       rotate: '更換 token',
       copy: '複製分享內容',
@@ -410,6 +444,16 @@ const zhHant = {
       newReader: '開新 reader',
       inWindow: '在目前視窗開'
     },
+    pdfOpen: {
+      title: 'PDF 檔案',
+      label: 'PDF 開啟方式',
+      description:
+        '決定對 PDF 按下「閱讀」時如何開啟。系統預設程式開啟的是書架裡的 PDF，在該程式存檔會直接改到它；唯讀書架則開啟副本。在該程式的閱讀進度不會記錄到 PlainShelf。此偏好只保存在這台裝置。',
+      copyDescription:
+        '決定對 PDF 按下「閱讀」時如何開啟。其他 app 開啟的是唯讀副本，在該 app 的閱讀進度與修改不會存回。此偏好只保存在這台裝置。',
+      builtIn: '內建閱讀器',
+      defaultApp: '系統預設程式'
+    },
     language: {
       title: '語言',
       label: '介面語言',
@@ -433,16 +477,18 @@ const zhHant = {
     epubImport: {
       title: '匯入預設',
       description:
-        '每次匯入都會保留原檔，並依格式準備閱讀用的版本。只有 EPUB 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
+        '每次匯入都會保留原檔；PlainShelf 能閱讀的格式會另外準備閱讀用的版本。EPUB 與 FB2 可以選擇；匯入對話框可以針對單次批次覆寫，版本頁也能從保留的原檔重新轉換。',
       formats: {
         text: 'TXT 與 Markdown',
         textOutcome: '存成 UTF-8 文字，直接閱讀。',
         pdfOutcome: '保留原檔並直接閱讀。',
-        cbzOutcome: '保留原檔；閱讀從中拆出的漫畫頁面。'
+        cbzOutcome: '保留原檔；閱讀從中拆出的漫畫頁面。',
+        file: 'Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX',
+        fileOutcome: '保留原檔供下載；不能在 PlainShelf 閱讀。'
       },
-      presetLabel: 'EPUB：轉換成',
+      presetLabel: 'EPUB 與 FB2：轉換成',
       presetHelp:
-        'Markdown 以 H2 保存章節並保留支援的圖片；純文字沒有章節導覽，也不支援 Markdown 圖片。漫畫頁面適合由頁面圖片組成的 EPUB；沒有頁面圖片的 EPUB 會改轉成 Markdown。',
+        'Markdown 以 H2 保存章節並保留支援的圖片；純文字沒有章節導覽，也不支援 Markdown 圖片。漫畫頁面適合由頁面圖片組成的 EPUB；沒有頁面圖片的 EPUB 與所有 FB2 會改轉成 Markdown。',
       presetMarkdown: 'Markdown（章節標題）',
       presetPlain: '純文字',
       presetImages: '漫畫頁面（圖片）',
@@ -602,6 +648,7 @@ const zhHant = {
       addShelfFolderPlaceholder: '尚未選擇資料夾',
       folderNeedsPermission: '瀏覽器需要你再次允許，才能開啟這個資料夾。',
       qrConfirm: '匯入書架',
+      qrDone: '完成',
       qrTitle: '貼上 QR 內容一次加入',
       qrPaste: 'QR JSON 內容',
       qrPreview: '預覽書架',
@@ -612,6 +659,9 @@ const zhHant = {
       addShelfDefaultPath: '將建立的資料夾：',
       addShelfDirectoryNotAbsolute: '請輸入從磁碟根目錄開始的完整路徑。',
       removeConfirmYes: '刪除書架',
+      addShelfFolderNotFound: '找不到這個資料夾。請檢查路徑，或先接上它所在的磁碟。',
+      localOpenFailed: '無法開啟此書架。',
+      localOpenFailedReason: '無法開啟此書架：{reason}',
       virtualOpenFailed: '無法開啟此虛擬書架。請確認連線並解鎖鑰匙圈後重試。',
       openFolder: '開啟資料夾',
       openFolderFailed: '無法開啟書架資料夾',
@@ -641,26 +691,27 @@ const zhHant = {
       scanIntervalUnitMinutes: '分鐘',
       scanIntervalUnitHours: '小時',
       scanIntervalHelpDefault:
-        '最多每 1 分鐘完整掃描一次書庫；在 PlainShelf 之外新增的書最晚在下次掃描時出現。',
+        '最多每 1 分鐘完整掃描一次書架；在 PlainShelf 之外新增的書最晚在下次掃描時出現。',
       scanIntervalHelpEvery:
         '間隔越長越省磁碟與網路 I/O，但在 PlainShelf 之外新增的書也要等更久才會出現。',
       scanIntervalHelpAlways:
-        '每次重新整理都走一遍整個書庫。本機磁碟沒問題，網路書庫會很吃資源。',
+        '每次重新整理都走一遍整個書架。本機磁碟沒問題，網路書架會很吃資源。',
       scanIntervalAdjusted:
         '已存的間隔 {value} 無法用這組控制項精確表示，已改為上面的值。',
       advancedSettings: '進階設定',
       bookCheckIntervalLabel: '單本過期檢查間隔',
       bookCheckIntervalAmountLabel: '單本過期檢查間隔數值',
       bookCheckIntervalHelpDefault:
-        '跟隨掃描間隔。在網路書庫上，列表操作的 I/O 主要來自這裡；若列表變慢，可把它設得比掃描間隔更長。',
+        '跟隨掃描間隔。在網路書架上，列表操作的 I/O 主要來自這裡；若列表變慢，可把它設得比掃描間隔更長。',
       bookCheckIntervalHelpEvery:
         '兩次檢查之間，列表直接由記憶體提供、不碰檔案系統。間隔越長，網路往返越少，但在 PlainShelf 之外改動的書也要等更久才會反映。',
       bookCheckIntervalHelpAlways:
-        '每次列表都重新檢查每一本書。本機磁碟沒問題，網路書庫會很吃資源。'
+        '每次列表都重新檢查每一本書。本機磁碟沒問題，網路書架會很吃資源。'
     }
   },
   adminLogs: {
     title: '日誌',
+    refresh: '重新整理',
     description: '選擇日誌名稱與日期以查看日誌檔內容。',
     name: '名稱',
     date: '日期',
@@ -697,7 +748,7 @@ const zhHant = {
         build: '計算漫畫頁面雜湊',
         building: '計算中… {percent}%',
         failed: '無法計算漫畫頁面雜湊。',
-        readOnly: '唯讀書庫無法計算漫畫頁面雜湊。'
+        readOnly: '唯讀書架無法計算漫畫頁面雜湊。'
       },
       open: '開啟',
       delete: '刪除',
@@ -806,9 +857,9 @@ const zhHant = {
     importFromFiles: '從檔案匯入',
     newEmptyBook: '建立空白書籍',
     backdrop: {
-      button: '書庫背景',
-      title: '書庫背景',
-      hint: '只在這台裝置的側欄後方顯示，切換書庫時一眼就能分辨。不會寫入書庫。',
+      button: '書架背景',
+      title: '書架背景',
+      hint: '只在這台裝置的側欄後方顯示，切換書架時一眼就能分辨。不會寫入書架。',
       colors: '背景顏色',
       swatch: {
         sage: '鼠尾草綠',
@@ -823,13 +874,18 @@ const zhHant = {
       reset: '恢復預設',
       limit: '圖片上限 {max} MB。',
       done: '完成',
-      close: '關閉書庫背景',
+      close: '關閉書架背景',
       notImage: '這個檔案不是圖片。',
       tooLarge: '圖片超過 {max} MB，請選擇較小的圖片。',
-      quotaExceeded: '這台裝置沒有空間儲存這張圖片。請選擇較小的圖片，或清除其他書庫的背景。',
+      quotaExceeded: '這台裝置沒有空間儲存這張圖片。請選擇較小的圖片，或清除其他書架的背景。',
       saveFailed: '無法在這台裝置上儲存背景。'
     },
+    downloadedOnly: {
+      message: '目前連不到這個書架，只列出已下載的書。',
+      retrying: '重試中…'
+    },
     empty: {
+      noDownloadedBooks: '沒有已下載的書籍。',
       noBooksFound: '找不到「{query}」相關書籍{folderSuffix}。',
       noBooksInFolder: '{folder} 目前沒有書籍。',
       noBooksYet: '目前尚無書籍。',
@@ -903,6 +959,29 @@ const zhHant = {
     requestTimeout: '請求逾時——書架可能較慢或無法連線。',
     shelfNotReady: '書架仍在啟動中，尚未就緒。'
   },
+  fileDownload: {
+    download: '下載',
+    export: '匯出檔案',
+    busy: '準備中...',
+    current: '目前版本：{name}',
+    currentUnlisted: '目前版本',
+    original: '原檔：{name}',
+    wholeBook: '整本書（所有檔案）'
+  },
+  externalOpen: {
+    openEpub: '開啟 EPUB 原檔',
+    opening: '正在用系統預設程式開啟。在該程式的閱讀進度不會記錄到 PlainShelf。',
+    openedCopy: '已開啟唯讀副本，在該程式的閱讀進度與修改不會存回。',
+    epubNote:
+      '「開啟 EPUB 原檔」開的是書架裡的檔案，在其他程式存檔會直接改到它；要重新轉換原檔，「閱讀」才會顯示新內容。在該程式的閱讀進度不會記錄。',
+    pdfNote: '「閱讀」會用系統預設程式開啟書架裡的 PDF，在該程式存檔會直接改到它。在該程式的閱讀進度不會記錄。',
+    copyNote: '其他程式開啟的是這本書的唯讀副本，在該程式的閱讀進度與修改不會存回。',
+    noApp: '這台裝置沒有可開啟此檔案的程式。請先安裝，或改用下載。',
+    launchFailed: '無法啟動系統預設程式，可以改用下載。',
+    needsConnection: '這台裝置上沒有原檔。請連線到書架後再試一次。',
+    openFailed: '無法開啟檔案：{reason}',
+    download: '改用下載'
+  },
   bookDetail: {
     documentTitle: '書籍',
     loading: '載入書籍詳情中...',
@@ -957,18 +1036,16 @@ const zhHant = {
       startReading: '開始閱讀',
       continueReading: '繼續閱讀 · {percent}%',
       reread: '重新閱讀',
-      export: '匯出檔案',
-      downloadPdf: '下載 PDF',
-      exporting: '匯出中...',
       more: '更多',
       edit: '編輯',
+      viewEpub: '檢視 EPUB 原檔',
       editSources: '編輯內文',
       updateStats: '更新內容統計',
       updatingStats: '更新統計中...',
       openFolder: '開啟資料夾',
       copyTo: '複製到…',
       moveTo: '移動到…',
-      transferTo: '轉移到其他書庫…',
+      transferTo: '轉移到其他書架…',
       moveToTrash: '移到垃圾桶',
       movingToTrash: '移動中...',
       dismiss: '關閉'
@@ -987,6 +1064,8 @@ const zhHant = {
       loadFailed: '載入詳情失敗',
       deleteFailed: '刪除書籍失敗',
       downloadFailed: '下載書籍失敗',
+      exportNeedsServer: '需要連上伺服器才能匯出這個檔案。',
+      downloadInterrupted: '下載在完成前中斷。如果書正在被修改，請再試一次。',
       openFolderFailed: '開啟書籍資料夾失敗',
       moveFailed: '移動書籍失敗',
       copyFailed: '複製書籍失敗',
@@ -1002,28 +1081,28 @@ const zhHant = {
       copying: '複製中...'
     },
     transfer: {
-      title: '轉移到其他書庫',
-      description: '將「{title}」複製或搬移到另一個書庫。',
-      shelfLabel: '目標書庫',
-      chooseShelf: '請選擇書庫',
-      noShelves: '沒有其他可轉移的書庫。',
+      title: '轉移到其他書架',
+      description: '將「{title}」複製或搬移到另一個書架。',
+      shelfLabel: '目標書架',
+      chooseShelf: '請選擇書架',
+      noShelves: '沒有其他可轉移的書架。',
       folderLabel: '目標資料夾',
       rootFolder: '所有書籍（最上層）',
       loadingFolders: '載入資料夾中…',
       foldersFailed: '載入目標資料夾失敗。',
       modeLabel: '動作',
       modeCopy: '複製',
-      modeCopyHint: '在目標書庫產生一本新書，不會帶走閱讀進度。',
+      modeCopyHint: '在目標書架產生一本新書，不會帶走閱讀進度。',
       readOnlySource: '這個書架是唯讀的，只能把書複製出去。',
       modeMove: '搬移',
-      modeMoveHint: '保留同一本書與其閱讀進度，並從目前書庫移除。',
+      modeMoveHint: '保留同一本書與其閱讀進度，並從目前書架移除。',
       confirm: '轉移',
       close: '關閉',
       progressLabel: '轉移進度',
       pending: '準備中…',
       running: '轉移中…',
-      completedCopy: '書籍已複製到目標書庫。',
-      completedMove: '書籍已搬移到目標書庫。',
+      completedCopy: '書籍已複製到目標書架。',
+      completedMove: '書籍已搬移到目標書架。',
       partial: '轉移完成，但過程中發生問題。',
       failed: '轉移失敗。'
     },
@@ -1274,8 +1353,7 @@ const zhHant = {
       count: '已下載 {count} 本',
       totalSizeLabel: '總佔用空間',
       deviceStorageLabel: '裝置儲存空間',
-      storageUsed: '已使用 {used} / {quota}',
-      storageUnsupported: '此裝置不支援儲存空間估算。'
+      storageFree: '剩餘 {free}'
     },
     list: {
       loading: '載入已下載書籍中...',
@@ -1292,6 +1370,7 @@ const zhHant = {
       retry: '重試下載',
       downloadFailed: '下載書籍失敗',
       sourceUnavailable: '連不上書架來源，請確認提供書架的電腦或 NAS 已開啟。',
+      notDownloaded: '這本書還沒下載到這台裝置，現在也連不上書架。請檢查網路，並確認提供書架的電腦或 NAS 已開啟，再試一次。',
       sourceUnauthorized: '書架來源拒絕了這組憑證，請到設定更新 token 或密碼。'
     },
     removeConfirm: {
@@ -1313,6 +1392,14 @@ const zhHant = {
       passwordProtected: '這份 PDF 有密碼保護，無法在這裡開啟。',
       downloadOriginal: '下載原檔'
     },
+    epubOriginal: {
+      contents: '目錄',
+      download: '下載原檔',
+      notice: '顯示效果可能與原書不同。',
+      loading: '正在載入 EPUB 原檔…',
+      unreadable: '這個 EPUB 已損壞，或這裡不支援。仍然可以下載原檔。',
+      sectionFailed: '書中的這個部分無法顯示。可以改看其他部分，或下載原檔。'
+    },
     fileOnly: {
       message: '此格式目前僅能下載。',
       openDetail: '前往書籍頁面下載'
@@ -1324,6 +1411,7 @@ const zhHant = {
       choosePage: '選擇頁面',
       hintLtr: '下一頁：點右側、按 → 或向左滑。',
       hintRtl: '下一頁：點左側、按 ← 或向右滑。',
+      hintTtb: '向下捲動繼續閱讀，或按 → 移動一個畫面。',
       pageSize: '頁面大小',
       fitHeight: '適合高度',
       fitWidth: '適合寬度',
@@ -1331,6 +1419,8 @@ const zhHant = {
       zoomIn: '放大',
       zoomOut: '縮小',
       resetZoom: '縮放 {zoom}%，重設為 100%',
+      twoPages: '雙頁',
+      firstPageAlone: '第一頁單獨',
       setCover: '設為封面',
       coverSet: '已將第 {page} 頁設為封面。',
     },
@@ -1351,12 +1441,38 @@ const zhHant = {
       loadFailed: '載入閱讀器資料失敗',
       unknown: '未知錯誤'
     },
+    controls: '閱讀操作列',
+    controlsHint: '點一下中央叫出操作列，或按 Tab 再按 Enter',
+    pagedControlsHint: '點一下中央叫出操作列，或按 Tab 再按 Enter · 點兩側翻頁',
+    chapterNavigation: '章節導覽',
+    previousChapter: '上一章',
+    nextChapter: '下一章',
     actionsLabel: '閱讀器操作',
     decreaseFontSize: '縮小字體',
     increaseFontSize: '放大字體',
-    chooseFont: '選擇閱讀字型與主題',
+    search: {
+      open: '搜尋這本書',
+      label: '要在這本書裡找的文字',
+      placeholder: '在這本書裡找',
+      close: '關閉搜尋',
+      results: '搜尋結果',
+      showResults: '顯示搜尋結果',
+      hint: '只在這台裝置上搜尋這本書的內文。',
+      searching: '搜尋中…',
+      none: '這本書裡找不到「{query}」。',
+      count: '符合：{count} 處',
+      limited: '只列出前 {count} 處。多輸入幾個字可以縮小範圍。',
+      previous: '上一個',
+      next: '下一個'
+    },
+    seek: {
+      label: '全書位置',
+      back: '返回剛才的位置',
+      forward: '再次前進'
+    },
+    chooseFont: '選擇閱讀字型、主題與排版',
     fontDialog: {
-      title: '閱讀字型與主題',
+      title: '閱讀字型、主題與排版',
       description: '選擇後會立即套用，並保存在這台裝置上。',
       optionsLabel: '可用閱讀字型',
       close: '關閉字型選擇',
@@ -1364,6 +1480,32 @@ const zhHant = {
       sample: '山海之間，靜靜讀一本好書。',
       themeHeading: '閱讀主題',
       themeOptionsLabel: '閱讀主題',
+      typography: {
+        heading: '排版',
+        reset: '還原預設排版',
+        sampleFirst: '山海之間，靜靜讀一本好書。窗邊留一盞燈，桌上放一壺茶，慢慢讀到夜深。',
+        sampleSecond: '窗外的雨聲，陪著每一頁翻過去。',
+        lineSpacing: {
+          label: '行距',
+          options: { compact: '緊密', standard: '標準', relaxed: '寬鬆' }
+        },
+        paragraphSpacing: {
+          label: '段距',
+          options: { none: '無', compact: '緊密', standard: '標準', relaxed: '寬鬆' }
+        },
+        firstLineIndent: {
+          label: '首行縮排',
+          options: { none: '無', 'two-characters': '兩字' }
+        },
+        pageMargin: {
+          label: '頁邊距',
+          options: { narrow: '窄', standard: '標準', wide: '寬' }
+        },
+        textAlign: {
+          label: '對齊',
+          options: { start: '靠左', justify: '左右對齊' }
+        }
+      },
       pageTurnHeading: '翻頁',
       pageTurnLabel: '翻頁動畫',
       pagedLabel: '以翻頁取代捲動',
@@ -1397,10 +1539,15 @@ const zhHant = {
       singleSectionTitle: '全文'
     },
     imageUnavailable: '插圖無法載入',
+    externalImage: {
+      notDownloaded: '圖片在網路上，尚未下載',
+      download: '下載外部圖片'
+    },
     autosaveFailed: '閱讀進度無法儲存，PlainShelf 將自動重試。',
     mobile: {
       gestureHint: '點按中央顯示工具列 · 左右滑動切換章節',
       pagedGestureHint: '點按中央顯示工具列 · 點按兩側或左右滑動翻頁',
+      stripGestureHint: '點按頁面顯示工具列 · 上下捲動閱讀',
       showGestureHint: '顯示手勢說明',
       firstSection: '已是第一章',
       lastSection: '已是最後一章',
@@ -1432,6 +1579,7 @@ const zhHant = {
     shelfFound: '找到 {count} 本書。',
     unauthorized: 'token 錯誤：來源拒絕了這組憑證。',
     unavailable: '連不上這個來源。',
+    checkFailed: '無法檢查這個網址。請確認它以 http:// 或 https:// 開頭，而且指向書架資料夾。',
     notAShelf: '這個網址沒有 books/ 資料夾，不是 PlainShelf 書架。',
     readOnlyHint: '以唯讀方式開啟。可以把書下載到這台裝置離線閱讀。'
   },
@@ -1439,14 +1587,14 @@ const zhHant = {
     title: '新增書架',
     modeServer: 'PlainShelf 伺服器',
     modePCloud: 'pCloud',
-    modeLocal: '本機書庫',
+    modeLocal: '本機書架',
     modeLocalHelp: '存在這個 App 裡，離線可用、可編輯',
     modeServerHelp: '你自己架設的伺服器',
     modePCloudHelp: 'pCloud 帳號裡的書架資料夾',
     modeQR: '掃描 QR code 或貼上分享內容一次加入',
     modeRemote: '其他裝置',
-    localHint: '存在這個 App 自己的儲存空間，離線也能用。解除安裝 App 或移除書庫時，裡面的書會一起刪除。',
-    localNameRequired: '請先為書庫命名。',
+    localHint: '存在這個 App 自己的儲存空間，離線也能用。解除安裝 App 或移除書架時，裡面的書會一起刪除。',
+    localNameRequired: '請先為書架命名。',
     pcloud: {
       clientIdLabel: 'pCloud 應用程式金鑰',
       clientIdPlaceholder: '你的 app key',
@@ -1485,16 +1633,23 @@ const zhHant = {
     serverUrlLabel: '伺服器網址',
     serverUrlPlaceholder: 'http://192.168.1.10:20000',
     tokenLabel: '存取權杖（選填）',
-    tokenPlaceholder: '記錄閱讀紀錄時需要',
+    tokenPlaceholder: '伺服器啟用 protect_read 時才需要',
     tokenHint: '瀏覽與閱讀不需權杖。閱讀紀錄與閱讀時間一律記在這台裝置上。只有伺服器啟用 protect_read 時才需要填入。',
-    loadShelves: '載入書庫',
+    loadShelves: '載入書架',
     loadingShelves: '連線中…',
     shelfLabel: '書架',
     shelfPlaceholder: '選擇書架',
+    shelfLoadFirst: '請先載入書架',
     save: '加入書架',
     saveEdit: '儲存',
     saving: '儲存中…',
     serverUrlRequired: '請先輸入伺服器網址。',
+    serverUrlInvalid: '這不是伺服器網址。請輸入像 http://192.168.1.10:20000 這樣的網址。',
+    serverUnreachable: '連不上伺服器。請檢查網址和 port、確認執行伺服器的電腦已開啟，而且兩台裝置在同一個網路。',
+    serverUnauthorized: '伺服器拒絕了存取權杖。請檢查上面的權杖，再重新載入書架。',
+    serverHostRefused: '伺服器不接受這個主機名稱。請改用 IP 位址，或在伺服器的 allowed_origins 加入這個名稱。',
+    serverFailed: '伺服器發生錯誤。請稍後再試；如果一直失敗，請查看伺服器上的 PlainShelf 記錄檔。',
+    serverNotPlainShelf: '這個網址沒有 PlainShelf 伺服器。請檢查網址和 port。',
     shelfRequired: '請選擇一個書架。',
     editTitle: '編輯書架',
     nameLabel: '名稱',
@@ -1505,7 +1660,7 @@ const zhHant = {
   },
   mobileShelves: {
     title: '書架列表',
-    description: '這台裝置可以開啟的所有書庫。一次使用其中一個，切換時會重新啟動 App。',
+    description: '這台裝置可以開啟的所有書架。一次使用其中一個，切換時會重新啟動 App。',
     add: '新增書架',
     edit: '編輯',
     remove: '移除',
@@ -1513,23 +1668,23 @@ const zhHant = {
     use: '改用這個書架',
     removeTitle: '要移除「{name}」嗎？',
     removeDescription: '從這個書架下載的書會從裝置上刪除。閱讀進度與紀錄會保留，日後重新加入時可以接續。',
-    removeLocalDescription: '這個書庫裡的所有書都會從裝置上永久刪除，無法復原。',
+    removeLocalDescription: '這個書架裡的所有書都會從裝置上永久刪除，無法復原。',
     localDetail: '存在這台裝置上',
     export: '匯出',
-    exported: '已匯出。解壓縮後，桌面版或 server 可以直接當書庫開啟。',
+    exported: '已匯出。解壓縮後，桌面版或 server 可以直接當書架開啟。',
     lastExport: '上次匯出：{time}',
     neverExported: '尚未備份',
-    localUninstallWarning: '本機書庫會跟著 App 一起刪除。解除安裝前請先匯出成 zip，或在系統詢問時選擇保留 App 資料。',
+    localUninstallWarning: '本機書架會跟著 App 一起刪除。解除安裝前請先匯出成 zip，或在系統詢問時選擇保留 App 資料。',
     restoreTitle: '要從備份還原嗎？',
-    restoreDescription: '如果你之前把本機書庫匯出成 zip，可以把它還原到這台裝置。',
+    restoreDescription: '如果你之前把本機書架匯出成 zip，可以把它還原到這台裝置。',
     restoreZip: '從備份 zip 還原',
     restoreSkip: '略過',
     importZip: '從 zip 匯入',
-    imported: '已匯入成新的書庫「{name}」。',
-    importedName: '匯入的書庫',
+    imported: '已匯入成新的書架「{name}」。',
+    importedName: '匯入的書架',
     errorBusy: '背景還有工作在進行，請稍後再試。',
-    errorNotShelf: '這個 zip 不是 PlainShelf 書庫：裡面沒有 books/ 資料夾。',
-    errorUnsafePath: '這個 zip 含有指向書庫外的路徑，所以沒有匯入。',
+    errorNotShelf: '這個 zip 不是 PlainShelf 書架：裡面沒有 books/ 資料夾。',
+    errorUnsafePath: '這個 zip 含有指向書架外的路徑，所以沒有匯入。',
     errorTooLarge: '這個 zip 本身或解開後超過 512 MiB 的匯入上限。',
     errorNotZip: '這個檔案不是 zip。',
     removeConfirm: '移除',
@@ -1537,8 +1692,8 @@ const zhHant = {
     lanShare: {
       title: '區網分享',
       description:
-        '讓同一個 Wi-Fi 上的其他裝置用下方的網址和存取權杖唯讀讀取勾選的書庫。分享期間通知列會一直顯示；{minutes} 分鐘沒有讀取或網路變更時會自動停止。關閉時 App 不開任何網路連接埠。',
-      shelvesLabel: '要分享的書庫',
+        '讓同一個 Wi-Fi 上的其他裝置用下方的網址和存取權杖唯讀讀取勾選的書架。分享期間通知列會一直顯示；{minutes} 分鐘沒有讀取或網路變更時會自動停止。關閉時 App 不開任何網路連接埠。',
+      shelvesLabel: '要分享的書架',
       start: '開始分享',
       stop: '停止分享',
       urlLabel: '網址',
@@ -1617,8 +1772,31 @@ const zhHant = {
       loading: '載入書籍中繼資料中...',
       loadFailed: '載入中繼資料失敗',
       saveFailed: '儲存中繼資料失敗',
-      conflict: '這本書已在別處被修改，這次沒有儲存。你輸入的內容仍保留在表單中；重新載入會顯示最新資料並取代這些輸入。',
-      conflictReload: '重新載入最新資料'
+      conflict: '這本書已在別處被修改，這次沒有儲存。你輸入的內容仍保留在表單中：可以保留修改，只把你改過的欄位存到最新資料上；或重新載入，以最新資料取代這些輸入。',
+      conflictKeep: '保留我的修改並重新存檔',
+      conflictReload: '重新載入最新資料',
+      overwrite: {
+        title: '要取代另一邊的修改嗎？',
+        message: '以下欄位在別處也被修改過。存檔會以你的值取代那些內容。',
+        confirm: '以我的值存檔',
+        theirs: '別處存下的值：{value}',
+        mine: '你的值：{value}',
+        empty: '（空白）',
+        marked: '已標記',
+        notMarked: '未標記',
+        fields: {
+          title: '書名',
+          authors: '作者',
+          published_at: '出版日期',
+          series: '系列',
+          nsfw: '成人內容',
+          star: '星等',
+          language: '語言',
+          tags: '標籤',
+          comment: '備註',
+          identifiers: '識別碼'
+        }
+      }
     },
     newBook: {
       title: '新增空白書籍',
@@ -1634,9 +1812,9 @@ const zhHant = {
       title: '匯入書籍',
       done: '完成',
       closeLabel: '關閉匯入對話框',
-      description: '上傳 TXT、Markdown、EPUB、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。',
-      fileLabel: '書籍檔案（.txt、.md、.epub、.cbz、.pdf）',
-      advanced: '進階：這次匯入的 EPUB 轉換方式',
+      description: '上傳 TXT、Markdown、EPUB、FB2、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
+      fileLabel: '書籍檔案',
+      advanced: '進階：這次匯入的轉換方式',
       groups: {
         count: '{count} 個檔案',
         original: '原檔',
@@ -1645,6 +1823,8 @@ const zhHant = {
         asText: '存成 UTF-8 文字',
         unsupported: '不支援',
         other: '其他',
+        originalOnly: '只保存',
+        notReadable: '不能在 PlainShelf 閱讀，只能下載',
         readDirectly: '直接閱讀',
         toPages: '漫畫頁面',
         toPagesOrMarkdown: '漫畫頁面；沒有頁面圖片時改用 Markdown',
@@ -1660,9 +1840,10 @@ const zhHant = {
         '純文字沒有章節導覽，也不支援 Markdown 圖片。日後仍可另外建立分章的 Markdown 內容，不會動到這份 TXT。',
       includeDescription: '正文開頭放入書籍簡介',
       selectedFiles: '已選檔案',
-      fileTitle: '書名：{title}',
       fileStatus: '狀態：',
+      targetShelf: '書會加入「{name}」書架。',
       submit: '匯入',
+      retry: '重試未完成的檔案',
       submitting: '匯入中...',
       progress: '第 {current} / {total} 本：{filename}',
       abort: '中止',
@@ -1675,14 +1856,15 @@ const zhHant = {
         cancelled: '已取消'
       },
       errors: {
-        noFiles: '請至少選擇一個 TXT、Markdown、EPUB、CBZ 或 PDF 檔案。',
-        unsupportedExtension: '書籍檔案必須是 .txt、.md、.epub、.cbz 或 .pdf。',
+        noFiles: '請至少選擇一個書籍檔案。',
+        unsupportedExtension: '無法匯入這種檔案。支援的類型：{extensions}。',
         allFailed: '匯入失敗。',
         someFailed: '有 {count} 個檔案失敗。',
         cancelled: '匯入已取消。'
       },
       results: {
         one: '已匯入 1 本書。',
+        notConverted: '有 {count} 個檔案無法轉換，只保存了原檔：{files}。原因寫在書籍頁面。',
         many: '已匯入 {count} 本書。',
         partial: '已匯入 {count} 本書，共 {total} 本。'
       }
@@ -1723,9 +1905,61 @@ const zhHant = {
       splitPages: '重新拆頁',
       busy: '轉換中...'
     },
+    externalImages: {
+      button: '外部圖片 {count}',
+      title: '外部圖片',
+      intro: {
+        other: '這份內容有 {count} 張圖片放在別的網站上。下載後會和書存在一起。'
+      },
+      ipNotice: '下載時會連到以上網站，對方會看到你的 IP 位址。',
+      siteCount: {
+        other: '{count} 張'
+      },
+      download: {
+        other: '下載 {count} 張'
+      },
+      progress: '已處理 {done} / {total}',
+      currentSite: '正在從 {host} 下載',
+      cancelDownload: '取消下載',
+      downloaded: {
+        other: '已下載 {count} 張，套用後存進這本書。'
+      },
+      noneDownloaded: '沒有下載到任何圖片。',
+      failed: {
+        other: '{count} 張沒有下載成功，請選擇要保留連結或刪除。'
+      },
+      places: '{chapter}，這份內容共用到 {count} 次',
+      keep: '保留連結',
+      delete: '刪除',
+      keepAll: '全部保留',
+      deleteAll: '全部刪除',
+      retry: '重試',
+      notAppliedYet: '按下套用前，書的內容不會改變。',
+      close: '關閉',
+      apply: '套用：存入 {stored} 張、刪除 {deleted} 張',
+      applying: '儲存中...',
+      reasons: {
+        EXTERNAL_IMAGE_NOT_IN_SOURCE: '這份內容裡已經沒有這個連結',
+        EXTERNAL_IMAGE_INVALID_URL: '連結不是有效的網址',
+        EXTERNAL_IMAGE_BLOCKED: '位址在私人網路內，PlainShelf 不會連線',
+        EXTERNAL_IMAGE_NOT_FOUND: '圖片已不存在（404）',
+        EXTERNAL_IMAGE_REFUSED: '網站拒絕提供圖片',
+        EXTERNAL_IMAGE_TIMEOUT: '網站太久沒有回應',
+        EXTERNAL_IMAGE_UNREACHABLE: '連不上網站',
+        EXTERNAL_IMAGE_TOO_LARGE: '圖片超過 20 MB',
+        EXTERNAL_IMAGE_UNSUPPORTED_TYPE: '不是 JPG、PNG、WebP 或 GIF 圖片',
+        unknown: '下載失敗'
+      },
+      errors: {
+        changed: '這份內容已在別處修改，所以沒有儲存。請重新整理頁面後再下載一次。',
+        apply: '圖片無法儲存，書的文字沒有改變。',
+        unconfirmed: '儲存時連線中斷。請重新整理頁面，確認變更是否已儲存。'
+      }
+    },
     fileSource: {
       readOnly: '保留匯入時的原檔',
-      notice: '這份內容保留匯入時的原檔，無法在這裡編輯或轉換；請到書籍頁面下載。',
+      notice: '這份內容保留匯入時的原檔，無法在這裡編輯或轉換。',
+      fb2Notice: '這份內容保留匯入時的 FB2 原檔，無法編輯；閱讀時使用由它轉換出來的版本。',
       archiveNotice: '這份內容保留匯入時的 EPUB 或 CBZ 原檔。閱讀時使用由它產生的版本，所以無法編輯，也不能設為目前版本。'
     },
     editor: {
@@ -1880,7 +2114,8 @@ const zhHant = {
       messages: {
         sourceSaved: '內容已儲存。',
         currentUpdated: '已更新使用中的內容。',
-        derivedCreated: '已建立衍生內容。'
+        derivedCreated: '已建立衍生內容。',
+        imagesSaved: '外部圖片已更新。'
       },
       errors: {
         loadSources: '載入內容失敗',

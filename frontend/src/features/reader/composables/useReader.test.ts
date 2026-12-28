@@ -25,6 +25,8 @@ vi.mock('@/features/reader/utils/pdfDocument', () => ({
 }));
 
 import { useReader } from './useReader';
+import { NetworkError } from '@/api/client';
+import { t } from '@/i18n';
 import { rememberedPdfPageCount } from '@/utils/pdfPageCounts';
 
 interface Deferred<T> {
@@ -79,6 +81,15 @@ describe('useReader source consistency', () => {
     expect(reader.sections.value).toEqual([]);
     expect(mocks.getSourcePages).not.toHaveBeenCalled();
     expect(reader.error.value).toBe('');
+  });
+
+  it('explains a server that cannot be reached', async () => {
+    mocks.getBook.mockRejectedValue(new NetworkError(new TypeError('Failed to fetch')));
+
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+
+    expect(reader.error.value).toBe(t('downloads.detail.sourceUnavailable'));
   });
 
   it('falls back to the book content when the current source is gone', async () => {
@@ -157,6 +168,98 @@ describe('useReader section navigation', () => {
     const total = '## One\nBody\n## Two\nMore'.length;
     expect(reader.progress.value).toMatchObject({ char_offset: total, percent: 100 });
     expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('book-1', expect.objectContaining({ char_offset: total }));
+  });
+});
+
+describe('useReader jumps', () => {
+  const content = '## One\nBody\n## Two\nMore\n## Three\nLast';
+  const inTwo = content.indexOf('More') + 1;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getBook.mockResolvedValue({ id: 'book-1', title: 'Book', format: 'md', current_source: 'source-1' });
+    mocks.getSource.mockResolvedValue({ id: 'source-1', format: 'md' });
+    mocks.getSourceContent.mockResolvedValue(content);
+    mocks.getReadProgress.mockResolvedValue({ char_offset: inTwo, percent: 0 });
+    mocks.addReadHistory.mockResolvedValue(undefined);
+    mocks.saveReadProgress.mockResolvedValue(undefined);
+  });
+
+  async function open() {
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+    const place = () => [reader.currentSectionIndex.value, reader.progress.value?.char_offset];
+    return { reader, place };
+  }
+
+  it('returns across chapters to the exact place left by the progress bar', async () => {
+    const { reader, place } = await open();
+
+    await reader.jumpToOffset(3);
+    expect(place()).toEqual([0, 3]);
+    await reader.jumpBack();
+    expect(place()).toEqual([1, inTwo]);
+    await reader.jumpForward();
+    expect(place()).toEqual([0, 3]);
+  });
+
+  it('returns from a chapter picked in the list', async () => {
+    const { reader, place } = await open();
+
+    await reader.jumpToSection(2);
+    expect(place()).toEqual([2, content.indexOf('## Three')]);
+    expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('book-1', {
+      char_offset: content.indexOf('## Three'),
+      at: expect.anything()
+    });
+    await reader.jumpBack();
+    expect(place()).toEqual([1, inTwo]);
+  });
+
+  it('returns past every search hit at once, until the search ends', async () => {
+    const { reader, place } = await open();
+    const hit = (sectionIndex: number, heading: string) => ({ sectionIndex, offset: content.indexOf(heading) });
+
+    await reader.jumpToSearchHit(hit(0, '## One'), () => null);
+    await reader.jumpToSearchHit(hit(2, '## Three'), () => null);
+    expect(place()).toEqual([2, content.indexOf('## Three')]);
+    await reader.jumpBack();
+    expect(place()).toEqual([1, inTwo]);
+
+    await reader.jumpToSearchHit(hit(2, '## Three'), () => null);
+    reader.endSearchJumps();
+    await reader.jumpToSearchHit(hit(0, '## One'), () => null);
+    await reader.jumpBack();
+    expect(place()).toEqual([2, content.indexOf('## Three')]);
+  });
+
+  it('clamps a jump past the end into the last chapter', async () => {
+    const { reader, place } = await open();
+    await reader.jumpToOffset(content.length + 50);
+    expect(place()).toEqual([2, content.length]);
+  });
+
+  it('records nothing for stepping between chapters', async () => {
+    const { reader } = await open();
+    await reader.goNextSection();
+    await reader.goPrevSection();
+    await reader.goPrevSectionEnd();
+    expect(reader.canJumpBack.value).toBe(false);
+  });
+
+  it('forgets the jumps when a book is loaded', async () => {
+    const { reader, place } = await open();
+    await reader.jumpToOffset(3);
+    await reader.jumpBack();
+    await reader.jumpToSection(0);
+    expect(reader.canJumpBack.value).toBe(true);
+
+    await reader.fetchReaderData();
+
+    expect(reader.canJumpBack.value).toBe(false);
+    const before = place();
+    await reader.jumpBack();
+    expect(place()).toEqual(before);
   });
 });
 
@@ -365,13 +468,33 @@ describe('useReader comics', () => {
     mocks.saveReadProgress.mockResolvedValue(undefined);
   });
 
-  it('reads a ttb comic page by page left to right', async () => {
+  it('keeps the ttb direction of a comic', async () => {
     mocks.getSource.mockResolvedValue({ id: 'pages', format: 'images', page_direction: 'ttb' });
     const reader = useReader(() => 'comic');
     await reader.fetchReaderData();
     expect(reader.error.value).toBeFalsy();
-    expect(reader.pageDirection.value).toBe('ltr');
-    expect(reader.sections.value).toHaveLength(3);
+    expect(reader.pageDirection.value).toBe('ttb');
+    expect(reader.currentSectionIndex.value).toBe(1);
+  });
+
+  it('records a page reached by scrolling and leaves the save to the next flush', async () => {
+    const reader = useReader(() => 'comic');
+    await reader.fetchReaderData();
+    reader.reachPage(2);
+    expect(reader.currentSectionIndex.value).toBe(2);
+    expect(reader.progress.value).toEqual({ char_offset: 2, percent: 100 });
+    await Promise.resolve();
+    expect(mocks.saveReadProgress).not.toHaveBeenCalled();
+    await reader.flushReadingProgress();
+    expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('comic', expect.objectContaining({ char_offset: 2 }));
+  });
+
+  it('records the first page of a comic that has no record yet', async () => {
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 0, unread: true });
+    const reader = useReader(() => 'comic');
+    await reader.fetchReaderData();
+    await reader.flushReadingProgress();
+    expect(mocks.saveReadProgress).toHaveBeenCalledExactlyOnceWith('comic', expect.objectContaining({ char_offset: 0 }));
   });
 
   it('restores and saves page indices, includes missing pages and reaches 100% on the last page', async () => {
@@ -464,6 +587,104 @@ describe('useReader reading position', () => {
     expect(blockAt(estimated, el.scrollTop), `restored scrollTop ${el.scrollTop}`).toBe(1);
   });
 
+  it('settles until blocks near the target stop changing height', async () => {
+    const heights = { current: Array(6).fill(400) };
+    const el = blockWindow(heights);
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+    reader.readerRef.value = el;
+    el.scrollTop = 1600;
+    reader.onScroll();
+
+    let frames = 0;
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames += 1;
+      if (frames % 2 === 0 && frames <= 8) {
+        const shrunk = frames / 2 - 1;
+        heights.current = heights.current.map((height, index) => (index === shrunk ? 250 : height));
+      }
+      return setTimeout(() => callback(0));
+    });
+    try {
+      el.scrollTop = 0;
+      await reader.syncCurrentScroll();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(el.scrollTop).toBe(1000);
+  });
+
+  it.each([
+    ['holds the block when heights change after it settled', false, 3],
+    ['leaves a scrolled reader alone when heights change', true, 1]
+  ])('%s', async (_, scrolled, expectedBlock) => {
+    let resized = () => {};
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) {
+        resized = callback;
+      }
+      observe() {}
+      disconnect() {}
+    });
+    const heights = { current: Array(6).fill(400) };
+    const el = blockWindow(heights);
+    const scope = effectScope();
+    try {
+      const reader = scope.run(() => useReader(() => 'book-1'))!;
+      await reader.fetchReaderData();
+      reader.readerRef.value = el;
+      await nextTick();
+      await reader.jumpToOffset(3 * (paragraph.length + 2) + 10);
+      expect(blockAt(heights.current, el.scrollTop)).toBe(3);
+
+      if (scrolled) {
+        el.scrollTop = 500;
+        reader.onScroll();
+      }
+      heights.current = [450, 250, 250, 400, 400, 400];
+      resized();
+      await settle();
+      await settle();
+    } finally {
+      scope.stop();
+      vi.unstubAllGlobals();
+    }
+
+    expect(blockAt(heights.current, el.scrollTop)).toBe(expectedBlock);
+  });
+
+  it('returns to the block on screen when heights shifted under a still reader', async () => {
+    const heights = { current: Array(6).fill(400) };
+    const el = blockWindow(heights);
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+    reader.readerRef.value = el;
+    el.scrollTop = 800;
+    reader.onScroll();
+    heights.current = [200, 200, 200, 800, 400, 400];
+    const onScreen = blockAt(heights.current, el.scrollTop);
+
+    await reader.jumpToOffset(0);
+    expect(blockAt(heights.current, el.scrollTop)).toBe(0);
+    await reader.jumpBack();
+
+    expect(onScreen).toBe(3);
+    expect(blockAt(heights.current, el.scrollTop)).toBe(onScreen);
+  });
+
+  it('puts a search hit where its own line is, not where its block is estimated to be', async () => {
+    const el = blockWindow({ current: [400, 400, 400, 400, 400, 400] });
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+    reader.readerRef.value = el;
+    let passes = 0;
+
+    await reader.jumpToSearchHit({ sectionIndex: 0, offset: 100 }, () => (passes++ === 0 ? null : 730));
+
+    expect(el.scrollTop).toBe(730);
+  });
+
   it('keeps a scroll made while it settles', async () => {
     const el = blockWindow({ current: [400, 400, 400, 400, 400, 400] });
     const reader = useReader(() => 'book-1');
@@ -497,7 +718,7 @@ describe('useReader reading position', () => {
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
       frames += 1;
       heights.current = [heights.current[0] + 50, ...heights.current.slice(1)];
-      if (frames === 6) el.scrollTop = 400;
+      if (frames === 16) el.scrollTop = 400;
       return setTimeout(() => callback(0));
     });
     try {
@@ -507,7 +728,7 @@ describe('useReader reading position', () => {
       vi.unstubAllGlobals();
     }
 
-    expect(frames, 'settle passes run').toBe(6);
+    expect(frames, 'settle passes run').toBe(16);
     expect(el.scrollTop).toBe(400);
     expect(reader.progress.value?.char_offset, `progress after scrolling away from ${saved}`).toBeLessThan(saved);
   });
@@ -659,6 +880,14 @@ describe('useReader pdf', () => {
     await reader.flushReadingProgress();
     expect(reader.progress.value).toMatchObject({ char_offset: 3, percent: 100 });
     expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('paper', expect.objectContaining({ char_offset: 3 }));
+  });
+
+  it('records the first page of a pdf that has no record yet', async () => {
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 0, unread: true });
+    const reader = useReader(() => 'paper');
+    await reader.fetchReaderData();
+    await reader.flushReadingProgress();
+    expect(mocks.saveReadProgress).toHaveBeenCalledExactlyOnceWith('paper', expect.objectContaining({ char_offset: 0 }));
   });
 
   it('clamps a saved page past the end to the last page', async () => {

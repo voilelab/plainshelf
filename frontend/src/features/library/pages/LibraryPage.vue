@@ -67,6 +67,7 @@
     <p v-if="actionError && !deleteTarget" class="error" role="alert">{{ actionError }}</p>
     <p v-if="shelfRefresh.error.value" class="error" role="alert">{{ shelfRefresh.error.value }}</p>
     <p v-if="charCountError" class="error" role="alert">{{ charCountError }}</p>
+    <DownloadedOnlyNotice :reload-books="reloadBooks" />
     <BookCollectionPage
       :title="selectedFolderTitle"
       :books="visibleBooks"
@@ -295,6 +296,7 @@ import ShelfBackdropModal from '@/features/library/components/ShelfBackdropModal
 import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
 import SetSeriesModal from '@/features/library/components/SetSeriesModal.vue';
 import { summarizeSeries } from '@/utils/series';
+import DownloadedOnlyNotice from '@/features/library/components/DownloadedOnlyNotice.vue';
 import FilterPanel from '@/features/library/components/FilterPanel.vue';
 import ActiveFilterChips from '@/features/library/components/ActiveFilterChips.vue';
 import { useBookFilters } from '@/features/library/composables/useBookFilters';
@@ -305,7 +307,7 @@ import { useCharCountIndex } from '@/composables/useCharCountIndex';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useBookPagination } from '@/composables/useBookPagination';
 import { useFolderStore } from '@/composables/useFolderStore';
-import { useShelfRefresh } from '@/composables/useShelfRefresh';
+import { useShelfRefresh } from '@/features/library/composables/useShelfRefresh';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useBooksRouteQuery } from '@/features/library/composables/useBooksRouteQuery';
 import { useBooksSearch } from '@/features/library/composables/useBooksSearch';
@@ -337,7 +339,7 @@ import '@/styles/toolbar-controls.css';
 const { t } = useI18n();
 const route = useRoute();
 
-const { books, loading, error, shelfInitializing, shelfUnreachable, fetchBooks } = useBookStore();
+const { books, loading, error, shelfInitializing, shelfUnreachable, downloadedOnly, fetchBooks } = useBookStore();
 const { folders, folderMeta: folderMetadata } = useFolderStore();
 const { selectedShelfID } = useShelvesStore();
 const { pageSize, setPageSize, PAGE_SIZE_OPTIONS } = useBookPagination();
@@ -357,13 +359,14 @@ const {
 } = useBooksRouteQuery();
 const {
   searchInputValue,
-  committedSearch,
   cancelPendingCommit,
   onCompositionStart,
   onCompositionEnd,
   onSearchEnter,
   clearSearch
-} = useBooksSearch(searchQuery.value);
+} = useBooksSearch(searchQuery, (search) => {
+  void replaceBooksQuery({ folder: selectedFolder.value, page: 1, search });
+});
 const searchInput = ref<HTMLInputElement | null>(null);
 useSearchShortcut(searchInput);
 onBeforeRouteLeave(cancelPendingCommit);
@@ -542,7 +545,7 @@ const activeFilters = computed<ActiveBookFilter[]>(() => {
     if (filter.supported?.() === false) {
       continue;
     }
-    const value = filter.key === searchFilter.key ? committedSearch.value : filter.parse(route.query);
+    const value = filter.parse(route.query);
     if (!filter.isActive(value)) {
       continue;
     }
@@ -613,7 +616,7 @@ const filtersHideEveryBook = computed(
     !collectionLoading.value &&
     books.value.length > 0 &&
     filteredBooks.value.length === 0 &&
-    (committedSearch.value.trim() !== '' || hasActivePanelFilters.value)
+    (searchQuery.value !== '' || hasActivePanelFilters.value)
 );
 
 async function clearSearchAndFilters(): Promise<void> {
@@ -623,7 +626,7 @@ async function clearSearchAndFilters(): Promise<void> {
 
 const emptyMessage = computed(() => {
   if (books.value.length === 0) {
-    return t('library.empty.noBooksYet');
+    return downloadedOnly.value ? t('library.empty.noDownloadedBooks') : t('library.empty.noBooksYet');
   }
   const blamed = blamedFilter.value;
   if (blamed) {
@@ -660,7 +663,7 @@ watch(selectedFolder, async () => {
 });
 
 watch(
-  [selectedFolder, page, pageSize, sortBy, sortOrder, committedSearch, activePanelFilterSelectionKey, selectedShelfID],
+  [selectedFolder, page, pageSize, sortBy, sortOrder, searchQuery, activePanelFilterSelectionKey, selectedShelfID],
   () => selection.clear()
 );
 
@@ -670,34 +673,15 @@ watch(charCountFilterActive, (active) => {
   }
 });
 
-
-watch(
-  committedSearch,
-  (newSearch) => {
-    void replaceBooksQuery({
-      folder: selectedFolder.value,
-      page: 1,
-      search: newSearch,
-      sort: sortBy.value,
-      order: sortOrder.value
-    });
-  }
-);
-
 watch(
   [selectedFolder, page, totalPages, booksLoaded],
   ([folder, currentPage, maxPage, hasLoaded]) => {
     const normalizedPage = hasLoaded ? Math.min(currentPage, maxPage) : currentPage;
-    const currentSearch = committedSearch.value.trim();
-
-    if (currentSearch !== searchQuery.value) {
-      return;
-    }
 
     if (isBooksQueryNormalized({
       folder,
       page: normalizedPage,
-      search: currentSearch,
+      search: searchQuery.value,
       sort: sortBy.value,
       order: sortOrder.value
     })) {
@@ -707,7 +691,7 @@ watch(
     void replaceBooksQuery({
       folder,
       page: normalizedPage,
-      search: currentSearch,
+      search: searchQuery.value,
       sort: sortBy.value,
       order: sortOrder.value
     });

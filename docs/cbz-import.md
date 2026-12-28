@@ -8,7 +8,8 @@ image's original bytes and extension in `sources/{source-id}/assets/`, under a
 random name. It does not convert images or create thumbnails.
 
 The book also keeps the original CBZ, unchanged, in a second source whose format
-is `cbz` (see [Original archives](concepts/data-model.md#original-archives)). The
+is `cbz` (see [Original archives](concepts/data-model.md#original-archives)). You
+can [download it](library-and-reader.md#downloading-a-books-files) unchanged. The
 reader always reads the `images` source; the `cbz` source cannot be edited or
 made current. Selecting it in the book's sources editor offers **Split the pages
 again**, which unpacks the archive into a new `images` source, for example after
@@ -38,9 +39,17 @@ Malformed ComicInfo XML fails the import.
 ## Reading comics
 
 The web, desktop, standalone reader, and Android clients display one page at a
-time. Tap the left or right edge, use the arrow
-keys, or swipe horizontally to turn pages. The bottom controls also let you
+time unless you turn on [two pages](#two-pages) or the book is a
+[vertical strip](#vertical-strips). Tap the left or right edge, use
+the arrow keys, or swipe horizontally to turn pages. The bottom controls also let you
 choose a page.
+
+On the Android app and narrow browser screens the page fills the screen and the
+controls stay hidden. Tap the center of the page to show or hide them; showing
+them does not resize or move the page. Turning a page with a tap or swipe hides
+them again, while the page slider and the buttons keep them open. A reminder of
+these gestures appears the first time you open a comic, and the **?** button in
+the controls brings it back.
 
 For left-to-right books, tap right, press Right Arrow, or swipe left for the
 next page. For right-to-left books, tap left, press Left Arrow, or swipe right.
@@ -53,8 +62,8 @@ by dragging, and scrolling past its end does not turn the page. Each new page
 starts at its top corner on the reading side. Horizontal swipes pan instead of
 turning while the page is wider than the screen, and tapping or swiping does not
 turn pages while the browser itself is pinch-zoomed; use the buttons or arrow
-keys then. The size and zoom are saved on the device for every comic, not in the
-shelf.
+keys then. On a phone, tapping the center still shows the buttons. The size and
+zoom are saved on the device for every comic, not in the shelf.
 
 Turning one page slides the new page in from the reading side; jumping with the
 page slider does not animate. **Settings → Reading → Page turns** turns the
@@ -73,6 +82,50 @@ listed images through asset bundles and cache the parsed page list. A failed
 download of an available page does not mark the book as downloaded. pCloud
 shelves remain read-only; their embedded Go backend downloads the whole book
 package. Both paths preserve page order and reading direction offline.
+
+### Two pages
+
+When the window is wider than it is tall, the reader toolbar offers **Two
+pages**, which shows facing pages side by side. The earlier page is on the left
+in a left-to-right book and on the right in a right-to-left book. Turning moves
+to the next pair, and the page count shows a range such as `3–4 / 20`.
+
+**First page alone**, on by default, gives the cover its own screen so the pages
+after it pair up as they do in print. Turn it off when pairs come out one page
+off. A last page without a partner is shown alone, and a missing page keeps its
+half of the pair.
+
+Both choices are saved on the device, not in the shelf. In a window that is
+taller than it is wide the reader goes back to one page. Progress still saves
+one page: the earlier page of the pair, or the last page once it is on screen.
+Switching modes stays at that page. **Set as cover** uses the earlier page of
+the pair, or the other one when the earlier page is missing.
+
+A single image that already contains two facing pages is treated as one page
+and is still paired; turn **Two pages** off to see it at full width.
+
+### Vertical strips
+
+A book whose **Reading direction** is top to bottom opens as one continuous
+strip: every page has the same width, the pages touch, and you scroll down
+through them. The strip fills a phone screen and is up to 800 pixels wide in a
+larger window; the zoom buttons make it wider or narrower. The page size menu
+and **Two pages** do not apply and are hidden.
+
+The arrow keys → and ← and the **Prev** and **Next** buttons move almost one
+screen; **Home** and **End** go to the first and last page. On a phone, tap
+anywhere on the page to show or hide the controls; scrolling by touch hides them.
+
+Only the pages on screen and two on either side are loaded. A page that has not
+loaded yet holds its place with an estimated height, and a missing or unreadable
+page keeps that height, so the pages after it stay where they are.
+
+Progress saves the topmost page on screen, or the last page once its end is
+visible. The book reopens at the top of that page. In a series, the card for the
+next book follows the last page.
+
+PlainShelf does not detect vertical strips when importing. Set the direction in
+the sources editor, as described below.
 
 ## Editing pages
 
@@ -93,9 +146,8 @@ as a grid of thumbnails. Every change saves at once:
   in by hand, appear under **Not in the page list**. Add one to the end of the
   list or delete it.
 - **Reading direction** switches between left to right, right to left, and top
-  to bottom, and rewrites only the source's `meta.json`. Top to bottom marks a
-  vertical strip comic; the reader still turns its pages left to right until
-  vertical scrolling is available.
+  to bottom, and rewrites only the source's `meta.json`. Top to bottom makes the
+  book open as a [vertical strip](#vertical-strips).
 
 If `source.txt` changed since the editor loaded it, for example through a sync
 tool, the edit is refused and the editor asks you to reload the pages.
@@ -125,5 +177,10 @@ twice the archive's size; [Importing a large
 book](concepts/shelf-cache-and-io.md#importing-a-large-book) has the measured
 memory, disk and timeout behavior.
 
-CBR, CB7, and encrypted archives are not supported. A PDF is imported as its
-own file; see [PDF import](pdf-import.md).
+CBR, CB7 and CBT archives are
+[only kept](getting-started.md#files-that-are-only-kept), not unpacked. To read
+one, extract it, pack the images into a ZIP file, change its extension to
+`.cbz`, and import that.
+
+An encrypted CBZ is not supported. A PDF is imported as its own file; see
+[PDF import](pdf-import.md).

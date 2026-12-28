@@ -141,7 +141,7 @@ Grab the archive for your platform from the
 Archives are named:
 
 ```text
-plainshelf_<version>_<os>_<arch>.tar.gz
+plainshelf_v<version>_<os>_<arch>.tar.gz
 ```
 
 Available builds:
@@ -164,7 +164,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 ```bash
 mkdir -p plainshelf
-tar -xzf plainshelf_<version>_linux_amd64.tar.gz -C plainshelf
+tar -xzf plainshelf_v<version>_linux_amd64.tar.gz -C plainshelf
 cd plainshelf
 ```
 
@@ -188,8 +188,16 @@ cp config.sample.yaml config.yaml
 ./plainshelf-srv -conf config.yaml
 ```
 
-By default the server listens on <http://127.0.0.1:20000>. See
-[Local Shelf File Source](configuring-local-shelf.md) for shelf configuration.
+The server has no window of its own. Once it is running it prints the address to
+open:
+
+```text
+Open http://127.0.0.1:20000 in your browser
+```
+
+Keep the terminal open while you use it; <kbd>Ctrl</kbd>+<kbd>C</kbd> stops the
+server. To add another shelf, edit `config.yaml` and restart; see
+[On the server](configuring-local-shelf.md#on-the-server).
 
 ---
 
@@ -251,7 +259,7 @@ what it does. It needs **Android 7.0 or later on a 64-bit ARM (`arm64-v8a`)
 device**, which covers current phones. x86_64 emulators, most Chromebooks and
 32-bit phones are not supported.
 
-1. Download `plainshelf-android_<tag>_arm64.apk` and `SHA256SUMS` from the
+1. Download `plainshelf-android_v<version>_arm64.apk` and `SHA256SUMS` from the
    [Releases](https://github.com/voilelab/plainshelf/releases) page and check
    it as in [Verify the download](#2-verify-the-download-recommended).
 2. Open the APK on the phone and allow the browser or file manager to install
@@ -280,9 +288,12 @@ copy leaves behind, and how to roll back to an older release.
 
 ### Mixing versions
 
-Upgrade every PlainShelf that writes to the same shelf together: for example a
-NAS server and a desktop app pointed at the same share. An older build does not
-know formats added after its release, and a released build cannot be changed.
+Only one PlainShelf may have a shelf open for writing at a time; see
+[SMB shelf scope](configuring-smb-shelf.md#scope). Versions still mix when
+different installs take turns, for example when you close the shelf on one
+computer and open it on another that has not been upgraded. Upgrade every
+PlainShelf that opens the shelf together: an older build does not know formats
+added after its release, and a released build cannot be changed.
 
 Comics are the case you are most likely to hit. A comic is a book whose source
 holds page images (`format: "images"`), which builds before v0.13.0 do not know.

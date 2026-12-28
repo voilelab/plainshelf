@@ -18,6 +18,7 @@ func assetMiddleware(assets fs.FS, api func() http.Handler) func(http.Handler) h
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch {
 			case strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/api":
+				r.Header.Del("Accept-Encoding")
 				api().ServeHTTP(w, r)
 			case r.Method == http.MethodGet && isAppRoute(assets, r.URL.Path):
 				serveDesktopIndex(w, assets)

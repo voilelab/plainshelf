@@ -2,7 +2,7 @@ import { currentCacheScopeKey } from './cacheScope';
 import type { MobileBookCache, CachedBookManifest } from './mobileBookCache';
 import { ShelfVisibility } from './shelfVisibility';
 import { getShowNsfwOnDevice } from '@/composables/useDeviceNsfwPreference';
-import type { Book, BookContent, DownloadState, NsfwMarks, ReadingProgress } from '@/types/book';
+import type { Book, BookContent, DownloadState, NsfwMarks } from '@/types/book';
 import type { SourceMeta } from '@/types/source';
 
 export class VisibleMobileBookCache implements MobileBookCache {
@@ -63,10 +63,6 @@ export class VisibleMobileBookCache implements MobileBookCache {
     return (await this.hidden(bookId)) ? null : this.inner.getCachedAsset(bookId, sourceId, name);
   }
 
-  async getReadProgress(bookId: string): Promise<ReadingProgress | null> {
-    return (await this.hidden(bookId)) ? null : this.inner.getReadProgress(bookId);
-  }
-
 
   saveDownloadedBook(manifest: CachedBookManifest): Promise<void> {
     return this.inner.saveDownloadedBook(manifest);
@@ -82,10 +78,6 @@ export class VisibleMobileBookCache implements MobileBookCache {
 
   saveCachedSourceContent(bookId: string, sourceId: string, content: string): Promise<void> {
     return this.inner.saveCachedSourceContent(bookId, sourceId, content);
-  }
-
-  saveReadProgress(bookId: string, progress: ReadingProgress): Promise<void> {
-    return this.inner.saveReadProgress(bookId, progress);
   }
 
   saveCachedCover(bookId: string, blob: Blob): Promise<void> {

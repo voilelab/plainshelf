@@ -94,13 +94,22 @@ Read the relevant section before working in that area. Add entries according to
   content in an inner full-height wrapper.
 - **Stable object props:** hoist object/array props passed to Reka controls such
   as `hitAreaMargins`; new identities during a drag can re-register controls and
-  leave pointer events disabled. (`frontend/src/composables/useSidebarLayout.ts`)
+  leave pointer events disabled. (`frontend/src/layouts/composables/useSidebarLayout.ts`)
 - **Desktop zoom:** viewport-filling `vh`/`vw` values inside the zoomed app must
   account for `--app-zoom`; verify overflow and popper placement in
   `?desktop-shell-preview=1`. (`frontend/src/styles.css`)
 - **Browser APIs:** TypeScript success does not prove IndexedDB/runtime behavior;
   run browser-backed tests for browser-only APIs. Key cursors cannot delete
   records; use a value cursor when deletion is required.
+- **Original EPUB frame:** a section is parsed as XHTML but shown as HTML, and
+  epub-ts swaps in `blob:` URLs from an asynchronous serialize hook. Cleaning
+  the XHTML misses `<LINK>` and tags inside comments, and a synchronous hook of
+  ours is overwritten, both without an error. Clean the final HTML after its
+  hooks. In WebKitGTK 2.52 the parent's listeners never fire in the frame, so a link
+  left in place navigates it to a blank page; Playwright's WebKit does deliver
+  them, so the nightly cannot show this. `webkit2gtk-driver` plus `xvfb` from apt
+  reproduces it locally.
+  (`frontend/src/features/reader/utils/epubViewer.ts`, `epubMarkup.ts`)
 - **Mock cover noise:** blocked `picsum.photos` requests in mock mode can be
   environmental noise; compare against an unchanged baseline before assigning
   them to the current diff.
@@ -163,11 +172,13 @@ Read the relevant section before working in that area. Add entries according to
   '/opt/pw-browsers/chromium'`. Put that config *inside* `e2e/`: Playwright
   resolves `globalSetup` and reporter paths relative to the config file, so a
   copy in a scratch directory dies with a bare `MODULE_NOT_FOUND` naming
-  Playwright's own internals rather than the path. Only chromium is installable:
-  the egress policy 403s `cdn.playwright.dev` and
-  `playwright.download.prss.microsoft.com`, so `npx playwright install webkit`
-  fails locally and the nightly matrix (`E2E_BROWSERS`) runs only on a runner.
-  Dispatch `nightly.yml` on the branch: a `workflow_dispatch` checks out the ref
+  Playwright's own internals rather than the path. WebKit is not preinstalled but
+  runs here (checked 2026-12-24): unzip
+  `https://cdn.playwright.dev/builds/webkit/<revision>/webkit-ubuntu-24.04.zip`
+  (revision from `playwright-core/browsers.json`), run its
+  `minibrowser-wpe/install-dependencies.sh --autoinstall`, and point
+  `executablePath` at the archive's pw_run.sh. For a CI-only failure, dispatch
+  `nightly.yml` on the branch: a `workflow_dispatch` checks out the ref
   it was dispatched from, and only the scheduled run files the failure issue.
   (`e2e/playwright.config.ts`, `.github/workflows/nightly.yml`)
 - **WebKit has no constructible `Touch`:** `new Touch({…})` throws "Illegal
@@ -188,6 +199,16 @@ Read the relevant section before working in that area. Add entries according to
   the pass in a unit test that stubs `requestAnimationFrame` and scrolls on a
   counted frame. (`frontend/src/features/reader/composables/useReader.ts`,
   `useReader.test.ts`)
+- **`WebKit encountered an internal error` is a dead network process:** WebKit
+  restarts the process silently, so a crash shows only when a main navigation is
+  in flight, passes on retry, and leaves the server log clean. Playwright's Linux
+  WebKit bundled libsoup 3.6.5, whose use-after-free on aborted requests caused
+  it ([playwright#42803](https://github.com/microsoft/playwright/issues/42803)).
+  Stay on 1.66.1 or later: 1.64.1 has the fix, but its WebKit turns spaces in
+  download names into underscores
+  ([playwright#44130](https://github.com/microsoft/playwright/issues/44130)).
+  If it returns, set `ulimit -c unlimited` and look for a `WPENetworkProcess`
+  core before touching the spec. (`e2e/package.json`)
 - **Editing the source editor:** it is not a form control, so `fill`,
   `inputValue` and `selectionStart` do not apply, and only the lines near the
   viewport exist in the DOM. Drive it through `e2e/tests/support/sourceEditor.ts`,
@@ -242,10 +263,9 @@ Read the relevant section before working in that area. Add entries according to
 - **No v1 read compatibility:** the shelf does not promise that a file an older
   build wrote still reads the same, so do not reach for the v1-compat decode
   options. json/v2's strict defaults are the decision. A hand-edited `"Title"`
-  now reads as absent, and `setMeta` rewrites `book.json` whole, so the next
-  save drops it; that is accepted, and a planned unknown-member passthrough is
-  what changes it. Proposing a compatibility layer here has already been
-  rejected once. (`docs/concepts/compatibility-policy.md`)
+  reads as absent and is kept as an unknown field; that is accepted. Proposing a
+  compatibility layer here has already been rejected once.
+  (`docs/concepts/compatibility-policy.md`)
 - **Network shelves:** SMB latency amplifies directory walks and stat calls;
   preserve scan/check intervals, finite lock timeouts, atomic writes, and clear
   error propagation. See `docs/concepts/shelf-cache-and-io.md`.

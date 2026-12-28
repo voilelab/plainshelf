@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  entry: null as { id: string } | null,
+  entry: null as { id: string; type?: string; pairable?: boolean } | null,
   usable: false
 }));
 
 vi.mock('@/providers/mobileConfig', () => ({
   getActiveShelfEntry: () => h.entry,
-  isActiveShelfEntryUsable: () => h.usable
+  isActiveShelfEntryUsable: () => h.usable,
+  isPairableEntry: (entry: { pairable?: boolean }) => entry.pairable === true,
+  isShelfEntryConfigured: () => true
 }));
 
-const { mobileShelfUnavailable } = await import('./shelfUnavailable');
+const { mobileShelfReconnectTo, mobileShelfUnavailable } = await import('./shelfUnavailable');
 
 beforeEach(() => {
   h.entry = null;
@@ -34,6 +36,23 @@ describe('mobileShelfUnavailable', () => {
       actionKey: 'layout.shelf.fix',
       fixTo: { name: 'mobile-shelf-edit', params: { entryId: 'e1' } }
     });
+  });
+
+  it('sends a PlainShelf share missing its token to reconnecting', () => {
+    h.entry = { id: 'e1', pairable: true };
+
+    expect(mobileShelfUnavailable()?.fixTo).toEqual({ name: 'mobile-shelf-reconnect', params: { entryId: 'e1' } });
+  });
+
+  it('reconnects a WebDAV source through its editor', () => {
+    h.entry = { id: 'e1', type: 'dav' };
+    expect(mobileShelfReconnectTo()).toEqual({ name: 'mobile-shelf-edit', params: { entryId: 'e1' } });
+  });
+
+  it('offers no reconnecting for a refusal behind a remote server', () => {
+    expect(mobileShelfReconnectTo()).toBeNull();
+    h.entry = { id: 'e1', type: 'server' };
+    expect(mobileShelfReconnectTo()).toBeNull();
   });
 
   it('reports nothing for a usable shelf', () => {

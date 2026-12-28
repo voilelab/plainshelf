@@ -42,6 +42,7 @@ type Shelf struct {
 	close     func() error
 	shelfLock ShelfLock
 	structMu  sync.RWMutex
+	bookLocks sync.Map
 	bookCache *bookCache
 	ready     atomic.Bool
 	readyCh   chan struct{}
@@ -79,6 +80,8 @@ type Shelf struct {
 type ShelfConf struct {
 	Logger  logutil.LogConf `yaml:"logger" json:"logger"`
 	LibRoot string          `yaml:"lib_root" json:"lib_root"`
+
+	RequireLibRoot bool `yaml:"-" json:"-"`
 
 	Source *SourceConf `yaml:"source" json:"source,omitzero"`
 
@@ -201,7 +204,7 @@ func NewShelf(conf *ShelfConf) (*Shelf, error) {
 	var rt *os.Root
 	rt, err = os.OpenRoot(conf.LibRoot)
 	if err != nil {
-		if conf.ReadOnly {
+		if conf.ReadOnly || conf.RequireLibRoot {
 			return nil, util.Errorf("%w", err)
 		}
 

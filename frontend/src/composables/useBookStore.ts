@@ -11,6 +11,7 @@ const loading = ref(false);
 const error = ref('');
 const shelfInitializing = ref(false);
 const shelfUnreachable = ref(false);
+const downloadedOnly = ref(false);
 
 const initRetry = createShelfInitRetry();
 
@@ -27,11 +28,13 @@ async function fetchBooks(_isAutoRetry = false): Promise<void> {
   try {
     const data = await getBookshelfProvider().listBooks(1, Number.MAX_SAFE_INTEGER);
     books.value = data.items;
+    downloadedOnly.value = data.downloaded_only === true;
     loaded.value = true;
     initRetry.reset();
     shelfInitializing.value = false;
     shelfUnreachable.value = false;
   } catch (err) {
+    downloadedOnly.value = false;
     if (isShelfInitializing(err)) {
       if (initRetry.schedule(() => void fetchBooks(true), err)) {
         shelfInitializing.value = true;
@@ -60,6 +63,7 @@ export function useBookStore() {
     error,
     shelfInitializing,
     shelfUnreachable,
+    downloadedOnly,
     fetchBooks
   };
 }

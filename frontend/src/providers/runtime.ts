@@ -43,6 +43,13 @@ export function isMobileShellPreview(): boolean {
   return hasMobilePreviewFlag();
 }
 
+export function isDesignCatalog(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  return new URLSearchParams(window.location.search).get('design-catalog') === '1';
+}
+
 function detectMobileRuntime(): boolean {
   if (typeof window === 'undefined') {
     return false;

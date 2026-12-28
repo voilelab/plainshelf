@@ -21,6 +21,7 @@ type sourceBreaker struct {
 	downUntil time.Time
 	lastErr   error
 	probing   bool
+	refused   bool
 }
 
 type zipSourceBreaker struct {
@@ -72,11 +73,21 @@ func (b *sourceBreaker) probe() {
 func (b *sourceBreaker) record(err error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.refused = errors.Is(err, fsutil.ErrSourceUnauthorized)
 	if isSourceDown(err) {
 		b.downUntil, b.lastErr = time.Now().Add(b.retryAfter), err
 		return
 	}
 	b.downUntil, b.lastErr = time.Time{}, nil
+}
+
+func (b *sourceBreaker) credentialRefused() bool {
+	if b == nil {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.refused
 }
 
 func isSourceDown(err error) bool {

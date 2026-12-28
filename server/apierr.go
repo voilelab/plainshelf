@@ -7,6 +7,7 @@ import (
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
 	"github.com/voilelab/plainshelf/internal/logutil"
+	"github.com/voilelab/plainshelf/internal/remoteimage"
 	"github.com/voilelab/plainshelf/internal/taskutil"
 	"github.com/voilelab/plainshelf/shelf"
 )
@@ -203,12 +204,22 @@ var apiErrorTable = []struct {
 	{errNotArchiveSource, apiError{
 		code:    "NOT_ARCHIVE_SOURCE",
 		status:  http.StatusBadRequest,
-		message: "only an epub or cbz source can be converted again",
+		message: "only an epub, cbz or fb2 original can be converted",
 	}},
 	{shelf.ErrArchiveNotCurrent, apiError{
 		code:    "ARCHIVE_NOT_CURRENT",
 		status:  http.StatusConflict,
 		message: "an epub or cbz source keeps the imported original; read the source made from it instead",
+	}},
+	{shelf.ErrFileNotCurrent, apiError{
+		code:    "FILE_NOT_CURRENT",
+		status:  http.StatusConflict,
+		message: "a file source can only be downloaded; it is current only in a book with no readable source",
+	}},
+	{shelf.ErrPackageLink, apiError{
+		code:    "BOOK_LINK_NOT_INSIDE",
+		status:  http.StatusConflict,
+		message: "the book's folder holds a symbolic link that does not lead to another place inside the book; replace or remove the link, then download again",
 	}},
 
 	{fsutil.ErrSourceUnauthorized, apiError{
@@ -262,6 +273,51 @@ var apiErrorTable = []struct {
 		code:    codeMalformedMetadata,
 		status:  http.StatusConflict,
 		message: "a metadata file on the shelf is not valid JSON; repair the file and try again",
+	}},
+	{errImageNotInSource, apiError{
+		code:    "EXTERNAL_IMAGE_NOT_IN_SOURCE",
+		status:  http.StatusBadRequest,
+		message: "the image url does not appear in this source",
+	}},
+	{remoteimage.ErrInvalidURL, apiError{
+		code:    "EXTERNAL_IMAGE_INVALID_URL",
+		status:  http.StatusUnprocessableEntity,
+		message: "only http and https image urls can be downloaded",
+	}},
+	{remoteimage.ErrBlockedAddress, apiError{
+		code:    "EXTERNAL_IMAGE_BLOCKED",
+		status:  http.StatusUnprocessableEntity,
+		message: "the image is on a private or reserved network address",
+	}},
+	{remoteimage.ErrNotFound, apiError{
+		code:    "EXTERNAL_IMAGE_NOT_FOUND",
+		status:  http.StatusUnprocessableEntity,
+		message: "the image no longer exists on that site",
+	}},
+	{remoteimage.ErrRefused, apiError{
+		code:    "EXTERNAL_IMAGE_REFUSED",
+		status:  http.StatusUnprocessableEntity,
+		message: "the site refused to send the image",
+	}},
+	{remoteimage.ErrTimeout, apiError{
+		code:    "EXTERNAL_IMAGE_TIMEOUT",
+		status:  http.StatusUnprocessableEntity,
+		message: "the site took too long to respond",
+	}},
+	{remoteimage.ErrUnreachable, apiError{
+		code:    "EXTERNAL_IMAGE_UNREACHABLE",
+		status:  http.StatusUnprocessableEntity,
+		message: "the site cannot be reached",
+	}},
+	{remoteimage.ErrTooLarge, apiError{
+		code:    "EXTERNAL_IMAGE_TOO_LARGE",
+		status:  http.StatusUnprocessableEntity,
+		message: "the image is larger than 20 MB",
+	}},
+	{remoteimage.ErrUnsupportedType, apiError{
+		code:    "EXTERNAL_IMAGE_UNSUPPORTED_TYPE",
+		status:  http.StatusUnprocessableEntity,
+		message: "the file is not a JPG, PNG, WebP or GIF image",
 	}},
 	{taskutil.ErrWorkerBusy, apiError{
 		code:       "WORKER_BUSY",

@@ -2,6 +2,7 @@ package bookpkg
 
 import (
 	"bytes"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -63,9 +64,10 @@ const (
 	BookFormatPDF      = shelfutil.BookFormatPDF
 	BookFormatEPUB     = shelfutil.BookFormatEPUB
 	BookFormatCBZ      = shelfutil.BookFormatCBZ
+	BookFormatFile     = shelfutil.BookFormatFile
 )
 
-var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md", "images", "pdf", "epub" or "cbz"`)
+var ErrInvalidBookFormat = util.NewError(`format must be "txt", "md", "images", "pdf", "epub", "cbz" or "file"`)
 
 var ErrUnsupportedBookSchemaVersion = util.NewError("book.json schema version is newer than this build supports")
 
@@ -77,8 +79,6 @@ type Book struct {
 	metaMu   sync.RWMutex
 	meta     *BookMeta
 	metaStat *FileStat
-
-	writeMu sync.Mutex
 }
 
 type BookMeta struct {
@@ -214,9 +214,13 @@ func (b *Book) writeRoot() (fsutil.FS, error) {
 func (b *Book) EnsureWritable() error {
 	b.metaMu.RLock()
 	defer b.metaMu.RUnlock()
-	if b.meta.SchemaVersion > BookMetaSchemaVersion {
+	return ensureBookSchemaWritable(b.meta.SchemaVersion)
+}
+
+func ensureBookSchemaWritable(version int) error {
+	if version > BookMetaSchemaVersion {
 		return util.Errorf("%w: book.json is schema_version %d, this build writes %d",
-			ErrUnsupportedBookSchemaVersion, b.meta.SchemaVersion, BookMetaSchemaVersion)
+			ErrUnsupportedBookSchemaVersion, version, BookMetaSchemaVersion)
 	}
 	return nil
 }
@@ -319,12 +323,25 @@ func (b *Book) SetCurrentSource(sourceID string) error {
 	if source.HoldsArchive() {
 		return util.Errorf("%w: %s", ErrArchiveNotCurrent, sourceID)
 	}
+	if source.HoldsAnyFile() {
+		sources, err := b.ListSource()
+		if err != nil {
+			return util.Errorf("%w", err)
+		}
+		if slices.ContainsFunc(sources, (*Source).isReadable) {
+			return util.Errorf("%w: %s", ErrFileNotCurrent, sourceID)
+		}
+	}
+	return b.pointCurrentSourceAt(source)
+}
 
+func (b *Book) pointCurrentSourceAt(source *Source) error {
+	sourceID := source.ID()
 	meta := b.GetMeta()
 	meta.CurrentSource = sourceID
 	mirrorSourceFormatIntoBookMeta(meta, source)
 
-	err = b.setMeta(meta)
+	err := b.setMeta(meta)
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
@@ -411,26 +428,7 @@ func (b *Book) SetMeta(meta *BookMeta) error {
 	return b.setMeta(meta)
 }
 
-func (b *Book) SetMetaAt(baseRevision string, meta *BookMeta) error {
-	b.writeMu.Lock()
-	defer b.writeMu.Unlock()
-
-	if err := b.CheckRevision(baseRevision); err != nil {
-		return util.Errorf("%w", err)
-	}
-	if meta.CurrentSource != b.CurrentSource() {
-		return util.NewError("cannot modify CurrentSource field directly, use SetCurrentSource method instead")
-	}
-	return b.writeMeta(meta)
-}
-
 func (b *Book) setMeta(meta *BookMeta) error {
-	b.writeMu.Lock()
-	defer b.writeMu.Unlock()
-	return b.writeMeta(meta)
-}
-
-func (b *Book) writeMeta(meta *BookMeta) error {
 	if meta == nil {
 		return util.NewError("meta cannot be nil")
 	}
@@ -465,9 +463,13 @@ func (b *Book) writeMeta(meta *BookMeta) error {
 			return util.Errorf("%w", ErrInvalidIdentifierKey)
 		}
 	}
+	unknown, err := unknownFieldsToKeep(b.root, b.folderPath)
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
 	meta.SchemaVersion = BookMetaSchemaVersion
 
-	bs, err := json.Marshal(meta, jsonopt.Disk())
+	bs, err := json.Marshal(bookFile{BookMeta: *meta, Unknown: unknown}, jsonopt.Disk())
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
@@ -632,12 +634,23 @@ func (b *Book) ResolveCurrentSource() (*Source, error) {
 		return nil, util.Errorf("%w", ErrSourceNotFound)
 	}
 
-	for i := len(sources) - 1; i >= 0; i-- {
-		if !sources[i].HoldsArchive() {
-			return sources[i], nil
-		}
+	if source := newestCurrentCandidate(sources); source != nil {
+		return source, nil
 	}
 	return sources[len(sources)-1], nil
+}
+
+func newestCurrentCandidate(sources []*Source) *Source {
+	var newestFile *Source
+	for _, source := range slices.Backward(sources) {
+		if source.isReadable() {
+			return source
+		}
+		if newestFile == nil && source.HoldsAnyFile() {
+			newestFile = source
+		}
+	}
+	return newestFile
 }
 
 func (b *Book) latestSourceExcluding(excludeID string) (*Source, error) {
@@ -649,17 +662,8 @@ func (b *Book) latestSourceExcluding(excludeID string) (*Source, error) {
 		return nil, util.Errorf("%w", err)
 	}
 
-	var latest *Source
-	for _, source := range sources {
-		if source.ID() == excludeID || source.HoldsArchive() {
-			continue
-		}
-		if latest == nil || source.ID() > latest.ID() {
-			latest = source
-		}
-	}
-
-	return latest, nil
+	remaining := slices.DeleteFunc(sources, func(source *Source) bool { return source.ID() == excludeID })
+	return newestCurrentCandidate(remaining), nil
 }
 
 func (b *Book) DeleteSource(sourceID string) error {
@@ -714,18 +718,14 @@ func (b *Book) handOverCurrentSource(leavingID string) error {
 		return util.Errorf("%w", err)
 	}
 
-	successorID := ""
-	if successor != nil {
-		successorID = successor.ID()
-	} else {
-		replacement, err := b.NewSource(nil)
+	if successor == nil {
+		successor, err = b.NewSource(nil)
 		if err != nil {
 			return util.Errorf("%w", err)
 		}
-		successorID = replacement.ID()
 	}
 
-	if err := b.SetCurrentSource(successorID); err != nil {
+	if err := b.pointCurrentSourceAt(successor); err != nil {
 		return util.Errorf("%w", err)
 	}
 
@@ -824,7 +824,12 @@ func normalizeMetaVersion(logger logutil.Logger, metaPath string, meta *BookMeta
 	}
 }
 
-func readBookMeta(rt fsutil.ReadFS, bookPath string) (*BookMeta, error) {
+type bookFile struct {
+	BookMeta
+	Unknown jsontext.Value `json:",embed"`
+}
+
+func readBookFile(rt fsutil.ReadFS, bookPath string) (*bookFile, error) {
 	metaPath := path.Join(bookPath, BookMetaFile)
 	metaFile, err := rt.Open(metaPath)
 	if err != nil {
@@ -832,12 +837,34 @@ func readBookMeta(rt fsutil.ReadFS, bookPath string) (*BookMeta, error) {
 	}
 	defer metaFile.Close()
 
-	var meta BookMeta
-	if err := json.UnmarshalRead(metaFile, &meta); err != nil {
+	var file bookFile
+	if err := json.UnmarshalRead(metaFile, &file); err != nil {
 		return nil, util.Errorf("%w", NameMetadataDecodeError(metaPath, err))
 	}
 
-	return &meta, nil
+	return &file, nil
+}
+
+func readBookMeta(rt fsutil.ReadFS, bookPath string) (*BookMeta, error) {
+	file, err := readBookFile(rt, bookPath)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	return &file.BookMeta, nil
+}
+
+func unknownFieldsToKeep(rt fsutil.ReadFS, bookPath string) (jsontext.Value, error) {
+	file, err := readBookFile(rt, bookPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	if err := ensureBookSchemaWritable(file.SchemaVersion); err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	return file.Unknown, nil
 }
 
 func Create(rt fsutil.FS, logger logutil.Logger, bookPath, bookID, title string) (*Book, error) {

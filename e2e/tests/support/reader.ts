@@ -11,3 +11,10 @@ export async function openReaderTab(
   await expect(reader).toHaveURL(urlPattern);
   return reader;
 }
+
+export async function showReaderControls(reader: Page): Promise<void> {
+  await expect(reader.locator('.reader-content')).toBeVisible();
+  const toggle = reader.getByRole('button', { name: 'Reading controls' });
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}

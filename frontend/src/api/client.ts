@@ -1,6 +1,7 @@
 import { isRefusalStatus, reportIncident } from '@/composables/useErrorIncident';
 import { isMobileRuntime } from '@/providers/runtime';
 import { getPreference, setPreference } from '@/storage/preferences';
+import { nameFromContentDisposition } from '@/utils/downloadName';
 
 export class ApiError extends Error {
   status?: number;
@@ -37,6 +38,13 @@ export class ApiError extends Error {
     if (options?.cause !== undefined) {
       (this as Error & { cause?: unknown }).cause = options.cause;
     }
+  }
+}
+
+export class NetworkError extends TypeError {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = 'NetworkError';
   }
 }
 
@@ -285,16 +293,22 @@ async function fetchWithTimeout(
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const callerSignal = init?.signal;
+  if (callerSignal?.aborted) controller.abort();
+  callerSignal?.addEventListener('abort', () => controller.abort(), { once: true });
   try {
     return await fetcher(url, { ...init, signal: controller.signal });
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    if (!callerSignal?.aborted && err instanceof DOMException && err.name === 'AbortError') {
       throw new ApiError('Request timed out — the shelf may be slow or unavailable.', {
         isTimeout: true,
         cause: err
       });
     }
-    throw err;
+    if (callerSignal?.aborted || err instanceof ApiError) {
+      throw err;
+    }
+    throw new NetworkError(err);
   } finally {
     clearTimeout(timer);
   }
@@ -374,6 +388,34 @@ export async function fetchText(path: string, init?: RequestInit): Promise<strin
   }
 
   return await res.text();
+}
+
+export class InterruptedDownloadError extends Error {
+  constructor(cause?: unknown) {
+    super('The download stopped before it finished', { cause });
+    this.name = 'InterruptedDownloadError';
+  }
+}
+
+export async function fetchFile(path: string): Promise<{ blob: Blob; name: string | null }> {
+  assertApiMode();
+
+  const res = await fetchWithTimeout(buildApiUrl(path), await withApiHeaders(), FETCH_STREAM_TIMEOUT_MS);
+  if (!res.ok) {
+    throw await toApiError(res);
+  }
+
+  const blob = await res.blob().catch((err: unknown) => { throw new InterruptedDownloadError(err); });
+  return { blob, name: nameFromContentDisposition(res.headers.get('Content-Disposition')) };
+}
+
+export async function isReadableWithoutToken(path: string): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(buildApiUrl(path), { method: 'HEAD' }, FETCH_TIMEOUT_MS);
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function fetchBlob(path: string, init?: RequestInit): Promise<Blob> {

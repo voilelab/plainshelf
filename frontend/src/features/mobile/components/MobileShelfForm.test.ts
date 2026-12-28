@@ -31,7 +31,9 @@ vi.mock('@/api/shelves', () => ({ listServerShelves: mocks.listServerShelves }))
 vi.mock('@/features/mobile/utils/reloadIntoApp', () => ({ reloadIntoApp: vi.fn() }));
 
 import MobileShelfForm from './MobileShelfForm.vue';
+import { ApiError } from '@/api/client';
 import { setLocale } from '@/i18n';
+import type { ShelfEntry } from '@/providers/mobileConfig';
 
 let mounted: { app: App; host: HTMLElement } | null = null;
 
@@ -40,10 +42,10 @@ async function flush(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve));
 }
 
-function mountForm(): HTMLElement {
+function mountForm(entry: ShelfEntry | null = null): HTMLElement {
   const host = document.createElement('div');
   document.body.append(host);
-  const app = createApp({ setup: () => () => h(MobileShelfForm, { entry: null }) });
+  const app = createApp({ setup: () => () => h(MobileShelfForm, { entry }) });
   app.mount(host);
   mounted = { app, host };
   return host;
@@ -179,6 +181,94 @@ describe('loading the shelves of a server', () => {
 
     expect(mocks.listServerShelves).toHaveBeenCalledWith({ apiBase: 'http://192.168.1.10:20000', token: 'probe' });
   });
+
+  async function openServerForm(url: string): Promise<{ host: HTMLElement; url: HTMLInputElement; token: HTMLInputElement }> {
+    const host = mountForm();
+    selectMode(host, 'PlainShelf server');
+    await flush();
+    const field = host.querySelector('input[type="url"]') as HTMLInputElement;
+    type(field, url);
+    await flush();
+    return { host, url: field, token: host.querySelector('input[type="password"]') as HTMLInputElement };
+  }
+
+  it('adds http:// to an address typed without it', async () => {
+    mocks.listServerShelves.mockReset().mockResolvedValue([{ id: 'main', name: 'Main' }]);
+    const { host, url } = await openServerForm(' 192.168.1.10:20000 ');
+    button(host, 'Load library').click();
+    await flush();
+
+    expect(mocks.listServerShelves).toHaveBeenCalledWith({ apiBase: 'http://192.168.1.10:20000', token: '' });
+    expect(url.value).toBe('http://192.168.1.10:20000');
+  });
+
+  it.each(['ftp://192.168.1.10', 'http://'])('asks for a server URL instead of trying %s', async (address) => {
+    mocks.listServerShelves.mockReset();
+    const { host } = await openServerForm(address);
+    button(host, 'Load library').click();
+    await flush();
+
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('not a server URL');
+    expect(mocks.listServerShelves).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [new TypeError('Failed to fetch'), 'Cannot reach the server'],
+    [new ApiError('Request timed out', { isTimeout: true }), 'Cannot reach the server'],
+    [new ApiError('404 page not found', { status: 404 }), 'No PlainShelf server answered'],
+    [new ApiError('Invalid JSON response from server.', { status: 200 }), 'No PlainShelf server answered'],
+    [new ApiError('unauthorized', { status: 401 }), 'refused the access token'],
+    [new ApiError('misdirected request', { status: 421 }), 'does not accept this host name'],
+    [new ApiError('HTTP 500', { status: 500 }), 'reported an error']
+  ])('explains %s', async (failure, shown) => {
+    mocks.listServerShelves.mockReset().mockRejectedValue(failure);
+    const { host } = await openServerForm('http://192.168.1.10:20000');
+    button(host, 'Load library').click();
+    await flush();
+
+    const alert = host.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain(shown);
+    expect(alert).not.toContain(failure.message);
+  });
+
+  const savedEntry: ShelfEntry = {
+    id: 'saved', type: 'server', name: 'Mine', serverUrl: 'http://192.168.1.10:20000', shelfId: 'main'
+  };
+
+  it.each(['url', 'password'])('needs the shelves loaded again after the %s field changes', async (field) => {
+    mocks.listServerShelves.mockReset().mockResolvedValue([{ id: 'main', name: 'Main' }]);
+    const host = mountForm(savedEntry);
+    await flush();
+    expect(button(host, 'Save').disabled).toBe(false);
+
+    type(host.querySelector(`input[type="${field}"]`) as HTMLInputElement, 'http://192.168.1.11:20000');
+    await flush();
+    expect(button(host, 'Save').disabled).toBe(true);
+
+    button(host, 'Load library').click();
+    await flush();
+    expect(button(host, 'Save').disabled).toBe(false);
+  });
+
+  it('drops the shelves of an address edited while they load', async () => {
+    let answer: (shelves: unknown[]) => void = () => undefined;
+    mocks.listServerShelves.mockReset().mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const host = mountForm(savedEntry);
+    await flush();
+
+    type(host.querySelector('input[type="url"]') as HTMLInputElement, 'http://192.168.1.11:20000');
+    answer([{ id: 'main', name: 'Main' }]);
+    await flush();
+
+    expect(button(host, 'Save').disabled).toBe(true);
+    expect(button(host, 'Load library').disabled).toBe(false);
+  });
+
+  it('says in the token field what the hint below it says', async () => {
+    const { token } = await openServerForm('');
+    expect(token.placeholder).toContain('protect_read');
+    expect(token.closest('label')?.textContent).toContain('protect_read');
+  });
 });
 
 describe('the QR mode', () => {
@@ -216,5 +306,32 @@ describe('choosing a source', () => {
     await flush();
 
     expect(host.querySelector('.shelf-source-tile')).not.toBeNull();
+  });
+});
+
+describe('MobileShelfForm name field', () => {
+  function nameLabel(host: HTMLElement): string {
+    return host.querySelector('.mobile-shelf-form-label')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  }
+
+  it('requires a name for a local shelf', async () => {
+    const host = mountForm();
+    selectMode(host, 'Local shelf');
+    await flush();
+
+    expect(nameLabel(host)).toBe('Name');
+    expect(button(host, 'Add shelf').disabled).toBe(true);
+
+    type(host.querySelector('input[type="text"]') as HTMLInputElement, 'Novels');
+    await flush();
+    expect(button(host, 'Add shelf').disabled).toBe(false);
+  });
+
+  it('keeps the name optional for a server shelf', async () => {
+    const host = mountForm();
+    selectMode(host, 'PlainShelf server');
+    await flush();
+
+    expect(nameLabel(host)).toBe('Name (optional)');
   });
 });

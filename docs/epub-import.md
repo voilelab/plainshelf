@@ -3,8 +3,8 @@
 PlainShelf can import EPUB files. The text is extracted and stored as an
 ordinary book, exactly like a `.txt` or `.md` import, so every imported book
 stays readable in a text editor. The original `.epub` is kept beside it,
-unchanged, but PlainShelf never reads it directly: the book is read from the
-converted text.
+unchanged. **Read** always opens the converted text; the web app can also show
+the original's own layout.
 
 ![Swimlane diagram of the EPUB import pipeline: a client uploads an archive, the
 server reads the import strategy, internal/epub parses and renders it to Markdown
@@ -87,8 +87,18 @@ import dialog yet.
 The imported `.epub` is stored byte for byte in its own source, whose format is
 `epub` (see [Original archives](concepts/data-model.md#original-archives)). The
 converted text, plain text or comic pages are a second source, and that one is
-the book's current source. The `epub` source cannot be edited or made current,
-because nothing reads an EPUB directly.
+the book's current source. The `epub` source cannot be edited in PlainShelf or made current,
+because reading, search and progress all work on the converted source.
+
+You can [download it](library-and-reader.md#downloading-a-books-files) unchanged
+at any time. In the desktop app, **Open original EPUB** on the book page
+[opens it](library-and-reader.md#opening-a-file-in-another-program) in your
+computer's EPUB program, with the publisher's layout. On a shelf you can change,
+edits saved there change this file. The Android app has the same button and
+[opens a read-only copy](android-app.md#opening-a-file-in-another-app).
+
+In a web browser, **View original EPUB** on the book page
+[shows it with its own layout](library-and-reader.md#viewing-an-original-epub-in-the-browser).
 
 To convert the kept original again, to pick up improvements to the converter
 or to try another layout, open the book's sources editor and select the `epub`
@@ -219,6 +229,9 @@ epub_import_strategy:
   preset: markdown        # or: plain, images
   include_description: true
 ```
+
+The same default applies to [FB2 files](fb2-import.md), which use Markdown when it
+is `images`.
 
 A value saved from the settings page takes precedence over the config file.
 Deleting the saved value reverts to the config file, and then to the built-in

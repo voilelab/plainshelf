@@ -1,0 +1,1 @@
+A source whose meta.json carries keys of its own.

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useServer } from './support/server';
 import { anotherFixturePath, helloFixturePath, importBookAs } from './support/books';
-import { addFolder, selectAllBooks, selectFolder } from './support/folders';
+import { addFolder, foldersNav, selectAllBooks, selectFolder } from './support/folders';
 import { connectMobile, reopenMobileAt } from './support/mobile';
 
 const getServer = useServer();
@@ -11,13 +11,17 @@ async function expectNoHorizontalScroll(page: Page): Promise<void> {
   expect(overflow, 'page should not scroll horizontally').toBeLessThanOrEqual(0);
 }
 
-test('selects the current page and moves the selected books through a task chain', async ({ page }) => {
+test('moves the selected books from the toolbar in card view and the right-click menu in list and title views', async ({ page }) => {
   const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
   await importBookAs(page, helloFixturePath, 'ms-move-hello');
   await importBookAs(page, anotherFixturePath, 'ms-move-another');
   await addFolder(page, 'ms-move-target');
+  await selectAllBooks(page);
+  await addFolder(page, 'ms-move-list');
+  await selectAllBooks(page);
+  await addFolder(page, 'ms-move-title');
   await selectAllBooks(page);
 
   await page.getByLabel('Select ms-move-hello', { exact: true }).check({ force: true });
@@ -38,6 +42,42 @@ test('selects the current page and moves the selected books through a task chain
   await selectFolder(page, 'ms-move-target');
   await expect(page.getByRole('heading', { name: 'ms-move-hello', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'ms-move-another', exact: true })).toBeVisible();
+
+  for (const { mode, row, target } of [
+    { mode: 'List', row: '.book-list-row', target: 'ms-move-list' },
+    { mode: 'Title', row: '.book-title-row', target: 'ms-move-title' }
+  ]) {
+    await page.locator('.view-mode-trigger').click();
+    await page.getByRole('menuitemradio', { name: mode, exact: true }).click();
+    const hello = page.locator(row, { hasText: 'ms-move-hello' });
+    const another = page.locator(row, { hasText: 'ms-move-another' });
+    await hello.click({ modifiers: ['ControlOrMeta'] });
+    await another.click({ modifiers: ['ControlOrMeta'] });
+    await expect(selectionToolbar.getByText('2 selected')).toBeVisible();
+
+    await hello.click({ button: 'right' });
+    await expect(page.getByRole('menuitem')).toHaveText(['Move', 'Move to trash']);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menuitem')).toHaveCount(0);
+    await expect(selectionToolbar.getByText('2 selected')).toBeVisible();
+
+    await hello.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Move', exact: true }).click();
+    await moveDialog.getByLabel('Destination').selectOption(target);
+    await moveDialog.getByRole('button', { name: 'Move 2 books', exact: true }).click();
+    await expect(progressDialog.getByText('2 books completed.')).toBeVisible();
+    await progressDialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+    await selectFolder(page, target);
+    await expect(hello).toBeVisible();
+    await expect(another).toBeVisible();
+  }
+
+  const titleRows = page.locator('.book-title-row');
+  await titleRows.filter({ hasText: 'ms-move-hello' })
+    .dragTo(foldersNav(page).getByRole('button', { name: 'All books', exact: true }));
+  await expect(titleRows).toHaveCount(1);
+  await expect(titleRows).toContainText('ms-move-another');
 });
 
 test('sets one series on the selected books, then browses it from the mobile drawer', async ({ page }) => {

@@ -176,6 +176,49 @@ func TestAPIPlainShelfSourceErrorsContract(t *testing.T) {
 	apitest.AssertErrorEnvelope(t, rec, http.StatusServiceUnavailable, "NOT_A_SHELF", "the shelf source is not a shelf: it has no books/ directory")
 }
 
+func TestAPICredentialRefusedContract(t *testing.T) {
+	exporter := newDAVExporter(t)
+	exporter.seed(t, "Dune")
+	readerToken := filepath.Join(t.TempDir(), "reader.token")
+	copyToken := func() {
+		t.Helper()
+		token, err := os.ReadFile(exporter.tokenFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(readerToken, token, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	copyToken()
+	reader := apitest.New(t, withRemoteShelf(exporter.source("file:"+readerToken)))
+	rescan := func(want int) {
+		t.Helper()
+		apitest.AssertStatus(t, reader.Post(apitest.ShelfIDURL(remoteShelfID, "scans"), nil), want)
+	}
+
+	if body := reader.Get("/api/shelves").Body.String(); strings.Contains(body, "credential_refused") {
+		t.Errorf("an accepted token is reported as refused: %s", body)
+	}
+
+	if _, err := server.RotateDAVExportToken(exporter.tokenFile); err != nil {
+		t.Fatal(err)
+	}
+	rescan(http.StatusServiceUnavailable)
+	if body := reader.Get("/api/shelves").Body.String(); !strings.Contains(body, `"credential_refused":true`) {
+		t.Errorf("a replaced token is not reported: %s", body)
+	}
+	if got := listBooks(t, reader, remoteShelfID); len(got) != 1 {
+		t.Errorf("listed %v while the token is refused, want the last listing", got)
+	}
+
+	copyToken()
+	rescan(http.StatusOK)
+	if shelfInfoByID(t, reader)[remoteShelfID].CredentialRefused {
+		t.Error("the shelf still reports a refused token after the new one was accepted")
+	}
+}
+
 func newFailingRemote(t *testing.T, src *shelf.SourceConf) *apitest.Env {
 	t.Helper()
 	env := apitest.NewUnstarted(t, withRemoteShelf(src))

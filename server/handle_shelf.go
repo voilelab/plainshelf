@@ -21,6 +21,8 @@ type ShelfInfo struct {
 	Kind         string            `json:"kind"`
 	Capabilities ShelfCapabilities `json:"capabilities"`
 	Offline      *ShelfOffline     `json:"offline,omitzero"`
+
+	CredentialRefused bool `json:"credential_refused,omitzero"`
 }
 
 type ShelfCapabilities struct {
@@ -54,6 +56,7 @@ func newShelfInfo(shelfData shelf.ShelfData) ShelfInfo {
 	info.Kind = "virtual"
 	info.Capabilities.Fingerprint = false
 	info.Capabilities.CharCount = false
+	info.CredentialRefused = shelfData.CredentialRefused()
 	if at, ok := shelfData.SnapshotAt(); ok {
 		info.Offline = &ShelfOffline{SnapshotAt: at.UTC()}
 	}

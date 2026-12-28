@@ -14,6 +14,11 @@ export interface SourceMeta {
   page_list?: SourcePageList;
 }
 
+export interface DownloadedFile {
+  blob: Blob;
+  name: string;
+}
+
 export interface CreateSourceOptions {
   content?: string;
   format?: 'txt' | 'md';
@@ -25,6 +30,8 @@ export interface DeriveSourceOptions {
   strategy?: EpubImportStrategy;
   setCurrent?: boolean;
 }
+
+export type DerivableFormat = 'epub' | 'cbz' | 'fb2';
 
 export interface SourcePage {
   name: string;
@@ -45,20 +52,24 @@ export function isPageDirection(value: unknown): value is PageDirection {
   return typeof value === 'string' && pageDirections.includes(value);
 }
 
-type SourceFormat = 'txt' | 'md' | 'images' | 'pdf' | 'epub' | 'cbz';
+type SourceFormat = 'txt' | 'md' | 'images' | 'pdf' | 'epub' | 'cbz' | 'file';
 
-const sourceFormats: readonly string[] = ['txt', 'md', 'images', 'pdf', 'epub', 'cbz'] satisfies SourceFormat[];
+const sourceFormats: readonly string[] = ['txt', 'md', 'images', 'pdf', 'epub', 'cbz', 'file'] satisfies SourceFormat[];
 
 export function isSourceFormat(value: unknown): value is SourceFormat {
   return typeof value === 'string' && sourceFormats.includes(value);
 }
 
-export function isFileFormat(format: string | undefined): format is 'pdf' | 'epub' | 'cbz' {
-  return format === 'pdf' || isArchiveFormat(format);
+export function isFileFormat(format: string | undefined): format is 'pdf' | 'epub' | 'cbz' | 'file' {
+  return format === 'pdf' || format === 'file' || isArchiveFormat(format);
 }
 
 export function isArchiveFormat(format: string | undefined): format is 'epub' | 'cbz' {
   return format === 'epub' || format === 'cbz';
+}
+
+export function isReadableFormat(format: string | undefined): boolean {
+  return format !== 'file' && !isArchiveFormat(format);
 }
 
 export function isPagedFormat(format: string | undefined): format is 'images' | 'pdf' {
@@ -67,4 +78,14 @@ export function isPagedFormat(format: string | undefined): format is 'images' | 
 
 export function originalFileName(sourceText: string): string | null {
   return sourceText.split(/\r?\n/, 1)[0].trim() || null;
+}
+
+export const fb2Extensions: readonly string[] = ['.fb2', '.fb2.zip', '.fbz'];
+
+export function isFB2File(name: string): boolean {
+  return fb2Extensions.includes(fileExtension(name).toLowerCase());
+}
+
+export function fileExtension(name: string): string {
+  return /\.fb2\.zip$|\.[^.]*$/i.exec(name)?.[0] ?? '';
 }

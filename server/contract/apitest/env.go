@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/voilelab/plainshelf/internal/logutil"
+	"github.com/voilelab/plainshelf/internal/remoteimage"
 	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/shelf"
 )
@@ -76,6 +77,12 @@ func WithReadOnlyServer() Option {
 func WithBookCacheInterval(interval string) Option {
 	return func(conf *server.AppConf) {
 		conf.Shelves[0].BookCacheInterval = interval
+	}
+}
+
+func WithRemoteImages(conf *remoteimage.Conf) Option {
+	return func(app *server.AppConf) {
+		app.RemoteImages = conf
 	}
 }
 

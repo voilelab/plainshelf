@@ -58,6 +58,7 @@ export interface DavShelfEntry extends ShelfEntryBase {
   davSource: ShelfSourceKind;
   davUrl: string;
   davUsername?: string;
+  previousDavUrls?: string[];
 }
 
 export type ShelfEntry = ServerShelfEntry | PCloudShelfEntry | LocalShelfEntry | DavShelfEntry;
@@ -154,13 +155,17 @@ function parseShelfEntry(raw: unknown): ShelfEntry | null {
 
   if (record.type === 'dav') {
     const davUsername = normalizeString(record.davUsername);
+    const previousDavUrls = Array.isArray(record.previousDavUrls)
+      ? record.previousDavUrls.map(normalizeString).filter(Boolean)
+      : [];
     return {
       id,
       type: 'dav',
       name,
       davSource: record.davSource === 'webdav' ? 'webdav' : 'plainshelf',
       davUrl: normalizeString(record.davUrl),
-      ...(davUsername ? { davUsername } : {})
+      ...(davUsername ? { davUsername } : {}),
+      ...(previousDavUrls.length ? { previousDavUrls } : {})
     };
   }
 
@@ -360,6 +365,10 @@ export function isShelfEntryConfigured(entry: ShelfEntry | null | undefined): bo
   return Boolean(entry.serverUrl && entry.shelfId);
 }
 
+export function isPairableEntry(entry: ShelfEntry): entry is DavShelfEntry {
+  return entry.type === 'dav' && entry.davSource === 'plainshelf';
+}
+
 function shelfEntryNeedsToken(entry: ShelfEntry): boolean {
   return entry.type === 'pcloud' || (entry.type === 'dav' && shelfSourceNeedsSecret(entry.davSource, entry.davUsername));
 }
@@ -451,6 +460,54 @@ export async function upsertShelfEntry(entry: ShelfEntry, token?: string): Promi
     next.push(entry);
   }
   await commit(next, entry.id);
+}
+
+export async function replaceShelfEntryToken(entryID: string, token: string): Promise<void> {
+  if (!entries.some((entry) => entry.id === entryID)) {
+    return;
+  }
+  await setShelfEntryToken(entryID, token);
+  await applyActiveShelfEntry();
+}
+
+export async function moveDavShelfEntries(entryIDs: string[], davUrl: string, token: string): Promise<void> {
+  const before = entries;
+  const previousTokens = new Map<string, string>();
+  for (const id of entryIDs) {
+    previousTokens.set(id, await getShelfEntryToken(id));
+  }
+  try {
+    for (const [id, previous] of previousTokens) {
+      if (previous !== token) await setShelfEntryToken(id, token);
+    }
+    await commit(
+      before.map((entry) =>
+        entry.type === 'dav' && previousTokens.has(entry.id)
+          ? { ...entry, davUrl, previousDavUrls: [...(entry.previousDavUrls ?? []), entry.davUrl] }
+          : entry
+      ),
+      activeEntryID
+    );
+  } catch (cause) {
+    for (const [id, previous] of previousTokens) {
+      if (previous !== token) await setShelfEntryToken(id, previous).catch(() => undefined);
+    }
+    await commit(before, activeEntryID).catch(() => undefined);
+    throw cause;
+  }
+}
+
+export async function forgetPreviousDavUrls(entryIDs: string[]): Promise<void> {
+  await commit(
+    entries.map((entry) => {
+      if (entry.type !== 'dav' || !entryIDs.includes(entry.id)) {
+        return entry;
+      }
+      const { previousDavUrls: _, ...settled } = entry;
+      return settled;
+    }),
+    activeEntryID
+  );
 }
 
 export async function addShelfEntry(entry: ShelfEntry): Promise<void> {

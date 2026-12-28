@@ -45,6 +45,7 @@ func TestAPINSFWBooksAnswerNotFound(t *testing.T) {
 		{method: http.MethodDelete},
 		{method: http.MethodGet, elem: []string{"cover"}},
 		{method: http.MethodGet, elem: []string{"content"}},
+		{method: http.MethodGet, elem: []string{"package.zip"}},
 		{method: http.MethodGet, elem: []string{"sources"}},
 		{method: http.MethodPost, elem: []string{"copies"}},
 		{method: http.MethodGet, elem: []string{"sources", sourceID, "content"}},

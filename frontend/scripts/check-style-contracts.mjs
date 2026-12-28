@@ -22,6 +22,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { rules, styleSource } from './css-rules.mjs';
+import { findRawMotion, findReducedMotionGaps } from './motion-tokens.mjs';
 import { findRawColors, findThemeViolations, findUndefinedTokens } from './theme-colors.mjs';
 
 export { rules, styleSource };
@@ -39,6 +40,110 @@ export const CONTRACTS = [
     property: 'border-color',
     must: /var\(--danger\)/,
     why: 'ToastHost builds this class from ToastVariant when a danger toast is raised.'
+  },
+  {
+    name: 'notices clear the bottom system bar',
+    file: 'src/styles.css',
+    selector: '.notice-stack',
+    property: 'bottom',
+    must: /env\(safe-area-inset-bottom/,
+    why: 'Android draws its navigation buttons over the WebView, on top of toasts and the error reference.'
+  },
+  {
+    name: 'the error reference clears a system bar on the left',
+    file: 'src/styles.css',
+    selector: '.notice-stack',
+    property: 'left',
+    must: /env\(safe-area-inset-left/,
+    why: 'In landscape the Android navigation buttons can sit on the left, on top of the error reference.'
+  },
+  {
+    name: 'toasts clear a system bar on the right',
+    file: 'src/styles.css',
+    selector: '.notice-stack',
+    property: 'right',
+    must: /env\(safe-area-inset-right/,
+    why: 'In landscape the Android navigation buttons can sit on the right, on top of the dismiss button.'
+  },
+  {
+    name: 'notices clear the system bar above the tab bar',
+    file: 'src/styles.css',
+    selector: '#app:has(.mobile-tab-bar) .notice-stack',
+    property: 'bottom',
+    must: /env\(safe-area-inset-bottom/,
+    why: 'The tab bar grows by the bottom inset, so a notice above it has to move up by the same amount.'
+  },
+  {
+    name: 'BaseDialog fits between the top and bottom system bars',
+    file: 'src/components/BaseDialog.vue',
+    selector: '.base-dialog-content',
+    property: 'max-height',
+    must: /var\(--safe-area-block\)/,
+    why: 'Android draws its status and navigation bars over the WebView, on top of the dialog buttons.'
+  },
+  {
+    name: 'BaseDialog fits beside a system bar on either side',
+    file: 'src/components/BaseDialog.vue',
+    selector: '.base-dialog-content',
+    property: 'max-width',
+    must: /var\(--safe-area-inline\)/,
+    why: 'In landscape the Android navigation buttons sit on the left or right, on top of the dialog.'
+  },
+  {
+    name: 'BaseDialog is centered between the top and bottom system bars',
+    file: 'src/components/BaseDialog.vue',
+    selector: '.base-dialog-content',
+    property: 'top',
+    must: /env\(safe-area-inset-top/,
+    why: 'Centering on the full screen pushes a tall dialog under the larger of the two bars.'
+  },
+  {
+    name: 'BaseDialog is centered beside a system bar on either side',
+    file: 'src/components/BaseDialog.vue',
+    selector: '.base-dialog-content',
+    property: 'left',
+    must: /env\(safe-area-inset-left/,
+    why: 'Centering on the full screen pushes a wide dialog under the navigation buttons in landscape.'
+  },
+  {
+    name: 'BaseAlertDialog fits between the top and bottom system bars',
+    file: 'src/components/BaseAlertDialog.vue',
+    selector: '.base-alert-dialog-content',
+    property: 'max-height',
+    must: /var\(--safe-area-block\)/,
+    why: 'Android draws its status and navigation bars over the WebView, on top of the dialog buttons.'
+  },
+  {
+    name: 'BaseAlertDialog fits beside a system bar on either side',
+    file: 'src/components/BaseAlertDialog.vue',
+    selector: '.base-alert-dialog-content',
+    property: 'max-width',
+    must: /var\(--safe-area-inline\)/,
+    why: 'In landscape the Android navigation buttons sit on the left or right, on top of the dialog.'
+  },
+  {
+    name: 'BaseAlertDialog is centered between the top and bottom system bars',
+    file: 'src/components/BaseAlertDialog.vue',
+    selector: '.base-alert-dialog-content',
+    property: 'top',
+    must: /env\(safe-area-inset-top/,
+    why: 'Centering on the full screen pushes a tall dialog under the larger of the two bars.'
+  },
+  {
+    name: 'BaseAlertDialog is centered beside a system bar on either side',
+    file: 'src/components/BaseAlertDialog.vue',
+    selector: '.base-alert-dialog-content',
+    property: 'left',
+    must: /env\(safe-area-inset-left/,
+    why: 'Centering on the full screen pushes a wide dialog under the navigation buttons in landscape.'
+  },
+  {
+    name: 'the source editor clears the system bars',
+    file: 'src/features/sources/pages/EditBookSourcesPage.vue',
+    selector: '.source-editor-page',
+    property: 'padding',
+    must: /env\(safe-area-inset-top/,
+    why: 'The page fills the screen without MainLayout, so nothing else moves its back button below the status bar.'
   },
   {
     name: 'keyboard focus shows a themed ring',
@@ -113,6 +218,16 @@ export const CONTRACTS = [
     property: 'min-height',
     must: /\b44px\b/,
     why: 'Five controls share a 320px-wide toolbar; the floor is what stops them being squeezed under a thumb.'
+  },
+  {
+    name: 'dashboard cards fit a phone screen',
+    file: 'src/features/dashboard/pages/DashboardPage.vue',
+    selector: '.dashboard-grid',
+    property: 'grid-template-columns',
+    must: /^minmax\(0,\s*1fr\)$/,
+    why:
+      'A bare 1fr track cannot shrink below its content, so the horizontal book lists widen every ' +
+      'card past the screen edge instead of scrolling.'
   },
   {
     name: 'library search has one clear button',
@@ -257,6 +372,26 @@ async function main() {
     );
   }
 
+  const rawMotion = await findRawMotion();
+  if (rawMotion.length > 0) {
+    failed = true;
+    console.error('Style contract broken: durations and easings come from motion tokens\n');
+    for (const violation of rawMotion) {
+      console.error(`  ${violation}`);
+    }
+    console.error('\nUse a --motion-* and an --ease-* token from src/styles.css.\n');
+  }
+
+  const reducedMotionGaps = await findReducedMotionGaps();
+  if (reducedMotionGaps.length > 0) {
+    failed = true;
+    console.error('Style contract broken: reduced motion turns every duration token off\n');
+    for (const violation of reducedMotionGaps) {
+      console.error(`  ${violation}`);
+    }
+    console.error('');
+  }
+
   const undefinedTokens = await findUndefinedTokens();
   if (undefinedTokens.length > 0) {
     failed = true;
@@ -281,7 +416,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`Style contracts OK (${CONTRACTS.length} contracts, theme colors).`);
+  console.log(`Style contracts OK (${CONTRACTS.length} contracts, theme colors, motion tokens).`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

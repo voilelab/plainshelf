@@ -43,6 +43,14 @@
           >
             {{ t('mobileShelves.use') }}
           </button>
+          <button
+            v-if="isPairableEntry(entry)"
+            type="button"
+            class="button mobile-shelves-reconnect"
+            @click="onReconnect(entry.id)"
+          >
+            {{ t('layout.shelf.reconnect') }}
+          </button>
           <button type="button" class="button" @click="onEdit(entry.id)">
             {{ t('mobileShelves.edit') }}
           </button>
@@ -101,15 +109,18 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Capacitor } from '@capacitor/core';
+import { useBackHandler } from '@/composables/useBackHandler';
 import { useI18n } from '@/i18n';
 import MobileLanSharePanel from '@/features/mobile/components/MobileLanSharePanel.vue';
 import { LocalShelf, localShelfErrorKey, localShelfExportFileName } from '@/providers/localShelf';
 import { removeCacheScope } from '@/providers/mobileCacheFs';
+import { moveShelfProgressFiles } from '@/providers/progressFiles';
 import { cacheScopeKeyForEntry } from '@/providers/cacheScope';
 import {
   addShelfEntry,
   deleteShelfEntry,
   dismissRestorePrompt,
+  isPairableEntry,
   isRestorePromptDismissed,
   loadShelfEntries,
   newShelfEntry,
@@ -132,6 +143,9 @@ const busy = ref(false);
 const error = ref('');
 const notice = ref('');
 const pendingRemoval = ref<ShelfEntry | null>(null);
+useBackHandler(() => pendingRemoval.value !== null, () => {
+  if (!busy.value) pendingRemoval.value = null;
+});
 const lastExports = ref<Record<string, string>>({});
 const canImport = Capacitor.isNativePlatform();
 const hasLocal = computed(() => entries.value.some((entry) => entry.type === 'local'));
@@ -277,6 +291,10 @@ function onEdit(entryID: string): void {
   });
 }
 
+function onReconnect(entryID: string): void {
+  void router.push({ name: 'mobile-shelf-reconnect', params: { entryId: entryID }, query: route.query });
+}
+
 async function onUse(entryID: string): Promise<void> {
   busy.value = true;
   error.value = '';
@@ -322,6 +340,9 @@ async function onRemove(): Promise<void> {
       const remaining = entries.value.filter((entry) => entry.id !== target.id);
       const cacheScope = cacheScopeKeyForEntry(target);
       const sharedCache = remaining.some((entry) => cacheScopeKeyForEntry(entry) === cacheScope);
+      if (!sharedCache) {
+        await moveShelfProgressFiles(cacheScope);
+      }
       if (target.type === 'pcloud' || target.type === 'dav') {
         const peers = remaining.filter((entry) => entry.type === target.type);
         const scopes = await Promise.all(peers.map(offlineScopeForEntry));

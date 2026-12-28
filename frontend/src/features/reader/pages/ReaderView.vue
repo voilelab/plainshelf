@@ -7,10 +7,10 @@
     :pages="pages" :index="currentSectionIndex" :direction="pageDirection"
     :percent="progress?.percent ?? 0" :loading="loading" :error="error" :save-error="saveError"
     :show-back-navigation="showBackNavigation"
-    :pdf-document="pdfDocument"
+    :pdf-document="pdfDocument" :immersive="isMobileReader"
     :can-set-cover="writesEnabled && bookFormat === 'images'" :setting-cover="settingCover" :cover-status="coverStatus"
     @back="goBack" @open-book-detail="openBookDetail" @retry="loadBookAndApplySectionDeepLink"
-    @previous="goPrevSection" @next="goNextSection" @select="goToSection"
+    @previous="goPrevSection" @next="goNextSection" @select="goToSection" @reach="reachPage"
     @set-cover="setCurrentPageAsCover"
   >
     <template v-if="bookFormat === 'pdf'" #error-actions>
@@ -49,6 +49,10 @@
     :sections="sections"
     :current-section-index="currentSectionIndex"
     :current-section="currentSection"
+    :progress-offset="currentOffset"
+    :total-offset="totalOffset"
+    :can-jump-back="canJumpBack"
+    :can-jump-forward="canJumpForward"
     :progress-percent="progress?.percent ?? 0"
     :loading="loading"
     :error="error"
@@ -69,8 +73,23 @@
     @increase-font-size="increaseFontSize"
     @open-font-modal="openFontModal"
     @open-chapter-modal="openChapterModal"
+    @open-search="openSearch"
+    @jump="jumpToOffset"
+    @jump-back="jumpBack"
+    @jump-forward="jumpForward"
     @open-book-detail="openBookDetail"
   >
+    <template v-if="searchHit !== null" #search>
+      <ReaderSearchBar
+        :query="searchQuery"
+        :current="searchHit"
+        :total="searchHits.length"
+        @previous="selectSearchHit(searchHit - 1)"
+        @next="selectSearchHit(searchHit + 1)"
+        @show-results="openSearch"
+        @close="closeSearch"
+      />
+    </template>
     <template v-if="seriesEnd" #end>
       <SeriesEndCard
         :position="seriesEnd"
@@ -94,6 +113,10 @@
     :sections="sections"
     :current-section-index="currentSectionIndex"
     :current-section="currentSection"
+    :progress-offset="currentOffset"
+    :total-offset="totalOffset"
+    :can-jump-back="canJumpBack"
+    :can-jump-forward="canJumpForward"
     :progress-percent="progress?.percent ?? 0"
     :loading="loading"
     :error="error"
@@ -101,6 +124,7 @@
     :show-back-navigation="showBackNavigation"
     :is-at-min-font-size="isAtMinFontSize"
     :is-at-max-font-size="isAtMaxFontSize"
+    :search-hit="searchHit"
     @retry="loadBookAndApplySectionDeepLink"
     @scroll="onScroll"
     @reader-ready="handleReaderReady"
@@ -112,8 +136,23 @@
     @increase-font-size="increaseFontSize"
     @open-font-modal="openFontModal"
     @open-chapter-modal="openChapterModal"
+    @open-search="openSearch"
+    @jump="jumpToOffset"
+    @jump-back="jumpBack"
+    @jump-forward="jumpForward"
     @open-book-detail="openBookDetail"
   >
+    <template v-if="searchHit !== null" #search>
+      <ReaderSearchBar
+        :query="searchQuery"
+        :current="searchHit"
+        :total="searchHits.length"
+        @previous="selectSearchHit(searchHit - 1)"
+        @next="selectSearchHit(searchHit + 1)"
+        @show-results="openSearch"
+        @close="closeSearch"
+      />
+    </template>
     <template v-if="seriesEnd" #end>
       <SeriesEndCard
         :position="seriesEnd"
@@ -131,6 +170,18 @@
     :theme="theme"
     @close="closeChapterModal"
     @select-section="selectSectionFromChapterModal"
+  />
+
+  <ReaderSearchDialog
+    v-model:query="searchQuery"
+    :open="isSearchOpen"
+    :theme="theme"
+    :sections="sections"
+    :hits="searchHits"
+    :current="searchHit"
+    :searching="searching"
+    @close="closeSearchDialog"
+    @select="chooseSearchHit"
   />
 
   <FontSelectionModal
@@ -152,8 +203,11 @@ import DesktopReaderView from '@/features/reader/components/DesktopReaderView.vu
 import FileOnlyReaderNotice from '@/features/reader/components/FileOnlyReaderNotice.vue';
 import FontSelectionModal from '@/features/reader/components/FontSelectionModal.vue';
 import MobileReaderView from '@/features/reader/components/MobileReaderView.vue';
+import ReaderSearchBar from '@/features/reader/components/ReaderSearchBar.vue';
+import ReaderSearchDialog from '@/features/reader/components/ReaderSearchDialog.vue';
 import SeriesEndCard from '@/features/reader/components/SeriesEndCard.vue';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
+import { useScreenBackdrop } from '@/composables/useScreenBackdrop';
 import { setCoverFromPage } from '@/composables/setCoverFromPage';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
@@ -165,6 +219,8 @@ import {
   MOBILE_DEFAULT_FONT_SIZE,
   useReaderSettings
 } from '@/features/reader/composables/useReaderSettings';
+import { readerTypographyStyle, useReaderTypography } from '@/features/reader/composables/useReaderTypography';
+import { useBookSearch } from '@/features/reader/composables/useBookSearch';
 import { useReaderBackButton } from '@/features/reader/composables/useReaderBackButton';
 import { useReadingHeartbeat } from '@/features/reader/composables/useReadingHeartbeat';
 import { useSeriesContinuation } from '@/features/reader/composables/useSeriesContinuation';
@@ -199,6 +255,10 @@ const {
   sections,
   currentSectionIndex,
   currentSection,
+  currentOffset,
+  totalOffset,
+  canJumpBack,
+  canJumpForward,
   progress,
   loading,
   error,
@@ -210,6 +270,13 @@ const {
   goNextSection,
   goPrevSectionEnd,
   goToSection,
+  reachPage,
+  jumpToOffset,
+  jumpToSection,
+  jumpToSearchHit,
+  endSearchJumps,
+  jumpBack,
+  jumpForward,
   syncCurrentScroll,
   markFinished,
   flushReadingProgress,
@@ -222,7 +289,10 @@ const isLastSection = computed(() => sections.value.length > 0 && currentSection
 const seriesEnd = computed(() => (isLastSection.value || isPagedFormat(bookFormat.value) ? seriesPosition.value : null));
 const { downloading, actionError: downloadError, downloadBook } = useBookActions();
 const comicView = ref<InstanceType<typeof ComicReaderView> | null>(null);
-const textView = ref<{ turnScreen: (direction: ScreenPageDirection) => void } | null>(null);
+const textView = ref<{
+  turnScreen: (direction: ScreenPageDirection) => void;
+  closeControls?: () => boolean;
+} | null>(null);
 const { readingMode } = usePageTurnPreference();
 
 async function continueSeries(): Promise<void> {
@@ -239,6 +309,7 @@ function openSeries(): void {
 
 const isChapterModalOpen = ref(false);
 const isFontModalOpen = ref(false);
+const isSearchOpen = ref(false);
 const defaultFontSize = computed(() =>
   isMobileReader.value ? MOBILE_DEFAULT_FONT_SIZE : DEFAULT_READER_FONT_SIZE
 );
@@ -253,6 +324,11 @@ const {
   setFontFamily,
   setTheme
 } = useReaderSettings(defaultFontSize);
+useScreenBackdrop(() => {
+  if (isPagedFormat(bookFormat.value)) return 'dark';
+  return theme.value === 'dark' && !isFileFormat(bookFormat.value) ? 'dark' : 'light';
+});
+const { typography } = useReaderTypography();
 const { t } = useI18n();
 const readingHeartbeat = useReadingHeartbeat(() => id.value);
 const { writesEnabled } = useWriteAccess();
@@ -278,8 +354,11 @@ async function setCurrentPageAsCover(index: number): Promise<void> {
 
 const readerStyleVars = computed(() => ({
   '--reader-font-size': `${fontSize.value}px`,
-  '--reader-font-family': getReaderFontFamily(fontFamily.value)
+  '--reader-font-family': getReaderFontFamily(fontFamily.value),
+  ...readerTypographyStyle(typography.value)
 }));
+
+watch(typography, () => void syncCurrentScroll());
 
 useDocumentTitle(() => [t('reader.title'), title.value, t('app.name')]);
 
@@ -306,15 +385,52 @@ function closeChapterModal(): void {
   isChapterModalOpen.value = false;
 }
 
-function closeOpenModal(): boolean {
-  if (!isChapterModalOpen.value && !isFontModalOpen.value) return false;
-  closeChapterModal();
-  closeFontModal();
+const {
+  query: searchQuery,
+  hits: searchHits,
+  current: searchHit,
+  searching,
+  select: selectSearchHit,
+  close: closeSearch
+} = useBookSearch({
+  bookID: () => id.value,
+  sections,
+  bookFormat,
+  readerRef,
+  paged: () => readingMode.value === 'pages',
+  jumpToHit: jumpToSearchHit,
+  onClose: endSearchJumps
+});
+const canSearch = computed(() => !isPagedFormat(bookFormat.value) && !isFileFormat(bookFormat.value) && sections.value.length > 0);
+
+function openSearch(): void {
+  if (canSearch.value) isSearchOpen.value = true;
+}
+
+function closeSearchDialog(): void {
+  isSearchOpen.value = false;
+  if (searchHit.value === null) closeSearch();
+}
+
+function chooseSearchHit(index: number): void {
+  isSearchOpen.value = false;
+  textView.value?.closeControls?.();
+  selectSearchHit(index);
+}
+
+function isFindShortcut(event: KeyboardEvent): boolean {
+  return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
+}
+
+function closeSearchHit(): boolean {
+  if (searchHit.value === null) return false;
+  closeSearch();
   return true;
 }
 
 useReaderBackButton({
-  closeOpenModal,
+  dialogOpen: () => isChapterModalOpen.value || isFontModalOpen.value || isSearchOpen.value,
+  closeSearchHit,
   leave: goBack,
   confirmMessage: () => t('reader.mobile.backAgainToLeave')
 });
@@ -348,12 +464,30 @@ function screenPageKeyDirection(event: KeyboardEvent): ScreenPageDirection | nul
   }
 }
 
+function isJumpHistoryKey(event: KeyboardEvent): boolean {
+  return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+    (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
+}
+
 function onDocumentKeydown(event: KeyboardEvent): void {
-  if (isChapterModalOpen.value || isFontModalOpen.value || isTextEntryFocused()) {
+  if (event.defaultPrevented || isChapterModalOpen.value || isFontModalOpen.value || isSearchOpen.value) return;
+  if (canSearch.value && isFindShortcut(event)) {
+    event.preventDefault();
+    openSearch();
     return;
   }
+  if (isTextEntryFocused()) return;
   if (event.key === 'Escape') {
-    if (!showBackNavigation || event.defaultPrevented) {
+    if (textView.value?.closeControls?.()) {
+      event.preventDefault();
+      return;
+    }
+    if (searchHit.value !== null) {
+      event.preventDefault();
+      closeSearch();
+      return;
+    }
+    if (!showBackNavigation) {
       return;
     }
     event.preventDefault();
@@ -361,6 +495,11 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     return;
   }
   const paged = isPagedFormat(bookFormat.value);
+  if (!paged && sections.value.length > 0 && isJumpHistoryKey(event)) {
+    event.preventDefault();
+    void (event.key === 'ArrowLeft' ? jumpBack() : jumpForward());
+    return;
+  }
   if (!paged && readingMode.value === 'pages') {
     const direction = screenPageKeyDirection(event);
     if (!direction) return;
@@ -400,7 +539,7 @@ async function loadBookAndApplySectionDeepLink(): Promise<void> {
 }
 
 async function selectSectionFromChapterModal(index: number): Promise<void> {
-  await goToSection(index);
+  await jumpToSection(index);
   isChapterModalOpen.value = false;
 }
 
@@ -415,11 +554,12 @@ onBeforeRouteLeave(async () => {
 });
 
 watch(id, () => {
+  isSearchOpen.value = false;
   void loadBookAndApplySectionDeepLink();
 }, { immediate: true });
 
-watch([isChapterModalOpen, isFontModalOpen], ([chapterOpen, fontOpen]) => {
-  document.body.style.overflow = chapterOpen || fontOpen ? 'hidden' : '';
+watch([isChapterModalOpen, isFontModalOpen, isSearchOpen], (open) => {
+  document.body.style.overflow = open.some(Boolean) ? 'hidden' : '';
 });
 
 onBeforeUnmount(() => {

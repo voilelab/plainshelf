@@ -53,10 +53,42 @@ shelf in its own data directory, under `shelves/<shelf id>` — beside the
 | Windows | `%AppData%\PlainShelf\shelves\<shelf id>` |
 
 The dialog shows the exact path before you create the shelf, and that path is
-what is recorded. To put the shelf somewhere else, such as an external drive or
+what is recorded. The app switches to the shelf once it is added. To put the shelf somewhere else, such as an external drive or
 a directory you back up separately, choose **Existing folder** and
 type the **Folder path** in or pick it with **Browse**; a directory you chose is
-kept even if you then change the name.
+kept even if you then change the name. The folder must already exist, though it
+may be empty: a path that is not found is reported instead of created.
+
+If a shelf cannot be opened at startup, for example because its drive is
+unreachable or another PlainShelf holds its lock, the app starts anyway and says
+which shelf was skipped and why. The shelf stays listed in **Settings →
+Shelves** with that reason: fix the cause and choose **Retry**, or **Delete** to
+take it off the list. A shelf whose folder is missing is reported the same way,
+with its path, and the app does not create an empty shelf in its place. The app
+waits only a few seconds for a locked shelf. The server differs: it refuses to
+start when one of its shelves cannot be opened.
+
+### On the server
+
+The server, Docker included, takes its shelves from the config file: its
+**Settings → Shelves** page lists them but has no **Add a shelf** button. To add
+one, append an entry to `app_conf.shelves` and keep the existing ones:
+
+```yaml
+app_conf:
+  shelves:
+    - id: default_shelf
+      name: Default Shelf
+      lib_root: ./shelf
+    - id: comics
+      name: Comics
+      lib_root: /srv/plainshelf/comics
+```
+
+Give each shelf its own `id` and `lib_root`. Then stop the server and start it
+again; it reads the config file only at startup. In Docker, edit the
+[mounted config file](development/docker.md#custom-configuration), use a path
+inside the container such as `/data/comics`, and start the container again.
 
 ## 2. Configure `lib_root`
 
@@ -200,9 +232,13 @@ read-only, to other devices on the same network. It is the server's
 - The page shows the address (`http://<LAN IP>:20001/dav/`, one shelf per
   `/dav/<shelf id>/`), the token every request must carry, and a QR code
   holding both plus every ticked shelf (see [the QR code](#the-qr-code)).
+  The token is covered until you click it; the QR code still contains it.
   **Copy share text** puts the same JSON on the clipboard, for a device
   without a camera: send it there any way you like and paste it under
   **Add a shelf**. It works past the QR code's size limit too.
+  The imported shelf keeps its name; the sidebar's shelf menu marks it
+  **Remote** with the host it comes from, and adds the shelf ID when two
+  shelves from one host share a name.
   **Replace token** revokes the old one at once.
 - **Pair a new device** shows a six-digit code, `123 456`, with a three-minute
   countdown, for an Android phone without a camera: type the share's address
@@ -315,8 +351,8 @@ Imported tokens use the existing OS keychain flow, never `shelves.json`, logs
 or URLs. The pasted JSON is cleared after import or closing the dialog.
 The share publisher's existing `lan_share.token` storage is separate from
 imported credentials. For Android, use **Add a shelf → Scan or paste a LAN share to add them all**,
-scan the code, paste the share text or pair with a code, then preview and confirm the shelves. The Android reader uses this same parser and import
-semantics, with tokens in Android Keystore; see
+scan the code, paste the share text or pair with a code, then preview and confirm the shelves. The Android reader uses this same parser,
+keeps tokens in Android Keystore, and replaces the token of a source it already has; see
 [Android QR import](android-app.md#scan-or-paste-a-lan-share) for camera
 permissions, results and device verification.
 

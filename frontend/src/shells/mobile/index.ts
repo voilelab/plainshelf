@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { listServerShelves } from '@/api/shelves';
 import { createMobilePlatform } from './platform';
 import { setApiTransport } from '@/api/client';
@@ -10,6 +11,7 @@ import {
   openEmbeddedPCloudShelf
 } from '@/providers/embeddedPCloud';
 import { localShelfFetch } from '@/providers/localShelf';
+import { removeStaleOpenedCopies } from './externalOpen';
 import { MobileBookshelfProvider } from '@/providers/mobileBookshelfProvider';
 import {
   getActiveShelfEntry,
@@ -21,11 +23,15 @@ import {
   type ShelfEntry
 } from '@/providers/mobileConfig';
 import { shelfSourceNeedsSecret } from '@/utils/shelfSourceCheck';
+import { settleMovedReadingData } from '@/providers/movedReadingData';
+import { settleProgressFiles } from '@/providers/progressFiles';
 import { registerShell } from '@/providers/shell';
+import { installBackButton } from './backButton';
+import { installSystemBars } from './systemBars';
 import { createMobileDeviceDocumentStorage } from './deviceDocumentStorage';
 import { activeMobileShelfInfo } from './shelfInfo';
 import { adoptLocalShelves } from './adoptLocalShelves';
-import { mobileShelfUnavailable } from './shelfUnavailable';
+import { mobileShelfReconnectTo, mobileShelfUnavailable } from './shelfUnavailable';
 import { installMobileRouterGuards } from './routerGuard';
 import { createMobileShelfPicker } from './shelfPicker';
 import { ServerBookshelfProvider } from '@/providers/serverBookshelfProvider';
@@ -43,6 +49,10 @@ function isUsableEmbeddedEntry(entry: ShelfEntry | null): entry is PCloudShelfEn
 export async function installMobileShell(): Promise<void> {
   await initMobileConfig();
   await adoptLocalShelves();
+  if (Capacitor.isNativePlatform()) {
+    void removeStaleOpenedCopies();
+    installSystemBars();
+  }
   const active = getActiveShelfEntry();
   const isLocal = active?.type === 'local';
   const wrapsRemote = !isLocal && !isUsableEmbeddedEntry(active);
@@ -58,6 +68,7 @@ export async function installMobileShell(): Promise<void> {
     platform: createMobilePlatform(),
     activeShelfInfo: activeMobileShelfInfo,
     shelfUnavailable: mobileShelfUnavailable,
+    shelfReconnectTo: mobileShelfReconnectTo,
     async loadActiveShelfInfo(shelf) {
       try {
         const listed = await listServerShelves();
@@ -92,4 +103,7 @@ export async function installMobileShell(): Promise<void> {
       );
     }
   });
+  await installBackButton();
+  await settleProgressFiles();
+  await settleMovedReadingData();
 }

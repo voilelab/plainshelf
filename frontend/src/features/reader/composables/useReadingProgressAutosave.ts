@@ -2,6 +2,8 @@ import { ref } from 'vue';
 
 export const READING_PROGRESS_AUTOSAVE_INTERVAL_MS = 10_000;
 
+const NEVER_SAVED = -1;
+
 type SaveProgress = (bookID: string, offset: number, at: number) => Promise<void>;
 
 type StageProgress = (bookID: string, offset: number, at: number) => void;
@@ -29,7 +31,7 @@ export function useReadingProgressAutosave(saveProgress: SaveProgress, stageProg
     return progress.currentOffset !== progress.savedOffset || progress.changedAt !== progress.savedAt;
   }
 
-  function selectBookPreservingUnsavedOffset(bookID: string, offset: number): number {
+  function selectBookPreservingUnsavedOffset(bookID: string, offset: number, recorded = true): number {
     currentBookID = bookID;
     const existing = progressByBook.get(bookID);
     if (existing && isDirty(existing)) {
@@ -41,8 +43,9 @@ export function useReadingProgressAutosave(saveProgress: SaveProgress, stageProg
       currentOffset: offset,
       changedAt: now,
       savedOffset: offset,
-      savedAt: now
+      savedAt: recorded ? now : NEVER_SAVED
     });
+    if (!recorded) stageProgress?.(bookID, offset, now);
     errorsByBook.delete(bookID);
     refreshSaveError();
     return offset;

@@ -92,9 +92,105 @@ func OpenSourceShelf(id, name, sourceType, rawURL, username, entryID string, sho
 	next := virtualShelf{
 		scope: src.Scope(),
 		conf:  conf,
-		open:  func(app *server.App) error { return app.AddShelf(conf) },
+		open: func(app *server.App) error {
+			if err := app.SettleOfflineMove(src.Scope(), entryID); err != nil {
+				app.Warn("could not return moved offline copies", "error", err)
+			}
+			return app.AddShelf(conf)
+		},
 	}
 	return rt.openVirtual(next, showNSFW)
+}
+
+// CompareShareBooks probes the share at newURL with its own token and counts
+// the books it has in common with the last listing entryID saved from
+// savedURL, as JSON {"code", "books", "saved", "shared"}; code is CheckSource's.
+// The entry's stored token is never read.
+func CompareShareBooks(entryID, savedURL, newURL, token string) (out string, err error) {
+	defer recoverInto(&err)
+	saved, err := savedBookIDs(entryID, savedURL)
+	if err != nil {
+		return "", err
+	}
+	comparison, err := server.CompareSource(saved, shelf.SourcePlainShelf, newURL, "", token)
+	if err != nil {
+		return "", util.Errorf("%w", err)
+	}
+	bs, err := json.Marshal(comparison, jsonopt.API())
+	if err != nil {
+		return "", util.Errorf("%w", err)
+	}
+	return string(bs), nil
+}
+
+func savedBookIDs(entryID, savedURL string) ([]string, error) {
+	scope, err := SourceShelfOfflineScope(shelf.SourcePlainShelf, savedURL, "")
+	if err != nil {
+		return nil, err
+	}
+	rt, err := running()
+	if err != nil {
+		return nil, err
+	}
+	if err := rt.lockRunning(); err != nil {
+		return nil, err
+	}
+	defer rt.mu.Unlock()
+	if err := rt.app.SettleOfflineMove(scope, entryID); err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	return rt.app.OfflineBookIDs(scope), nil
+}
+
+// MoveShareOffline files the offline copies kept for fromURL under toURL, for
+// the entries in entryIDs, a JSON array holding every entry at fromURL. Shelves
+// open at either address are closed. It fails, changing nothing, when toURL
+// already has downloaded books. The caller then saves the entries' new address;
+// an entry opened again at fromURL takes its copies back.
+func MoveShareOffline(fromURL, toURL, entryIDs string) (err error) {
+	defer recoverInto(&err)
+	from, err := SourceShelfOfflineScope(shelf.SourcePlainShelf, fromURL, "")
+	if err != nil {
+		return err
+	}
+	to, err := SourceShelfOfflineScope(shelf.SourcePlainShelf, toURL, "")
+	if err != nil {
+		return err
+	}
+	var owners []string
+	if err := json.Unmarshal([]byte(entryIDs), &owners); err != nil {
+		return util.Errorf("entry IDs: %w", err)
+	}
+	rt, err := running()
+	if err != nil {
+		return err
+	}
+	if err := rt.lockRunning(); err != nil {
+		return err
+	}
+	defer rt.mu.Unlock()
+	closed, err := rt.closeScopes(from, to)
+	if err == nil {
+		err = rt.moveOffline(from, to, owners)
+	}
+	if err != nil {
+		for _, previous := range closed {
+			rt.restoreVirtual(previous)
+		}
+	}
+	return err
+}
+
+func (rt *instance) moveOffline(from, to string, owners []string) error {
+	for _, owner := range owners {
+		if err := rt.app.SettleOfflineMove(from, owner); err != nil {
+			return util.Errorf("%w", err)
+		}
+	}
+	if err := rt.app.MoveOfflineScope(from, to, owners); err != nil {
+		return util.Errorf("%w", err)
+	}
+	return nil
 }
 
 // CheckSource probes a source with the secret the setup form holds, before an

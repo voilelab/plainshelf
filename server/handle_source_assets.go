@@ -3,6 +3,7 @@ package server
 import (
 	"archive/zip"
 	"io"
+	"mime"
 	"net/http"
 	"strconv"
 
@@ -37,7 +38,10 @@ func (c *apiCore) serveAsset(w http.ResponseWriter, r *http.Request, source *she
 	}
 	defer asset.File.Close()
 
-	w.Header().Set("Content-Type", contentTypeForExt(asset.Ext))
+	w.Header().Set("Content-Type", sourceContentType(source, asset.Ext))
+	if source.HoldsAnyFile() {
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": assetName}))
+	}
 	w.Header().Set("Content-Length", strconv.FormatInt(asset.Info.Size(), 10))
 
 	w.WriteHeader(http.StatusOK)
@@ -108,7 +112,7 @@ func (h *sourceHandlers) resolveBundleAssetNames(w http.ResponseWriter, source *
 }
 
 func (h *sourceHandlers) updateAsset(w http.ResponseWriter, r *http.Request) {
-	_, book, source, ok := h.loadBookSource(w, r)
+	shelfData, book, source, ok := h.loadWritableSource(w, r, "failed to store source asset")
 	if !ok {
 		return
 	}
@@ -118,24 +122,12 @@ func (h *sourceHandlers) updateAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := book.EnsureWritable(); err != nil {
-		h.writeErr(w, r, err, "failed to store source asset")
+	data, ok := h.readLimitedBody(w, r, maxAssetBodySize)
+	if !ok {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxAssetBodySize)
-	data, err := io.ReadAll(r.Body)
-	if err != nil {
-		if isRequestBodyTooLarge(err) {
-			http.Error(w, "request body too large (max 20 MB)", http.StatusRequestEntityTooLarge)
-			return
-		}
-		h.Error("failed to read request body", "error", err)
-		http.Error(w, "failed to read request body", http.StatusInternalServerError)
-		return
-	}
-
-	if err := source.WriteAsset(assetName, data); err != nil {
+	if err := shelfData.WriteSourceAsset(book.ID(), source.ID(), assetName, data); err != nil {
 		h.writeErr(w, r, err, "failed to store source asset")
 		return
 	}
@@ -144,7 +136,7 @@ func (h *sourceHandlers) updateAsset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *sourceHandlers) deleteAsset(w http.ResponseWriter, r *http.Request) {
-	_, book, source, ok := h.loadBookSource(w, r)
+	shelfData, book, source, ok := h.loadWritableSource(w, r, "failed to delete source asset")
 	if !ok {
 		return
 	}
@@ -154,12 +146,7 @@ func (h *sourceHandlers) deleteAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := book.EnsureWritable(); err != nil {
-		h.writeErr(w, r, err, "failed to delete source asset")
-		return
-	}
-
-	if err := source.DeleteAsset(assetName); err != nil {
+	if err := shelfData.DeleteSourceAsset(book.ID(), source.ID(), assetName); err != nil {
 		h.writeErr(w, r, err, "failed to delete source asset")
 		return
 	}

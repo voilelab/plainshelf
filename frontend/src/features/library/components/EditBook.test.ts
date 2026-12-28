@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createApp, defineComponent, h, nextTick, type App } from 'vue';
+import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +9,7 @@ vi.mock('./FolderBreadcrumb.vue', () => ({
 
 import BookDetail from './BookDetail.vue';
 import EditBook from './EditBook.vue';
-import { setLocale } from '@/i18n';
+import { setLocale, t } from '@/i18n';
 import { useBookStore } from '@/composables/useBookStore';
 import type { Book, BookUpdateRequest } from '@/types/book';
 
@@ -479,5 +479,95 @@ describe('EditBook series', () => {
     await fill(host, 'Saga', '');
     await submit(host);
     expect(submitted).toHaveLength(0);
+  });
+});
+
+describe('EditBook changed fields', () => {
+  const full: Book = {
+    id: 'book-1',
+    title: ' 書名 ',
+    authors: ['Alice', 'Bob'],
+    tags: ['one', 'two'],
+    folders: [],
+    language: 'zh-TW',
+    comment: 'note\n',
+    published_at: '2020-01-02',
+    star: 3,
+    nsfw: false,
+    identifiers: { isbn: '1', asin: '2' },
+    series: { name: 'Saga', index: 2 }
+  };
+
+  function mountForm(source: Book) {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const form = ref<InstanceType<typeof EditBook> | null>(null);
+    const app = createApp({ setup: () => () => h(EditBook, { ref: form, book: source, saving: false }) });
+    app.mount(host);
+    mounted.push({ app, host, submitted: [], dirtyChanges: [] });
+
+    const fill = (selector: string, value: string, index = 0) => {
+      const field = host.querySelectorAll<HTMLInputElement>(selector)[index];
+      if (!field) throw new Error(`Missing ${selector}`);
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    return { host, fill, readChanges: () => form.value?.readChanges() };
+  }
+
+  it('reports nothing for an untouched form, whatever the stored spelling', () => {
+    expect(mountForm(full).readChanges()).toEqual({});
+    expect(mountForm({ id: 'book-1', title: 'Bare', authors: [], tags: [], folders: [] }).readChanges()).toEqual({});
+  });
+
+  it('reports each edited scalar field alone', () => {
+    const { fill, readChanges } = mountForm(full);
+    fill('.input[type="text"]', 'New title');
+    expect(readChanges()).toEqual({ title: 'New title' });
+  });
+
+  it('reports a changed series, and null once it is cleared', () => {
+    const { fill, readChanges } = mountForm(full);
+    fill('.series-index', '3');
+    expect(readChanges()).toEqual({ series: { name: 'Saga', index: 3 } });
+
+    fill('.series-name', '');
+    fill('.series-index', '');
+    expect(readChanges()).toEqual({ series: null });
+  });
+
+  it('compares identifiers by content, not by row order', () => {
+    const { fill, readChanges } = mountForm(full);
+    fill('.identifier-key', 'asin', 0);
+    fill('.identifier-value', '2', 0);
+    fill('.identifier-key', 'isbn', 1);
+    fill('.identifier-value', '1', 1);
+    expect(readChanges()).toEqual({});
+
+    fill('.identifier-value', '9', 1);
+    expect(readChanges()).toEqual({ identifiers: { asin: '2', isbn: '9' } });
+  });
+
+  it('reports the remaining tags once one is removed', async () => {
+    const { host, readChanges } = mountForm(full);
+    host.querySelector<HTMLButtonElement>('.tag-remove')?.click();
+    await nextTick();
+    expect(readChanges()).toEqual({ tags: ['two'] });
+  });
+
+  it('compares a custom language after normalizing it', () => {
+    const { fill, readChanges } = mountForm(full);
+    const selector = 'input[placeholder="' + t('language.book.customPlaceholder') + '"]';
+    fill(selector, 'zh-hk');
+    expect(readChanges()).toEqual({});
+
+    fill(selector, 'fr');
+    expect(readChanges()).toEqual({ language: 'fr' });
+  });
+
+  it('reports null while a field is invalid', () => {
+    const { fill, readChanges } = mountForm(full);
+    fill('.series-index', '-1');
+    expect(readChanges()).toBeNull();
   });
 });

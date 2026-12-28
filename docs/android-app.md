@@ -7,12 +7,45 @@ inside the app. Downloaded books, covers, illustrations,
 reading progress, read history, and reading time are stored locally in the app's
 private storage
 (`Directory.Data`, no runtime permission required) and never leave the device.
-The one exception is **Export file** on a book's page: it writes a copy of the
-book's text into the shared `Documents/PlainShelf/` folder so it can be opened
+The exceptions are [opening a file in another app](#opening-a-file-in-another-app)
+and **Export file** on a book's page, which writes the chosen
+[version of the book](library-and-reader.md#downloading-a-books-files), or the
+[whole book](library-and-reader.md#downloading-a-whole-book) as a zip, into the shared `Documents/PlainShelf/` folder so it can be opened
 from the Files app or handed to another app. On Android 11+ the Filesystem
 plugin reaches its own files in Documents with no permission; on Android 10 and
 below it needs both `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`
 (declared with `maxSdkVersion="29"`).
+
+Exporting to a name that is already there replaces the earlier file only once the
+new one is complete, so a failed export keeps the earlier file. While it runs,
+the folder needs room for both.
+
+Exporting from a server shelf needs the server. While it is unreachable, a
+downloaded book still exports as text, as Markdown without illustrations, or as
+its original PDF; for other versions and the whole book the app says, below the buttons, that
+exporting needs the server.
+
+## Opening a file in another app
+
+A book with a kept EPUB original has **Open original EPUB** on its page, which
+opens it in an EPUB app on the device. For PDFs, choose **Settings → Reading →
+How to open PDFs → Default program**, and **Read** opens them in another app
+instead of the built-in reader. Android asks which app to use, or goes straight
+to the only or default one.
+
+The other app gets temporary, read-only access to a copy of that one file, on
+every kind of shelf, local shelves included. Edits made there are not saved
+back, and reading progress there is not recorded in PlainShelf. The copies are
+in the app's cache; when PlainShelf starts, it deletes those older than a week.
+Android can also clear them when storage runs low.
+
+Opening a file needs the server, pCloud or WebDAV source unless the original is
+on the device. A PDF downloaded for offline reading still opens without a
+connection. So does the EPUB original of a book downloaded from pCloud or
+WebDAV; a download from a server leaves that original out.
+If no app can open the file, PlainShelf says so and offers **Download instead**.
+
+## Shelf access and offline reading
 
 On a server or pCloud shelf the app is **read-only**: it browses, reads, and
 downloads books for offline use, but it never modifies the library and issues
@@ -23,8 +56,14 @@ in place, as on the desktop.
 
 Reading a book from a server or pCloud requires it to be downloaded first, so every book
 in the library list carries a marker saying whether it is *Not downloaded* or
-*Downloaded*. Long-pressing a book starts a selection, and the bar at the bottom
-downloads everything selected in one go; the markers update when it finishes.
+*Downloaded*. Long-pressing a book starts a selection, tapping other books adds
+them, and the bar at the bottom downloads everything selected in one go; the
+markers update when it finishes. A shelf on the device itself has no such
+selection, so long-pressing a book there opens its menu instead.
+
+When the app cannot reach a PlainShelf server, the library lists only the books
+downloaded from it and says so above the list. The downloaded books still open.
+**Retry** asks the server again and brings the full list back once it answers.
 
 **Series** in the side menu lists the shelf's series and opens one to show its
 books in series order, as on the desktop.
@@ -61,7 +100,9 @@ pCloud through an rclone mount is no help to the phone.
 **Without a shelf.** The app opens normally with an empty list, as the desktop
 client does when it has none. Every page except Settings says no shelf is
 selected and links to **Settings → Shelves**. When the entry in use lacks its
-token or part of its settings, the notice links to that entry's editor instead.
+token or part of its settings, the notice links to that entry's editor instead,
+or to [Reconnect](#reconnect-after-the-token-or-address-changed) for another PlainShelf's
+share.
 
 **Switching shelves.** Exactly one entry is in use at a time. Pick another from
 the shelf dropdown in the sidebar, or from the list itself. Switching restarts
@@ -82,7 +123,9 @@ cover each source type in turn.
 The server must listen on a LAN-reachable address instead
 of `127.0.0.1`. From the phone, verify that `http://<server-ip>:20000/health`
 returns `1`, then add a shelf with that server URL under
-**Settings → Shelves**.
+**Settings → Shelves**. An address typed without `http://` gets it added. Tap
+**Load library** to list the server's shelves; after changing the URL or the
+token, load them again before saving.
 
 Browsing, reading, and refreshing the book list require no access token. The
 refresh walks the shelf and writes nothing, so the server treats it as a read. A
@@ -334,7 +377,8 @@ It is a temporary share, not a server:
   URL. Selection, address and token changes refresh the QR. Stopping sharing
   removes the address, token and QR from the panel. If the payload exceeds QR
   capacity, the panel explains why and keeps the address and token available;
-  share fewer shelves or enter their connection details manually.
+  share fewer shelves or enter their connection details manually. The token is
+  covered until you tap it; the QR still contains it.
 - While it runs a notification shows the address and a **Stop** button, and the
   share is announced over mDNS as `_webdav._tcp` with `app=plainshelf` and
   `path=/dav/`.
@@ -374,13 +418,17 @@ the source list, then either:
   **Pair a new device** again. The code box empties after every attempt.
 
 Check the listed names and URLs, then confirm **Import shelves**. The pasted
-text holds the token, so delete the message you sent it in afterwards. Previewing a scan or pasted text makes no network request,
+text holds the token, so delete the message you sent it in afterwards. Previewing a scan or pasted text makes no network request
+(except when [reconnecting at a new address](#reconnect-after-the-token-or-address-changed)),
 and no preview saves credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
-before becoming a read-only `plainshelf` entry. Results stay visible until you
+before becoming a read-only `plainshelf` entry. The scan, paste and
+pairing inputs step aside for the preview and the results, and return when a
+shelf failed. Results stay visible until you
 choose **Open imported shelf** or scan again. Failed sources are not saved;
-scan or paste and confirm again to retry them. Existing PlainShelf URLs (ignoring trailing
-slashes) are skipped without changing their names or tokens. The last successful
-import becomes active, as with manual setup. Names can repeat; device-local IDs
+scan or paste and confirm again to retry them. The preview marks each shelf as new or
+as replacing a token: a PlainShelf URL already in the list (ignoring trailing
+slashes) keeps its name and downloads and gets the new token, but only after
+that token passes the check. **Open imported shelf** opens the last successful one. Names can repeat; device-local IDs
 are freshly generated.
 
 Cancelling scanning or the preview stores nothing. An unavailable scanner,
@@ -392,3 +440,43 @@ cancel, import or leaving the form.
 Imported tokens go only through the existing SecureStorage/Android Keystore
 path, separately from the entry metadata in Preferences; they are not put into
 URLs, logs or `shelves.json`.
+
+### Reconnect after the token or address changed
+
+**Replace token** on the sharing device, or reinstalling it without its data,
+makes the phone's saved token stop working. Restarting the desktop app does not.
+The phone then says the device refused the token, above the last saved book
+list, with a **Reconnect** button; the same button is on each such shelf in
+**Settings → Shelves**.
+
+Reconnect offers the same scan, paste and pairing code as above, with the
+saved address filled in. It updates every saved shelf that share lists, adds
+none, and keeps a shelf's old token when the new one fails the check. A WebDAV
+source has no pairing, so its button opens the editor.
+
+When the share is at a different address, for example because the computer got a
+new IP address, Reconnect looks for the shelf ID in the share and decides
+whether it is the same shelf:
+
+| Situation | What the app does |
+|---|---|
+| The token and shelf ID match the saved ones | Treats it as the same share; you confirm the new address. |
+| The token differs, and at least half of the books last seen are at the new address | Shows how many match; you decide. |
+| The token differs, and fewer match | Treats it as another shelf that happens to have the same ID, and changes nothing. Add it as a new shelf. |
+| The token differs, and there is no saved book list or the shelf has no books | Says why it cannot tell; you decide. |
+
+A shelf copied whole to another computer has the same book IDs, so the app
+cannot tell the copy from the original. To compare, the app contacts the new
+address with the token from the share, never with the saved one.
+
+**Update address** first checks the new address, then changes the saved address
+and token and keeps the shelf's name, downloaded books, reading positions,
+history and statistics. Reading data already kept for the new address is merged:
+each book keeps its later position, and reading time on the same day adds up.
+Entries for the same address share their downloads and move together; reconnect the computer's other
+shelves one by one. If any step fails or the app is closed midway, the shelf
+keeps its old address and downloads. The app also changes nothing when the device
+already has downloaded books for the new address: open that shelf, or remove its
+downloads and try again. If the address is saved but the reading data cannot be
+moved, the next app start retries. Editing a shelf's URL by hand moves neither
+downloads nor reading data.

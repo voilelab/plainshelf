@@ -271,7 +271,6 @@ func (h *bookHandlers) updateBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	book := listing.Book
-	folder := listing.Folders
 
 	if err := book.EnsureWritable(); err != nil {
 		h.writeErr(w, r, err, "failed to update book metadata")
@@ -314,21 +313,13 @@ func (h *bookHandlers) updateBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	meta := book.GetMeta()
-	editMeta(meta)
-	if err := setPatchedMeta(book, req.Revision, meta); err != nil {
+	meta, folder, err := shelfData.EditBookMeta(bookID, req.Revision, editMeta)
+	if err != nil {
 		h.writeErr(w, r, err, "failed to update book metadata")
 		return
 	}
 
 	h.writeJSON(w, http.StatusOK, newBookResponse(shelfData, meta, folder))
-}
-
-func setPatchedMeta(book *shelf.Book, revision *string, meta *shelf.BookMeta) error {
-	if revision == nil {
-		return book.SetMeta(meta)
-	}
-	return book.SetMetaAt(*revision, meta)
 }
 
 var errBookFormatReadOnly = util.NewError("format follows the current source; switch the current source to change it")

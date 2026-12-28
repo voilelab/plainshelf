@@ -56,7 +56,7 @@ schema v1, the first key in that file records the format version:
 | `schema_version` | On-disk format version of this file. Managed by PlainShelf. |
 | `id` | Stable book ID: a version 4 UUID, generated once when the book is created and never recomputed. Shelves from earlier versions carry 8-character hex IDs or 16-character base32 words, which are kept unchanged. See [Book IDs](data-model.md#book-ids) |
 | `title` | Display title |
-| `format` | Compatibility mirror of the current source format (`txt`, `md`, `images`, `pdf`, `epub` or `cbz`) |
+| `format` | Compatibility mirror of the current source format (`txt`, `md`, `images`, `pdf`, `epub`, `cbz` or `file`) |
 | `tags` | Free-form tags |
 | `identifiers` | External identifiers such as `isbn` |
 | `cover` | Cover filename relative to the book folder |
@@ -111,7 +111,7 @@ Which means:
 ## Source metadata schema v1
 
 New `sources/{id}/meta.json` files also carry `schema_version: 1` and an
-authoritative `format` (`txt`, `md`, `images`, `pdf`, `epub` or `cbz`). A source without those fields is a
+authoritative `format` (`txt`, `md`, `images`, `pdf`, `epub`, `cbz` or `file`). A source without those fields is a
 legacy source. It is still listed and still readable, but nothing interprets its
 `split_config` any more: it renders as `book.json`'s `format` says, which means
 one plain-text section unless the book is Markdown. To give it chapters again,
@@ -124,11 +124,15 @@ as `1.0-rc1` freezes it, not later additions. A build from before them reads an
 book whose `book.json` mirrors `format: "images"`, because it validates `format`
 on every write. See [Image sources](data-model.md#image-sources).
 
-`pdf`, `epub` and `cbz` are part of schema v1 the same way. A `pdf` source keeps
+`pdf`, `epub`, `cbz` and `file` are part of schema v1 the same way. A `pdf` source keeps
 the imported file in `assets/` and names it in `source.txt` ([PDF
 sources](data-model.md#pdf-sources)). An `epub` or `cbz` source keeps an
 imported archive beside the source converted from it, which is what is read
-([Original archives](data-model.md#original-archives)). A build from before them
+([Original archives](data-model.md#original-archives)). A `file` source keeps an
+original of any other type ([Other original
+files](data-model.md#other-original-files)), so a later release can import a new
+file type without a new `format` value, and every 1.x build can still read and
+edit such a book. A build from before them
 refuses metadata edits to such a book for the same reason.
 
 Source schema v1 is written only when creating a new source, including imports
@@ -167,8 +171,8 @@ one-off migration tool that once did this shelf-wide has been removed.
 Two fields survive in older `meta.json` files and no longer do anything:
 
 - **`split_config`** was a per-source chapter model. It is now just an ignored
-  unknown key: it decodes into nothing, cannot be set, and is dropped the next
-  time anything rewrites that source's `meta.json`, the same as any other
+  unknown key: nothing reads it, it cannot be set, and it stays in that source's
+  `meta.json` when something rewrites the file, the same as any other
   unrecognized key. The chapters it once produced are not reconstructed on read;
   the source-editor conversion above is how you get them back.
 - **`default_split_config`** was a shelf-wide fallback split that earlier
@@ -487,8 +491,8 @@ versioned files into three kinds:
 
 | Path | Versioned? | Kind |
 |---|---|---|
-| `books/**/book.json` | Yes — `schema_version`, described on this page | User data |
-| `books/**/sources/{id}/meta.json` | Yes — `schema_version`; schema v1 owns source `format` | User data |
+| `books/**/book.json` | Yes — `schema_version`, described on this page; unknown top-level fields survive a write | User data |
+| `books/**/sources/{id}/meta.json` | Yes — `schema_version`; schema v1 owns source `format`; unknown top-level fields survive a write | User data |
 | `trash/**/trash.json` | Yes — `schema_version`; schema v2 owns the book's restore path | User data |
 | `books/**/folder.json` | Yes — `schema_version`; written member by member, so unknown members survive a write — see [`folder.json` schema v1](#folderjson-schema-v1) | User data |
 | `app/scan-cache.json` | Yes — `schema_version` (`schemaVersion` in `shelf/scancache/scancache.go`); v2 added the kept files such as `folder.json`, so a v1 snapshot is not reused; no migration, discarded and rebuilt on any mismatch, unlike `books/` and `trash/` which are upgraded in place | Local cache |
@@ -516,11 +520,11 @@ directions.
   `EnsureWritable`, and its counterparts for sources and trash), so the data is
   safe but the older build cannot edit it. A file at a version the older build
   *does* accept, carrying a field only the newer one knows, hits no guard at
-  all: the field is simply dropped the next time the older build writes that
-  book, because unknown keys are not carried over — see
-  [Unknown fields are not covered](compatibility-policy.md#unknown-fields-are-not-covered).
+  all. `book.json`, a source's `meta.json` and `folder.json` keep that field when
+  the older build writes them; `trash.json` drops it. See
+  [Unknown fields](compatibility-policy.md#unknown-fields).
 
 So "backward compatible from `1.0.0-rc1` on" does not read as "mixed versions are
 now safe". Unversioned files and optional fields still cannot make mixed-version
 *writes* safe in general. Upgrade every build that writes to a shelf together,
-or accept that the older one loses what the newer one added.
+or accept that the older one can lose what the newer one added.

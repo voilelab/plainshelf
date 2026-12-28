@@ -396,9 +396,10 @@ leftovers from an interrupted run are cleaned up automatically at startup.
 A crash can still leave a stray `*.tmp` file next to its destination. These are
 inert, since PlainShelf ignores them when scanning, and safe to delete by hand.
 
-What this does *not* cover: two clients editing the same book at the same time.
-Each write lands complete, but the later one replaces the earlier one. See
-[known issues](../known-issue.md).
+Writes to the same book run one at a time. A cover or source text is still saved
+whole without a version check, so when two clients save the same one, the later
+save replaces the earlier one. See [Concurrent change
+handling](../known-issue.md#concurrent-change-handling).
 
 ---
 
@@ -417,6 +418,10 @@ book under `app/tmp/` that is then renamed into `books/`. The first two live in
 NAS where `/tmp` is a `tmpfs`, that space is RAM; point `TMPDIR` at a disk
 before importing large comics.
 
+Saving a source's text uses `TMPDIR` too: the whole text, up to 100 MiB, is
+received there before it is written to the shelf, so a slow upload does not hold
+up other work on the shelf.
+
 Measured on 2026-12-01 with generated CBZ files of 1.29 MiB JPEG pages, a local
 server and a loopback upload:
 
@@ -427,7 +432,8 @@ server and a loopback upload:
 | 310 MiB | 240 | 2.8 s | 26 MiB | 845 MiB |
 
 The 310 MiB row was measured on a build whose upload cap was raised for the
-test. A CBZ upload may now be up to 512 MiB, and a TXT, Markdown or EPUB file up
+test. A CBZ, PDF, FB2 or
+[only kept](../getting-started.md#files-that-are-only-kept) upload may now be up to 512 MiB, and a TXT, Markdown or EPUB file up
 to 100 MiB; anything larger is refused with `413`
 ([limits](../cbz-import.md#limits)). At 512 MiB, plan for about 1 GiB free in
 `TMPDIR`. Before the upload was spooled at 1 MiB, the server held the first

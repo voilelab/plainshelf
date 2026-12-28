@@ -24,6 +24,7 @@ vi.mock('@/components/ConfirmModal.vue', () => ({
   default: defineComponent({
     props: {
       open: { type: Boolean, default: false },
+      cancelText: { type: String, default: undefined },
       initialFocus: { type: String, default: undefined }
     },
     setup: (props, { slots }) => {
@@ -38,7 +39,7 @@ vi.mock('@/components/ConfirmModal.vue', () => ({
         { immediate: true }
       );
       return () =>
-        h('div', { class: 'modal-stub', ref: root }, props.open ? slots.default?.() : undefined);
+        h('div', { class: 'modal-stub', 'data-cancel-text': props.cancelText, ref: root }, props.open ? slots.default?.() : undefined);
     }
   })
 }));
@@ -620,6 +621,50 @@ it('shows source and safe failure state with retry and remove, without local-onl
   app.unmount();
 });
 
+it('shows why a local desktop shelf is closed, with retry and remove', () => {
+  state.desktop = true;
+  const retryShelf = vi.fn();
+  const requestRemoveShelf = vi.fn();
+  mgmt.value = buildManagement({
+    shelves: ref([
+      { id: 'usb', name: 'USB', source: '', open_error: 'mkdir /mnt/usb: permission denied' }
+    ]),
+    retryShelf,
+    requestRemoveShelf
+  });
+  const { host, app } = mount();
+  const row = host.querySelector('tbody tr')!;
+  expect(row.textContent).toContain('Could not open this shelf: mkdir /mnt/usb: permission denied');
+  expect(row.textContent).not.toContain('needs your permission');
+  expect(row.textContent).not.toContain('Modify');
+  const click = (label: string) =>
+    Array.from(row.querySelectorAll('button')).find((b) => b.textContent?.trim() === label)?.click();
+  click('Retry');
+  click('Delete');
+  expect(retryShelf).toHaveBeenCalledWith('usb');
+  expect(requestRemoveShelf).toHaveBeenCalledWith(expect.objectContaining({ id: 'usb' }));
+  expect(hasButton(host, 'Add a shelf')).toBe(true);
+  app.unmount();
+});
+
+it('exports the book cache of open shelves only', async () => {
+  state.desktop = true;
+  shelvesApi.exportShelfBookCache.mockResolvedValue(undefined);
+  mgmt.value = buildManagement({
+    shelves: ref([
+      { id: 'usb', name: 'USB', source: '', open_error: 'gone' },
+      { id: 'local', name: 'Local', source: '', open_error: '' }
+    ])
+  });
+  const { host, app } = mount();
+  Array.from(host.querySelectorAll('button'))
+    .find((b) => b.textContent?.trim() === 'Update now')
+    ?.click();
+  await settle();
+  expect(shelvesApi.exportShelfBookCache.mock.calls).toEqual([['local']]);
+  app.unmount();
+});
+
 it('hides the read-only toggle while modifying a virtual shelf', () => {
   mgmt.value = buildManagement({
     showModifyShelfModal: ref(true),
@@ -653,6 +698,25 @@ it('renders the QR preview and per-source results in the add dialog', async () =
   const preview = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Preview shelves');
   preview!.click();
   expect(previewQR).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ['nothing imported yet', [], 'Cancel'],
+  ['every import failed', ['SOURCE_UNAVAILABLE'], 'Cancel'],
+  ['a shelf was added', ['added', 'SOURCE_UNAVAILABLE'], 'Done'],
+  ['the shelf was already there', ['exists'], 'Done']
+])('names the way out of the import dialog: %s', async (_case, statuses, expected) => {
+  state.desktop = true;
+  mgmt.value = buildManagement({
+    showAddShelfModal: ref(true),
+    newShelfLocationMode: ref('qr'),
+    qrResults: ref(statuses.map((status) => ({ name: 'Two', url: 'http://lan/dav/two/', status })))
+  });
+  const { host } = mount();
+  await nextTick();
+
+  const dialog = host.querySelector('[data-testid="shelf-qr-json"]')?.closest<HTMLElement>('.modal-stub');
+  expect(dialog?.dataset.cancelText).toBe(expected);
 });
 
 describe('ShelvesPanel in the browser demo', () => {

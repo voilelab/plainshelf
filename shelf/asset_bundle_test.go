@@ -66,6 +66,66 @@ func TestPCloudAssetBundleUsesTwoRequests(t *testing.T) {
 	}
 }
 
+func TestPCloudComicDownloadNumbersPages(t *testing.T) {
+	root := t.TempDir()
+	local := newTestShelf(t, &ShelfConf{LibRoot: root, LockMode: "none", BookCacheWriterID: testWriterID})
+	book, err := local.NewBook(FolderPath{}, "Comic")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := []string{"b.png", "a.PNG", "b.png"}
+	source, err := book.NewSourceWithOptions(strings.NewReader(strings.Join(pages, "\n")), NewSourceOptions{Format: BookFormatImages})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range pages {
+		if err := source.WriteAsset(name, []byte(name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := local.ExportBookCache(); err != nil {
+		t.Fatal(err)
+	}
+	s, _ := openPCloudShelfOffline(t, root, ShelfConf{}, t.TempDir())
+	remoteBook, err := s.GetBook(book.ID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	remoteSource, err := remoteBook.GetSource(source.ID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	download, err := remoteSource.OpenDownload()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer download.Close()
+	var buf bytes.Buffer
+	if err := download.Write(&buf, ""); err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, entry := range zr.File {
+		file, err := entry.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(file)
+		file.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, entry.Name+"="+string(data))
+	}
+	if want := []string{"001.png=b.png", "002.png=a.PNG", "003.png=b.png"}; !slices.Equal(got, want) {
+		t.Fatalf("entries = %v, want %v", got, want)
+	}
+}
+
 func checkAssetBundle(t *testing.T, source *Source, requested, want []string) {
 	t.Helper()
 	var buf bytes.Buffer

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -40,6 +41,278 @@ func TestStartServerSharesProgressPath(t *testing.T) {
 	}
 }
 
+func startDesktopApp(t *testing.T, entries ...desktopShelfEntry) (*DesktopApp, *fakeNative) {
+	t.Helper()
+	if runtime.GOOS != "linux" {
+		t.Skip("startup isolation uses XDG_CONFIG_HOME")
+	}
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	dataRoot, err := readingprogress.SharedDataDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := saveDesktopShelves(filepath.Join(dataRoot, "shelves.json"), &desktopShelvesConfig{Shelves: entries}); err != nil {
+		t.Fatal(err)
+	}
+	native := &fakeNative{}
+	a := NewDesktopApp(native)
+	t.Cleanup(a.Shutdown)
+	a.Startup(t.Context())
+	a.DomReady(t.Context())
+	return a, native
+}
+
+func unopenableShelf(t *testing.T) (entry desktopShelfEntry, repair func()) {
+	t.Helper()
+	blocker := filepath.Join(t.TempDir(), "drive")
+	if err := os.WriteFile(blocker, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	entry = desktopShelfEntry{ID: "usb", Name: "USB drive", LibRoot: filepath.Join(blocker, "shelf")}
+	return entry, func() {
+		if err := os.Remove(blocker); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(entry.LibRoot, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func assertShelfOpen(t *testing.T, a *DesktopApp, shelfID string, want bool) {
+	t.Helper()
+	if _, open := a.app.ShelfManager().GetShelf(shelfID); open != want {
+		t.Fatalf("shelf %q open = %v, want %v", shelfID, open, want)
+	}
+	details, err := a.GetShelfDetails(shelfID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if (details.OpenError == "") != want {
+		t.Fatalf("shelf %q open error = %q, want open = %v", shelfID, details.OpenError, want)
+	}
+}
+
+func TestStartupSkipsBadLocalShelf(t *testing.T) {
+	bad, repair := unopenableShelf(t)
+	a, native := startDesktopApp(t, bad, desktopShelfEntry{ID: "good", Name: "Good", LibRoot: t.TempDir()})
+
+	if native.quits != 0 || len(native.messages) != 1 || native.messages[0].kind != warningDialog {
+		t.Fatalf("messages = %+v, quits = %d; want one warning and no quit", native.messages, native.quits)
+	}
+	if msg := native.messages[0].message; !strings.Contains(msg, "USB drive") || !strings.Contains(msg, "not a directory") {
+		t.Fatalf("warning %q does not name the shelf and the reason", msg)
+	}
+	assertShelfOpen(t, a, "good", true)
+	assertShelfOpen(t, a, "usb", false)
+
+	if err := a.RetryShelf("usb"); err == nil {
+		t.Fatal("RetryShelf succeeded while the path is still broken")
+	}
+	repair()
+	if err := a.RetryShelf("usb"); err != nil {
+		t.Fatalf("RetryShelf after the repair: %v", err)
+	}
+	assertShelfOpen(t, a, "usb", true)
+}
+
+func TestStartupMissingShelfFolder(t *testing.T) {
+	drive := filepath.Join(t.TempDir(), "drive")
+	libRoot := filepath.Join(drive, "shelf")
+	source, err := shelf.NewShelf(&shelf.ShelfConf{LibRoot: libRoot})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := source.WaitReady(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	book, err := source.NewBook(nil, "Kept")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := source.Close(); err != nil {
+		t.Fatal(err)
+	}
+	unplugged := drive + "-unplugged"
+	if err := os.Rename(drive, unplugged); err != nil {
+		t.Fatal(err)
+	}
+
+	a, native := startDesktopApp(t, desktopShelfEntry{ID: "usb", Name: "USB drive", LibRoot: libRoot})
+
+	if native.quits != 0 || len(native.messages) != 1 || !strings.Contains(native.messages[0].message, libRoot) {
+		t.Fatalf("messages = %+v, quits = %d; want one warning naming %s", native.messages, native.quits, libRoot)
+	}
+	assertShelfOpen(t, a, "usb", false)
+	details, err := a.GetShelfDetails("usb")
+	if err != nil || !strings.Contains(details.OpenError, "the folder "+libRoot+" was not found") {
+		t.Fatalf("open error = %+v, %v; want the missing folder's path", details, err)
+	}
+	if err := a.RetryShelf("usb"); err == nil {
+		t.Fatal("RetryShelf succeeded without the folder")
+	}
+	assertNotExist(t, drive)
+
+	if err := os.Rename(unplugged, drive); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.RetryShelf("usb"); err != nil {
+		t.Fatalf("RetryShelf after the folder came back: %v", err)
+	}
+	assertShelfOpen(t, a, "usb", true)
+	reopened := mustShelf(t, a, "usb")
+	if err := reopened.WaitReady(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := reopened.GetBook(book.ID()); err != nil {
+		t.Fatalf("the book is gone after the retry: %v", err)
+	}
+}
+
+func TestFirstStartCreatesDefaultShelf(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("startup isolation uses XDG_CONFIG_HOME")
+	}
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	native := &fakeNative{}
+	a := NewDesktopApp(native)
+	t.Cleanup(a.Shutdown)
+	a.Startup(t.Context())
+	a.DomReady(t.Context())
+
+	if native.quits != 0 || len(native.messages) != 0 {
+		t.Fatalf("messages = %+v, quits = %d; want a clean first start", native.messages, native.quits)
+	}
+	assertShelfOpen(t, a, desktopLegacyDefaultShelfID, true)
+}
+
+func TestAddShelfFolderHandling(t *testing.T) {
+	a, _ := startDesktopApp(t)
+	missing := filepath.Join(t.TempDir(), "typo", "shelf")
+
+	for _, readOnly := range []bool{false, true} {
+		err := a.AddShelf(AddShelfParams{Name: "Typo", LibRoot: missing, ReadOnly: readOnly})
+		if err == nil || err.Error() != shelfFolderNotFoundCode {
+			t.Fatalf("AddShelf(readOnly=%v) = %v, want %s", readOnly, err, shelfFolderNotFoundCode)
+		}
+	}
+	assertNotExist(t, filepath.Dir(missing))
+	if details, err := a.ListShelfDetails(); err != nil || len(details) != 0 {
+		t.Fatalf("details = %+v, %v; want no shelf added", details, err)
+	}
+
+	empty := t.TempDir()
+	if err := a.AddShelf(AddShelfParams{Name: "Empty", LibRoot: empty}); err != nil {
+		t.Fatalf("AddShelf on an empty folder: %v", err)
+	}
+	if err := a.AddShelf(AddShelfParams{Name: "New", LibRoot: missing, CreateLibRoot: true}); err != nil {
+		t.Fatalf("AddShelf creating its folder: %v", err)
+	}
+	for _, root := range []string{empty, missing} {
+		if _, err := os.Stat(filepath.Join(root, "books")); err != nil {
+			t.Errorf("no shelf structure in %s: %v", root, err)
+		}
+	}
+}
+
+func TestModifyShelfMissingFolder(t *testing.T) {
+	a, _ := startDesktopApp(t)
+	libRoot := filepath.Join(t.TempDir(), "shelf")
+	if err := a.AddShelf(AddShelfParams{Name: "Gone", LibRoot: libRoot, CreateLibRoot: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(libRoot, libRoot+"-moved"); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.ModifyShelf(ModifyShelfParams{ShelfID: "gone", Name: "Gone", ReadOnly: true}); err == nil {
+		t.Fatal("ModifyShelf reopened a shelf without its folder")
+	}
+	assertNotExist(t, libRoot)
+}
+
+func assertNotExist(t *testing.T, path string) {
+	t.Helper()
+	if _, err := os.Lstat(path); !os.IsNotExist(err) {
+		t.Fatalf("%s exists or cannot be checked: %v", path, err)
+	}
+}
+
+func TestStartupWithNoOpenShelf(t *testing.T) {
+	bad, _ := unopenableShelf(t)
+	a, native := startDesktopApp(t, bad)
+
+	if native.quits != 0 {
+		t.Fatal("the app quit although only its shelf failed")
+	}
+	if err := a.AddShelf(AddShelfParams{Name: "New", LibRoot: t.TempDir()}); err != nil {
+		t.Fatalf("AddShelf: %v", err)
+	}
+	if err := a.RemoveShelf("usb"); err != nil {
+		t.Fatalf("RemoveShelf: %v", err)
+	}
+	details, err := a.ListShelfDetails()
+	if err != nil || len(details) != 1 || details[0].ID != "new" || details[0].OpenError != "" {
+		t.Fatalf("details = %+v, %v; want only the new shelf", details, err)
+	}
+}
+
+func TestStartupSharesOneLockWait(t *testing.T) {
+	var entries []desktopShelfEntry
+	var holders []*shelf.Shelf
+	for _, id := range []string{"a", "b", "c"} {
+		dir := t.TempDir()
+		holder, err := shelf.NewShelf(&shelf.ShelfConf{LibRoot: dir})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { holder.Close() })
+		holders = append(holders, holder)
+		entries = append(entries, desktopShelfEntry{ID: id, Name: id, LibRoot: dir})
+	}
+
+	started := time.Now()
+	a, _ := startDesktopApp(t, entries...)
+	if took := time.Since(started); took > 2*localLockWait {
+		t.Fatalf("startup took %v with three locked shelves, want about %v", took, localLockWait)
+	}
+	assertShelfOpen(t, a, "c", false)
+	details, err := a.GetShelfDetails("a")
+	if err != nil || !strings.HasPrefix(details.OpenError, "the shelf is already open") {
+		t.Fatalf("open error = %+v, %v; want the lock holder first", details, err)
+	}
+
+	if err := holders[0].Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.RetryShelf("a"); err != nil {
+		t.Fatalf("RetryShelf after the lock was released: %v", err)
+	}
+	assertShelfOpen(t, a, "a", true)
+}
+
+func TestSaveShelvesReplacesFile(t *testing.T) {
+	dir := t.TempDir()
+	configPath := filepath.Join(dir, "shelves.json")
+	if err := saveDesktopShelves(configPath, defaultDesktopShelvesConfig(dir)); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := os.Open(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	if err := saveDesktopShelves(configPath, &desktopShelvesConfig{}); err != nil {
+		t.Fatal(err)
+	}
+	before, err := io.ReadAll(reader)
+	if err != nil || !strings.Contains(string(before), desktopLegacyDefaultShelfID) {
+		t.Fatalf("the save rewrote the open file in place: %q, %v", before, err)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+		t.Fatalf("files beside shelves.json = %v, want none", entries)
+	}
+}
+
 func TestBookFileFilters(t *testing.T) {
 	filters := bookFileFilters()
 	if len(filters) != 1 {
@@ -47,8 +320,9 @@ func TestBookFileFilters(t *testing.T) {
 	}
 
 	filter := filters[0]
-	if filter.pattern != "*.txt;*.md;*.epub;*.cbz;*.pdf" {
-		t.Fatalf("expected txt+md+epub+cbz+pdf filter pattern, got %q", filter.pattern)
+	const want = "*.txt;*.md;*.epub;*.cbz;*.pdf;*.fb2;*.zip;*.fbz;*.mobi;*.prc;*.azw;*.azw3;*.azw4;*.kfx;*.kepub;*.cbr;*.cb7;*.cbt;*.djvu;*.docx"
+	if filter.pattern != want {
+		t.Fatalf("filter pattern = %q, want %q", filter.pattern, want)
 	}
 }
 

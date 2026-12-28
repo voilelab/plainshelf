@@ -51,6 +51,19 @@ func (l *RootFS) Stat(name string) (fs.FileInfo, error) {
 	return info, nil
 }
 
+func (l *RootFS) StatWithin(dir, name string) (fs.FileInfo, error) {
+	within, err := l.root.OpenRoot(dir)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	defer within.Close()
+	info, err := within.Stat(name)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	return info, nil
+}
+
 func (l *RootFS) OpenNoFollow(name string) (fs.File, error) {
 	if name == "." {
 		return l.Open(name)

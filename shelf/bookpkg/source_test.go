@@ -245,8 +245,8 @@ func TestLegacySourceSaveKeepsFormatOwner(t *testing.T) {
 	if _, ok := persisted["schema_version"]; ok {
 		t.Fatalf("ordinary save added schema_version to legacy source: %s", raw)
 	}
-	if _, ok := persisted["legacy_extra"]; ok {
-		t.Fatalf("ordinary save preserved an unknown legacy field: %s", raw)
+	if persisted["legacy_extra"] != "ignored" {
+		t.Fatalf("ordinary save lost an unknown legacy field: %s", raw)
 	}
 	if persisted["comment"] != "legacy" {
 		t.Fatalf("ordinary save changed a known field: %s", raw)

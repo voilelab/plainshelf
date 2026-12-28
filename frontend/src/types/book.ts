@@ -77,6 +77,7 @@ export interface ReadingProgress {
   file_path?: string;
   char_offset: number;
   percent?: number;
+  unread?: boolean;
 }
 
 export interface BookContent {
@@ -137,4 +138,5 @@ export interface PaginatedBooks {
   total: number;
   page: number;
   pageSize: number;
+  downloaded_only?: boolean;
 }

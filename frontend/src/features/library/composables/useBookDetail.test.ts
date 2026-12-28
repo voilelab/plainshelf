@@ -17,6 +17,8 @@ vi.mock('@/providers', () => ({
 
 import { getReadingAction, resolveReadingPercent } from '@/features/library/utils/bookDetail';
 import { useBookDetail } from './useBookDetail';
+import { BookNotDownloadedError } from '@/providers/serverUnreachableError';
+import { t } from '@/i18n';
 import { rememberPdfPageCount } from '@/utils/pdfPageCounts';
 
 describe('useBookDetail', () => {
@@ -41,6 +43,28 @@ describe('useBookDetail', () => {
     expect(detail.book.value?.id).toBe('book-1');
     expect(detail.currentSource.value?.id).toBe('source-1');
     expect(detail.error.value).toBe('');
+  });
+
+  it.each(['resolves', 'rejects'])('ignores an earlier book whose request %s late', async (outcome) => {
+    let settleFirst = (): void => {};
+    mocks.getBook.mockImplementation((id: string) =>
+      id === 'book-1'
+        ? new Promise((resolve, reject) => {
+            settleFirst = () => (outcome === 'resolves' ? resolve({ id, title: id, format: 'txt' }) : reject(new Error('late')));
+          })
+        : Promise.resolve({ id, title: id, format: 'txt' })
+    );
+    let bookID = 'book-1';
+    const detail = useBookDetail(() => bookID);
+    const first = detail.fetchDetail();
+    bookID = 'book-2';
+    await detail.fetchDetail();
+    settleFirst();
+    await first;
+
+    expect(detail.book.value?.id).toBe('book-2');
+    expect(detail.error.value).toBe('');
+    expect(detail.loading.value).toBe(false);
   });
 
   it('still shows the book when the current source cannot be fetched', async () => {
@@ -187,9 +211,15 @@ describe('useBookDetail', () => {
     expect(mocks.getSourceContent).not.toHaveBeenCalled();
     expect(mocks.getBookContent).not.toHaveBeenCalled();
 
-    mocks.getReadProgress.mockResolvedValue({ char_offset: 0, percent: 0 });
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 0 });
     await detail.fetchDetail();
     expect(detail.progress.value?.percent).toBe(33);
+    expect(getReadingAction(detail.progress.value?.percent)).toBe('continue');
+
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 0, unread: true });
+    await detail.fetchDetail();
+    expect(resolveReadingPercent(detail.progress.value)).toBe(0);
+    expect(getReadingAction(resolveReadingPercent(detail.progress.value))).toBe('start');
   });
 
   describe('a pdf book', () => {
@@ -212,6 +242,18 @@ describe('useBookDetail', () => {
       expect(mocks.getSourcePages).not.toHaveBeenCalled();
     });
 
+    it('starts at 0% without a record here, though another shelf remembered the page count', async () => {
+      rememberPdfPageCount('paper', 'original', 6);
+      mocks.getReadProgress.mockResolvedValue({ char_offset: 0, unread: true });
+      const detail = useBookDetail(() => 'paper');
+      await detail.fetchDetail();
+      expect(resolveReadingPercent(detail.progress.value)).toBe(0);
+
+      mocks.getReadProgress.mockResolvedValue({ char_offset: 0 });
+      await detail.fetchDetail();
+      expect(resolveReadingPercent(detail.progress.value)).toBe(17);
+    });
+
     it('reaches 100% on the last page', async () => {
       rememberPdfPageCount('paper', 'original', 3);
       const detail = useBookDetail(() => 'paper');
@@ -228,6 +270,15 @@ describe('useBookDetail', () => {
       expect(detail.progressContentLength.value).toBeNull();
       expect(mocks.getSourceContent).not.toHaveBeenCalled();
     });
+  });
+
+  it('explains a book that is neither downloaded nor reachable', async () => {
+    mocks.getBook.mockRejectedValue(new BookNotDownloadedError());
+
+    const detail = useBookDetail(() => 'book-1');
+    await detail.fetchDetail();
+
+    expect(detail.error.value).toBe(t('downloads.detail.notDownloaded'));
   });
 
   it('reports an error when the book itself cannot be fetched', async () => {

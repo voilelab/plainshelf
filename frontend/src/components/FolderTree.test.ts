@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createApp, h, nextTick, type App } from 'vue';
+import { createApp, h, nextTick, shallowReactive, type App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setLocale } from '@/i18n';
@@ -126,6 +126,27 @@ describe('FolderTree No folder row', () => {
 
   it('stays while selected after its last book moves', () => {
     expect(labels(mount({ selected: '/' }).host)).toContain('No folder');
+  });
+});
+
+describe('FolderTree expansion', () => {
+  const branch = (name: string) => ({
+    name, path: name, children: [{ name: `${name} child`, path: `${name}/child`, children: [] }]
+  });
+
+  it('keeps a collapsed folder collapsed on reload and opens a new one', async () => {
+    const props = shallowReactive<Record<string, unknown>>({ nodes: [branch('Fiction')], selected: 'Fiction' });
+    const { host } = mount(props);
+    expect(labels(host)).toContain('Fiction child');
+
+    row(host, 'Fiction').querySelector<HTMLElement>('.tree-toggle')!.click();
+    await nextTick();
+    expect(labels(host)).not.toContain('Fiction child');
+
+    props.nodes = [branch('Fiction'), branch('Essays')];
+    await nextTick();
+    expect(labels(host)).not.toContain('Fiction child');
+    expect(labels(host)).toContain('Essays child');
   });
 });
 

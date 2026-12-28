@@ -68,6 +68,18 @@ type readOnlyZipFS struct {
 	ZipOpener
 }
 
+type StatWithinFS interface {
+	StatWithin(dir, name string) (fs.FileInfo, error)
+}
+
+func (r readOnlyFS) StatWithin(dir, name string) (fs.FileInfo, error) {
+	within, ok := r.ReadFS.(StatWithinFS)
+	if !ok {
+		return nil, util.Errorf("stat %q: %w", name, errors.ErrUnsupported)
+	}
+	return within.StatWithin(dir, name)
+}
+
 type NoFollowFS interface {
 	OpenNoFollow(name string) (fs.File, error)
 }

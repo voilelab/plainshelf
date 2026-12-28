@@ -50,6 +50,41 @@
         </RadioGroupItem>
       </RadioGroupRoot>
 
+      <div class="reader-typography-header">
+        <h4 class="reader-theme-heading">{{ t('reader.fontDialog.typography.heading') }}</h4>
+        <button
+          class="button reader-typography-reset"
+          type="button"
+          :disabled="isDefaultTypography"
+          @click="resetTypography"
+        >
+          {{ t('reader.fontDialog.typography.reset') }}
+        </button>
+      </div>
+      <div v-for="field in typographyFields" :key="field.id" class="reader-typography-field">
+        <span :id="field.labelId">{{ t(`reader.fontDialog.typography.${field.id}.label`) }}</span>
+        <RadioGroupRoot
+          class="reader-typography-options"
+          orientation="horizontal"
+          :model-value="typography[field.id]"
+          :aria-labelledby="field.labelId"
+          @update:model-value="setTypography(field.id, String($event))"
+        >
+          <RadioGroupItem
+            v-for="option in field.options"
+            :key="option"
+            class="reader-typography-option"
+            :value="option"
+          >
+            {{ t(`reader.fontDialog.typography.${field.id}.options.${option}`) }}
+          </RadioGroupItem>
+        </RadioGroupRoot>
+      </div>
+      <div class="reader-typography-sample" :style="sampleStyle" aria-hidden="true">
+        <p>{{ t('reader.fontDialog.typography.sampleFirst') }}</p>
+        <p>{{ t('reader.fontDialog.typography.sampleSecond') }}</p>
+      </div>
+
       <h4 class="reader-theme-heading">{{ t('reader.fontDialog.pageTurnHeading') }}</h4>
       <div class="reader-page-turn-option">
         <span :id="pagedLabelId">{{ t('reader.fontDialog.pagedLabel') }}</span>
@@ -76,20 +111,27 @@
 </template>
 
 <script setup lang="ts">
-import { useId } from 'vue';
+import { computed, useId } from 'vue';
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import BaseDialog from '@/components/BaseDialog.vue';
 import BaseSwitch from '@/components/BaseSwitch.vue';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import {
+  getReaderFontFamily,
   READER_FONT_OPTIONS,
   READER_THEMES,
   type ReaderFont,
   type ReaderTheme
 } from '@/features/reader/composables/useReaderSettings';
+import {
+  READER_TYPOGRAPHY_FIELDS,
+  READER_TYPOGRAPHY_OPTIONS,
+  readerTypographyStyle,
+  useReaderTypography
+} from '@/features/reader/composables/useReaderTypography';
 import { useI18n } from '@/i18n';
 
-defineProps<{
+const props = defineProps<{
   open: boolean;
   fontFamily: ReaderFont;
   theme: ReaderTheme;
@@ -103,6 +145,17 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { animatePageTurns, setAnimatePageTurns, readingMode, setReadingMode } = usePageTurnPreference();
+const { typography, isDefaultTypography, setTypography, resetTypography } = useReaderTypography();
+const typographyId = useId();
+const typographyFields = READER_TYPOGRAPHY_FIELDS.map((id) => ({
+  id,
+  labelId: `typography-${id}-${typographyId}`,
+  options: READER_TYPOGRAPHY_OPTIONS[id]
+}));
+const sampleStyle = computed(() => ({
+  fontFamily: getReaderFontFamily(props.fontFamily),
+  ...readerTypographyStyle(typography.value)
+}));
 const pageTurnLabelId = `page-turn-label-${useId()}`;
 const pagedLabelId = `paged-label-${useId()}`;
 

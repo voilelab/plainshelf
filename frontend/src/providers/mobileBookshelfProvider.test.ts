@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
 
@@ -13,14 +15,16 @@ vi.mock('@/storage/readHistory', () => ({
   getReadHistoryIDs: getReadHistoryIDsMock
 }));
 
-import { ApiError, setActiveShelfID, setApiBase } from '@/api/client';
-import type { Book, PaginatedBooks, ReadingProgress } from '@/types/book';
+import { ApiError, InterruptedDownloadError, setActiveShelfID, setApiBase } from '@/api/client';
+import type { Book, PaginatedBooks } from '@/types/book';
 import type { SourceMeta } from '@/types/source';
+import { getLocalReadingEntries } from '@/storage/readingProgress';
 import type { BookshelfReader } from './bookshelfProvider';
 import { InMemoryMobileBookCache } from './mobileBookCache';
 import { setShowNsfwOnDevice } from '@/composables/useDeviceNsfwPreference';
 import { InMemoryMobileCoverCache } from './mobileCoverCache';
 import { DOWNLOAD_SHELF_CHANGED_ERROR, MobileBookshelfProvider } from './mobileBookshelfProvider';
+import { ServerUnreachableError } from './serverUnreachableError';
 
 const SERVER_A = 'http://10.0.2.2:20000';
 const SERVER_B = 'http://192.168.1.50:20000';
@@ -100,6 +104,17 @@ describe('MobileBookshelfProvider — server-unreachable-while-online fallback',
 
       expect(result.items.map((book) => book.id)).toEqual(['book-1']);
       expect(listBooks).toHaveBeenCalledTimes(1);
+    });
+
+    it('marks only a listing served from the cache as downloaded-only', async () => {
+      await seedDownloadedBook(cache, 'book-1');
+      const full: PaginatedBooks = { items: [makeBook('book-1'), makeBook('book-2')], total: 2, page: 1, pageSize: 20 };
+      const listBooks = vi.fn().mockRejectedValueOnce(unreachableError()).mockResolvedValue(full);
+
+      const provider = makeProvider({ listBooks });
+      expect((await provider.listBooks(1, 20)).downloaded_only).toBe(true);
+      expect((await provider.listBooks(1, 20)).downloaded_only).toBeUndefined();
+      expect((await makeProvider({ listBooks }, () => false).listBooks(1, 20)).downloaded_only).toBe(true);
     });
 
     it('keeps the series of a downloaded book in the fallback listing', async () => {
@@ -200,13 +215,32 @@ describe('MobileBookshelfProvider — server-unreachable-while-online fallback',
   });
 
   describe('getReadProgress', () => {
-    it('returns a zero offset when unreachable and no cached progress exists', async () => {
-      const getReadProgress = vi.fn().mockRejectedValue(unreachableError());
-      const provider = makeProvider({ getReadProgress });
+    beforeEach(() => {
+      connectTo(SERVER_A, SHELF_A);
+      localStorage.clear();
+    });
 
-      const result: ReadingProgress = await provider.getReadProgress('book-1');
+    it('starts at zero when the book was never read', async () => {
+      expect(await makeProvider({}).getReadProgress('book-1')).toEqual({ char_offset: 0, unread: true });
+    });
 
-      expect(result).toEqual({ char_offset: 0 });
+    it('survives removing the download and is listed for the dashboard', async () => {
+      const provider = makeProvider({});
+      await provider.saveReadProgress('book-1', { char_offset: 42, at: 5 });
+
+      await provider.removeDownload('book-1');
+
+      expect(await provider.getReadProgress('book-1')).toEqual({ char_offset: 42 });
+      expect(await getLocalReadingEntries()).toEqual({ 'book-1': { offset: 42, at: 5 } });
+    });
+
+    it('keeps the same book id apart on two shelves', async () => {
+      const provider = makeProvider({});
+      await provider.saveReadProgress('book-1', { char_offset: 42 });
+
+      connectTo(SERVER_A, SHELF_B);
+
+      expect(await provider.getReadProgress('book-1')).toEqual({ char_offset: 0, unread: true });
     });
   });
 
@@ -282,7 +316,7 @@ describe('MobileBookshelfProvider — adult content in the offline cache', () =>
     const provider = pcloudBacked();
 
     await expect(provider.getBookContent(MARKED)).rejects.toThrow();
-    await expect(provider.downloadBookContent(MARKED)).rejects.toThrow();
+    await expect(provider.downloadSource(MARKED, 'src-1')).rejects.toThrow();
     await expect(provider.getBookCover(MARKED)).rejects.toThrow();
     await expect(provider.getSourceContent(MARKED, 'src-1')).rejects.toThrow();
     await expect(provider.getSourceAsset(MARKED, 'src-1', 'fig.png')).rejects.toThrow();
@@ -782,6 +816,22 @@ describe('MobileBookshelfProvider — (server, shelf) scoping', () => {
     expect(manifest.size_bytes).toBeGreaterThanOrEqual(pdf.size);
   });
 
+  it('downloads the original of a current file source', async () => {
+    const getSourceAsset = vi.fn().mockResolvedValue(new Blob(['any bytes']));
+    const provider = makeProvider({
+      getBook: vi.fn().mockResolvedValue(makeBook('book-1', { format: 'file', current_source: 'src-file' })),
+      listSources: vi.fn().mockResolvedValue([{ ...makeSource('src-file'), format: 'file' }]),
+      getBookContent: vi.fn().mockResolvedValue({ content: '' }),
+      getSourceContent: vi.fn().mockResolvedValue('book.xyz\n'),
+      getSourceAsset
+    });
+
+    await provider.downloadBook('book-1');
+
+    expect(getSourceAsset.mock.calls).toEqual([['book-1', 'src-file', 'book.xyz']]);
+    expect(await (await cache.getCachedAsset('book-1', 'src-file', 'book.xyz'))?.text()).toBe('any bytes');
+  });
+
   it('leaves a pdf book undownloaded when its file fails, and a retry completes it', async () => {
     const getSourceAsset = vi.fn()
       .mockRejectedValueOnce(new Error('connection reset'))
@@ -1248,5 +1298,130 @@ describe('MobileBookshelfProvider comics', () => {
     await expect(provider.downloadBook('comic')).rejects.toThrow(DOWNLOAD_SHELF_CHANGED_ERROR);
     expect(saveCachedAsset).not.toHaveBeenCalled();
     expect(remote.getSourceAsset).not.toHaveBeenCalled();
+  });
+});
+
+describe('MobileBookshelfProvider downloadSource', () => {
+  const cachedText = async (format: SourceMeta['format'], content: string) => {
+    connectTo(SERVER_A, SHELF_A);
+    const cache = new InMemoryMobileBookCache();
+    await cache.saveDownloadedBook({
+      book: makeBook('b1', { title: 'A/B' }),
+      sources: [{ ...makeSource('src-1'), format }],
+      downloadedAt: '2026-01-01T00:00:00Z',
+      shelfId: SHELF_A
+    } as unknown as Parameters<typeof cache.saveDownloadedBook>[0]);
+    await cache.saveCachedSourceContent('b1', 'src-1', content);
+    return cache;
+  };
+  const offline = (cache: InMemoryMobileBookCache) =>
+    new MobileBookshelfProvider({} as BookshelfReader, cache, () => false, new InMemoryMobileCoverCache());
+
+  it('exports a downloaded text while offline', async () => {
+    const { blob, name } = await offline(await cachedText('txt', 'body')).downloadSource('b1', 'src-1');
+    expect([name, blob.size]).toEqual(['A-B.txt', 4]);
+  });
+
+  it('exports a downloaded PDF original while offline', async () => {
+    const cache = await cachedText('pdf', 'scan.pdf\n');
+    const original = new Blob(['%PDF-']);
+    await cache.saveCachedAsset('b1', 'src-1', 'scan.pdf', original);
+    await expect(offline(cache).downloadSource('b1', 'src-1')).resolves.toEqual({ blob: original, name: 'A-B.pdf' });
+  });
+
+  it('exports each version under a name of its own, the current one under the title alone', async () => {
+    const cache = await cachedText('txt', 'one');
+    await cache.saveDownloadedBook({
+      book: makeBook('b1', { title: 'A/B', current_source: 'src-1' }),
+      sources: [
+        { ...makeSource('src-1'), format: 'txt' },
+        { ...makeSource('src-2'), format: 'txt' },
+        { ...makeSource('src-3'), format: 'md' },
+        { ...makeSource('src-4'), format: 'file' }
+      ],
+      downloaded_at: '2026-01-01T00:00:00Z'
+    });
+    await cache.saveCachedSourceContent('b1', 'src-2', 'two');
+    await cache.saveCachedSourceContent('b1', 'src-3', 'three');
+    await cache.saveCachedSourceContent('b1', 'src-4', 'notes.TXT');
+    await cache.saveCachedAsset('b1', 'src-4', 'notes.TXT', new Blob(['four']));
+    const provider = offline(cache);
+
+    const names = await Promise.all(['src-1', 'src-2', 'src-3', 'src-4'].map(async (id) =>
+      (await provider.downloadSource('b1', id)).name
+    ));
+    expect(names).toEqual(['A-B.txt', 'A-B (src-2).txt', 'A-B.md', 'A-B (src-4).TXT']);
+  });
+
+  it.each([['book.xyz', 'A-B.xyz'], ['README', 'A-B']])('exports the file original %s as %s', async (stored, name) => {
+    const cache = await cachedText('file', `${stored}\n`);
+    const original = new Blob(['any bytes']);
+    await cache.saveCachedAsset('b1', 'src-1', stored, original);
+    await expect(offline(cache).downloadSource('b1', 'src-1')).resolves.toEqual({ blob: original, name });
+  });
+
+  it('refuses an offline export that would drop pictures', async () => {
+    for (const [format, content] of [['md', '![f](assets/fig.png)'], ['images', '1.png\n']] as const) {
+      await expect(offline(await cachedText(format, content)).downloadSource('b1', 'src-1'))
+        .rejects.toBeInstanceOf(ServerUnreachableError);
+    }
+  });
+
+  const failing = (cache: InMemoryMobileBookCache, err: Error) => new MobileBookshelfProvider(
+    { downloadSource: vi.fn().mockRejectedValue(err) } as Partial<BookshelfReader> as BookshelfReader,
+    cache,
+    () => true,
+    new InMemoryMobileCoverCache()
+  );
+
+  it.each([unreachableError(), timeoutError()])('names the unreachable server when nothing is exportable: %s', async (err) => {
+    const provider = failing(await cachedText('images', '1.png\n'), err);
+    await expect(provider.downloadSource('b1', 'src-1')).rejects.toBeInstanceOf(ServerUnreachableError);
+    await expect(provider.downloadSource('not-downloaded', 'src-1')).rejects.toBeInstanceOf(ServerUnreachableError);
+  });
+
+  it.each([['txt', 'body'], ['md', '# Title']] as const)('exports a downloaded %s while the server is unreachable', async (format, content) => {
+    const { name } = await failing(await cachedText(format, content), unreachableError()).downloadSource('b1', 'src-1');
+    expect(name).toBe(`A-B.${format}`);
+  });
+
+  it('exports a downloaded PDF original while the server is unreachable', async () => {
+    const cache = await cachedText('pdf', 'scan.pdf\n');
+    await cache.saveCachedAsset('b1', 'src-1', 'scan.pdf', new Blob(['%PDF-']));
+    const { name } = await failing(cache, unreachableError()).downloadSource('b1', 'src-1');
+    expect(name).toBe('A-B.pdf');
+  });
+
+  it.each([
+    statusError(401),
+    statusError(404),
+    new ApiError('the shelf source is unavailable', { status: 503, code: 'SOURCE_UNAVAILABLE' })
+  ])('keeps the answer of a server that responded: %s', async (err) => {
+    await expect(failing(await cachedText('images', '1.png\n'), err).downloadSource('b1', 'src-1')).rejects.toBe(err);
+  });
+
+  it('passes on a server refusal instead of exporting the cached text', async () => {
+    const provider = failing(await cachedText('txt', 'body'), statusError(404));
+    await expect(provider.downloadSource('b1', 'src-1')).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('MobileBookshelfProvider downloadBookPackage', () => {
+  const packaging = (downloadBookPackage: BookshelfReader['downloadBookPackage'], online = true) => new MobileBookshelfProvider(
+    { downloadBookPackage } as Partial<BookshelfReader> as BookshelfReader,
+    new InMemoryMobileBookCache(),
+    () => online,
+    new InMemoryMobileCoverCache()
+  );
+
+  it('needs the server, because a downloaded copy is not the whole package', async () => {
+    const remote = vi.fn().mockRejectedValue(unreachableError());
+    await expect(packaging(remote, false).downloadBookPackage('b1')).rejects.toBeInstanceOf(ServerUnreachableError);
+    expect(remote).not.toHaveBeenCalled();
+    await expect(packaging(remote).downloadBookPackage('b1')).rejects.toBeInstanceOf(ServerUnreachableError);
+  });
+
+  it.each([statusError(404), new InterruptedDownloadError()])('passes on %s', async (err) => {
+    await expect(packaging(vi.fn().mockRejectedValue(err)).downloadBookPackage('b1')).rejects.toBe(err);
   });
 });

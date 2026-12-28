@@ -26,10 +26,29 @@ vi.mock('@/features/settings/components/LanguagePanel.vue', () => stubPanel('lan
 vi.mock('@/features/settings/components/LogRetentionPanel.vue', () => stubPanel('logs'));
 vi.mock('@/features/settings/components/NsfwPanel.vue', () => stubPanel('nsfw'));
 vi.mock('@/features/settings/components/PageTurnPanel.vue', () => stubPanel('page-turn'));
+vi.mock('@/features/settings/components/PdfOpenPanel.vue', () => stubPanel('pdf-open'));
 vi.mock('@/features/settings/components/ReadHistoryPanel.vue', () => stubPanel('read-history'));
 vi.mock('@/features/settings/components/ReaderLaunchPanel.vue', () => stubPanel('reader-launch'));
-vi.mock('@/features/settings/components/ShelvesPanel.vue', () => stubPanel('shelves'));
+vi.mock('@/features/settings/components/ShelvesPanel.vue', async () => {
+  const { default: SpoilerText } = await import('@/components/SpoilerText.vue');
+  return {
+    default: defineComponent({
+      setup() {
+        mounts.log.push('shelves');
+        return () =>
+          h('div', { 'data-panel': 'shelves' }, h(SpoilerText, { value: 'secret', revealLabel: 'Show token' }));
+      }
+    })
+  };
+});
 vi.mock('@/features/settings/components/ThemePanel.vue', () => stubPanel('theme'));
+
+const host = vi.hoisted(() => ({ platform: {} as Record<string, unknown>, mobile: false }));
+vi.mock('@/providers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers')>()),
+  isMobileRuntime: () => host.mobile
+}));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => host.platform }));
 
 vi.mock('@/composables/useWriteAccess', async () => {
   const { ref: r } = await import('vue');
@@ -124,6 +143,8 @@ afterEach(() => {
   active = null;
   delete window.plainshelfDemo;
   form.loadFailed = false;
+  host.platform = {};
+  host.mobile = false;
   vi.clearAllMocks();
 });
 
@@ -132,6 +153,29 @@ function retryButton(host: HTMLElement): HTMLButtonElement | undefined {
     (button) => button.textContent?.trim() === 'Retry'
   );
 }
+
+describe('SettingsPage PDF choice', () => {
+  it.each([
+    ['shows', 'can', { openSourceExternally: vi.fn() }, true],
+    ['hides', 'cannot', {}, false]
+  ])('%s it where the platform %s open other programs', async (_verb, _can, platform, shown) => {
+    host.platform = platform;
+    const { host: page } = await mountSettings();
+
+    expect(page.querySelector('[data-panel="pdf-open"]') !== null).toBe(shown);
+  });
+});
+
+describe('SettingsPage reading tab on Android', () => {
+  it('leaves out the reader launch choice and keeps the rest', async () => {
+    host.mobile = true;
+    host.platform = { openSourceExternally: vi.fn() };
+    const { host: page } = await mountSettings();
+    await selectTab(page, 'Reading');
+
+    expect(panelsByTab(page).visible).toEqual([['pdf-open', 'page-turn', 'read-history']]);
+  });
+});
 
 describe('SettingsPage retry', () => {
   it('hides Retry while the settings loaded', async () => {
@@ -163,6 +207,19 @@ describe('SettingsPage tabs', () => {
     }
 
     expect(mounts.log).toEqual(mountedOnce);
+  });
+
+  it('covers a revealed token again after leaving its tab', async () => {
+    const { host } = await mountSettings();
+    const panel = host.querySelector('[data-panel="shelves"]')!;
+    panel.querySelector('button')!.click();
+    await nextTick();
+    expect(panel.textContent).toBe('secret');
+
+    await selectTab(host, 'System');
+    await selectTab(host, 'Shelves');
+
+    expect(panel.textContent).not.toContain('secret');
   });
 
   it('loads the server settings once for the page, not once per tab visit', async () => {

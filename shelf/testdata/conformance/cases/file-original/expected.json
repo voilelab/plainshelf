@@ -1,0 +1,185 @@
+{
+  "folders": [
+    "/",
+    "Originals"
+  ],
+  "folder_meta": {},
+  "books": [
+    {
+      "path": "books/Originals/beside-text.bookpkg",
+      "folders": [
+        "Originals"
+      ],
+      "id": "f3m8qz2kx7wd5tnc",
+      "title": "Beside text",
+      "format": "md",
+      "authors": [
+        "M. Sato"
+      ],
+      "tags": [],
+      "identifiers": {},
+      "language": "",
+      "comments": "",
+      "star": 0,
+      "created_at": "2026-04-12T08:00:00Z",
+      "updated_at": "",
+      "published_at": "",
+      "cover": "",
+      "cover_present": false,
+      "schema_version_on_disk": 1,
+      "read_only": false,
+      "nsfw": false,
+      "current_source_field": "",
+      "current_source": "20260412-080000",
+      "sources": [
+        {
+          "id": "20260412-080000",
+          "schema_version": 1,
+          "created_at": "2026-04-12T08:00:00Z",
+          "comment": "",
+          "format": "md",
+          "page_direction": "",
+          "md5_hash": "6b504982520a34c599e4cd1b37e8893e",
+          "has_content": true,
+          "line_count": 1,
+          "char_count": 15,
+          "assets": [],
+          "pages": [],
+          "unlisted": [],
+          "size_bytes": 15
+        },
+        {
+          "id": "20260412-090000",
+          "schema_version": 1,
+          "created_at": "2026-04-12T09:00:00Z",
+          "comment": "",
+          "format": "file",
+          "page_direction": "",
+          "md5_hash": "e263ca94426fc36e5a653e2f66bda224",
+          "has_content": true,
+          "line_count": 1,
+          "char_count": 0,
+          "assets": [
+            "Later copy.xyz"
+          ],
+          "pages": [],
+          "unlisted": [],
+          "size_bytes": 41
+        }
+      ]
+    },
+    {
+      "path": "books/Originals/no-pointer.bookpkg",
+      "folders": [
+        "Originals"
+      ],
+      "id": "h6r4vy9pb2sg8jxe",
+      "title": "No pointer",
+      "format": "file",
+      "authors": [
+        "M. Sato"
+      ],
+      "tags": [],
+      "identifiers": {},
+      "language": "",
+      "comments": "",
+      "star": 0,
+      "created_at": "2026-04-12T08:00:00Z",
+      "updated_at": "",
+      "published_at": "",
+      "cover": "",
+      "cover_present": false,
+      "schema_version_on_disk": 1,
+      "read_only": false,
+      "nsfw": false,
+      "current_source_field": "",
+      "current_source": "20260412-080000",
+      "sources": [
+        {
+          "id": "20260412-080000",
+          "schema_version": 1,
+          "created_at": "2026-04-12T08:00:00Z",
+          "comment": "",
+          "format": "file",
+          "page_direction": "",
+          "md5_hash": "a165b0c48efd38c3c2725a282922c6f1",
+          "has_content": true,
+          "line_count": 1,
+          "char_count": 0,
+          "assets": [
+            "README"
+          ],
+          "pages": [],
+          "unlisted": [],
+          "size_bytes": 33
+        },
+        {
+          "id": "20260412-090000",
+          "schema_version": 1,
+          "created_at": "2026-04-12T09:00:00Z",
+          "comment": "",
+          "format": "epub",
+          "page_direction": "",
+          "md5_hash": "e77a6faa7da77ef7051f82b1362783bc",
+          "has_content": true,
+          "line_count": 1,
+          "char_count": 0,
+          "assets": [
+            "Later.epub"
+          ],
+          "pages": [],
+          "unlisted": [],
+          "size_bytes": 37
+        }
+      ]
+    },
+    {
+      "path": "books/Originals/only-file.bookpkg",
+      "folders": [
+        "Originals"
+      ],
+      "id": "c9t5wn3hd7kq2zmf",
+      "title": "Only a file",
+      "format": "file",
+      "authors": [
+        "M. Sato"
+      ],
+      "tags": [],
+      "identifiers": {},
+      "language": "",
+      "comments": "",
+      "star": 0,
+      "created_at": "2026-04-12T08:00:00Z",
+      "updated_at": "",
+      "published_at": "",
+      "cover": "",
+      "cover_present": false,
+      "schema_version_on_disk": 1,
+      "read_only": false,
+      "nsfw": false,
+      "current_source_field": "20260412-080000",
+      "current_source": "20260412-080000",
+      "sources": [
+        {
+          "id": "20260412-080000",
+          "schema_version": 1,
+          "created_at": "2026-04-12T08:00:00Z",
+          "comment": "",
+          "format": "file",
+          "page_direction": "",
+          "md5_hash": "4df877203898d4cb76d5ec649029bd0d",
+          "has_content": true,
+          "line_count": 1,
+          "char_count": 0,
+          "assets": [
+            "book.xyz"
+          ],
+          "pages": [],
+          "unlisted": [],
+          "size_bytes": 35
+        }
+      ]
+    }
+  ],
+  "book_caches": []
+}

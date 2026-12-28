@@ -107,9 +107,9 @@ The zip may be at most 512 MiB.
 
 ## Add more shelves
 
-**Settings → Shelves → Add a shelf** adds shelves beside **Demo Shelf**. Switch
-between them with the shelf menu at the top of the sidebar. Choose where the new
-shelf lives:
+**Settings → Shelves → Add a shelf** adds shelves beside **Demo Shelf** and
+switches to the new one. Change shelves with the menu at the top of the sidebar.
+Choose where the new shelf lives:
 
 - **In this browser** keeps it in the browser's storage, like Demo Shelf, with
   the [same limits](#where-your-library-is-kept).
@@ -158,7 +158,7 @@ Keep in mind:
   without covers.
 - **Not every browser is tested.** Chromium runs the demo's automated check on
   every change, and Firefox runs it nightly. Safari's storage has not been
-  verified, because the WebKit engine used in testing does not provide it.
+  verified, because the automated WebKit check runs without persistent storage.
 
 For daily use, [install PlainShelf](installation.md). Your files then live in a
 folder you control and can back up, rather than inside a browser.

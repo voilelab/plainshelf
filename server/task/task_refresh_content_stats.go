@@ -127,16 +127,9 @@ func (t *refreshContentStatsTask) refreshCurrentSourceContentStats(bookID string
 		return util.Errorf("%w", err)
 	}
 
-	source, err := book.GetSource(book.CurrentSource())
-	if err != nil {
+	if _, err := t.shelf.RefreshSourceMeta(bookID, book.CurrentSource()); err != nil {
 		return util.Errorf("%w", err)
 	}
-
-	if err := source.RefreshContentMetadata(); err != nil {
-		return util.Errorf("%w", err)
-	}
-
-	t.shelf.RefreshBookCharCount(bookID)
 	return nil
 }
 

@@ -4,17 +4,17 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"os"
 
 	"github.com/voilelab/plainshelf/internal/cbz"
 	"github.com/voilelab/plainshelf/internal/epub"
+	"github.com/voilelab/plainshelf/internal/fb2"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/shelf"
 )
 
 const maxDeriveRequestBytes = 64 << 10
 
-var errNotArchiveSource = util.NewError("only an epub or cbz source can be converted again")
+var errNotArchiveSource = util.NewError("only an epub, cbz or fb2 original can be converted")
 
 type deriveSourceRequest struct {
 	Strategy   *epub.Strategy `json:"strategy"`
@@ -30,8 +30,9 @@ func (h *importHandlers) deriveSource(w http.ResponseWriter, r *http.Request) {
 		h.writeErr(w, r, err, "failed to convert the original")
 		return
 	}
-	if !source.HoldsArchive() {
-		h.writeErr(w, r, errNotArchiveSource, "failed to convert the original")
+	format, err := derivableFormat(source)
+	if err != nil {
+		h.writeErr(w, r, err, "failed to convert the original")
 		return
 	}
 
@@ -50,6 +51,13 @@ func (h *importHandlers) deriveSource(w http.ResponseWriter, r *http.Request) {
 		strategy = inheritOptionalImportFields(*request.Strategy, strategy)
 	}
 
+	if format == formatFB2 {
+		if strategy, err = fb2Strategy(strategy, request.Strategy == nil); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+	}
+
 	original, err := openOriginal(source)
 	if err != nil {
 		h.writeErr(w, r, err, "failed to open the original")
@@ -57,70 +65,107 @@ func (h *importHandlers) deriveSource(w http.ResponseWriter, r *http.Request) {
 	}
 	defer original.close()
 
-	derived, err := h.derive(book, source.GetMeta().Format, original, strategy)
+	derived, err := h.convertOriginal(format, original, strategy)
 	if comicDefaultMissed(strategy, request.Strategy == nil, err) {
 		strategy.Preset = epub.PresetMarkdown
-		derived, err = h.derive(book, source.GetMeta().Format, original, strategy)
+		derived, err = h.convertOriginal(format, original, strategy)
 	}
 	if err != nil {
-		h.writeDeriveError(w, r, err)
+		h.writeDeriveError(w, r, err, format)
 		return
 	}
 
-	if request.SetCurrent {
-		if err := book.SetCurrentSource(derived.ID()); err != nil {
-			if cleanupErr := book.DeleteSource(derived.ID()); cleanupErr != nil {
-				h.Error("failed to roll back derived source", "source_id", derived.ID(), "error", cleanupErr)
-			}
-			h.writeErr(w, r, err, "failed to activate the converted source")
-			return
-		}
-	}
-	shelfData.RefreshBookCharCount(book.ID())
+	defer derived.discard()
 
-	h.writeJSON(w, http.StatusCreated, derived.GetMeta())
+	created, err := shelfData.AddSource(book.ID(), request.SetCurrent, derived.write)
+	if err != nil {
+		h.writeErr(w, r, err, "failed to convert the original")
+		return
+	}
+
+	h.writeJSON(w, http.StatusCreated, created)
 }
 
-func (h *importHandlers) derive(book *shelf.Book, format string, original *openedOriginal, strategy epub.Strategy) (*shelf.Source, error) {
+type convertedSource struct {
+	write   func(*shelf.Book) (*shelf.Source, error)
+	discard func()
+}
+
+func (h *importHandlers) convertOriginal(format string, original *openedOriginal, strategy epub.Strategy) (*convertedSource, error) {
 	if format == shelf.BookFormatCBZ {
 		parsed, err := cbz.Open(original, original.size)
 		if err != nil {
-			return nil, &cbzInputError{err}
+			return nil, &importInputError{cause: err}
 		}
-		return writeStagedPages(book, parsed.Pages, parsed.Direction, func(err error) error { return &cbzInputError{err} })
+		return convertToPages(parsed.Pages, parsed.Direction)
+	}
+
+	if format == formatFB2 {
+		parsed, err := fb2.Parse(original, original.size, strategy.ParseOptions())
+		if err != nil {
+			return nil, &importInputError{cause: err}
+		}
+		return h.convertToText("FB2", parsed, strategy), nil
 	}
 
 	if strategy.Preset == epub.PresetImages {
 		parsed, err := epub.ParseComic(original, original.size)
 		if err != nil {
-			return nil, &epubInputError{cause: err}
+			return nil, &importInputError{cause: err}
 		}
-		return writeStagedPages(book, parsed.Pages, parsed.Direction, func(err error) error { return &epubInputError{cause: err} })
+		return convertToPages(parsed.Pages, parsed.Direction)
 	}
 
 	parsed, err := epub.Parse(original, original.size, strategy.ParseOptions())
 	if err != nil {
-		return nil, &epubInputError{cause: err}
+		return nil, &importInputError{cause: err}
 	}
-	return h.writeEPUBSource(book, parsed, epub.Render(parsed, strategy))
+	return h.convertToText("EPUB", parsed, strategy), nil
 }
 
-func writeStagedPages(book *shelf.Book, pages []cbz.Page, direction string, inputErr func(error) error) (*shelf.Source, error) {
-	staged, err := stagePages(pages, inputErr)
+func derivableFormat(source *shelf.Source) (string, error) {
+	if source.HoldsArchive() {
+		return source.GetMeta().Format, nil
+	}
+	if !source.HoldsAnyFile() {
+		return "", errNotArchiveSource
+	}
+	name, err := source.OriginalFileName()
+	if err != nil {
+		return "", err
+	}
+	if !isFB2Filename(name) {
+		return "", errNotArchiveSource
+	}
+	return formatFB2, nil
+}
+
+func (h *importHandlers) convertToText(kind string, parsed *epub.Book, strategy epub.Strategy) *convertedSource {
+	rendered := epub.Render(parsed, strategy)
+	return &convertedSource{
+		write: func(book *shelf.Book) (*shelf.Source, error) {
+			return h.writeConvertedSource(book, kind, parsed, rendered)
+		},
+		discard: func() {},
+	}
+}
+
+func convertToPages(pages []cbz.Page, direction string) (*convertedSource, error) {
+	staged, err := stagePages(pages)
 	if err != nil {
 		return nil, err
 	}
-	defer staged.remove()
-	return staged.writeSource(book, direction)
+	return &convertedSource{
+		write: func(book *shelf.Book) (*shelf.Source, error) {
+			return staged.writeSource(book, direction)
+		},
+		discard: staged.remove,
+	}, nil
 }
 
-func (h *importHandlers) writeDeriveError(w http.ResponseWriter, r *http.Request, err error) {
-	if _, ok := errors.AsType[*cbzInputError](err); ok {
-		http.Error(w, "failed to convert cbz: "+err.Error(), http.StatusBadRequest)
-		return
-	}
-	if isEPUBInputError(err) {
-		http.Error(w, "failed to convert epub: "+err.Error(), http.StatusBadRequest)
+func (h *importHandlers) writeDeriveError(w http.ResponseWriter, r *http.Request, err error, format string) {
+	if _, ok := errors.AsType[*importInputError](err); ok {
+		http.Error(w, "failed to convert "+format+": "+err.Error(), http.StatusBadRequest)
 		return
 	}
 	h.writeErr(w, r, err, "failed to convert the original")
@@ -146,18 +191,9 @@ func openOriginal(source *shelf.Source) (*openedOriginal, error) {
 	}
 	defer asset.File.Close()
 
-	spool, err := os.CreateTemp("", "plainshelf-original-")
+	spool, err := spoolToTemp(asset.File)
 	if err != nil {
 		return nil, err
 	}
-	discard := func() {
-		spool.Close()
-		os.Remove(spool.Name())
-	}
-	size, err := io.Copy(spool, asset.File)
-	if err != nil {
-		discard()
-		return nil, err
-	}
-	return &openedOriginal{ReaderAt: spool, size: size, close: discard}, nil
+	return &openedOriginal{ReaderAt: spool, size: spool.Size(), close: spool.discard}, nil
 }

@@ -370,7 +370,7 @@ watch(() => [props.bookId, props.sourceId] as const, reload, { immediate: true }
 @media (hover: hover) {
   .page-grid[data-testid='page-grid'] .page-actions .icon-button {
     opacity: 0;
-    transition: opacity 0.12s;
+    transition: opacity var(--motion-fast) var(--ease-standard);
   }
 
   .page-grid[data-testid='page-grid'] .page-cell:is(:hover, :focus-within, .selected) .icon-button {

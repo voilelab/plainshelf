@@ -14,7 +14,7 @@ vi.mock('@/providers', () => ({
 }));
 
 vi.mock('@/i18n', () => ({
-  t: (key: string) => key
+  t: (key: string, params?: { files?: string }) => (params?.files ? `${key} ${params.files}` : key)
 }));
 
 import { useImportBook, type ImportUnit } from './useImportBook';
@@ -41,6 +41,56 @@ describe('useImportBook', () => {
     const result = await book.submitFiles('/');
     expect(result?.successCount).toBe(1);
     expect(mocks.importBook).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['Novel.fb2.zip', 'Novel'],
+    ['Vol.1.AZW3', 'Vol.1'],
+    ['Comic.cbr', 'Comic']
+  ])('uploads %s titled %s', async (name, title) => {
+    mocks.importBook.mockResolvedValue({ id: 'kept' });
+    const book = useImportBook();
+    book.setBookFiles([bookFile(name)]);
+    await book.submitFiles('/');
+    expect(mocks.importBook).toHaveBeenCalledWith(expect.objectContaining({ title, strategy: undefined }));
+  });
+
+  it('names the FB2 files that were only kept', async () => {
+    mocks.importBook.mockResolvedValueOnce({ id: 'a', format: 'file' }).mockResolvedValueOnce({ id: 'b', format: 'md' });
+    mocks.importBook.mockResolvedValueOnce({ id: 'c', format: 'file' });
+    const book = useImportBook();
+    book.setBookFiles([bookFile('a.fb2'), bookFile('b.fbz'), bookFile('c.mobi')]);
+    const result = await book.submitFiles('/');
+    expect(result?.failedCount).toBe(0);
+    expect(book.notice.value).toBe('libraryForms.importBook.results.notConverted a.fb2');
+    book.setBookFiles([]);
+    expect(book.notice.value).toBe('');
+  });
+
+  it('names a desktop FB2 file that was only kept', async () => {
+    mocks.importBookFromLocalPath.mockResolvedValueOnce({ id: 'a', format: 'file' });
+    const book = useImportBook();
+    await book.submitLocalPaths(['/books/a.fb2.zip'], '/');
+    expect(book.notice.value).toBe('libraryForms.importBook.results.notConverted a.fb2.zip');
+  });
+
+  it.each([['plain', 'plain'], ['images', 'markdown']] as const)('sends a chosen %s layout for FB2 as %s', async (chosen, sent) => {
+    mocks.importBook.mockResolvedValue({ id: 'a' });
+    const book = useImportBook();
+    book.setEpubStrategy({ preset: chosen, include_description: false });
+    book.setBookFiles([bookFile('a.fb2')]);
+    await book.submitFiles('/');
+    expect(mocks.importBook).toHaveBeenCalledWith(
+      expect.objectContaining({ strategy: { preset: sent, include_description: false } })
+    );
+  });
+
+  it.each(['a.zip', 'a.doc', 'a.docm', 'a.html'])('never sends %s', async (name) => {
+    const book = useImportBook();
+    book.setBookFiles([bookFile(name)]);
+    const result = await book.submitFiles('/');
+    expect(result?.failedCount).toBe(1);
+    expect(mocks.importBook).not.toHaveBeenCalled();
   });
 
   it('advances the N / M progress as each file finishes', async () => {
@@ -129,6 +179,57 @@ describe('useImportBook', () => {
     expect(book.error.value).toBe('libraryForms.importBook.errors.someFailed');
   });
 
+  it('retries only the files that did not import', async () => {
+    mocks.importBook
+      .mockResolvedValueOnce({ id: 'id-a' })
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValueOnce({ id: 'id-b' });
+
+    const book = useImportBook();
+    book.setBookFiles([bookFile('a.txt'), bookFile('b.txt')]);
+    expect(book.canRetry.value).toBe(false);
+    await book.submitFiles('/');
+    expect(book.canRetry.value).toBe(true);
+
+    const result = await book.retry();
+
+    expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['a.txt', 'b.txt', 'b.txt']);
+    expect(result).toMatchObject({ total: 2, successCount: 2, failedCount: 0, firstImportedId: 'id-a' });
+    expect(book.error.value).toBe('');
+    expect(book.canRetry.value).toBe(false);
+  });
+
+  it('retries failed desktop paths in the same folder', async () => {
+    mocks.importBookFromLocalPath
+      .mockResolvedValueOnce({ id: 'id-a' })
+      .mockResolvedValueOnce({ error: 'boom' })
+      .mockResolvedValueOnce({ id: 'id-b' });
+
+    const book = useImportBook();
+    await book.submitLocalPaths(['/tmp/a.txt', '/tmp/b.txt'], '/novels');
+    const result = await book.retry();
+
+    expect(mocks.importBookFromLocalPath.mock.calls.map(([path]) => path)).toEqual([
+      '/tmp/a.txt',
+      '/tmp/b.txt',
+      '/tmp/b.txt'
+    ]);
+    expect(mocks.importBookFromLocalPath.mock.lastCall?.[1]).toBe(mocks.importBookFromLocalPath.mock.calls[0][1]);
+    expect(result?.successCount).toBe(2);
+  });
+
+  it('forgets the failed batch once other files are chosen', async () => {
+    mocks.importBook.mockRejectedValueOnce(new Error('boom'));
+    const book = useImportBook();
+    book.setBookFiles([bookFile('a.txt')]);
+    await book.submitFiles('/');
+
+    book.setBookFiles([bookFile('b.txt')]);
+
+    expect(book.canRetry.value).toBe(false);
+    await expect(book.retry()).resolves.toBeNull();
+  });
+
   it('leaves single-file import wording unchanged', async () => {
     mocks.importBook.mockResolvedValue({ id: 'id-a' });
 
@@ -146,8 +247,8 @@ describe('useImportBook', () => {
   it('classifies an abort-driven executor rejection as cancelled', async () => {
     const executor = vi.fn((unit: ImportUnit, signal: AbortSignal) =>
       unit.filename === 'a'
-        ? Promise.resolve('id-a')
-        : new Promise<string>((_, reject) => {
+        ? Promise.resolve({ id: 'id-a' })
+        : new Promise<never>((_, reject) => {
             signal.addEventListener('abort', () => reject(new Error('aborted')));
           })
     );
@@ -321,7 +422,7 @@ describe('useImportBook', () => {
       [{ filename: 'x', title: 'X' }, { filename: 'y', title: 'Y' }],
       async () => {
         book.abort();
-        return 'id-x';
+        return { id: 'id-x' };
       }
     );
 
@@ -330,7 +431,7 @@ describe('useImportBook', () => {
   });
 
   it('drives an arbitrary executor without touching File uploads', async () => {
-    const executor = vi.fn(async (unit: ImportUnit) => `id-${unit.filename}`);
+    const executor = vi.fn(async (unit: ImportUnit) => ({ id: `id-${unit.filename}` }));
     const units: ImportUnit[] = [
       { filename: 'x', title: 'X' },
       { filename: 'y', title: 'Y' }

@@ -14,6 +14,8 @@ type (
 	NewSourceOptions = bookpkg.NewSourceOptions
 	PageList         = bookpkg.PageList
 	Page             = bookpkg.Page
+	SourceDownload   = bookpkg.SourceDownload
+	PackageDownload  = bookpkg.PackageDownload
 )
 
 const (
@@ -33,6 +35,7 @@ const (
 	BookFormatPDF      = bookpkg.BookFormatPDF
 	BookFormatEPUB     = bookpkg.BookFormatEPUB
 	BookFormatCBZ      = bookpkg.BookFormatCBZ
+	BookFormatFile     = bookpkg.BookFormatFile
 )
 
 var (
@@ -55,6 +58,9 @@ var (
 	ErrInvalidPageDirection           = bookpkg.ErrInvalidPageDirection
 	ErrFileSourceReadOnly             = bookpkg.ErrFileSourceReadOnly
 	ErrArchiveNotCurrent              = bookpkg.ErrArchiveNotCurrent
+	ErrFileNotCurrent                 = bookpkg.ErrFileNotCurrent
+	ErrPackageChanged                 = bookpkg.ErrPackageChanged
+	ErrPackageLink                    = bookpkg.ErrPackageLink
 )
 
 type MalformedMetadataError = bookpkg.MalformedMetadataError
@@ -62,6 +68,8 @@ type MalformedMetadataError = bookpkg.MalformedMetadataError
 var IsSupportedImageExt = bookpkg.IsSupportedImageExt
 
 var IsFileFormat = bookpkg.IsFileFormat
+
+var OriginalFileExt = bookpkg.OriginalFileExt
 
 var FormatHoldsText = shelfutil.FormatHoldsText
 

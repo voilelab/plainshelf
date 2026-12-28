@@ -154,7 +154,8 @@ not the API; see [the read-only WebDAV export](#the-read-only-webdav-export). Wh
   hard-coded (`desktop/app.go`). Under `none` the middleware returns before the
   `Host` check, the token check, the origin allowlist and CORS
   (`server/security.go`), so its API has no token and no origin check. The static browser-hardening headers
-  (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) are still set.
+  (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+  `Permissions-Policy`) are still set.
 - The **standalone reader** does not go through `server/security.go` at all. It
   serves its own `readerapi` handler from the Wails asset server
   (`reader/main.go`), so it has no `security.mode` to set, and likewise no token
@@ -341,6 +342,46 @@ same reason a safe default is not a choice worth offering.
 file path, the listen address, the server's private LAN addresses and the
 origin list behind **Settings → Shelves → Network access**. None of that is
 shelf content, and it never includes the token.
+
+## Requests to other websites
+
+Reading a book never makes PlainShelf contact a website, whatever the text links
+to. The server fetches an address found in a book in one case only: you press
+**Download** under [External
+images](library-and-reader.md#keeping-external-images-with-a-book) in the source
+editor. The page cannot fetch the images itself, because its content security
+policy limits it to its own server.
+
+A book's text is not trusted, and a link in it could point at your router or
+another service on your network. The request is limited to prevent that:
+
+- It is a write, so it needs the token and is refused in read-only mode.
+- The address must appear as an image in that Markdown source. The API is not a
+  general proxy.
+- Loopback, private, link-local and other reserved addresses are refused. The
+  check runs on the address actually connected to, for the first request and for
+  every redirect, so a host name that resolves to a private address is refused
+  as well.
+- The transfer has a time limit and a 20 MB limit, and the file's own bytes must
+  be a JPG, PNG, WebP or GIF. The `Content-Type` a site declares is ignored.
+
+The check needs to see the real address, so proxy settings in the environment
+are not used for these downloads.
+
+## Showing an original EPUB
+
+The web app can show a kept EPUB with its own markup and styles, which are not
+trusted either. Each section is rendered in an iframe whose `sandbox` does not
+include `allow-scripts`, so scripts, event attributes and `javascript:` links in
+the book do not run and cannot read the token. The frame inherits the page's
+content security policy, which blocks images, fonts, styles and frames from
+other addresses. For the book's own styles and fonts, which are unpacked in the
+browser, that policy allows `blob:` in `style-src` and `font-src`; `script-src`
+does not allow it. Preconnect and prefetch hints, nested frames and links to
+other websites are removed before a section is shown, because a browser may open
+a connection for them that the policy does not stop.
+
+The browser demo is hosted without that policy, so it does not offer the view.
 
 ## Where credentials live
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foldForSearch } from './searchFold';
+import { foldForSearch, foldWithOffsets } from './searchFold';
 
 function sameFold(a: string, b: string): void {
   expect(foldForSearch(a)).toBe(foldForSearch(b));
@@ -65,5 +65,29 @@ describe('foldForSearch', () => {
   it('drops invisible characters', () => {
     sameFold('pl­ain​shelf', 'plainshelf');
     sameFold('葛\u{e0100}', '葛');
+  });
+});
+
+describe('foldWithOffsets', () => {
+  it.each([
+    '臺灣\r\n\r\n的  頭髮',
+    'ＡＢＣ　１２３',
+    'ｶﾞｸとガク',
+    'Cafe\u0301 naïve Straße Æsir',
+    'J·K‧羅琳',
+    '\u1112\u1161\u11ab글 한글',
+    'zero\u200bwidth ﬁne ㍿ 𠮷野家',
+    'ΟΔΟΣ ΟΔΟΣ.'
+  ])('folds %j the same way as the library search', (text) => {
+    expect(foldWithOffsets(text).text.trim()).toBe(foldForSearch(text));
+  });
+
+  it('points every folded character back at the source', () => {
+    const source = 'aß\r\n\r\nｶﾞ𠮷';
+    const { text, starts, ends } = foldWithOffsets(source);
+    expect([...text].length).toBe(6);
+    expect(starts.map((start, index) => source.slice(start, ends[index]))).toEqual([
+      'a', 'ß', 'ß', '\r\n\r\n', 'ｶﾞ', '𠮷', '𠮷'
+    ]);
   });
 });

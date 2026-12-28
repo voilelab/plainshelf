@@ -3,6 +3,7 @@ import {
   ROOT_FOLDER_FILTER,
   booksRouteForFolderPath,
   buildFolderTreeNodes,
+  createdFolderDestination,
   flattenFolderTreePaths
 } from './folders';
 
@@ -67,5 +68,15 @@ describe('flattenFolderTreePaths', () => {
     const options = flattenFolderTreePaths(buildFolderTreeNodes(['b', 'a', 'a/z', 'a/m']));
 
     expect(options.map((option) => option.path)).toEqual(['a', 'a/m', 'a/z', 'b']);
+  });
+});
+
+describe('createdFolderDestination', () => {
+  it('creates a child beneath the folder whose context menu was used', () => {
+    expect(createdFolderDestination('fiction/classics', 'Novellas')).toBe('fiction/classics/Novellas');
+  });
+
+  it('creates a top-level folder from the All books context menu', () => {
+    expect(createdFolderDestination('/', 'Fiction')).toBe('Fiction');
   });
 });

@@ -75,7 +75,7 @@
     :open="showAddShelfModal"
     :title="t('settings.shelves.addShelfTitle')"
     :confirm-text="newShelfLocationMode === 'qr' ? t('settings.shelves.qrConfirm') : t('settings.shelves.addShelfSubmit')"
-    :cancel-text="t('common.cancel')"
+    :cancel-text="qrImported ? t('settings.shelves.qrDone') : t('common.cancel')"
     :busy-text="t('settings.shelves.addShelfAdding')"
     :busy="addingShelf"
     :confirm-disabled="!canSubmitAddShelf"
@@ -269,7 +269,11 @@
                 class="settings-message settings-message-error"
                 role="alert"
               >
-                {{ t('settings.shelves.folderNeedsPermission') }}
+                {{
+                  browserStorage
+                    ? t('settings.shelves.folderNeedsPermission')
+                    : t('settings.shelves.localOpenFailedReason', { reason: shelf.open_error })
+                }}
               </p>
               <template v-if="shelf.source">
                 <p class="setting-description">{{ shelf.source }} · {{ shelf.url }}</p>
@@ -466,6 +470,10 @@ const {
   onSubmitModifyShelf
 } = useShelfManagement();
 
+const qrImported = computed(() =>
+  qrResults.value.some((result) => result.status === 'added' || result.status === 'exists')
+);
+
 interface LocationOption {
   value: 'new' | 'existing' | 'remote';
   label: string;
@@ -572,7 +580,9 @@ watch(addShelfStep, async (step) => {
   document.querySelector<HTMLElement>(`#${addShelfNameId}, #${addShelfQRId}`)?.focus();
 });
 
-const exportableShelves = computed(() => shelves.value.filter((shelf) => !shelf.readOnly));
+const exportableShelves = computed(() => 
+  shelves.value.filter((shelf) => !shelf.readOnly && !shelf.open_error)
+);
 
 async function onExportBookCache(): Promise<void> {
   bookCacheError.value = '';

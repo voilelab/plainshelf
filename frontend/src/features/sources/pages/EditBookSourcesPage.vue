@@ -42,6 +42,25 @@
       @cancel="closeConversionModal"
       @create="submitConversion"
     />
+    <ExternalImagesModal
+      :step="externalImages.step.value"
+      :image-count="externalImages.images.value.length"
+      :sites="externalImages.sites.value"
+      :processed="externalImages.processed.value"
+      :queued="externalImages.queued.value"
+      :current-host="externalImages.currentHost.value"
+      :downloaded-count="externalImages.downloadedCount.value"
+      :failures="externalImages.failures.value"
+      :deletions="externalImages.deletions.value"
+      :applying="externalImages.applying.value"
+      :apply-error="externalImages.applyError.value"
+      @close="externalImages.close"
+      @download="externalImages.download"
+      @retry="externalImages.retry"
+      @choose="externalImages.chooseDeletion"
+      @choose-all="externalImages.chooseDeletionForAll"
+      @apply="externalImages.apply"
+    />
     <ConfirmModal
       :open="pendingRenameChapterIndex !== null"
       :title="t('sources.page.renameChapter.title')"
@@ -81,6 +100,18 @@
       <div class="topbar-source" :title="activeSourceId || '-'">{{ activeSourceId ? sourceDisplayName(activeSourceId) : '-' }}</div>
 
       <div class="topbar-spacer"></div>
+
+      <p v-if="downloadError" class="topbar-message download-error" role="alert">{{ downloadError }}</p>
+      <button
+        v-if="activeSourceId"
+        class="button"
+        type="button"
+        data-testid="source-download"
+        :disabled="downloading || isDirty"
+        @click="downloadSource(bookId, activeSourceId)"
+      >
+        {{ downloading ? t('fileDownload.busy') : downloadLabel }}
+      </button>
 
       <p v-if="isFileSource" class="topbar-message">{{ t('sources.fileSource.readOnly') }}</p>
       <template v-else-if="!isImagesSource">
@@ -149,9 +180,9 @@
           @set-current="onSetCurrentSource"
         />
         <div v-else-if="isFileSource && activeSourceId" class="file-source-notice" data-testid="file-source-notice">
-          <p>{{ isArchiveSource ? t('sources.fileSource.archiveNotice') : t('sources.fileSource.notice') }}</p>
+          <p>{{ fileNotice }}</p>
           <button
-            v-if="writesEnabled && !isArchiveSource && activeSourceId !== book?.current_source"
+            v-if="writesEnabled && canMakeFileCurrent && activeSourceId !== book?.current_source"
             class="button"
             type="button"
             :disabled="settingCurrent"
@@ -160,8 +191,8 @@
             {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
           </button>
           <ArchiveDeriveForm
-            v-if="isArchiveSource && writesEnabled"
-            :format="activeSourceMeta?.format === 'cbz' ? 'cbz' : 'epub'"
+            v-if="derivableFormat && writesEnabled"
+            :format="derivableFormat"
             :busy="creating"
             :error="deriveError"
             @derive="onDeriveFromOriginal"
@@ -187,6 +218,16 @@
                 @click="onSetCurrentSource"
               >
                 {{ settingCurrent ? t('sources.editor.settingCurrent') : t('sources.editor.setCurrent') }}
+              </button>
+              <button
+                v-if="externalImageCount > 0"
+                class="button"
+                type="button"
+                data-testid="external-images"
+                :disabled="isDirty || saving || creating"
+                @click="openExternalImages"
+              >
+                {{ t('sources.externalImages.button', { count: externalImageCount }) }}
               </button>
               <button
                 class="button find-toggle"
@@ -249,7 +290,9 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
 import ConfirmModal from '@/components/ConfirmModal.vue';
+import { useBookActions } from '@/composables/useBookActions';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
+import { useDownloadLabel } from '@/composables/useDownloadLabel';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import { useWriteAccess } from '@/composables/useWriteAccess';
@@ -260,6 +303,7 @@ import {
 } from '@/utils/markdownChapters';
 import ArchiveDeriveForm from '@/features/sources/components/ArchiveDeriveForm.vue';
 import ChapterOutline from '@/features/sources/components/ChapterOutline.vue';
+import ExternalImagesModal from '@/features/sources/components/ExternalImagesModal.vue';
 import PageListEditor from '@/features/sources/components/PageListEditor.vue';
 import SourceConversionModal, {
   type SourceConversionKind
@@ -267,6 +311,7 @@ import SourceConversionModal, {
 import SourceEditor from '@/features/sources/components/SourceEditor.vue';
 import SourceFormatActions from '@/features/sources/components/SourceFormatActions.vue';
 import SourceList from '@/features/sources/components/SourceList.vue';
+import { useExternalImages } from '@/features/sources/composables/useExternalImages';
 import { useSourceEditorSession } from '@/features/sources/composables/useSourceEditorSession';
 import type {
   SourceDocumentEdit,
@@ -280,9 +325,14 @@ import {
   type SourceTextEdit
 } from '@/features/sources/utils/chapterEdits';
 import { useI18n } from '@/i18n';
-import { isArchiveFormat, isFileFormat, type DeriveSourceOptions } from '@/types/source';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
+import {
+  isArchiveFormat, isFB2File, isFileFormat, isReadableFormat, originalFileName,
+  type DerivableFormat, type DeriveSourceOptions
+} from '@/types/source';
+import { findExternalImages } from '@/features/sources/utils/externalImages';
 import { countTextChapters } from '@/features/sources/utils/sourceConversions';
-import { sourceLabel } from '@/features/sources/utils/sourceLabel';
+import { sourceLabel } from '@/utils/sourceLabel';
 
 const { t } = useI18n();
 
@@ -304,6 +354,7 @@ const {
   sources,
   activeSourceId,
   content,
+  savedContent,
   initialLoading,
   listLoading,
   contentLoading,
@@ -325,12 +376,16 @@ const {
   fetchInitial,
   loadSource,
   reloadSourceMeta,
+  reloadAfterImages,
   save: saveSource,
   setCurrentSource: onSetCurrentSource,
   createSource,
   createDerivedSource,
   deleteSource
 } = session;
+
+const { downloading, actionError: downloadError, downloadSource } = useBookActions();
+const { downloadLabel } = useDownloadLabel();
 
 const editorRef = ref<SourceEditorHandle | null>(null);
 const {
@@ -361,10 +416,30 @@ const caretOffset = ref(0);
 const isImagesSource = computed(() => activeSourceMeta.value?.format === 'images');
 const isFileSource = computed(() => isFileFormat(activeSourceMeta.value?.format));
 const isArchiveSource = computed(() => isArchiveFormat(activeSourceMeta.value?.format));
+const derivableFormat = computed<DerivableFormat | null>(() => {
+  const format = activeSourceMeta.value?.format;
+  if (isArchiveFormat(format)) return format;
+  return format === 'file' && isFB2File(originalFileName(content.value) ?? '') ? 'fb2' : null;
+});
+const fileNotice = computed(() => {
+  if (isArchiveSource.value) return t('sources.fileSource.archiveNotice');
+  return derivableFormat.value === 'fb2' ? t('sources.fileSource.fb2Notice') : t('sources.fileSource.notice');
+});
+const canMakeFileCurrent = computed(() =>
+  isReadableFormat(activeSourceMeta.value?.format)
+  || (!isArchiveSource.value && !sources.value.some((source) => isReadableFormat(source.format)))
+);
 const pendingDeleteIsArchive = computed(() =>
   isArchiveFormat(sources.value.find((source) => source.id === pendingDeleteSourceId.value)?.format)
 );
 const textChapterCount = computed(() => (activeFormat.value === 'txt' ? countTextChapters(content.value) : 0));
+const externalImages = useExternalImages(() => void reloadAfterImages());
+const canFetchImages = getPlatformCapabilities().shelves?.browserStorage !== true;
+const externalImageCount = computed(() =>
+  canFetchImages && writesEnabled.value && activeFormat.value === 'md'
+    ? findExternalImages(savedContent.value).length
+    : 0
+);
 const markdownSections = computed(() =>
   activeFormat.value === 'md'
     ? buildMarkdownEditorSections(content.value)
@@ -453,6 +528,16 @@ async function onConvertSource(kind: SourceConversionKind): Promise<void> {
   conversionKind.value = kind;
   conversionError.value = '';
   showConversionModal.value = true;
+}
+
+function openExternalImages(): void {
+  flushEditorDocument();
+  if (isDirty.value || !activeSourceId.value) return;
+  externalImages.open({
+    bookId: bookId.value,
+    sourceId: activeSourceId.value,
+    content: savedContent.value
+  });
 }
 
 function closeConversionModal(): void {
@@ -592,6 +677,7 @@ watch(
     showDeleteModal.value = false;
     pendingDeleteSourceId.value = '';
     showConversionModal.value = false;
+    externalImages.close();
     pendingRenameChapterIndex.value = null;
     pendingMergeChapterIndex.value = null;
     resetEditorView();
@@ -610,6 +696,8 @@ watch(
   min-height: 0;
   overflow: hidden;
   box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -661,6 +749,10 @@ watch(
 
 .topbar-message.dirty {
   color: var(--warning-text);
+}
+
+.topbar-message.download-error {
+  color: var(--danger-text);
 }
 
 .topbar-message.success {
@@ -790,7 +882,29 @@ watch(
     min-height: 56px;
     padding: 8px 12px;
     flex-wrap: wrap;
-    row-gap: 8px;
+    row-gap: 4px;
+  }
+
+  .topbar-title {
+    max-width: 40%;
+  }
+
+  .topbar-source {
+    flex: 1 1 0;
+    max-width: none;
+  }
+
+  .topbar-spacer {
+    flex-basis: 100%;
+  }
+
+  .topbar-message {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .topbar-message.download-error {
+    flex-basis: 100%;
   }
 
   .source-editor-workspace {

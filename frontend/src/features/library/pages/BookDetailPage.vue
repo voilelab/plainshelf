@@ -89,12 +89,6 @@
       <div v-if="showDownloadRequiredMessage" class="detail-notice download-required-notice" role="status">
         {{ t('bookDetail.messages.downloadRequired') }}
       </div>
-      <div v-if="actionError" class="error detail-error" role="alert">
-        <p>{{ actionError }}</p>
-        <button class="button" type="button" @click="dismissActionError">
-          {{ t('bookDetail.actions.dismiss') }}
-        </button>
-      </div>
       <div v-if="loading" class="loading detail-notice">{{ t('bookDetail.loading') }}</div>
       <div v-else-if="error" class="error detail-error" role="alert">
         <p>{{ error }}</p>
@@ -142,6 +136,9 @@
               <p class="progress-device-note" data-testid="progress-device-note">
                 {{ t('bookDetail.progress.deviceOnly') }}
               </p>
+              <p v-if="externalOpenNote" class="progress-device-note" data-testid="external-open-note">
+                {{ externalOpenNote }}
+              </p>
 
               <div class="primary-actions">
                 <button
@@ -152,9 +149,33 @@
                 >
                   {{ readingActionLabel }}
                 </button>
-                <button class="button" type="button" :disabled="downloading" @click="downloadBook(book)">
-                  {{ downloading ? t('bookDetail.actions.exporting') : exportLabel }}
+                <button
+                  v-if="epubOriginal"
+                  class="button"
+                  type="button"
+                  data-testid="open-epub-original"
+                  :disabled="isOpeningExternally(id, epubOriginal.id)"
+                  @click="openExternally(id, epubOriginal.id)"
+                >
+                  {{ t('externalOpen.openEpub') }}
                 </button>
+                <button
+                  v-if="viewableEpub"
+                  class="button"
+                  type="button"
+                  data-testid="view-epub-original"
+                  @click="viewEpubOriginal(viewableEpub.id)"
+                >
+                  {{ t('bookDetail.actions.viewEpub') }}
+                </button>
+                <BookDownloadMenu
+                  :sources="sources"
+                  :current-source-id="currentSource?.id ?? book.current_source ?? ''"
+                  :downloading="downloading"
+                  @download-current="downloadBook(book)"
+                  @download-source="downloadSource(id, $event)"
+                  @download-package="downloadBookPackage(id)"
+                />
                 <button
                   v-if="showOfflineDownloadButton"
                   class="button"
@@ -238,6 +259,12 @@
                 </DropdownMenuRoot>
               </div>
 
+              <div v-if="actionError" ref="actionErrorBox" class="error detail-error" role="alert">
+                <p>{{ actionError }}</p>
+                <button class="button" type="button" @click="dismissActionError">
+                  {{ t('bookDetail.actions.dismiss') }}
+                </button>
+              </div>
               <p v-if="offlineDownloadError" class="offline-download-error" role="alert">
                 {{ offlineDownloadError }}
               </p>
@@ -250,7 +277,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   DropdownMenuContent,
@@ -261,6 +288,7 @@ import {
   DropdownMenuTrigger
 } from 'reka-ui';
 import BookCover from '@/features/library/components/BookCover.vue';
+import BookDownloadMenu from '@/features/library/components/BookDownloadMenu.vue';
 import BookDetail from '@/features/library/components/BookDetail.vue';
 import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
@@ -269,19 +297,20 @@ import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
 import TransferBookModal from '@/features/library/components/TransferBookModal.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useBookActions } from '@/composables/useBookActions';
+import { useExternalOpen } from '@/composables/useExternalOpen';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useBookDetail } from '@/features/library/composables/useBookDetail';
 import { getReadingAction, resolveReadingPercent } from '@/features/library/utils/bookDetail';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
-import { useOfflineDownload } from '@/composables/useOfflineDownload';
+import { useOfflineDownload } from '@/features/library/composables/useOfflineDownload';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { booksRouteForFolderPath, getFolderPath } from '@/utils/folders';
 import { useI18n } from '@/i18n';
 import { isBookNsfw, type Book } from '@/types/book';
-import { resolveReadingFormat } from '@/utils/bookFormat';
 
 const route = useRoute();
 const router = useRouter();
@@ -299,6 +328,7 @@ const {
   progress,
   progressContentLength,
   currentSource,
+  sources,
   chapters,
   loading,
   error,
@@ -367,6 +397,8 @@ const {
   goRead,
   openBookFolder,
   downloadBook,
+  downloadSource,
+  downloadBookPackage,
   requestMove,
   cancelMove,
   submitMove,
@@ -389,6 +421,38 @@ const {
   }
 });
 
+const actionErrorBox = useTemplateRef<HTMLElement>('actionErrorBox');
+watch(actionErrorBox, (box) => box?.scrollIntoView({ block: 'nearest' }));
+
+const {
+  canOpenExternally,
+  alwaysOpensCopy,
+  opensPdfExternally,
+  openExternally,
+  isOpeningExternally
+} = useExternalOpen();
+const newestEpub = computed(() =>
+  sources.value
+    .filter((source) => source.format === 'epub')
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .at(0)
+);
+const epubOriginal = computed(() => (canOpenExternally.value ? newestEpub.value : undefined));
+const viewableEpub = computed(() =>
+  getPlatformCapabilities().viewsEpubOriginals ? newestEpub.value : undefined
+);
+
+function viewEpubOriginal(sourceId: string): void {
+  void router.push({ name: 'epub-original', params: { bookId: id.value, sourceId } });
+}
+
+const readsExternally = computed(() => opensPdfExternally.value && book.value?.format === 'pdf');
+const externalOpenNote = computed(() => {
+  if (!epubOriginal.value && !readsExternally.value) return '';
+  if (readOnly.value || alwaysOpensCopy.value) return t('externalOpen.copyNote');
+  return readsExternally.value ? t('externalOpen.pdfNote') : t('externalOpen.epubNote');
+});
+
 const { transferDestinationShelves, ensureShelvesLoaded } = useShelvesStore();
 const hasTransferDestinations = computed(() => transferDestinationShelves.value.length > 0);
 
@@ -404,11 +468,6 @@ const readingActionLabel = computed(() => {
   return t(`bookDetail.actions.${readingAction.value === 'reread' ? 'reread' : 'startReading'}`);
 });
 const readingStatusLabel = computed(() => t(`bookDetail.progress.${readingAction.value}`));
-const exportLabel = computed(() =>
-  resolveReadingFormat(currentSource.value?.format, book.value?.format) === 'pdf'
-    ? t('bookDetail.actions.downloadPdf')
-    : t('bookDetail.actions.export')
-);
 const showManagementMenu = computed(
   () =>
     !readOnly.value ||
@@ -422,7 +481,7 @@ async function onReadClick(): Promise<void> {
     return;
   }
 
-  if (readingAction.value !== 'reread') {
+  if (readingAction.value !== 'reread' || readsExternally.value) {
     goRead(id.value);
     return;
   }
@@ -601,7 +660,7 @@ if (!readOnly.value) {
 </script>
 
 <style scoped>
-/* The parent `.page-area` (MainLayout.vue) already reserves 16px top/bottom
+/* The parent `.page-area` (LayoutMain.vue) already reserves 16px top/bottom
    and 24px + safe-area left/right around routed pages. Negative margins here
    cancel that reserved space so the shell's background reaches every edge of
    the scroll area, while the padding below re-adds the same amount on top of
@@ -731,7 +790,7 @@ if (!readOnly.value) {
   margin-top: 2px;
 }
 
-.primary-actions .button {
+.primary-actions :deep(.button) {
   align-items: center;
   display: inline-flex;
   font-size: 14px;
@@ -803,7 +862,7 @@ if (!readOnly.value) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .primary-actions .button {
+  .primary-actions :deep(.button) {
     width: 100%;
   }
 

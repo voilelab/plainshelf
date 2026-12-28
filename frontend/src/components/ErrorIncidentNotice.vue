@@ -47,16 +47,10 @@ async function copy(): Promise<void> {
 
 <style scoped>
 .error-incident {
-  position: fixed;
-  left: 16px;
-  bottom: 16px;
-  z-index: var(--z-toast);
   display: flex;
   align-items: center;
   gap: 8px;
-  /* 100vw is in visual pixels, which the zoomed shell has already scaled;
-     divide it back out, as .reka-toast-viewport does. */
-  max-width: min(360px, calc(100vw / var(--app-zoom, 1) - 32px));
+  max-width: min(360px, 100%);
   flex-wrap: wrap;
   background: var(--surface);
   border: 1px solid var(--border);

@@ -2,6 +2,7 @@
   <section
     ref="pageRef"
     class="mobile-reader-page"
+    :class="{ 'mobile-reader-page--searching': typeof searchHit === 'number' }"
     data-reader-variant="mobile"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
@@ -38,6 +39,8 @@
       </article>
     </main>
 
+    <slot name="search" />
+
     <Transition name="reader-chrome">
       <header v-if="chromeVisible" class="mobile-reader-topbar">
         <button
@@ -53,8 +56,34 @@
           <strong>{{ currentSection?.title || title || bookId }}</strong>
           <span>{{ currentSectionIndex + 1 }} / {{ sections.length }}</span>
         </div>
-        <span class="mobile-reader-progress">{{ progressPercent }}%</span>
+        <div class="mobile-reader-meta">
+          <span class="mobile-reader-progress">{{ progressPercent }}%</span>
+          <button
+            class="mobile-reader-search"
+            type="button"
+            :aria-label="t('reader.search.open')"
+            :disabled="sections.length === 0"
+            @click="emit('openSearch')"
+          >
+            <Icon name="search" />
+          </button>
+        </div>
       </header>
+    </Transition>
+
+    <Transition name="reader-chrome">
+      <ReaderProgressBar
+        v-if="chromeVisible && !loading && !error && totalOffset > 0"
+        class="mobile-reader-seek"
+        :sections="sections"
+        :offset="progressOffset"
+        :total="totalOffset"
+        :can-jump-back="canJumpBack"
+        :can-jump-forward="canJumpForward"
+        @jump="(offset, byKeyboard) => emit('jump', offset, byKeyboard)"
+        @jump-back="emit('jumpBack')"
+        @jump-forward="emit('jumpForward')"
+      />
     </Transition>
 
     <Transition name="reader-chrome">
@@ -140,6 +169,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from '@/components/Icon.vue';
 import ReaderContent from '@/features/reader/components/ReaderContent.vue';
+import ReaderProgressBar from '@/features/reader/components/ReaderProgressBar.vue';
 import {
   classifyReaderGesture,
   isReaderInteractiveTarget,
@@ -148,12 +178,12 @@ import {
 import { playPageTurn, type PageTurnEntry } from '@/features/reader/utils/pageTurn';
 import { turnScreenPage, type ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
+import { useGestureHint } from '@/features/reader/composables/useGestureHint';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import type { ReaderSection } from '@/types/book';
 import { useI18n } from '@/i18n';
 
 const GESTURE_HINT_STORAGE_KEY = 'reader-mobile-gesture-hint-seen';
-const GESTURE_HINT_DURATION_MS = 4_000;
 const BOUNDARY_MESSAGE_DURATION_MS = 1_500;
 
 const props = defineProps<{
@@ -165,12 +195,17 @@ const props = defineProps<{
   currentSectionIndex: number;
   currentSection: ReaderSection | null;
   progressPercent: number;
+  progressOffset: number;
+  totalOffset: number;
+  canJumpBack: boolean;
+  canJumpForward: boolean;
   loading: boolean;
   error: string;
   saveError: string;
   showBackNavigation: boolean;
   isAtMinFontSize: boolean;
   isAtMaxFontSize: boolean;
+  searchHit?: number | null;
 }>();
 
 const emit = defineEmits<{
@@ -185,6 +220,10 @@ const emit = defineEmits<{
   increaseFontSize: [];
   openFontModal: [];
   openChapterModal: [];
+  openSearch: [];
+  jump: [offset: number, byKeyboard: boolean];
+  jumpBack: [];
+  jumpForward: [];
   openBookDetail: [];
 }>();
 
@@ -204,27 +243,10 @@ const contentRef = ref<HTMLDivElement | null>(null);
 const { animatePageTurns, readingMode } = usePageTurnPreference();
 const paged = computed(() => readingMode.value === 'pages');
 const chromeVisible = ref(false);
-const showGestureHint = ref(false);
+const { showGestureHint, showHint, clearHint, showHintOnce } = useGestureHint(GESTURE_HINT_STORAGE_KEY);
 const boundaryMessage = ref('');
 let activePointer: ActivePointer | null = null;
-let hintTimer: ReturnType<typeof setTimeout> | undefined;
 let boundaryTimer: ReturnType<typeof setTimeout> | undefined;
-
-function showHint(): void {
-  if (hintTimer !== undefined) {
-    clearTimeout(hintTimer);
-  }
-  showGestureHint.value = true;
-  hintTimer = setTimeout(clearHint, GESTURE_HINT_DURATION_MS);
-}
-
-function clearHint(): void {
-  showGestureHint.value = false;
-  if (hintTimer !== undefined) {
-    clearTimeout(hintTimer);
-    hintTimer = undefined;
-  }
-}
 
 function showBoundary(message: string): void {
   boundaryMessage.value = message;
@@ -405,10 +427,10 @@ function finishGesture(pointer: ActivePointer, clientX: number, clientY: number)
 
 defineExpose({ turnScreen });
 
-onMounted(() => {
-  if (window.localStorage.getItem(GESTURE_HINT_STORAGE_KEY) === '1') return;
-  window.localStorage.setItem(GESTURE_HINT_STORAGE_KEY, '1');
-  showHint();
+onMounted(showHintOnce);
+
+watch(() => props.searchHit, (hit) => {
+  if (typeof hit === 'number') chromeVisible.value = false;
 });
 
 watch(() => props.bookId, () => {
@@ -418,7 +440,6 @@ watch(() => props.bookId, () => {
 });
 
 onBeforeUnmount(() => {
-  if (hintTimer !== undefined) clearTimeout(hintTimer);
   if (boundaryTimer !== undefined) clearTimeout(boundaryTimer);
 });
 </script>
@@ -436,11 +457,20 @@ onBeforeUnmount(() => {
   touch-action: pan-y pinch-zoom;
 }
 
+.mobile-reader-page--searching {
+  --reader-find-height: 58px;
+}
+
 .mobile-reader-main,
 .mobile-reader-document {
   width: 100%;
   height: 100%;
   min-height: 0;
+}
+
+.mobile-reader-page {
+  display: flex;
+  flex-direction: column;
 }
 
 .mobile-reader-main,
@@ -452,12 +482,11 @@ onBeforeUnmount(() => {
 .mobile-reader-page .mobile-reader-content {
   flex: 1;
   min-height: 0;
-  max-height: none;
   padding:
     max(24px, env(safe-area-inset-top))
-    max(20px, env(safe-area-inset-right))
+    max(calc(20px * var(--reader-page-margin-scale, 1)), env(safe-area-inset-right))
     max(28px, env(safe-area-inset-bottom))
-    max(20px, env(safe-area-inset-left));
+    max(calc(20px * var(--reader-page-margin-scale, 1)), env(safe-area-inset-left));
   scrollbar-gutter: auto;
   overscroll-behavior-y: contain;
   touch-action: pan-y pinch-zoom;
@@ -508,6 +537,7 @@ onBeforeUnmount(() => {
 }
 
 .mobile-reader-topbar,
+.mobile-reader-seek,
 .mobile-reader-toolbar {
   position: absolute;
   z-index: 40;
@@ -565,20 +595,60 @@ onBeforeUnmount(() => {
   font-size: 0.76rem;
 }
 
-.mobile-reader-progress {
-  justify-self: end;
+.mobile-reader-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.mobile-reader-search {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--reader-ink-soft);
+  cursor: pointer;
+}
+
+.mobile-reader-search:disabled {
+  opacity: 0.4;
+}
+
+.mobile-reader-search svg {
+  width: 20px;
+  height: 20px;
 }
 
 .mobile-reader-toolbar {
   left: max(10px, env(safe-area-inset-left));
   right: max(10px, env(safe-area-inset-right));
-  bottom: calc(10px + env(safe-area-inset-bottom));
+  bottom: calc(10px + var(--reader-find-height, 0px) + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   justify-content: space-evenly;
   gap: 4px;
   padding: 8px;
   border-radius: 14px;
+}
+
+.mobile-reader-seek {
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(80px + var(--reader-find-height, 0px) + env(safe-area-inset-bottom));
+  padding: 6px 8px;
+  border-radius: 14px;
+}
+
+.mobile-reader-seek :deep(.reader-seek-button),
+.mobile-reader-seek :deep(.reader-seek-bar) {
+  height: 44px;
+  min-height: 44px;
 }
 
 .mobile-reader-tool {
@@ -634,10 +704,10 @@ onBeforeUnmount(() => {
   bottom: calc(28px + env(safe-area-inset-bottom));
 }
 
-/* The toolbar occupies the bottom 70px once the chrome is up; a hint recalled
+/* The toolbar and progress bar occupy the bottom 138px once the chrome is up; a hint recalled
    from it would otherwise land underneath its own button. */
 .mobile-reader-hint-above-chrome {
-  bottom: calc(82px + env(safe-area-inset-bottom));
+  bottom: calc(148px + var(--reader-find-height, 0px) + env(safe-area-inset-bottom));
 }
 
 .mobile-reader-boundary {
@@ -659,7 +729,9 @@ onBeforeUnmount(() => {
 .reader-chrome-leave-active,
 .reader-message-enter-active,
 .reader-message-leave-active {
-  transition: opacity 140ms ease, transform 140ms ease;
+  transition:
+    opacity var(--motion-medium) var(--ease-standard),
+    transform var(--motion-medium) var(--ease-standard);
 }
 
 .reader-chrome-enter-from,
@@ -667,14 +739,5 @@ onBeforeUnmount(() => {
 .reader-message-enter-from,
 .reader-message-leave-to {
   opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reader-chrome-enter-active,
-  .reader-chrome-leave-active,
-  .reader-message-enter-active,
-  .reader-message-leave-active {
-    transition: none;
-  }
 }
 </style>

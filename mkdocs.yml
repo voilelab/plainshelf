@@ -36,6 +36,7 @@ nav:
       - Getting started: getting-started.md
   - Using PlainShelf:
       - EPUB import: epub-import.md
+      - FB2 import: fb2-import.md
       - CBZ import: cbz-import.md
       - PDF import: pdf-import.md
       - Library and reader: library-and-reader.md

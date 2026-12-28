@@ -16,6 +16,8 @@ var staticSecurityHeaders = map[string]string{
 	"X-Content-Type-Options": "nosniff",
 	"X-Frame-Options":        "DENY",
 	"Referrer-Policy":        "no-referrer",
+	"Permissions-Policy": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), " +
+		"microphone=(), midi=(), payment=(), usb=()",
 }
 
 func assertStaticSecurityHeaders(t *testing.T, rec *httptest.ResponseRecorder, where string) {
@@ -88,6 +90,30 @@ func TestContentSecurityPolicyOnIndexContract(t *testing.T) {
 	}
 	if !strings.Contains(scriptSrc[1], "'nonce-") {
 		t.Errorf("script-src must carry a nonce for the bootstrap script, got %q", scriptSrc[1])
+	}
+}
+
+func TestCSPAllowsBookStylesAndFonts(t *testing.T) {
+	env := apitest.New(t, apitest.WithSecurity(apitest.LocalTokenSecurity()))
+
+	rec := env.Get("/")
+	apitest.AssertStatus(t, rec, http.StatusOK)
+	csp := rec.Header().Get("Content-Security-Policy")
+
+	for _, directive := range []string{
+		"style-src 'self' 'unsafe-inline' blob:;",
+		"font-src 'self' data: blob:;",
+	} {
+		if !strings.Contains(csp, directive) {
+			t.Errorf("CSP missing %q for the original EPUB view\nfull policy: %s", directive, csp)
+		}
+	}
+	scriptSrc := cspScriptSrcRE.FindStringSubmatch(csp)
+	if scriptSrc == nil {
+		t.Fatalf("CSP has no script-src directive: %s", csp)
+	}
+	if want := "'self' " + cspNonceRE.FindString(csp); scriptSrc[1] != want {
+		t.Errorf("script-src = %q, want exactly %q", scriptSrc[1], want)
 	}
 }
 

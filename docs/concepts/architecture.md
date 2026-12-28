@@ -50,6 +50,12 @@ full API over HTTP. Like the desktop app, Android can explicitly open a
 separate read-only LAN share for selected local shelves; see
 [Android app](../android-app.md).
 
+**Only real HTTP clients get compressed text.** `App.Handler()` answers
+`Accept-Encoding: gzip` for text responses while they are being written; nothing
+is compressed at build time. The desktop and Android apps drop that header
+before calling the handler in-process, because the bytes never leave the machine
+and nothing on that path decodes them.
+
 ### The security boundary
 
 Mutating requests cross the `local_token` boundary. The token is generated at
@@ -119,7 +125,7 @@ uniform:
 
 | Document | Browser | Android shell | Wails desktop | Standalone reader |
 |---|---|---|---|---|
-| `readingProgress` | localStorage | localStorage, or a per-book file for an external server; see below | JSON file | JSON file (shared with desktop) |
+| `readingProgress` | localStorage | Capacitor Filesystem | JSON file | JSON file (shared with desktop) |
 | `readHistory` | localStorage | Capacitor Filesystem | JSON file | JSON file (shared with desktop) |
 | `readingStats` | localStorage | Capacitor Filesystem | JSON file | JSON file (shared with desktop) |
 
@@ -148,19 +154,20 @@ write fails, the window closes anyway and that position can still be lost. The
 staged write merges newest-wins, so it never overwrites a newer entry from the
 other process.
 
-On Android, `readingProgress` does not use the Capacitor document backend. For a
-shelf the embedded engine opens (the local shelf, pCloud, WebDAV, another
-PlainShelf's export) it stays in the WebView's localStorage. For an entry that
-connects to an external PlainShelf server, the app writes each book's position
-to its own `progress.json` under the connection's cache scope in
-`plainshelf-cache/scopes/` (`frontend/src/providers/filesystemMobileBookCache.ts`),
-and, while online, reads localStorage for a book that has no such file. Read
-history and reading stats use the Capacitor backend for every Android shelf, as
-`plainshelf-cache/read-history.json` and `plainshelf-cache/reading-stats.json`.
-That difference matters, because the Capacitor backend was chosen to escape
-WebView storage: `Directory.Data` is app-private internal storage, needs no
-runtime permission, and, unlike localStorage or IndexedDB in an Android WebView,
-is not subject to silent storage eviction.
+On Android, all three documents use the Capacitor backend for every shelf, as
+`plainshelf-cache/reading-progress.json`, `plainshelf-cache/read-history.json`
+and `plainshelf-cache/reading-stats.json`. The Capacitor backend was chosen to
+escape WebView storage: `Directory.Data` is app-private internal storage, needs
+no runtime permission, and, unlike localStorage or IndexedDB in an Android
+WebView, is not subject to silent storage eviction. They sit outside the
+per-shelf download folders, so removing a download or a shelf leaves them alone.
+
+Older builds kept positions in localStorage, and in a `progress.json` among the
+downloads for a PlainShelf server. The app reads the former until its own
+document exists and moves the latter at startup
+(`frontend/src/providers/progressFiles.ts`). A file it cannot read is left for the
+next start. Removing a download or a shelf first moves the positions still in it,
+and removes nothing when that fails.
 
 The Capacitor backend lives in `frontend/src/shells/mobile/`, not in
 `frontend/src/storage/`, and the seam is deliberate: it is what stops
@@ -277,11 +284,18 @@ app.
 
 The desktop and the reader share one `preferences.json`, so a font size chosen in
 the reader is what the desktop's in-app reader uses next. Only the selected shelf
-(`plainshelf.shelf`) is kept per app, under `apps.desktop` or `apps.reader`;
+(`plainshelf.shelf`) and the window's size and position (`plainshelf.window`) are
+kept per app, under `apps.desktop` or `apps.reader`;
 every other key is under `shared`. Go decides which keys are per app
 (`internal/preferences`), and writes one key at a time inside the same
 cross-process file lock the reading documents use, so the two apps writing
 different keys at once keep both.
+
+Go alone reads and writes `plainshelf.window` (`internal/windowstate`). A new
+window takes the last saved size and position; one that would open off every
+screen, or larger than the screens, is moved and shrunk to fit. All reader
+windows share one saved value, and the window changed last sets it. On Wayland
+only the size is restored, because an app cannot place its own windows there.
 
 `frontend/src/main.ts` loads the whole file through `GetPreferences()` before it
 imports the rest of the app, because the locale, the zoom and the selected shelf
@@ -303,8 +317,9 @@ the desktop too, by `frontend/src/storage/shelfBackdrops.ts`, and images are
 capped at 8 MB. Nothing is written to the shelf, so it does not follow the shelf
 to another device; the Android shell offers no control for it.
 
-The mobile reader's one-time gesture hint (`reader-mobile-gesture-hint-seen`)
-is not a preference and stays in `localStorage`.
+The one-time gesture hints of the mobile text and comic readers
+(`reader-mobile-gesture-hint-seen`, `reader-comic-gesture-hint-seen`) are not
+preferences and stay in `localStorage`.
 
 ---
 

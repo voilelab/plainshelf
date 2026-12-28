@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	"github.com/voilelab/plainshelf/internal/util"
+	"github.com/voilelab/plainshelf/shelf"
 )
 
 func resolveBookID(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -43,6 +44,16 @@ func resolveAssetName(w http.ResponseWriter, r *http.Request) (string, bool) {
 	}
 
 	return assetName, true
+}
+
+func resolveNonRootFolder(w http.ResponseWriter, r *http.Request) (shelf.FolderPath, bool) {
+	folderParts, err := readFolderParts(r)
+	if err != nil || strings.Join(folderParts, "") == "" {
+		http.Error(w, "invalid folder path", http.StatusBadRequest)
+		return nil, false
+	}
+
+	return folderParts, true
 }
 
 var jsonRequestOptions = json.JoinOptions(
@@ -80,6 +91,20 @@ func decodeRequestJSON(body io.Reader, v any, optional bool) error {
 
 func bodyTooLargeMessage(limit int64) string {
 	return fmt.Sprintf("request body too large (max %d MB)", limit>>20)
+}
+
+func (c *apiCore) readLimitedBody(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, bool) {
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	if err == nil {
+		return data, true
+	}
+	if isRequestBodyTooLarge(err) {
+		http.Error(w, bodyTooLargeMessage(limit), http.StatusRequestEntityTooLarge)
+		return nil, false
+	}
+	c.Error("failed to read request body", "error", err)
+	http.Error(w, "failed to read request body", http.StatusInternalServerError)
+	return nil, false
 }
 
 func decodeStrictJSON(w http.ResponseWriter, r *http.Request, v any) bool {

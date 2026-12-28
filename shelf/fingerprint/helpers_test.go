@@ -36,7 +36,7 @@ func newLoggerForTest() logutil.Logger {
 	return *logger
 }
 
-func repairSourceHash(source *bookpkg.Source, contentMD5 string) (bool, error) {
+func repairSourceHash(_ *bookpkg.Book, source *bookpkg.Source, contentMD5 string) (bool, error) {
 	return source.RepairContentHash(contentMD5)
 }
 

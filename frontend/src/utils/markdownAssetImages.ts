@@ -56,27 +56,23 @@ function markdownInlineLineIndexes(text: string): Set<number> {
   return indexes;
 }
 
-interface RewrittenMarkdownAssets {
+interface RewrittenImageLines<T> {
   text: string;
-  images: MarkdownAssetImage[];
+  images: T[];
 }
 
-export function rewriteMarkdownAssetImages(
+export function rewriteImageLines<T>(
   text: string,
-  rewrite: (
-    image: MarkdownAssetImage,
-    index: number,
-    rawLine: string,
-    lineIndex: number
-  ) => string = (_image, _index, rawLine) => rawLine
-): RewrittenMarkdownAssets {
+  parse: (rawLine: string) => T | null,
+  rewrite: (image: T, index: number, rawLine: string, lineIndex: number) => string = (_image, _index, rawLine) => rawLine
+): RewrittenImageLines<T> {
   const inlineLines = markdownInlineLineIndexes(text);
-  const images: MarkdownAssetImage[] = [];
+  const images: T[] = [];
   const lines = text.split(/\r?\n/);
 
   const rewritten = lines.map((rawLine, lineIndex) => {
     if (!inlineLines.has(lineIndex)) return rawLine;
-    const image = assetImageFromMarkdownLine(rawLine);
+    const image = parse(rawLine);
     if (!image) return rawLine;
 
     const imageIndex = images.length;
@@ -88,7 +84,7 @@ export function rewriteMarkdownAssetImages(
 }
 
 export function referencedAssetNames(text: string): string[] {
-  const { images } = rewriteMarkdownAssetImages(text);
+  const { images } = rewriteImageLines(text, assetImageFromMarkdownLine);
   const seen = new Set<string>();
   return images.flatMap(({ name }) => {
     if (seen.has(name)) return [];

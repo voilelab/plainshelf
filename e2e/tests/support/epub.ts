@@ -219,3 +219,95 @@ export function writeIllustratedEpubFixture(dir: string, filename = 'illustrated
     { name: 'OEBPS/fig.png', body: solidPng(300, 1400) }
   ]);
 }
+
+interface LayoutEpub {
+  title: string;
+  spineAttributes?: string;
+  css: string;
+  head?: string;
+  chapters: { heading: string; body: string }[];
+}
+
+function writeLayoutEpub(dir: string, filename: string, book: LayoutEpub): string {
+  const names = book.chapters.map((_, index) => `ch${index + 1}`);
+  return writeEntries(dir, filename, [
+    epubEntries[0],
+    epubEntries[1],
+    {
+      name: 'OEBPS/content.opf',
+      body: Buffer.from(`<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>${book.title}</dc:title>
+    <dc:language>en</dc:language>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav/toc.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="css" href="book.css" media-type="text/css"/>
+    <item id="fig" href="fig.png" media-type="image/png"/>
+    ${names.map((name) => `<item id="${name}" href="text/${name}.xhtml" media-type="application/xhtml+xml"/>`).join('')}
+  </manifest>
+  <spine ${book.spineAttributes ?? ''}>${names.map((name) => `<itemref idref="${name}"/>`).join('')}</spine>
+</package>`)
+    },
+    {
+      name: 'OEBPS/nav/toc.xhtml',
+      body: Buffer.from(`<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body>
+<nav epub:type="toc"><ol>${book.chapters
+        .map(({ heading }, index) => `<li><a href="../text/${names[index]}.xhtml">${heading}</a></li>`)
+        .join('')}</ol></nav></body></html>`)
+    },
+    { name: 'OEBPS/book.css', body: Buffer.from(book.css) },
+    { name: 'OEBPS/fig.png', body: solidPng(40, 40) },
+    ...book.chapters.map(({ heading, body }, index) => ({
+      name: `OEBPS/text/${names[index]}.xhtml`,
+      body: Buffer.from(`<html xmlns="http://www.w3.org/1999/xhtml">
+<head><title>${heading}</title><link rel="stylesheet" type="text/css" href="../book.css"/>${book.head ?? ''}</head>
+<body><h1>${heading}</h1>${body}</body></html>`)
+    }))
+  ]);
+}
+
+const longParagraphs = Array.from({ length: 40 }, (_, i) => `<p>Line ${i + 1}. ${'Many words fill the page. '.repeat(12)}</p>`).join('');
+
+export const hostileEpubTitle = 'Hostile EPUB';
+export const hostileEpubColor = 'rgb(1, 102, 53)';
+
+export function writeHostileEpubFixture(dir: string, outsideOrigin: string): string {
+  const steal = 'top.stolenToken = String(top.__PLAINSHELF_SECURITY__ &amp;&amp; top.__PLAINSHELF_SECURITY__.token)';
+  return writeLayoutEpub(dir, 'hostile.epub', {
+    title: hostileEpubTitle,
+    css: `@import url("${outsideOrigin}/import.css");
+@font-face { font-family: Outside; src: url("${outsideOrigin}/font.woff2"); }
+h1 { color: ${hostileEpubColor}; }
+p { font-family: Outside, serif; background-image: url("${outsideOrigin}/background.png"); }`,
+    head: `<script>${steal}</script><script src="${outsideOrigin}/script.js"></script>
+<meta http-equiv="refresh" content="0;url=${outsideOrigin}/refresh"/>
+<LINK rel="preconnect" href="${outsideOrigin}"/><link rel="preconnect" href="${outsideOrigin}"/><link rel="stylesheet" href="${outsideOrigin}/outside.css"/>`,
+    chapters: [
+      {
+        heading: 'Opening',
+        body: `<p><a href="ch2.xhtml#middle">Jump ahead</a> <a href="javascript:${steal}">Script link</a></p>
+<p><img src="../fig.png" alt="Kept figure"/><img src="${outsideOrigin}/pixel.png" alt="Outside figure" onerror="${steal}"/></p>
+<iframe src="${outsideOrigin}/frame"></iframe><object data="${outsideOrigin}/object"></object>
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" onload="${steal}"/>${longParagraphs}`
+      },
+      { heading: 'Middle', body: `${longParagraphs}<p id="middle">Landed in the middle.</p>${longParagraphs}` },
+      { heading: 'Ending', body: '<p>The end.</p>' }
+    ]
+  });
+}
+
+export const verticalEpubTitle = 'Vertical EPUB';
+
+export function writeVerticalEpubFixture(dir: string): string {
+  return writeLayoutEpub(dir, 'vertical.epub', {
+    title: verticalEpubTitle,
+    spineAttributes: 'page-progression-direction="rtl"',
+    css: 'html { writing-mode: vertical-rl; -webkit-writing-mode: vertical-rl; }',
+    chapters: [
+      { heading: 'First column', body: longParagraphs },
+      { heading: 'Second column', body: '<p>The end.</p>' }
+    ]
+  });
+}

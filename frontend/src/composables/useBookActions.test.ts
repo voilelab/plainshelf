@@ -14,7 +14,10 @@ const mocks = vi.hoisted(() => ({
   fetchBooks: vi.fn(),
   fetchFolders: vi.fn(),
   folders: ['', 'fiction', 'notes'],
-  provider: { getSource: vi.fn(), downloadBookContent: vi.fn() }
+  sourceDownloadLink: vi.fn(),
+  bookPackageLink: vi.fn(),
+  platform: { downloadsByLink: true } as Record<string, unknown>,
+  provider: { listSources: vi.fn(), downloadSource: vi.fn(), downloadBookPackage: vi.fn() }
 }));
 
 vi.mock('vue-router', () => ({
@@ -29,6 +32,13 @@ vi.mock('@/providers', () => ({
   bookshelfWriter: () => mocks,
   getBookshelfProvider: () => mocks.provider
 }));
+
+vi.mock('@/api/sources', () => ({
+  sourceDownloadLink: mocks.sourceDownloadLink,
+  bookPackageLink: mocks.bookPackageLink
+}));
+
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks.platform }));
 
 vi.mock('@/composables/useFolderStore', () => ({
   useFolderStore: () => ({
@@ -48,6 +58,8 @@ vi.mock('@/composables/useToasts', () => ({
 
 vi.mock('@/i18n', () => ({ t: (key: string) => key }));
 
+import { InterruptedDownloadError } from '@/api/client';
+import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import { useBookActions } from './useBookActions';
 
 function book(overrides: Partial<Book> = {}): Book {
@@ -178,24 +190,121 @@ describe('useBookActions transfer', () => {
 });
 
 describe('useBookActions download', () => {
+  const clicked: { href: string; name: string }[] = [];
+
+  beforeEach(() => {
+    clicked.length = 0;
+    mocks.platform = { downloadsByLink: true };
+    mocks.provider.downloadSource.mockReset();
+    mocks.provider.listSources.mockReset();
+    mocks.sourceDownloadLink.mockReset();
+    URL.createObjectURL = vi.fn(() => 'blob:file');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push({ href: this.getAttribute('href') ?? '', name: this.download });
+    });
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('saves a pdf book under a .pdf name, not as text', async () => {
-    mocks.provider.getSource.mockResolvedValue({ id: 'src', format: 'pdf' });
-    mocks.provider.downloadBookContent.mockResolvedValue(new Blob(['%PDF-'], { type: 'application/pdf' }));
-    URL.createObjectURL = vi.fn(() => 'blob:pdf');
-    URL.revokeObjectURL = vi.fn();
-    const names: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      names.push(this.download);
-    });
+  it('hands the current source to the browser as a link', async () => {
+    mocks.sourceDownloadLink.mockResolvedValue('/api/download');
+    mocks.provider.listSources.mockResolvedValue([{ id: 'src', format: 'txt' }, { id: 'newer', format: 'md' }]);
+
+    await useBookActions().downloadBook(book({ current_source: 'src' }));
+
+    expect(mocks.sourceDownloadLink).toHaveBeenCalledWith('book-1', 'src');
+    expect(clicked).toEqual([{ href: '/api/download', name: '' }]);
+    expect(mocks.provider.downloadSource).not.toHaveBeenCalled();
+  });
+
+  it('fetches under the server file name when a link needs a token', async () => {
+    mocks.sourceDownloadLink.mockResolvedValue(null);
+    mocks.provider.downloadSource.mockResolvedValue({ blob: new Blob(['x']), name: 'Field Notes.epub' });
+
+    await useBookActions().downloadSource('book-1', 'original');
+
+    expect(mocks.provider.downloadSource).toHaveBeenCalledWith('book-1', 'original');
+    expect(clicked).toEqual([{ href: 'blob:file', name: 'Field Notes.epub' }]);
+  });
+
+  it.each(['', 'gone'])('downloads the newest readable source when the current one is "%s"', async (current) => {
+    const saveSourceToFile = vi.fn();
+    mocks.platform = { saveSourceToFile };
+    mocks.provider.listSources.mockResolvedValue([
+      { id: 'old', format: 'txt' }, { id: 'new', format: 'md' }, { id: 'kept', format: 'epub' }
+    ]);
+
+    await useBookActions().downloadBook(book({ current_source: current }));
+
+    expect(saveSourceToFile).toHaveBeenCalledWith('book-1', 'new');
+    expect(clicked).toEqual([]);
+  });
+
+  it.each([
+    [[{ id: 'text', format: 'txt' }, { id: 'any', format: 'file' }], 'text'],
+    [[{ id: 'any', format: 'file' }, { id: 'kept', format: 'epub' }], 'any']
+  ])('prefers a readable source, then a file source, without a current one', async (sources, chosen) => {
+    const saveSourceToFile = vi.fn();
+    mocks.platform = { saveSourceToFile };
+    mocks.provider.listSources.mockResolvedValue(sources);
+
+    await useBookActions().downloadBook(book({ current_source: '' }));
+
+    expect(saveSourceToFile).toHaveBeenCalledWith('book-1', chosen);
+  });
+
+  it('saves the whole book by link, by fetch, or through the platform', async () => {
+    mocks.bookPackageLink.mockResolvedValueOnce('/api/package.zip').mockResolvedValue(null);
+    mocks.provider.downloadBookPackage.mockResolvedValue({ blob: new Blob(['x']), name: 'Dune.bookpkg.zip' });
+
+    await useBookActions().downloadBookPackage('book-1');
+    await useBookActions().downloadBookPackage('book-1');
+    expect(clicked).toEqual([
+      { href: '/api/package.zip', name: '' },
+      { href: 'blob:file', name: 'Dune.bookpkg.zip' }
+    ]);
+
+    const saveBookPackageToFile = vi.fn();
+    mocks.platform = { saveBookPackageToFile };
+    await useBookActions().downloadBookPackage('book-1');
+    expect(saveBookPackageToFile).toHaveBeenCalledWith('book-1');
+    expect(clicked).toHaveLength(2);
+  });
+
+  it('says a broken-off download did not finish', async () => {
+    mocks.bookPackageLink.mockResolvedValue(null);
+    mocks.provider.downloadBookPackage.mockRejectedValue(new InterruptedDownloadError());
 
     const actions = useBookActions();
-    await actions.downloadBook(book({ title: 'Field Notes', format: 'pdf', current_source: 'src' }));
+    await actions.downloadBookPackage('book-1');
 
-    expect(names).toEqual(['Field Notes.pdf']);
-    expect(actions.actionError.value).toBe('');
+    expect(actions.actionError.value).toBe('bookDetail.errors.downloadInterrupted');
+    expect(clicked).toEqual([]);
+  });
+
+  it('reports a failed download', async () => {
+    mocks.sourceDownloadLink.mockResolvedValue(null);
+    mocks.provider.downloadSource.mockRejectedValue(new Error('gone'));
+
+    const actions = useBookActions();
+    await actions.downloadSource('book-1', 'src');
+
+    expect(actions.actionError.value).toBe('gone');
+    expect(actions.downloading.value).toBe(false);
+  });
+
+  it('says the export needs the server when no source is cached', async () => {
+    const saveSourceToFile = vi.fn().mockRejectedValue(new ServerUnreachableError(new TypeError('Failed to fetch')));
+    mocks.platform = { saveSourceToFile };
+    mocks.provider.listSources.mockResolvedValue([]);
+
+    const actions = useBookActions();
+    await actions.downloadBook(book({ current_source: 'src' }));
+
+    expect(saveSourceToFile).toHaveBeenCalledWith('book-1', 'src');
+    expect(actions.actionError.value).toBe('bookDetail.errors.exportNeedsServer');
   });
 });

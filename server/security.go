@@ -226,10 +226,14 @@ func isLoopbackListenAddr(addr string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+const unusedFeaturesPolicy = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), " +
+	"microphone=(), midi=(), payment=(), usb=()"
+
 func setStaticSecurityHeaders(h http.Header) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-Frame-Options", "DENY")
 	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Permissions-Policy", unusedFeaturesPolicy)
 }
 
 func (sec *Security) Middleware(next http.Handler) http.Handler {
@@ -485,7 +489,7 @@ func (sec *Security) applyCORS(w http.ResponseWriter, r *http.Request) {
 	h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 	h.Set("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, "+sec.conf.TokenHeader)
 
-	h.Set("Access-Control-Expose-Headers", RequestIDHeader)
+	h.Set("Access-Control-Expose-Headers", RequestIDHeader+", Content-Disposition")
 }
 
 func (sec *Security) allowMissingOriginWithToken() bool {
@@ -522,7 +526,7 @@ func (sec *Security) LogStartup(logger *logutil.Logger, listenAddr string) {
 	}
 	switch sec.conf.Mode {
 	case SecurityModeLocalToken:
-		logger.Info("Local token security enabled; mutating /api requests require token header or Authorization: Bearer token", "token_header", sec.TokenHeader())
+		logger.Debug("Local token security enabled; mutating /api requests require token header or Authorization: Bearer token", "token_header", sec.TokenHeader())
 	case SecurityModeNone:
 		logger.Warn("PlainShelf API security is disabled by app_conf.security.mode=none")
 	default:

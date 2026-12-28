@@ -2,21 +2,23 @@
   <div class="reader-layout reading-surface">
     <RouterView v-if="hasActiveShelf" />
     <section v-else class="reader-no-shelf" role="status">
-      <h2>{{ t('layout.shelf.unavailableTitle') }}</h2>
+      <h2 v-if="!shelfPending">{{ t('layout.shelf.unavailableTitle') }}</h2>
       <p>{{ shelfUnavailableMessage }}</p>
-      <RouterLink :to="shelfUnavailableActionTo" class="button">{{ shelfUnavailableActionLabel }}</RouterLink>
+      <RouterLink v-if="!shelfPending" :to="shelfUnavailableActionTo" class="button">{{ shelfUnavailableActionLabel }}</RouterLink>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useScreenBackdrop } from '@/composables/useScreenBackdrop';
 import { useServerMode } from '@/composables/useServerMode';
 import { useShelvesStore } from '@/composables/useShelvesStore';
-import { useShelfUnavailableNotice } from '@/composables/useShelfUnavailableNotice';
+import { useShelfUnavailableNotice } from '@/layouts/composables/useShelfUnavailableNotice';
 import { useI18n } from '@/i18n';
 
 const { t } = useI18n();
+useScreenBackdrop(() => 'light');
 const { loading: shelvesLoading, loaded: shelvesLoaded, selectedShelfID, ensureShelvesLoaded } =
   useShelvesStore();
 const { fetchServerMode } = useServerMode();
@@ -26,11 +28,12 @@ const booting = ref(true);
 const hasActiveShelf = computed(
   () => !booting.value && shelvesLoaded.value && selectedShelfID.value.length > 0
 );
+const shelfPending = computed(() => booting.value || shelvesLoading.value);
 const {
   message: shelfUnavailableMessage,
   actionLabel: shelfUnavailableActionLabel,
   actionTo: shelfUnavailableActionTo
-} = useShelfUnavailableNotice(computed(() => booting.value || shelvesLoading.value));
+} = useShelfUnavailableNotice(shelfPending);
 
 onMounted(async () => {
   try {

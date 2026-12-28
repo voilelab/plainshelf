@@ -30,15 +30,19 @@ deployment does and does not protect.
 - Imports and reads plain text and Markdown books
 - Imports EPUB files, keeping the original and converting it to plain text,
   Markdown, or comic pages for reading
+- Imports FB2 files, keeping the original and converting it to plain text or
+  Markdown for reading
 - Imports CBZ comics, keeping the archive and reading its pages one at a time
 - Keeps PDF files as they are and reads them one page at a time
+- Keeps Kindle, KEPUB, CBR/CB7/CBT, DJVU and DOCX files for download, without
+  reading them
 - Organizes books in nested, filesystem-backed folders
 - Keeps stable book IDs when titles or folders change
 - Supports covers, metadata, bookmarks, reading history, and reading stats
 - Runs as a local server, a macOS desktop app, or an experimental Android client
   that reads from a server or straight from a shelf folder on pCloud
 
-PlainShelf is not a Calibre replacement. Original EPUB and CBZ files are kept
+PlainShelf is not a Calibre replacement. Original EPUB, FB2 and CBZ files are kept
 unchanged, but the reader reads the converted copy, and a PDF is never converted
 or OCR'd. The pCloud support is read-only storage, not sync. See
 [Project boundaries](docs/index.md#project-boundaries) for what is out of scope.
@@ -52,13 +56,30 @@ move a library between it and a real install.
 
 ## Install
 
-On Apple Silicon macOS:
+On Apple Silicon macOS, install the desktop app with Homebrew:
 
 ```bash
 brew install --cask voilelab/plainshelf/plainshelf
 ```
 
-Prebuilt server archives and Docker images are also available. See the
+See [the macOS section](docs/installation.md#option-1--homebrew-desktop-app-macos-apple-silicon)
+of the installation guide for requirements and upgrades.
+
+On other platforms, download the file for yours from the
+[latest release](https://github.com/voilelab/plainshelf/releases/latest):
+
+| Platform | File |
+|---|---|
+| Linux, Intel or AMD (x86-64) | `plainshelf_v<version>_linux_amd64.tar.gz` |
+| Linux, 64-bit ARM | `plainshelf_v<version>_linux_arm64.tar.gz` |
+| Android, 64-bit ARM (experimental) | `plainshelf-android_v<version>_arm64.apk` |
+
+The Linux files are the server version: it has no window of its own. Start it,
+then open the address it prints, <http://127.0.0.1:20000> by default, in your
+browser. [Prebuilt server binary](docs/installation.md#option-2--prebuilt-server-binary)
+has the commands.
+
+A Docker image is also available. See the
 [installation guide](docs/installation.md), then follow
 [Getting started](docs/getting-started.md).
 

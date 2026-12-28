@@ -8,8 +8,16 @@ const h = vi.hoisted(() => ({
   registerShell: vi.fn(),
   listServerShelves: vi.fn(),
   mobileProvider: vi.fn(),
-  adoptLocalShelves: vi.fn()
+  adoptLocalShelves: vi.fn(),
+  settle: vi.fn(),
+  settleFiles: vi.fn(),
+  native: false,
+  removeStaleOpenedCopies: vi.fn(),
+  installSystemBars: vi.fn()
 }));
+
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => h.native } }));
+vi.mock('./externalOpen', () => ({ removeStaleOpenedCopies: h.removeStaleOpenedCopies }));
 
 vi.mock('@/api/shelves', () => ({ listServerShelves: h.listServerShelves }));
 vi.mock('@/api/client', () => ({ setApiTransport: h.setApiTransport }));
@@ -37,13 +45,17 @@ vi.mock('@/providers/mobileBookshelfProvider', () => ({
 }));
 vi.mock('@/providers/filesystemMobileBookCache', () => ({ FilesystemMobileBookCache: class {} }));
 vi.mock('@/providers/filesystemMobileCoverCache', () => ({ FilesystemMobileCoverCache: class {} }));
+vi.mock('@/providers/movedReadingData', () => ({ settleMovedReadingData: h.settle }));
+vi.mock('@/providers/progressFiles', () => ({ settleProgressFiles: h.settleFiles }));
 vi.mock('@/providers/shell', () => ({ registerShell: h.registerShell }));
 vi.mock('./deviceDocumentStorage', () => ({ createMobileDeviceDocumentStorage: vi.fn() }));
+vi.mock('./systemBars', () => ({ installSystemBars: h.installSystemBars }));
+vi.mock('./backButton', () => ({ installBackButton: vi.fn() }));
 vi.mock('./shelfInfo', () => ({ activeMobileShelfInfo: vi.fn() }));
 vi.mock('./routerGuard', () => ({ installMobileRouterGuards: vi.fn() }));
 vi.mock('./shelfPicker', () => ({ createMobileShelfPicker: vi.fn() }));
 vi.mock('./adoptLocalShelves', () => ({ adoptLocalShelves: h.adoptLocalShelves }));
-vi.mock('./shelfUnavailable', () => ({ mobileShelfUnavailable: vi.fn() }));
+vi.mock('./shelfUnavailable', () => ({ mobileShelfReconnectTo: vi.fn(), mobileShelfUnavailable: vi.fn() }));
 
 const { installMobileShell } = await import('./index');
 
@@ -57,7 +69,7 @@ function providerRemote(): unknown {
 beforeEach(() => {
   h.entry = null;
   h.token = '';
-  for (const fn of [h.openShelf, h.setApiTransport, h.registerShell, h.mobileProvider, h.adoptLocalShelves]) {
+  for (const fn of [h.openShelf, h.setApiTransport, h.registerShell, h.mobileProvider, h.adoptLocalShelves, h.settle]) {
     fn.mockReset();
   }
   h.openShelf.mockResolvedValue(true);
@@ -93,6 +105,35 @@ describe('installMobileShell', () => {
     await installMobileShell();
 
     expect(h.setApiTransport).toHaveBeenCalledWith({ fetch: 'localShelfFetch', allowMobileWrites: true });
+  });
+
+  it.each([
+    ['cleans up', true, 1],
+    ['has no', false, 0]
+  ])('%s opened copies when native is %s', async (_verb, native, cleanups) => {
+    h.native = native;
+    h.removeStaleOpenedCopies.mockClear();
+    await installMobileShell();
+
+    expect(h.removeStaleOpenedCopies).toHaveBeenCalledTimes(cleanups);
+  });
+
+  it.each([
+    ['styles', true, 1],
+    ['leaves', false, 0]
+  ])('%s the system bars when native is %s', async (_verb, native, installs) => {
+    h.native = native;
+    h.installSystemBars.mockClear();
+    await installMobileShell();
+
+    expect(h.installSystemBars).toHaveBeenCalledTimes(installs);
+  });
+
+  it('settles moved reading data once the shell provides its device storage', async () => {
+    await installMobileShell();
+
+    expect(h.settle).toHaveBeenCalledTimes(1);
+    expect(h.registerShell.mock.invocationCallOrder[0]).toBeLessThan(h.settle.mock.invocationCallOrder[0]);
   });
 
   it('leaves a pCloud entry without its token unopened', async () => {

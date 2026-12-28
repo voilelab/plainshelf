@@ -1,15 +1,17 @@
 import { getActiveShelfID, getApiBase, isMockApiMode } from '@/api/client';
 import { hasDesktopReadingProgressBinding } from '@/api/desktop';
+import { getShell } from '@/providers/shell';
 import type { BookmarkPayload, ReadingProgress } from '@/types/book';
 import { buildDeviceDocumentKey, DeviceDocumentStore } from '@/storage/deviceDocument';
 import {
   createReadingProgressDocument,
   getBookReadingEntry,
-  getBookReadingOffset,
   getShelfReadingEntries,
   parseReadingProgressDocument,
   serializeReadingProgressDocument,
   withBookReadingOffset,
+  withMergedReadingProgress,
+  withMovedReadingProgress,
   type ProgressEntry,
   type ReadingProgressDocument
 } from './document';
@@ -17,6 +19,8 @@ import {
   createDesktopReadingProgressStorage,
   createInMemoryReadingProgressStorage,
   createLocalStorageReadingProgressStorage,
+  MOBILE_READING_PROGRESS_PATH,
+  startingFromLocalStorage,
   type ReadingProgressStorage
 } from './storage';
 
@@ -29,7 +33,8 @@ export class ReadingProgressStore extends DeviceDocumentStore<ReadingProgressDoc
   }
 
   async get(shelfKey: string, bookID: string): Promise<ReadingProgress> {
-    return { char_offset: getBookReadingOffset(await this.read(), shelfKey, bookID) };
+    const entry = await this.getEntry(shelfKey, bookID);
+    return entry ? { char_offset: entry.offset } : { char_offset: 0, unread: true };
   }
 
   async getEntry(shelfKey: string, bookID: string): Promise<ProgressEntry | null> {
@@ -44,6 +49,14 @@ export class ReadingProgressStore extends DeviceDocumentStore<ReadingProgressDoc
     await this.mutate((doc) =>
       withBookReadingOffset(doc, shelfKey, bookID, progress.char_offset, progress.at)
     );
+  }
+
+  async move(fromKey: string, toKey: string): Promise<void> {
+    await this.mutate((doc) => withMovedReadingProgress(doc, fromKey, toKey));
+  }
+
+  async merge(shelfKey: string, entries: Record<string, ProgressEntry>): Promise<void> {
+    await this.mutate((doc) => withMergedReadingProgress(doc, shelfKey, entries));
   }
 }
 
@@ -76,7 +89,8 @@ function createReadingProgressStorage(): ReadingProgressStorage {
     return createDesktopReadingProgressStorage();
   }
 
-  return createLocalStorageReadingProgressStorage();
+  const fromShell = getShell()?.createDeviceDocumentStorage?.(MOBILE_READING_PROGRESS_PATH);
+  return fromShell ? startingFromLocalStorage(fromShell) : createLocalStorageReadingProgressStorage();
 }
 
 let store: ReadingProgressStore | null = null;
@@ -115,4 +129,15 @@ export function saveLocalReadingProgress(
   progress: BookmarkPayload
 ): Promise<void> {
   return getReadingProgressStore().save(requireProgressKey(), bookID, progress);
+}
+
+export function moveLocalReadingProgress(fromKey: string, toKey: string): Promise<void> {
+  return getReadingProgressStore().move(fromKey, toKey);
+}
+
+export function mergeLocalReadingProgress(
+  shelfKey: string,
+  entries: Record<string, ProgressEntry>
+): Promise<void> {
+  return getReadingProgressStore().merge(shelfKey, entries);
 }

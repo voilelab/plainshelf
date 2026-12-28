@@ -1,4 +1,4 @@
-import { buildShelfApiPath, fetchJson, getActiveShelfID, isMockApiMode, setActiveShelfID, type ApiTarget } from './client';
+import { ApiError, buildShelfApiPath, fetchJson, getActiveShelfID, isMockApiMode, setActiveShelfID, type ApiTarget } from './client';
 import { mockListBooks } from './mocks/books';
 import { getMockFolders } from './mocks/folders';
 import { getShell } from '@/providers/shell';
@@ -14,6 +14,7 @@ export interface ShelfInfo {
   kind?: 'local' | 'virtual';
   capabilities?: ShelfCapabilities;
   offline?: { snapshot_at?: string };
+  credentialRefused?: boolean;
   id: string;
   name: string;
 
@@ -37,7 +38,7 @@ export async function listServerShelves(target?: ApiTarget): Promise<ShelfInfo[]
     ? await fetchJson<unknown>('/api/shelves', undefined, { target })
     : await fetchJson<unknown>('/api/shelves');
   if (!Array.isArray(shelves)) {
-    throw new Error('Invalid shelves response from server.');
+    throw new ApiError('Invalid shelves response from server.');
   }
 
   return shelves
@@ -61,7 +62,8 @@ export async function listServerShelves(target?: ApiTarget): Promise<ShelfInfo[]
         ...(shelf.kind === 'local' || shelf.kind === 'virtual' ? { kind: shelf.kind } : {}),
         ...(shelf.capabilities && typeof shelf.capabilities === 'object' ? { capabilities } : {}),
         ...(typeof shelf.offline?.snapshot_at === 'string'
-          ? { offline: { snapshot_at: shelf.offline.snapshot_at } } : {})
+          ? { offline: { snapshot_at: shelf.offline.snapshot_at } } : {}),
+        ...(shelf.credential_refused === true ? { credentialRefused: true } : {})
       }];
     });
 }

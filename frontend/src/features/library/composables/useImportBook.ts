@@ -2,13 +2,11 @@ import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { t } from '@/i18n';
 import { computed, ref } from 'vue';
 import { bookshelfWriter } from '@/providers';
-import { basenameFromPath, deriveTitleFromFilename, hasSupportedExtension } from '@/utils/file';
+import { basenameFromPath, deriveTitleFromFilename } from '@/utils/file';
 import { normalizeFolderPath } from '@/utils/folders';
 import { notifyImportFinished } from '@/utils/importNotification';
+import { importExtensionList, importFormatOf, type ImportFormat } from '@/features/library/importFormats';
 import { DEFAULT_EPUB_IMPORT_STRATEGY, type EpubImportStrategy } from '@/types/book';
-
-const bookExtPattern = /\.(txt|md|epub|cbz|pdf)$/i;
-const epubExtPattern = /\.epub$/i;
 
 type ImportStatus = 'pending' | 'importing' | 'success' | 'failed' | 'cancelled';
 
@@ -17,7 +15,12 @@ interface ImportFileState {
   title: string;
   status: ImportStatus;
   error: string;
-  createdId?: string;
+  created?: ImportedUnit;
+}
+
+interface ImportedUnit {
+  id: string;
+  format?: string;
 }
 
 export interface ImportUnit {
@@ -36,7 +39,7 @@ interface LocalPathImportUnit extends ImportUnit {
 type ImportExecutor<T extends ImportUnit = ImportUnit> = (
   unit: T,
   signal: AbortSignal
-) => Promise<string>;
+) => Promise<ImportedUnit>;
 
 export interface ImportSubmitResult {
   total: number;
@@ -62,11 +65,23 @@ export function useImportBook() {
   const cancelRequested = ref(false);
   const success = ref('');
   const error = ref('');
+  const notice = ref('');
   const epubStrategy = ref<EpubImportStrategy>({ ...DEFAULT_EPUB_IMPORT_STRATEGY });
   const epubOverridden = ref(false);
   let defaultEpubStrategy: EpubImportStrategy = { ...DEFAULT_EPUB_IMPORT_STRATEGY };
 
   let controller: AbortController | null = null;
+  let rerunUnfinished: (() => Promise<ImportSubmitResult | null>) | null = null;
+
+  const settled = computed(
+    () => !submitting.value && files.value.length > 0 && files.value.every(({ status }) => status !== 'pending')
+  );
+  const canRetry = computed(
+    () =>
+      settled.value &&
+      files.value.some(({ status, filename }) => status !== 'success' && importFormatOf(filename) !== 'other')
+  );
+  const nothingToRetry = computed(() => settled.value && !canRetry.value);
 
   const progress = computed<ImportProgress>(() => {
     const total = files.value.length;
@@ -100,8 +115,11 @@ export function useImportBook() {
     epubOverridden.value = true;
   }
 
-  function chosenEpubStrategy(): EpubImportStrategy | undefined {
-    return epubOverridden.value ? epubStrategy.value : undefined;
+  function chosenStrategy(format: ImportFormat): EpubImportStrategy | undefined {
+    if (!epubOverridden.value) return undefined;
+    if (format === 'epub') return epubStrategy.value;
+    if (format !== 'fb2') return undefined;
+    return epubStrategy.value.preset === 'images' ? { ...epubStrategy.value, preset: 'markdown' } : epubStrategy.value;
   }
 
   function toImportFileStates(units: ImportUnit[]): ImportFileState[] {
@@ -120,11 +138,13 @@ export function useImportBook() {
     showDefaultEpubStrategy(defaultEpubStrategy);
     success.value = '';
     error.value = '';
+    notice.value = '';
   }
 
   function clearImportSelection(): void {
     bookFiles.value = [];
     files.value = [];
+    rerunUnfinished = null;
     submitting.value = false;
     cancelRequested.value = false;
   }
@@ -134,8 +154,16 @@ export function useImportBook() {
     files.value = toImportFileStates(buildFileUnits(nextFiles));
     success.value = '';
     error.value = '';
+    notice.value = '';
   }
 
+  function setLocalPaths(localPaths: string[]): void {
+    bookFiles.value = [];
+    files.value = toImportFileStates(buildLocalPathUnits(localPaths));
+    success.value = '';
+    error.value = '';
+    notice.value = '';
+  }
 
   function getSafeErrorMessage(err: unknown): string {
     if (err instanceof Error && err.message.trim().length > 0) {
@@ -160,18 +188,18 @@ export function useImportBook() {
   function createFileExecutor(currentFolderPath?: string): ImportExecutor<FileImportUnit> {
     const folder = normalizeImportFolderPath(currentFolderPath);
     return async (unit) => {
-      if (!hasSupportedExtension(unit.filename, bookExtPattern)) {
-        throw new Error(t('libraryForms.importBook.errors.unsupportedExtension'));
+      const format = importFormatOf(unit.filename);
+      if (format === 'other') {
+        throw new Error(t('libraryForms.importBook.errors.unsupportedExtension', { extensions: importExtensionList }));
       }
 
-      const isEpub = epubExtPattern.test(unit.filename);
       const created = await bookshelfWriter().importBook({
-        title: isEpub ? '' : unit.title,
+        title: format === 'epub' ? '' : unit.title,
         folder,
         file: unit.file,
-        strategy: isEpub ? chosenEpubStrategy() : undefined
+        strategy: chosenStrategy(format)
       });
-      return created.id;
+      return { id: created.id, format: created.format };
     };
   }
 
@@ -190,7 +218,7 @@ export function useImportBook() {
     return async (unit) => {
       bookshelfWriter();
       const importFromPath = getPlatformCapabilities().importBookFromLocalPath;
-      const strategy = epubExtPattern.test(unit.filename) ? chosenEpubStrategy() : undefined;
+      const strategy = chosenStrategy(importFormatOf(unit.filename));
       const result = strategy
         ? await importFromPath?.(unit.localPath, folder, JSON.stringify(strategy))
         : await importFromPath?.(unit.localPath, folder);
@@ -200,8 +228,17 @@ export function useImportBook() {
       if (!result?.id) {
         throw new Error('Import failed');
       }
-      return result.id;
+      return { id: result.id, format: result.format };
     };
+  }
+
+  function unconvertedNotice(): string {
+    const names = files.value
+      .filter(({ filename, created }) => created?.format === 'file' && importFormatOf(filename) === 'fb2')
+      .map(({ filename }) => filename);
+    return names.length > 0
+      ? t('libraryForms.importBook.results.notConverted', { count: names.length, files: names.join(', ') })
+      : '';
   }
 
   function applyResultMessages(result: ImportSubmitResult): void {
@@ -245,6 +282,7 @@ export function useImportBook() {
 
     error.value = '';
     success.value = '';
+    notice.value = '';
 
     if (units.length === 0) {
       error.value = t('libraryForms.importBook.errors.noFiles');
@@ -252,40 +290,51 @@ export function useImportBook() {
     }
 
     files.value = toImportFileStates(units);
+    return runUnfinished(units, executor);
+  }
+
+  async function retry(): Promise<ImportSubmitResult | null> {
+    return canRetry.value && rerunUnfinished ? rerunUnfinished() : null;
+  }
+
+  async function runUnfinished<T extends ImportUnit>(
+    units: T[],
+    executor: ImportExecutor<T>
+  ): Promise<ImportSubmitResult> {
+    rerunUnfinished = () => runUnfinished(units, executor);
+    error.value = '';
+    success.value = '';
+    notice.value = '';
+    const pendingIndexes = units.map((_, index) => index).filter((index) => files.value[index].status !== 'success');
+    files.value = files.value.map((item) =>
+      item.status === 'success' ? item : { ...item, status: 'pending', error: '' }
+    );
     controller = new AbortController();
     const signal = controller.signal;
     cancelRequested.value = false;
     submitting.value = true;
 
-    let successCount = 0;
     let failedCount = 0;
     let cancelledCount = 0;
-    let firstImportedId: string | undefined;
 
     try {
-      for (let index = 0; index < units.length; index += 1) {
+      for (const index of pendingIndexes) {
         if (signal.aborted) {
-          for (let rest = index; rest < files.value.length; rest += 1) {
-            files.value[rest] = { ...files.value[rest], status: 'cancelled', error: '' };
-            cancelledCount += 1;
-          }
-          break;
+          files.value[index] = { ...files.value[index], status: 'cancelled', error: '' };
+          cancelledCount += 1;
+          continue;
         }
 
         files.value[index] = { ...files.value[index], status: 'importing', error: '' };
 
         try {
-          const id = await executor(units[index], signal);
+          const created = await executor(units[index], signal);
           files.value[index] = {
             ...files.value[index],
             status: 'success',
             error: '',
-            createdId: id
+            created
           };
-          successCount += 1;
-          if (!firstImportedId) {
-            firstImportedId = id;
-          }
         } catch (err) {
           if (signal.aborted) {
             files.value[index] = { ...files.value[index], status: 'cancelled', error: '' };
@@ -301,15 +350,18 @@ export function useImportBook() {
         }
       }
 
+      const imported = files.value.filter(({ status }) => status === 'success');
+      const successCount = imported.length;
       const result: ImportSubmitResult = {
         total: files.value.length,
         successCount,
         failedCount,
         cancelledCount,
         cancelled: cancelledCount > 0,
-        firstImportedId
+        firstImportedId: imported[0]?.created?.id
       };
       applyResultMessages(result);
+      notice.value = unconvertedNotice();
       if (result.total > 1 && !result.cancelled) {
         notifyImportFinished('books', successCount, failedCount);
       }
@@ -346,14 +398,19 @@ export function useImportBook() {
     files,
     submitting,
     cancelRequested,
+    canRetry,
+    nothingToRetry,
+    retry,
     success,
     error,
+    notice,
     epubStrategy,
     epubOverridden,
     progress,
     setEpubStrategy,
     showDefaultEpubStrategy,
     setBookFiles,
+    setLocalPaths,
     submit,
     submitFiles,
     submitLocalPaths,

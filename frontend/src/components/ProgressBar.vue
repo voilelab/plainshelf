@@ -36,12 +36,12 @@ defineProps<{
   background: var(--accent);
   border-radius: inherit;
   height: 100%;
-  transition: width 160ms ease-out;
+  transition: width var(--motion-medium) var(--ease-enter);
   width: 0;
 }
 
 .progress-bar-fill[data-state='indeterminate'] {
-  animation: progress-bar-slide 1.2s ease-in-out infinite;
+  animation: progress-bar-slide var(--motion-loop) var(--ease-loop) infinite;
   width: 40%;
 }
 
@@ -55,12 +55,7 @@ defineProps<{
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progress-bar-fill {
-    transition: none;
-  }
-
   .progress-bar-fill[data-state='indeterminate'] {
-    animation: none;
     width: 100%;
   }
 }

@@ -17,10 +17,12 @@ type fakeNative struct {
 	focuses   []uint
 	created   []uint
 	current   uint
+	titles    map[uint]string
 }
 
-func (f *fakeNative) newWindow(prepare func(win uint)) uint {
+func (f *fakeNative) newWindow(title string, prepare func(win uint)) uint {
 	win := uint(len(f.created) + 1)
+	f.setTitle(win, title)
 	prepare(win)
 	f.created = append(f.created, win)
 	f.current = win
@@ -38,6 +40,13 @@ func (f *fakeNative) showError(win uint, title, _ string) error {
 	f.errors = append(f.errors, title)
 	f.errorWins = append(f.errorWins, win)
 	return nil
+}
+
+func (f *fakeNative) setTitle(win uint, title string) {
+	if f.titles == nil {
+		f.titles = map[uint]string{}
+	}
+	f.titles[win] = title
 }
 
 func (f *fakeNative) reload(win uint) { f.reloads = append(f.reloads, win) }
@@ -83,6 +92,30 @@ func TestOpenBookPackageFillsEmptyWindow(t *testing.T) {
 	}
 	if boot := app.bootConfig(win); boot.BookID != testBookID {
 		t.Fatalf("boot = %+v, want %s", boot, testBookID)
+	}
+}
+
+func TestWindowTitleFollowsBook(t *testing.T) {
+	app, native := newTestApp(t)
+	win := app.Launch(launchArgs{section: noLaunchSection})
+	if got := native.titles[win]; got != "PlainShelf Reader" {
+		t.Fatalf("empty window title = %q, want PlainShelf Reader", got)
+	}
+
+	native.dir = writeBookPackage(t, testBookID)
+	if _, err := app.openBookPackageIn(win); err != nil {
+		t.Fatal(err)
+	}
+	if got := native.titles[win]; got != "Dune · PlainShelf Reader" {
+		t.Fatalf("title after opening a book = %q, want the book title", got)
+	}
+}
+
+func TestLaunchedWindowTitleHasBook(t *testing.T) {
+	app, native := newTestApp(t)
+	win := launchBook(t, app, "")
+	if got := native.titles[win]; got != "Dune · PlainShelf Reader" {
+		t.Fatalf("launched window title = %q, want the book title", got)
 	}
 }
 

@@ -50,6 +50,20 @@ VITE_USE_MOCK_API=true npm --prefix frontend run dev
 
 Vite serves the UI at <http://localhost:5173>.
 
+### Design catalog
+
+Open `/?design-catalog=1` on any running frontend to see the color tokens, font
+sizes, and shared components in the light and dark themes side by side. The
+page uses fixed sample data: it needs no shelf, calls no API, and leaves your
+theme setting alone.
+
+Tokens and font sizes are read from the loaded stylesheets, so a new token in
+`src/styles.css` appears without editing the catalog. When you add a shared
+component or a state to one, add it to
+`src/features/design-catalog/components/DesignCatalogPanel.vue`. A dialog or
+menu opens in the theme of the column you open it from. Escape dismisses the
+toasts; reload to bring them back.
+
 ## Run the local server
 
 The Go server embeds the built frontend, so build it first:

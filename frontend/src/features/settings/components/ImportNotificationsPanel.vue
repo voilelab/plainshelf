@@ -24,7 +24,7 @@
 <script setup lang="ts">
 import { useId } from 'vue';
 import BaseSwitch from '@/components/BaseSwitch.vue';
-import { useImportNotificationPreference } from '@/composables/useImportNotificationPreference';
+import { useImportNotificationPreference } from '@/features/settings/composables/useImportNotificationPreference';
 import { useI18n } from '@/i18n';
 
 const { t } = useI18n();

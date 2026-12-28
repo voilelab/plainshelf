@@ -2,14 +2,16 @@ import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import type { Book } from '@/types/book';
 import type { BookActivation } from '@/types/bookSelection';
-import { useBookSelection } from '@/composables/useBookSelection';
+import { useBookSelection } from './useBookSelection';
+import { useBackHandler } from '@/composables/useBackHandler';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
-import { handleLibraryMobileBack } from '@/features/library/utils/mobileBack';
 import { retrySelection, runDownloadBatch } from '@/features/library/utils/downloadBatch';
 import { orderForNumbering } from '@/utils/series';
 import type { SeriesBatchDraft } from '@/features/library/components/SetSeriesModal.vue';
 import { useI18n } from '@/i18n';
 import { getBookshelfProvider } from '@/providers';
+
+const OPEN_LAYER_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"]';
 
 interface LibrarySelectionOptions {
   books: Ref<Book[]>;
@@ -156,6 +158,7 @@ export function useLibrarySelection(options: LibrarySelectionOptions) {
     if (!selection.active.value || batchOperations.running.value || downloadBatchRunning.value) return;
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || (target instanceof HTMLElement && target.isContentEditable)) return;
+    if (target instanceof Element && target.closest(OPEN_LAYER_SELECTOR)) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       selection.clear();
@@ -165,21 +168,10 @@ export function useLibrarySelection(options: LibrarySelectionOptions) {
     }
   }
 
-  let mobileBackHandle: { remove: () => Promise<void> } | null = null;
-
-  async function installMobileBackHandler(): Promise<void> {
-    if (!isMobileEnv.value) return;
-    const { App } = await import('@capacitor/app');
-    mobileBackHandle = await App.addListener('backButton', (event) => {
-      handleLibraryMobileBack(event, {
-        selectionActive: selection.active.value,
-        downloadRunning: downloadBatchRunning.value,
-        clearSelection: selection.clear,
-        goBack: () => window.history.back(),
-        exitApp: () => App.exitApp()
-      });
-    });
-  }
+  useBackHandler(
+    () => isMobileEnv.value && selection.active.value && !downloadBatchRunning.value,
+    selection.clear
+  );
 
   watch(
     batchOperations.completionVersion,
@@ -194,12 +186,10 @@ export function useLibrarySelection(options: LibrarySelectionOptions) {
 
   onMounted(() => {
     document.addEventListener('keydown', onSelectionKeydown);
-    void installMobileBackHandler();
   });
 
   onBeforeUnmount(() => {
     document.removeEventListener('keydown', onSelectionKeydown);
-    void mobileBackHandle?.remove();
   });
 
   return {

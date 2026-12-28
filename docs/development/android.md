@@ -178,6 +178,18 @@ for the steps on the phone.
   alignment with the NDK's `llvm-readelf`). The library is arm64 only, so a
   local shelf needs an arm64 device or emulator image.
 
+## How opening a file in another app is wired
+
+- `shells/mobile/externalOpen.ts` writes the download to
+  `<cache dir>/opened/<uuid>/<name>`, a new folder each time so that a copy
+  another app has open is never overwritten, and calls the
+  `PlainShelfExternalOpen` plugin. Startup removes folders older than a week.
+- The plugin accepts only a file under `opened/`, and starts `ACTION_VIEW` on
+  its `FileProvider` URI with `FLAG_GRANT_READ_URI_PERMISSION` alone. It starts
+  the intent and catches `ActivityNotFoundException` instead of asking first,
+  because Android 11+ hides other apps from `resolveActivity` without a
+  `<queries>` entry.
+
 ## How the LAN share is wired
 
 - Go binds and closes the listener (`StartLANShare`, `StopLANShare` in

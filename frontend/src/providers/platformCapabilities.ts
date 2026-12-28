@@ -10,13 +10,13 @@ import { createWailsPlatform } from './wailsBookshelfProvider';
 export interface DesktopImportBookResult {
   path?: string;
   id?: string;
+  format?: string;
   error?: string;
 }
 
-export interface StorageEstimateResult {
-  supported: boolean;
-  usage?: number;
-  quota?: number;
+export interface ExternalOpenResult {
+  code?: string;
+  read_only_copy?: boolean;
 }
 
 export interface PlatformCapabilities {
@@ -44,11 +44,17 @@ export interface PlatformCapabilities {
   openBookFolder?(id: string): Promise<void>;
   openShelfFolder?(id: string): Promise<void>;
   chooseShelfDirectory?(): Promise<string | null>;
-  saveBookContentToFile?(id: string, name: string): Promise<string | void>;
+  saveSourceToFile?(bookId: string, sourceId: string): Promise<string | void>;
+  saveBookPackageToFile?(bookId: string): Promise<string | void>;
+  openSourceExternally?(bookId: string, sourceId: string): Promise<ExternalOpenResult>;
+  externalOpenUsesCopy?: boolean;
+  downloadsByLink?: boolean;
+  viewsEpubOriginals?: boolean;
   openReader?(id: string, section?: number): Promise<void>;
   openExternalUrl?(url: string): Promise<void>;
-  getStorageEstimate?(): Promise<StorageEstimateResult>;
+  getFreeStorageBytes?(): Promise<number>;
   coversMustBeFetchedAsBlob?: boolean;
+  filePickerMatchesByMime?: boolean;
 }
 
 declare global {
@@ -59,6 +65,8 @@ declare global {
 
 export function createBrowserPlatform(): PlatformCapabilities {
   return {
+    downloadsByLink: true,
+    viewsEpubOriginals: true,
     async openExternalUrl(url) {
       window.open(url, '_blank', 'noopener,noreferrer');
     }
@@ -74,7 +82,7 @@ function wasmDemoPlatform(): PlatformCapabilities | undefined {
   if (!host) return undefined;
   let platform = wasmDemo.get(host);
   if (!platform) {
-    platform = { ...browser, ...host };
+    platform = { ...browser, downloadsByLink: false, viewsEpubOriginals: false, ...host };
     wasmDemo.set(host, platform);
   }
   return platform;

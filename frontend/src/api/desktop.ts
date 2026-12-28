@@ -6,7 +6,13 @@ import type { ShelfSourceCheck, ShelfSourceKind } from '@/utils/shelfSourceCheck
 interface DesktopImportBookResult {
   path?: string;
   id?: string;
+  format?: string;
   error?: string;
+}
+
+interface DesktopExternalOpenResult {
+  code?: string;
+  read_only_copy?: boolean;
 }
 
 export interface DesktopShelfDetails {
@@ -36,6 +42,7 @@ export interface DesktopAddShelfParams {
   scanInterval: string;
   bookCheckInterval: string;
   readOnly: boolean;
+  createLibRoot: boolean;
   remote?: DesktopShelfSourceParams;
 }
 
@@ -117,7 +124,9 @@ interface DesktopAppBinding {
   RetryShelf: (shelfID: string) => Promise<void>;
   GetShelfDetails: (shelfID: string) => Promise<DesktopShelfDetails>;
   ModifyShelf: (params: DesktopModifyShelfParams) => Promise<void>;
-  SaveBookContent: (shelfID: string, bookID: string, suggestedName: string) => Promise<void>;
+  SaveSourceDownload: (shelfID: string, bookID: string, sourceID: string) => Promise<void>;
+  SaveBookPackage: (shelfID: string, bookID: string) => Promise<void>;
+  OpenSourceExternally: (shelfID: string, bookID: string, sourceID: string) => Promise<DesktopExternalOpenResult>;
   OpenExternalURL: (url: string) => Promise<void>;
   GetLANShare: () => Promise<DesktopLANShareStatus>;
   SetLANShare: (params: DesktopLANShareParams) => Promise<DesktopLANShareStatus>;
@@ -137,6 +146,9 @@ interface DesktopAppBinding {
     offset: number,
     at: number
   ) => Promise<void>;
+  SetUnsavedChanges: (unsaved: boolean) => Promise<void>;
+  AcknowledgeCloseRequest: () => Promise<void>;
+  DiscardAndClose: () => Promise<void>;
 }
 
 type DeviceDocumentBinding = Pick<
@@ -280,6 +292,25 @@ export function onDesktopLANShareChanged(
   return onWailsEvent('lan-share-changed', (data) => callback(data as DesktopLANShareStatus));
 }
 
+let unsavedReports: Promise<void> = Promise.resolve();
+
+export function reportDesktopUnsavedChanges(unsaved: boolean): void {
+  if (!inDesktopApp()) return;
+  unsavedReports = unsavedReports
+    .then(() => callDesktop('SetUnsavedChanges', unsaved))
+    .catch(() => undefined);
+}
+
+export function onDesktopCloseRequested(
+  requestLeave: (close: () => Promise<void>) => void
+): () => void {
+  if (!inDesktopApp()) return () => {};
+  return onWailsEvent('close-requested', () => {
+    requestLeave(() => callDesktop('DiscardAndClose'));
+    void callDesktop('AcknowledgeCloseRequest').catch(() => undefined);
+  });
+}
+
 export async function importDesktopBookFromLocalPath(
   localPath: string,
   folderPath: string,
@@ -298,12 +329,23 @@ export async function importDesktopBookFromLocalPath(
   );
 }
 
-export async function saveDesktopBookContent(
+export async function saveDesktopSource(
   shelfID: string,
   bookID: string,
-  suggestedName: string
+  sourceID: string
 ): Promise<void> {
-  await callDesktop('SaveBookContent', shelfID, bookID, suggestedName);
+  await callDesktop('SaveSourceDownload', shelfID, bookID, sourceID);
+}
+
+export async function saveDesktopBookPackage(bookID: string): Promise<void> {
+  await callDesktop('SaveBookPackage', getActiveShelfID(), bookID);
+}
+
+export async function openDesktopSourceExternally(
+  bookID: string,
+  sourceID: string
+): Promise<DesktopExternalOpenResult> {
+  return callDesktop('OpenSourceExternally', getActiveShelfID(), bookID, sourceID);
 }
 
 function inWailsApp(): boolean {

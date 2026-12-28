@@ -106,10 +106,9 @@ such a record is about 1.5 kB and is never served.
     outside PlainShelf, or an older import that recorded a different hash), it
     corrects that source's `meta.json` in place (`Source.RepairContentHash`). It deliberately leaves the
     UI-visible line and character counts at their stale values rather than
-    recomputing them, but the write still rebuilds the whole file from the
-    fields PlainShelf knows, so, like any `meta.json` write, it drops top-level
-    keys outside that set. It goes through the same write refusal as any other
-    write, so it never touches a read-only shelf or a source whose schema
+    recomputing them. Like any `meta.json` write, it keeps [top-level keys
+    PlainShelf does not know](compatibility-policy.md#unknown-fields). It goes through the
+    same write refusal as any other write, so it never touches a read-only shelf or a source whose schema
     version is newer than this build.
 
 ## Page hash cache

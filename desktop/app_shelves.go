@@ -1,7 +1,10 @@
 package main
 
 import (
+	"errors"
+	"io/fs"
 	"log"
+	"os"
 	"slices"
 	"strings"
 
@@ -38,6 +41,7 @@ type AddShelfParams struct {
 	ScanInterval      string `json:"scanInterval"`
 	BookCheckInterval string `json:"bookCheckInterval"`
 	ReadOnly          bool   `json:"readOnly"`
+	CreateLibRoot     bool   `json:"createLibRoot"`
 
 	Remote ShelfSourceParams `json:"remote"`
 }
@@ -57,6 +61,8 @@ type ShelfIDPreview struct {
 }
 
 const shelfOpenFailedMsg = "The virtual shelf could not be opened. Check the connection and unlock the keychain, then retry."
+
+const shelfFolderNotFoundCode = "SHELF_FOLDER_NOT_FOUND"
 
 func (a *DesktopApp) PreviewShelfID(name string) (ShelfIDPreview, error) {
 	if strings.TrimSpace(name) == "" {
@@ -112,7 +118,16 @@ func (a *DesktopApp) AddShelf(params AddShelfParams) error {
 		ReadOnly:          params.ReadOnly,
 	}
 
+	if params.CreateLibRoot {
+		if err := os.MkdirAll(entry.LibRoot, 0o755); err != nil {
+			return util.Errorf("creating the shelf folder: %w", err)
+		}
+	}
+
 	err = a.app.AddShelf(toShelfConfWithID(entry))
+	if errors.Is(err, fs.ErrNotExist) {
+		return errors.New(shelfFolderNotFoundCode)
+	}
 	if err != nil {
 		return util.Errorf("registering shelf: %w", err)
 	}
@@ -236,8 +251,12 @@ func (a *DesktopApp) shelfDetails(entry desktopShelfEntry) *DesktopShelfDetails 
 	}
 	if entry.Source != nil {
 		details.Source, details.URL, details.Username = entry.Source.Type, entry.Source.URL, entry.Source.Username
-		if _, open := a.app.ShelfManager().GetShelf(entry.ID); !open {
+	}
+	if _, open := a.app.ShelfManager().GetShelf(entry.ID); !open {
+		if entry.Source != nil {
 			details.OpenError = shelfOpenFailedMsg
+		} else {
+			details.OpenError = a.openFailures.reason(entry.ID)
 		}
 	}
 	return details
@@ -267,11 +286,14 @@ func (a *DesktopApp) RetryShelf(shelfID string) error {
 		return util.Errorf("loading shelf config: %w", err)
 	}
 	entry := conf.find(strings.TrimSpace(shelfID))
-	if entry == nil || entry.Source == nil {
-		return util.NewError("configured virtual shelf not found")
+	if entry == nil {
+		return util.Errorf("shelf with ID %q not found in config", shelfID)
 	}
 	if _, open := a.app.ShelfManager().GetShelf(entry.ID); open {
 		return nil
+	}
+	if entry.Source == nil {
+		return a.openLocalShelf(a.app, *entry, localLockWait)
 	}
 	if err := a.app.AddShelf(toShelfConfWithID(*entry)); err != nil {
 		return util.NewError(shelfOpenFailedMsg)
@@ -374,11 +396,12 @@ func (a *DesktopApp) RemoveShelf(shelfID string) error {
 		return util.Errorf("saving shelf config: %w", err)
 	}
 
-	if _, open := a.app.ShelfManager().GetShelf(shelfID); open || source == nil {
+	if _, open := a.app.ShelfManager().GetShelf(shelfID); open {
 		if err := a.app.RemoveShelf(shelfID); err != nil {
 			return util.Errorf("removing shelf from runtime: %w", err)
 		}
 	}
+	a.openFailures.clear(shelfID)
 
 	if a.lanShare != nil {
 		if err := a.lanShare.forgetShelf(shelfID); err != nil {

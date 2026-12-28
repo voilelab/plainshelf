@@ -9,15 +9,24 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
   the authoritative book store.
 - Stable book IDs must survive title changes and moves between folders.
 - Keep single-user, local/private operation as the default.
-- Comic archives other than CBZ, DRM, OCR, multi-user accounts, cloud sync,
-  public sharing, and plugins are outside the current scope unless the user
-  changes it.
-- PDF is kept as its original file in a `pdf` source and read from it; do not
-  convert, OCR, or edit it.
+- DRM removal, OCR, multi-user accounts, cloud sync, public sharing, and plugins
+  are outside the current scope unless the user changes it.
+- Kindle, KEPUB, DJVU, DOCX, and comic archives other than CBZ can be
+  imported, DRM or not, but only to be kept unchanged in a `file` source and
+  downloaded. Do not promise that they can be read.
+- PDF is kept as its original file in a `pdf` source and read from it; PlainShelf
+  does not convert, OCR, or edit it.
 - EPUB is converted at import to text/Markdown, or to an `images` source when
   the user picks comic pages, which is what the reader reads; the original file
   is also kept unchanged in an `epub` source that never becomes the current
-  source. Do not add EPUB rendering.
+  source. The one place that renders an EPUB is the web app's view of the kept
+  original, in a script-less sandboxed iframe; do not render one anywhere else.
+- The desktop app opens a PDF or EPUB original of a writable local shelf in the
+  system's default program in place, so that program's edits reach the shelf.
+  Any other shelf, and every shelf in the Android app, opens a read-only copy.
+- FB2 is converted at import to text/Markdown, which is what the reader reads;
+  the original is kept unchanged in a `file` source. A file that cannot be
+  converted is still imported, with only that original.
 - CBZ is unpacked into an `images` source, which is what the reader reads, and
   the archive is also kept unchanged in a `cbz` source that never becomes the
   current source. Pages keep their original image type; do not transcode them.
@@ -108,5 +117,6 @@ For tracked tickets, follow the complete [ticket workflow](docs/development/agen
 For documentation synchronization, follow the complete [docs workflow](docs/development/agent/workflows/update-docs.md).
 For prose cleanup, follow the complete [unslop workflow](docs/development/agent/workflows/unslop.md).
 For a comment cleanup pass, follow the complete [no-comments workflow](docs/development/agent/workflows/no-comments.md).
+To check the Android app without a device, follow the complete [wasmdroid workflow](docs/development/agent/workflows/test-android-wasmdroid.md).
 These are required instructions: open linked files explicitly if your tool does
 not expand links. See the [loading map](docs/development/agent/index.md) for tool adapters.

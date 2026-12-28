@@ -21,9 +21,13 @@
       </header>
 
       <p class="meta">{{ t('libraryForms.importBook.description') }}</p>
+      <p v-if="selectedShelf" class="meta" data-testid="import-target-shelf">
+        {{ t('libraryForms.importBook.targetShelf', { name: selectedShelf.name }) }}
+      </p>
 
       <div v-if="success" class="success">{{ success }}</div>
       <div v-if="error" class="error">{{ error }}</div>
+      <p v-if="notice" class="import-notice" role="status" data-testid="import-notice">{{ notice }}</p>
 
 
       <form class="import-form" @submit.prevent="onSubmit">
@@ -33,7 +37,7 @@
             ref="bookInput"
             class="input file-input"
             type="file"
-            accept=".txt,.md,.epub,.cbz,.pdf,text/plain,text/markdown,application/epub+zip,application/vnd.comicbook+zip,application/x-cbz,application/pdf"
+            :accept="importAccept(getPlatformCapabilities().filePickerMatchesByMime)"
             :disabled="submitting"
             multiple
             @change="onBookFileChange"
@@ -75,7 +79,7 @@
           </div>
         </section>
 
-        <details v-if="hasEpub" class="epub-advanced" data-testid="epub-advanced">
+        <details v-if="hasConvertible" class="epub-advanced" data-testid="epub-advanced">
           <summary>{{ t('libraryForms.importBook.advanced') }}</summary>
           <label class="field">
             <span class="label">{{ t('libraryForms.importBook.convertTo') }}</span>
@@ -110,13 +114,13 @@
           >
             {{ cancelRequested ? t('libraryForms.importBook.aborting') : t('libraryForms.importBook.abort') }}
           </button>
-          <button v-if="completed" class="button primary" type="button" @click="onClose">
+          <button v-if="completed || nothingToRetry" class="button primary" type="button" @click="onClose">
             {{ t('libraryForms.importBook.done') }}
           </button>
           <template v-else>
             <button class="button" type="button" :disabled="submitting" @click="onClose">{{ t('common.cancel') }}</button>
             <button class="button primary" type="submit" :disabled="submitting || files.length === 0">
-              {{ submitting ? t('libraryForms.importBook.submitting') : t('libraryForms.importBook.submit') }}
+              {{ submitLabel }}
             </button>
           </template>
         </div>
@@ -130,8 +134,11 @@ import { computed, nextTick, ref, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useImportBook, type ImportSubmitResult } from '@/features/library/composables/useImportBook';
+import { importAccept, importFormatOf, importFormatOrder, type ImportFormat } from '@/features/library/importFormats';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
+import { useShelvesStore } from '@/composables/useShelvesStore';
 import { hasFileTransfer, readDroppedFiles, readSelectedFiles } from '@/utils/file';
 import { getEpubImportStrategySetting } from '@/api/settings';
 import type { EpubImportPreset } from '@/types/book';
@@ -143,7 +150,9 @@ const { t } = useI18n();
 const epubPresetOptions = computed<{ value: EpubImportPreset; label: string }[]>(() => [
   { value: 'markdown', label: t('libraryForms.importBook.presetMarkdown') },
   { value: 'plain', label: t('libraryForms.importBook.presetPlain') },
-  { value: 'images', label: t('libraryForms.importBook.presetImages') }
+  ...(hasEpub.value || epubStrategy.value.preset === 'images'
+    ? [{ value: 'images' as const, label: t('libraryForms.importBook.presetImages') }]
+    : [])
 ]);
 
 function statusLabel(status: string): string {
@@ -175,42 +184,43 @@ const {
   cancelRequested,
   success,
   error,
+  notice,
   epubStrategy,
   epubOverridden,
   progress,
   setEpubStrategy,
   showDefaultEpubStrategy,
   setBookFiles,
+  setLocalPaths,
   submitFiles,
   submitLocalPaths,
+  canRetry,
+  nothingToRetry,
+  retry,
   clearImportSelection,
   abort,
   reset
 } = useImportBook();
 const { fetchBooks } = useBookStore();
 const { fetchFolders } = useFolderStore();
+const { selectedShelf } = useShelvesStore();
 
 const bookInput = ref<HTMLInputElement | null>(null);
 const isDropTarget = ref(false);
 const selectedFiles = ref<File[]>([]);
-
-type ImportFormat = 'epub' | 'pdf' | 'cbz' | 'txt' | 'md' | 'other';
-
-const FORMAT_ORDER: ImportFormat[] = ['epub', 'pdf', 'cbz', 'txt', 'md', 'other'];
-
-function formatOf(filename: string): ImportFormat {
-  const ext = filename.toLowerCase().split('.').pop() ?? '';
-  return (FORMAT_ORDER as string[]).includes(ext) ? (ext as ImportFormat) : 'other';
-}
+const stagedLocalPaths = ref<string[]>([]);
 
 function epubReading(): string {
-  const preset = epubStrategy.value.preset;
-  if (preset === 'images') {
+  if (epubStrategy.value.preset === 'images') {
     return epubOverridden.value
       ? t('libraryForms.importBook.groups.toPages')
       : t('libraryForms.importBook.groups.toPagesOrMarkdown');
   }
-  return preset === 'plain'
+  return textReading();
+}
+
+function textReading(): string {
+  return epubStrategy.value.preset === 'plain'
     ? t('libraryForms.importBook.groups.toPlain')
     : t('libraryForms.importBook.groups.toMarkdown');
 }
@@ -226,26 +236,42 @@ function outcome(format: ImportFormat): { original: string; reading: string } {
       return { original: t('libraryForms.importBook.groups.kept'), reading: t('libraryForms.importBook.groups.toPages') };
     case 'epub':
       return { original: t('libraryForms.importBook.groups.kept'), reading: epubReading() };
+    case 'fb2':
+      return { original: t('libraryForms.importBook.groups.kept'), reading: textReading() };
+    case 'file':
+      return { original: t('libraryForms.importBook.groups.kept'), reading: t('libraryForms.importBook.groups.notReadable') };
     default:
       return { original: t('libraryForms.importBook.groups.unsupported'), reading: '—' };
   }
 }
 
+function groupLabel(format: ImportFormat): string {
+  if (format === 'file') return t('libraryForms.importBook.groups.originalOnly');
+  return format === 'other' ? t('libraryForms.importBook.groups.other') : format.toUpperCase();
+}
+
 const groups = computed(() =>
-  FORMAT_ORDER.flatMap((format) => {
+  importFormatOrder.flatMap((format) => {
     const items = files.value
       .map((item, index) => ({ ...item, index }))
-      .filter((item) => formatOf(item.filename) === format);
+      .filter((item) => importFormatOf(item.filename) === format);
     if (items.length === 0) return [];
-    const label = format === 'other' ? t('libraryForms.importBook.groups.other') : format.toUpperCase();
-    return [{ format, label, items, ...outcome(format) }];
+    return [{ format, label: groupLabel(format), items, ...outcome(format) }];
   })
 );
 
 const hasEpub = computed(() => groups.value.some((group) => group.format === 'epub'));
+const hasConvertible = computed(() => hasEpub.value || groups.value.some((group) => group.format === 'fb2'));
 
 const showProgress = computed(() => submitting.value && progress.value.total > 1);
 const completed = computed(() => Boolean(success.value) && files.value.length === 0 && !submitting.value);
+
+const submitLabel = computed(() => {
+  if (submitting.value) {
+    return t('libraryForms.importBook.submitting');
+  }
+  return canRetry.value ? t('libraryForms.importBook.retry') : t('libraryForms.importBook.submit');
+});
 
 const progressText = computed(() =>
   t('libraryForms.importBook.progress', {
@@ -257,6 +283,7 @@ const progressText = computed(() =>
 
 function onBookFileChange(event: Event): void {
   const nextFiles = readSelectedFiles(event);
+  stagedLocalPaths.value = [];
   selectedFiles.value = nextFiles;
   setBookFiles(nextFiles);
 }
@@ -288,6 +315,7 @@ function applyDroppedFiles(nextFiles: File[]): void {
   if (nextFiles.length === 0 || submitting.value) {
     return;
   }
+  stagedLocalPaths.value = [];
   selectedFiles.value = nextFiles;
   setBookFiles(nextFiles);
   clearFileInputs();
@@ -359,16 +387,31 @@ async function finishImport(result: ImportSubmitResult | null): Promise<void> {
 function clearImportedFiles(): void {
   clearFileInputs();
   selectedFiles.value = [];
+  stagedLocalPaths.value = [];
   clearImportSelection();
 }
 
 async function onSubmit(): Promise<void> {
-  await finishImport(await submitFiles(props.currentFolderPath));
+  if (nothingToRetry.value) {
+    return;
+  }
+  if (canRetry.value) {
+    await finishImport(await retry());
+  } else if (stagedLocalPaths.value.length > 0) {
+    await finishImport(await submitLocalPaths(stagedLocalPaths.value, props.currentFolderPath));
+  } else {
+    await finishImport(await submitFiles(props.currentFolderPath));
+  }
 }
 
 async function runLocalPathsImport(): Promise<void> {
   const paths = props.localPaths ?? [];
   if (paths.length === 0 || submitting.value) {
+    return;
+  }
+  if (paths.some((path) => importFormatOf(path) === 'file')) {
+    stagedLocalPaths.value = paths;
+    setLocalPaths(paths);
     return;
   }
   await finishImport(await submitLocalPaths(paths, props.currentFolderPath));
@@ -408,6 +451,7 @@ watch(
     isDropTarget.value = false;
     clearFileInputs();
     selectedFiles.value = [];
+    stagedLocalPaths.value = [];
     reset();
   }
 );
@@ -465,7 +509,7 @@ watch(
 .import-modal {
   display: grid;
   gap: 10px;
-  max-height: calc(100vh / var(--app-zoom, 1) - 32px);
+  max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px);
   overflow: auto;
   padding: 16px;
   width: min(100%, 620px);
@@ -474,6 +518,15 @@ watch(
 .import-modal.is-drop-target {
   border: 2px dashed var(--accent-strong);
   box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.18);
+}
+
+.import-notice {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 10px 14px;
 }
 
 .import-header {
@@ -527,10 +580,14 @@ watch(
 }
 
 .actions {
+  background: var(--surface);
+  bottom: -16px;
   display: flex;
   gap: 8px;
   justify-content: flex-end;
-  margin-top: 4px;
+  margin-bottom: -16px;
+  padding: 10px 0 16px;
+  position: sticky;
 }
 
 .import-progress {
@@ -610,6 +667,7 @@ watch(
 }
 
 .file-item {
+  overflow-wrap: anywhere;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -669,8 +727,14 @@ watch(
 @media (max-width: 720px) {
   .import-modal {
     width: 100%;
-    max-height: calc(100vh / var(--app-zoom, 1) - 20px);
+    max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 20px);
     padding: 14px;
+  }
+
+  .actions {
+    bottom: -14px;
+    margin-bottom: -14px;
+    padding-bottom: 14px;
   }
 }
 </style>

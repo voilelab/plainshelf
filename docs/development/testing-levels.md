@@ -188,7 +188,7 @@ case per critical journey:
 | Import and render | `import-book` (txt, markdown, HTML sanitisation), `import-epub` (TOC) |
 | Reading and progress | `read-history` (record and clear) |
 | Browsing | `library-search` (filter and restore) |
-| Editing a source | `source-editor` (edit and see it in the reader, create and switch) |
+| Editing a source | `source-editor` (edit and see it in the reader; create, switch and delete) |
 | Security | `security-headers` (the app boots with no CSP violation) |
 | Mobile read-only | `mobile-read-only` (routing, reachability, hidden writes, rejected write) |
 

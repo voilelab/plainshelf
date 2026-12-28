@@ -1,5 +1,5 @@
 <template>
-  <ToastProvider :duration="TOAST_DURATION_MS" :label="t('toast.label')">
+  <ToastProvider :duration="duration" :label="t('toast.label')">
     <ToastRoot
       v-for="toast in toasts"
       :key="toast.id"
@@ -28,7 +28,7 @@ import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, To
 import { useToasts } from '@/composables/useToasts';
 import { useI18n } from '@/i18n';
 
-const TOAST_DURATION_MS = 6000;
+withDefaults(defineProps<{ duration?: number }>(), { duration: 6000 });
 
 const { t } = useI18n();
 const { toasts, dismissToast } = useToasts();

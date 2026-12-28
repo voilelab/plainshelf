@@ -11,7 +11,7 @@ import type {
   WriteFileOptions
 } from '@capacitor/filesystem';
 
-import type { Book, ReadingProgress } from '@/types/book';
+import type { Book } from '@/types/book';
 import type { SourceMeta } from '@/types/source';
 import type { CachedBookManifest } from './mobileBookCache';
 
@@ -256,7 +256,6 @@ async function saveFullBook(
   await cache.saveDownloadedBook(makeManifest(bookId, [sourceId]));
   await cache.saveCachedBookContent(bookId, { content: `content of ${bookId}` });
   await cache.saveCachedSourceContent(bookId, sourceId, `source text of ${bookId}/${sourceId}`);
-  await cache.saveReadProgress(bookId, { char_offset: 42, percent: 0.5 });
 }
 
 describe('FilesystemMobileBookCache', () => {
@@ -270,7 +269,7 @@ describe('FilesystemMobileBookCache', () => {
     cache = new FilesystemMobileBookCache();
   });
 
-  it('round-trips manifest, content, source content and progress', async () => {
+  it('round-trips manifest, content and source content', async () => {
     const bookId = 'book-1';
     const sourceId = 'source-1';
     await saveFullBook(cache, bookId, sourceId);
@@ -304,7 +303,6 @@ describe('FilesystemMobileBookCache', () => {
       `source text of ${bookId}/${sourceId}`
     );
 
-    expect(await cache.getReadProgress(bookId)).toEqual({ char_offset: 42, percent: 0.5 });
   });
 
   it('ignores orphan directories without manifest.json in listDownloadedBooks', async () => {
@@ -373,7 +371,6 @@ describe('FilesystemMobileBookCache', () => {
     expect(await cache.getCachedBookContent('book-A')).toBeNull();
     expect(await cache.getCachedSourceContent('book-A', 'src-A')).toBeNull();
     expect(await cache.listCachedSources('book-A')).toEqual([]);
-    expect(await cache.getReadProgress('book-A')).toBeNull();
     expect((await cache.listDownloadedBooks()).map((book) => book.id)).toEqual(['book-B']);
 
     expect(await cache.getCachedBook('book-B')).toMatchObject({
@@ -385,7 +382,6 @@ describe('FilesystemMobileBookCache', () => {
       'source text of book-B/src-B'
     );
     expect(await cache.listCachedSources('book-B')).toEqual([makeSource('src-B')]);
-    expect(await cache.getReadProgress('book-B')).toEqual({ char_offset: 42, percent: 0.5 });
   });
 
   it('removeDownloadedBook is idempotent for unknown book ids', async () => {
@@ -406,7 +402,6 @@ describe('FilesystemMobileBookCache', () => {
     expect(await cache.getCachedSourceContent(bookA, sourceA)).toBe(
       `source text of ${bookA}/${sourceA}`
     );
-    expect(await cache.getReadProgress(bookA)).toEqual({ char_offset: 42, percent: 0.5 });
 
     expect(await cache.getCachedBookContent(bookB)).toEqual({ content: `content of ${bookB}` });
     expect(await cache.getCachedBookContent(bookC)).toEqual({ content: `content of ${bookC}` });
@@ -429,18 +424,6 @@ describe('FilesystemMobileBookCache', () => {
     await cache.saveDownloadedBook(makeManifest('manifest-only', ['src-1']));
     expect(await cache.getCachedBookContent('manifest-only')).toBeNull();
     expect(await cache.getCachedSourceContent('manifest-only', 'src-1')).toBeNull();
-  });
-
-  it('stores progress independently of download state', async () => {
-    const bookId = 'not-downloaded-book';
-    expect(await cache.getReadProgress(bookId)).toBeNull();
-
-    await cache.saveReadProgress(bookId, { char_offset: 100, percent: 0.25 });
-
-    expect(await cache.getReadProgress(bookId)).toEqual({ char_offset: 100, percent: 0.25 });
-    expect(await cache.getDownloadState(bookId)).toBe('not_downloaded');
-    expect(await cache.getCachedBook(bookId)).toBeNull();
-    expect(await cache.listDownloadedBooks()).toEqual([]);
   });
 
   it('round-trips a cover blob, preserving bytes and MIME type', async () => {
@@ -603,16 +586,13 @@ describe('FilesystemMobileBookCache scoping', () => {
     expect(await cache.getCachedBook(bookId)).toBeNull();
     expect(await cache.getDownloadState(bookId)).toBe('not_downloaded');
     expect(await cache.getCachedBookContent(bookId)).toBeNull();
-    expect(await cache.getReadProgress(bookId)).toBeNull();
     expect(await cache.getCachedCover(bookId)).toBeNull();
 
     await cache.saveDownloadedBook(makeManifest(bookId, ['src-b']));
     await cache.saveCachedBookContent(bookId, { content: 'shelf B content' });
-    await cache.saveReadProgress(bookId, { char_offset: 7, percent: 0.1 });
 
     connectTo(SERVER_A, SHELF_A);
     expect((await cache.getCachedBookContent(bookId))?.content).toBe(`content of ${bookId}`);
-    expect(await cache.getReadProgress(bookId)).toEqual({ char_offset: 42, percent: 0.5 });
     expect((await cache.listCachedSources(bookId)).map((source) => source.id)).toEqual(['src-a']);
     expect(await cache.getCachedCover(bookId)).not.toBeNull();
   });
@@ -670,7 +650,6 @@ describe('FilesystemMobileBookCache legacy migration', () => {
     await write(`${dir}/manifest.json`, JSON.stringify(makeManifest(bookId, [sourceId])));
     await write(`${dir}/content.txt`, `content of ${bookId}`);
     await write(`${dir}/sources/${encodeURIComponent(sourceId)}.txt`, `source text of ${bookId}`);
-    await write(`${dir}/progress.json`, JSON.stringify({ char_offset: 42, percent: 0.5 }));
   }
 
   async function seedLegacyBook(bookId: string, sourceId: string): Promise<void> {
@@ -693,7 +672,6 @@ describe('FilesystemMobileBookCache legacy migration', () => {
     expect(await cache.getCachedSourceContent('legacy-book', 'src-1')).toBe(
       'source text of legacy-book'
     );
-    expect(await cache.getReadProgress('legacy-book')).toEqual({ char_offset: 42, percent: 0.5 });
 
     expect(fsModel.store.has(`${Directory.Data}/${LEGACY_BOOKS_DIR}`)).toBe(false);
   });

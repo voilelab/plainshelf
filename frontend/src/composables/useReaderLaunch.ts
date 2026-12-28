@@ -2,7 +2,8 @@ import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { useRouter } from 'vue-router';
 import { useToasts } from '@/composables/useToasts';
 import { getReaderLaunchMode } from '@/composables/useReaderLaunchPreference';
-import { isWebRuntime } from '@/providers';
+import { useExternalOpen } from '@/composables/useExternalOpen';
+import { getBookshelfProvider, isWebRuntime } from '@/providers';
 import { t } from '@/i18n';
 
 export function readerRoutePath(id: string): string {
@@ -12,8 +13,26 @@ export function readerRoutePath(id: string): string {
 export function useReaderLaunch() {
   const router = useRouter();
   const { showToast } = useToasts();
+  const { opensPdfExternally, openExternally } = useExternalOpen();
+
+  async function launchPdfAwareReader(id: string, sectionIndex?: number): Promise<void> {
+    const book = await getBookshelfProvider().getBook(id).catch(() => null);
+    if (book?.format === 'pdf' && book.current_source) {
+      await openExternally(id, book.current_source);
+      return;
+    }
+    launchBuiltInReader(id, sectionIndex);
+  }
 
   function launchReader(id: string, sectionIndex?: number): void {
+    if (opensPdfExternally.value) {
+      void launchPdfAwareReader(id, sectionIndex);
+      return;
+    }
+    launchBuiltInReader(id, sectionIndex);
+  }
+
+  function launchBuiltInReader(id: string, sectionIndex?: number): void {
     const hasSection = typeof sectionIndex === 'number' && Number.isFinite(sectionIndex);
     const to = hasSection
       ? { path: readerRoutePath(id), query: { section: String(Math.trunc(sectionIndex)) } }

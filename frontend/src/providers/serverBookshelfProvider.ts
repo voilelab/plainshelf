@@ -3,7 +3,6 @@ import {
   deleteBook,
   deleteBookCover,
   deleteTrashedBook,
-  downloadBookContent,
   emptyTrash,
   getBook,
   getBookContent,
@@ -30,15 +29,20 @@ import {
   createSource,
   deleteSource,
   deriveSource,
+  deleteSourceAsset,
   deleteSourceComment,
   deleteSourcePage,
+  fetchExternalImage,
   getSource,
+  downloadBookPackage,
+  downloadSource,
   getSourceAsset,
   getSourceAssetsBundle,
   getSourceContent,
   getSourcePages,
   insertSourcePage,
   listSource,
+  putSourceAsset,
   refreshSourceMeta,
   replaceSourcePages,
   setCurrentSource,
@@ -70,7 +74,7 @@ import type {
   TrashedBookListing
 } from '@/types/book';
 import type { BookTransferMode, ComicOverlapReport, FingerprintStatus, SimilarBookPair } from '@/api/books';
-import type { CreateSourceOptions, DeriveSourceOptions, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
+import type { CreateSourceOptions, DeriveSourceOptions, DownloadedFile, PageDirection, SourceMeta, SourcePageList } from '@/types/source';
 import type { BookBatchRequest, TaskChain } from '@/types/task';
 import type {
   BookshelfReader,
@@ -136,10 +140,6 @@ export class ServerBookshelfProvider implements BookshelfReader, BookshelfWriter
 
   getBookContent(bookId: string): Promise<BookContent> {
     return getBookContent(bookId);
-  }
-
-  downloadBookContent(bookId: string): Promise<Blob> {
-    return downloadBookContent(bookId);
   }
 
   getReadProgress(bookId: string): Promise<ReadingProgress> {
@@ -262,6 +262,14 @@ export class ServerBookshelfProvider implements BookshelfReader, BookshelfWriter
     return getSourceContent(bookId, sourceId);
   }
 
+  downloadSource(bookId: string, sourceId: string): Promise<DownloadedFile> {
+    return downloadSource(bookId, sourceId);
+  }
+
+  downloadBookPackage(bookId: string): Promise<DownloadedFile> {
+    return downloadBookPackage(bookId);
+  }
+
   getSourceAsset(bookId: string, sourceId: string, name: string): Promise<Blob> {
     return getSourceAsset(bookId, sourceId, name);
   }
@@ -292,6 +300,18 @@ export class ServerBookshelfProvider implements BookshelfReader, BookshelfWriter
 
   updateSourceContent(bookId: string, sourceId: string, content: string): Promise<void> {
     return updateSourceContent(bookId, sourceId, content);
+  }
+
+  fetchExternalImage(bookId: string, sourceId: string, url: string, signal?: AbortSignal): Promise<Blob> {
+    return fetchExternalImage(bookId, sourceId, url, signal);
+  }
+
+  putSourceAsset(bookId: string, sourceId: string, name: string, image: Blob): Promise<void> {
+    return putSourceAsset(bookId, sourceId, name, image);
+  }
+
+  deleteSourceAsset(bookId: string, sourceId: string, name: string): Promise<void> {
+    return deleteSourceAsset(bookId, sourceId, name);
   }
 
   refreshSourceMeta(bookId: string, sourceId: string): Promise<SourceMeta> {

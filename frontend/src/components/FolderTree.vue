@@ -540,13 +540,13 @@ function expandPath(path: string | undefined): void {
 
 watch(
   () => props.nodes,
-  (nodes) => {
+  (nodes, previousNodes) => {
+    const knownPaths = new Set(previousNodes?.map((node) => node.path));
     const next = new Set(expanded.value);
     for (const node of nodes) {
-      next.add(node.path);
+      if (!knownPaths.has(node.path)) next.add(node.path);
     }
     expanded.value = [...next];
-    expandPath(props.selected);
   },
   { immediate: true }
 );

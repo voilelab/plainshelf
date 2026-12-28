@@ -83,13 +83,57 @@ func TestAPIDeriveCBZPages(t *testing.T) {
 	}
 }
 
+func TestAPIDeriveKeptFB2(t *testing.T) {
+	for _, name := range []string{"novel.fb2", "Novel.FBZ"} {
+		t.Run(name, func(t *testing.T) {
+			env, only, _, _ := seedFileBooksWith(t, name, string(testutil.BuildTestFB2(t)))
+			before := apitest.GetJSON[server.Book](t, env, apitest.BookURL(only.id))
+
+			rec := env.RequestTyped(http.MethodPost, deriveURL(only.id, only.file), "application/json",
+				strings.NewReader(`{"set_current":true}`))
+			apitest.AssertStatus(t, rec, http.StatusCreated)
+			derived := apitest.DecodeJSON[shelf.SourceMeta](t, rec)
+			after := apitest.GetJSON[server.Book](t, env, apitest.BookURL(only.id))
+			if derived.Format != "md" || after.Meta.CurrentSource != derived.ID || after.Meta.Format != "md" {
+				t.Fatalf("derived = %+v, book = %+v, want the md source current", derived, after.Meta)
+			}
+			if after.Meta.ID != before.Meta.ID || after.Meta.Title != before.Meta.Title || len(after.Meta.Authors) != 0 {
+				t.Fatalf("book = %+v, want its ID and metadata as before: %+v", after.Meta, before.Meta)
+			}
+			if got := getDownload(t, env, only.id, only.file, "Only"+shelf.OriginalFileExt(name), "application/octet-stream"); string(got) != string(testutil.BuildTestFB2(t)) {
+				t.Fatal("the original changed")
+			}
+		})
+	}
+}
+
+func TestAPIDeriveFB2Refusals(t *testing.T) {
+	for _, tt := range []struct{ name, file, data, body, want string }{
+		{"damaged", "novel.fb2", "<FictionBook><body>", "", "failed to convert fb2"},
+		{"comic pages", "novel.fb2", string(testutil.BuildTestFB2(t)), `{"strategy":{"preset":"images","include_description":true}}`, "comic pages"},
+		{"no converter", "novel.mobi", string(testutil.BuildTestFB2(t)), "", "NOT_ARCHIVE_SOURCE"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			env, only, _, _ := seedFileBooksWith(t, tt.file, tt.data)
+			rec := env.RequestTyped(http.MethodPost, deriveURL(only.id, only.file), "application/json", strings.NewReader(tt.body))
+			apitest.AssertStatus(t, rec, http.StatusBadRequest)
+			if !strings.Contains(rec.Body.String(), tt.want) {
+				t.Fatalf("body = %q, want %q", rec.Body.String(), tt.want)
+			}
+			if sources := apitest.GetJSON[[]shelf.SourceMeta](t, env, apitest.BookURL(only.id, "sources")); len(sources) != 1 {
+				t.Fatalf("sources = %+v, want only the original", sources)
+			}
+		})
+	}
+}
+
 func TestAPIDeriveRefusesNonArchive(t *testing.T) {
 	env := apitest.New(t)
 	book := apitest.ImportTextBook(t, env, "Plain", "", "plain.txt", "text")
 
 	rec := env.Post(deriveURL(book.Meta.ID, book.Meta.CurrentSource), nil)
 	apitest.AssertErrorEnvelope(t, rec, http.StatusBadRequest, "NOT_ARCHIVE_SOURCE",
-		"only an epub or cbz source can be converted again")
+		"only an epub, cbz or fb2 original can be converted")
 }
 
 func TestAPIDeriveRefusesWithoutWrites(t *testing.T) {

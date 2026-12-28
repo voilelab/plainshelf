@@ -8,6 +8,7 @@ import {
   bookshelfWriter,
   getBookshelfProvider,
   getShell,
+  isDesignCatalog,
   isMobileRuntime,
   isMobileShellPreview,
   isReaderRuntime,
@@ -30,6 +31,12 @@ declare global {
 }
 
 export async function bootstrap(): Promise<void> {
+  if (isDesignCatalog()) {
+    const { default: DesignCatalogPage } = await import('@/features/design-catalog/pages/DesignCatalogPage.vue');
+    createApp(DesignCatalogPage).mount('#app');
+    return;
+  }
+
   initAppTheme();
   initAppZoom();
 

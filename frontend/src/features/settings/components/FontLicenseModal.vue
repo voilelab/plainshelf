@@ -45,14 +45,14 @@ const emit = defineEmits<{
   box-sizing: border-box;
   display: grid;
   gap: 14px;
-  max-height: min(720px, calc(100vh / var(--app-zoom, 1) - 32px));
+  max-height: min(720px, calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px));
   padding: 18px;
-  width: min(680px, calc(100vw / var(--app-zoom, 1) - 32px));
+  width: min(680px, calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px));
 }
 
 .font-license-modal-scrollable {
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: min(720px, calc(100vh / var(--app-zoom, 1) - 32px));
+  height: min(720px, calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px));
   overflow: hidden;
 }
 

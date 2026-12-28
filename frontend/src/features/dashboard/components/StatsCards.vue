@@ -197,7 +197,7 @@ const starDistributionAriaLabel = computed(() =>
   border-radius: 3px;
   display: block;
   height: 100%;
-  transition: width 0.15s ease;
+  transition: width var(--motion-medium) var(--ease-standard);
 }
 
 .star-bar-count {
@@ -206,5 +206,22 @@ const starDistributionAriaLabel = computed(() =>
   font-size: 11px;
   text-align: right;
   width: 18px;
+}
+
+@media (max-width: 768px) {
+  .stat-strip {
+    display: grid;
+    flex-basis: 100%;
+    gap: 14px 16px;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  }
+
+  .stat-item {
+    min-width: 0;
+  }
+
+  .rating-distribution {
+    flex: 1 1 100%;
+  }
 }
 </style>

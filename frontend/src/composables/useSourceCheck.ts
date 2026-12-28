@@ -77,12 +77,12 @@ export function useSourceCheck(
       books.value = result.books;
       status.value = 'ok';
       return true;
-    } catch (err) {
+    } catch {
       if (current !== revision) {
         return false;
       }
       status.value = 'error';
-      error.value = err instanceof Error ? err.message : t('shelfSource.unavailable');
+      error.value = t('shelfSource.checkFailed');
       return false;
     }
   }

@@ -6,13 +6,12 @@ import type { Book } from '@/types/book';
 
 const mocks = vi.hoisted(() => ({
   listDownloadedBookEntries: vi.fn(),
-  getStorageEstimate: vi.fn()
+  getFreeStorageBytes: vi.fn()
 }));
 
 vi.mock('@/providers', () => ({
   getBookshelfProvider: () => ({
-    listDownloadedBookEntries: mocks.listDownloadedBookEntries,
-    getStorageEstimate: mocks.getStorageEstimate
+    listDownloadedBookEntries: mocks.listDownloadedBookEntries
   })
 }));
 
@@ -46,7 +45,7 @@ function titles(host: HTMLElement): string[] {
 }
 
 beforeEach(() => {
-  mocks.getStorageEstimate.mockResolvedValue({ supported: false });
+  mocks.getFreeStorageBytes.mockResolvedValue(2048);
   setShowNsfwOnDevice(false);
 });
 
@@ -59,6 +58,39 @@ afterEach(() => {
 });
 
 describe('DownloadsPage', () => {
+  it('shows the free space the device reports', async () => {
+    mocks.listDownloadedBookEntries.mockResolvedValue([]);
+    const host = mount();
+    await flush();
+
+    expect(host.querySelector('.downloads-overview')?.textContent).toContain('2.0 KB free');
+  });
+
+  it('leaves the storage row out when the device cannot report it', async () => {
+    mocks.listDownloadedBookEntries.mockResolvedValue([{ book: book('plain'), sizeBytes: 10, downloadedAt: 1 }]);
+    mocks.getFreeStorageBytes.mockRejectedValue(new Error('unavailable'));
+    const host = mount();
+    await flush();
+
+    expect(host.querySelector('.downloads-overview')?.textContent).not.toContain('Device storage');
+    expect(titles(host)).toEqual(['plain']);
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('offers Retry only after the list failed to load', async () => {
+    mocks.listDownloadedBookEntries.mockRejectedValueOnce(new Error('broken')).mockResolvedValue([]);
+    const host = mount();
+    await flush();
+    const retry = () => host.querySelector<HTMLButtonElement>('.downloads-header button');
+    expect(retry()?.textContent?.trim()).toBe('Retry');
+
+    retry()?.click();
+    await flush();
+
+    expect(retry()).toBeNull();
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('lists what the provider hands it, and totals only that', async () => {
     mocks.listDownloadedBookEntries.mockResolvedValue([
       { book: book('plain'), sizeBytes: 10, downloadedAt: 1 }
@@ -94,6 +126,6 @@ describe('DownloadsPage', () => {
   });
 });
 
-vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => ({ getStorageEstimate: mocks.getStorageEstimate }) }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => ({ getFreeStorageBytes: mocks.getFreeStorageBytes }) }));
 
 vi.mock('@/composables/useShelfCapabilities', () => ({ useShelfCapabilities: () => ({ download: { value: true } }) }));

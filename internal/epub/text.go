@@ -26,6 +26,10 @@ var headingTags = map[string]struct{}{
 
 type imageResolver func(href string) string
 
+func FlattenHTML(root *html.Node, opts Options, resolveImage func(src string) string) string {
+	return extractText(root, opts, resolveImage)
+}
+
 func documentToChapter(data []byte, opts Options, resolveImage imageResolver) (title, text string, imageHrefs []string) {
 	doc, err := html.Parse(bytes.NewReader(data))
 	if err != nil {

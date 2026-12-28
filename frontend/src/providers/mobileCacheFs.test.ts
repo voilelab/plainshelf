@@ -38,6 +38,10 @@ describe('removeCacheScope', () => {
   });
 });
 
+function androidError(code: string, message: string): Error {
+  return Object.assign(new Error(message), { code });
+}
+
 describe('writing through the plugin', () => {
   const collision = new Error('Current directory does already exist.');
 
@@ -93,5 +97,63 @@ describe('writing through the plugin', () => {
       'Current directory does already exist.'
     );
     expect(writeFileMock).toHaveBeenCalledTimes(2);
+  });
+
+  describe('on Android', () => {
+    const missingParent = androidError(
+      'OS-PLUG-FILE-0011',
+      'Missing parent directory – possibly recursive=false was passed or parent directory creation failed.'
+    );
+
+    it('saves both sources written at once into a new directory', async () => {
+      const directories = new Set<string>();
+      const files = new Map<string, string>();
+      writeFileMock.mockImplementation(async ({ path, data }: { path: string; data: string }) => {
+        const parent = path.slice(0, path.lastIndexOf('/'));
+        if (!directories.has(parent)) {
+          await Promise.resolve();
+          if (directories.has(parent)) {
+            throw missingParent;
+          }
+          directories.add(parent);
+        }
+        files.set(path, data);
+        return { uri: path };
+      });
+      const sources = 'plainshelf-cache/scopes/s/books/b/sources';
+
+      await Promise.all([
+        writeTextFile(`${sources}/epub`, 'original'),
+        writeTextFile(`${sources}/markdown`, 'converted')
+      ]);
+
+      expect(files).toEqual(
+        new Map([
+          [`${sources}/epub`, 'original'],
+          [`${sources}/markdown`, 'converted']
+        ])
+      );
+      expect(writeFileMock).toHaveBeenCalledTimes(3);
+    });
+
+    it('reports a missing parent that survives the retry', async () => {
+      writeFileMock.mockRejectedValue(missingParent);
+
+      await expect(writeTextFile('plainshelf-cache/scopes/s/x.json', '{}')).rejects.toBe(
+        missingParent
+      );
+      expect(writeFileMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not retry a failure with another code', async () => {
+      const noSpace = androidError(
+        'OS-PLUG-FILE-0013',
+        "'writeFile' failed with: write failed: ENOSPC (No space left on device)"
+      );
+      writeFileMock.mockRejectedValue(noSpace);
+
+      await expect(writeTextFile('plainshelf-cache/scopes/s/x.json', '{}')).rejects.toBe(noSpace);
+      expect(writeFileMock).toHaveBeenCalledTimes(1);
+    });
   });
 });

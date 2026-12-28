@@ -11,9 +11,14 @@ const reader = vi.hoisted(() => {
     sections: undefined as unknown as Ref<unknown[]>,
     goPrevSection: vi.fn(),
     goNextSection: vi.fn(),
+    syncCurrentScroll: vi.fn(),
+    jumpBack: vi.fn(),
+    jumpForward: vi.fn(),
+    jumpToSearchHit: vi.fn(),
     markFinished: vi.fn(),
     comicTurn: vi.fn(),
-    textTurn: vi.fn()
+    textTurn: vi.fn(),
+  closeControls: vi.fn(() => false)
   };
 });
 
@@ -21,6 +26,8 @@ const series = vi.hoisted(() => ({
   position: undefined as unknown as Ref<unknown>,
   nextBook: undefined as unknown as Ref<unknown>
 }));
+
+const settings = vi.hoisted(() => ({ theme: undefined as unknown as Ref<string> }));
 
 const runtime = vi.hoisted(() => ({ reader: false, mobilePresentation: false }));
 const router = vi.hoisted(() => ({
@@ -47,6 +54,10 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       sections: reader.sections,
       currentSectionIndex: reader.currentSectionIndex,
       currentSection: makeRef(null),
+      currentOffset: makeRef(0),
+      totalOffset: makeRef(0),
+      canJumpBack: makeRef(false),
+      canJumpForward: makeRef(false),
       progress: makeRef(null),
       loading: makeRef(false),
       error: makeRef(''),
@@ -58,7 +69,13 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       goNextSection: reader.goNextSection,
       goPrevSectionEnd: vi.fn(),
       goToSection: vi.fn().mockResolvedValue(undefined),
-      syncCurrentScroll: vi.fn().mockResolvedValue(undefined),
+      jumpToOffset: vi.fn(),
+      jumpToSection: vi.fn(),
+      jumpToSearchHit: reader.jumpToSearchHit,
+      endSearchJumps: vi.fn(),
+      jumpBack: reader.jumpBack,
+      jumpForward: reader.jumpForward,
+      syncCurrentScroll: reader.syncCurrentScroll,
       markFinished: reader.markFinished,
       flushReadingProgress: vi.fn().mockResolvedValue(undefined),
       startProgressAutosave: vi.fn(),
@@ -93,11 +110,13 @@ vi.mock('@/features/reader/composables/useReaderSettings', async () => {
   const actual = await vi.importActual<
     typeof import('@/features/reader/composables/useReaderSettings')
   >('@/features/reader/composables/useReaderSettings');
+  settings.theme = ref('light');
   return {
     ...actual,
     useReaderSettings: () => ({
       fontSize: ref(20),
       fontFamily: ref('system'),
+      theme: settings.theme,
       isAtMinFontSize: ref(false),
       isAtMaxFontSize: ref(false),
       increaseFontSize: vi.fn(),
@@ -143,7 +162,6 @@ vi.mock('vue-router', () => ({
 }));
 
 const READER_PROPS = vi.hoisted(() => [
-  'style',
   'bookId',
   'title',
   'bookFormat',
@@ -175,7 +193,7 @@ vi.mock('@/features/reader/components/DesktopReaderView.vue', () => ({
     props: READER_PROPS,
     emits: ['back', 'open-book-detail', 'open-chapter-modal', 'open-font-modal', 'previous-section', 'next-section', 'next-book'],
     setup(props, { emit, expose, slots }) {
-      expose({ turnScreen: reader.textTurn });
+      expose({ turnScreen: reader.textTurn, closeControls: reader.closeControls });
       return () =>
         h('div', { class: 'desktop-reader' }, [
           Reflect.get(props, 'showBackNavigation')
@@ -228,6 +246,8 @@ vi.mock('@/features/reader/components/FontSelectionModal.vue', () => ({
 }));
 
 import ReaderView from './ReaderView.vue';
+import { useReaderTypography } from '@/features/reader/composables/useReaderTypography';
+import { screenBackdrop } from '@/composables/useScreenBackdrop';
 import { setReadingMode } from '@/composables/usePageTurnPreference';
 
 let mounted: { app: App; host: HTMLElement } | null = null;
@@ -260,15 +280,20 @@ beforeEach(() => {
   router.replace.mockReset();
   reader.goPrevSection.mockReset();
   reader.goNextSection.mockReset();
+  reader.jumpBack.mockReset();
+  reader.jumpForward.mockReset();
+  reader.syncCurrentScroll.mockReset().mockResolvedValue(undefined);
   reader.markFinished.mockReset().mockResolvedValue(undefined);
   reader.comicTurn.mockReset();
   reader.textTurn.mockReset();
+  reader.closeControls.mockReset().mockReturnValue(false);
   setReadingMode('scroll');
   series.position.value = null;
   series.nextBook.value = null;
   reader.book.value = null;
   bookActions.downloadBook.mockReset();
   reader.bookFormat.value = 'txt';
+  settings.theme.value = 'light';
   reader.pageDirection.value = 'ltr';
   reader.currentSectionIndex.value = 1;
   reader.sections.value = [{}, {}, {}];
@@ -279,6 +304,33 @@ afterEach(() => {
   mounted?.host.remove();
   mounted = null;
   document.body.innerHTML = '';
+});
+
+describe('ReaderView screen backdrop', () => {
+  it.each([
+    ['txt', 'light', 'light'],
+    ['txt', 'sepia', 'light'],
+    ['txt', 'dark', 'dark'],
+    ['images', 'light', 'dark'],
+    ['pdf', 'light', 'dark'],
+    ['file', 'dark', 'light']
+  ])('for a %s book in the %s theme is %s', async (format, theme, backdrop) => {
+    reader.bookFormat.value = format;
+    settings.theme.value = theme;
+    mount();
+    await flush();
+
+    expect(screenBackdrop.value).toBe(backdrop);
+  });
+
+  it('returns to the app theme after leaving', async () => {
+    settings.theme.value = 'dark';
+    mount();
+    await flush();
+    mounted?.app.unmount();
+
+    expect(screenBackdrop.value).toBe('light');
+  });
 });
 
 describe('ReaderView navigation chrome', () => {
@@ -317,6 +369,50 @@ describe('ReaderView navigation chrome', () => {
 
     expect(router.push).toHaveBeenCalledWith('/books/book-1');
   });
+
+  it.each([
+    ['desktop', false],
+    ['mobile', true]
+  ])('applies a layout change to the %s reader and returns to the reading position', async (_, mobile) => {
+    runtime.mobilePresentation = mobile;
+    const host = mount();
+    await flush();
+    const view = host.querySelector<HTMLElement>(mobile ? '.mobile-reader' : '.desktop-reader')!;
+    expect(view.style.getPropertyValue('--reader-line-height')).toBe('1.9');
+    expect(reader.syncCurrentScroll).not.toHaveBeenCalled();
+
+    const { setTypography, resetTypography } = useReaderTypography();
+    setTypography('lineSpacing', 'relaxed');
+    await flush();
+    expect(view.style.getPropertyValue('--reader-line-height')).toBe('2.2');
+    expect(reader.syncCurrentScroll).toHaveBeenCalledTimes(1);
+
+    resetTypography();
+    await flush();
+    expect(view.style.getPropertyValue('--reader-line-height')).toBe('1.9');
+  });
+
+  it.each(['scroll', 'pages'] as const)(
+    'walks the jump history with Alt and the arrow keys in %s mode, leaving the browser and chapters alone',
+    async (mode) => {
+      setReadingMode(mode);
+      mount();
+      await flush();
+
+      const events = ['ArrowLeft', 'ArrowRight'].map((key) => {
+        const event = new KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true });
+        document.dispatchEvent(event);
+        return event;
+      });
+
+      expect(events.map((event) => event.defaultPrevented)).toEqual([true, true]);
+      expect(reader.jumpBack).toHaveBeenCalledTimes(1);
+      expect(reader.jumpForward).toHaveBeenCalledTimes(1);
+      expect(reader.goPrevSection).not.toHaveBeenCalled();
+      expect(reader.goNextSection).not.toHaveBeenCalled();
+      expect(reader.textTurn).not.toHaveBeenCalled();
+    }
+  );
 
   it('changes chapters without navigating browser history', async () => {
     const host = mount();
@@ -463,7 +559,8 @@ describe('ReaderView keyboard chapter navigation', () => {
 
 it.each([
   ['ltr', 'ArrowRight', 'ArrowLeft'],
-  ['rtl', 'ArrowLeft', 'ArrowRight']
+  ['rtl', 'ArrowLeft', 'ArrowRight'],
+  ['ttb', 'ArrowRight', 'ArrowLeft']
 ] as const)('hands %s comic arrow keys to the comic reader as page turns', async (direction, nextKey, previousKey) => {
   reader.bookFormat.value = 'images';
   reader.pageDirection.value = direction;
@@ -526,6 +623,85 @@ describe('ReaderView pdf', () => {
   });
 });
 
+describe('ReaderView text search', () => {
+  const text = 'The first cat.\n\nA second cat.';
+
+  function key(init: KeyboardEventInit): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    document.dispatchEvent(event);
+    return event;
+  }
+
+  const searchBox = () => document.querySelector<HTMLInputElement>('.reader-search-input');
+  const hits = () => [...document.querySelectorAll<HTMLButtonElement>('.reader-search-hit')];
+  const status = () => document.querySelector('.reader-search-status')?.textContent;
+
+  async function type(query: string): Promise<void> {
+    const box = searchBox()!;
+    box.value = query;
+    box.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(status()).not.toMatch(/Searching|on this device/));
+  }
+
+  beforeEach(() => {
+    reader.sections.value = [{ index: 0, startOffset: 0, endOffset: text.length, title: '', text }];
+  });
+
+  it.each([{ ctrlKey: true }, { metaKey: true }])('opens with the find shortcut %j and goes to a hit', async (modifier) => {
+    mount();
+    await flush();
+
+    expect(key({ key: 'f', ...modifier }).defaultPrevented).toBe(true);
+    await flush();
+    await type('CAT');
+    expect(status()).toBe('Matches: 2');
+    hits()[1].click();
+    await flush();
+
+    expect(searchBox()).toBeNull();
+    expect(reader.jumpToSearchHit).toHaveBeenCalledWith(
+      expect.objectContaining({ sectionIndex: 0, blockIndex: 1, occurrence: 0 }),
+      expect.any(Function)
+    );
+  });
+
+  it('ends the search with Escape before leaving the reader', async () => {
+    reader.closeControls.mockReturnValue(false);
+    mount();
+    await flush();
+    key({ key: 'f', ctrlKey: true });
+    await flush();
+    await type('cat');
+    hits()[0].click();
+    await flush();
+
+    press('Escape');
+    await flush();
+    expect(router.replace).not.toHaveBeenCalled();
+    press('Escape');
+    expect(router.replace).toHaveBeenCalledWith('/books/book-1');
+  });
+
+  it('says so when nothing matches', async () => {
+    mount();
+    await flush();
+    key({ key: 'f', ctrlKey: true });
+    await flush();
+    await type('dog');
+    expect(status()).toBe('Nothing in this book matches “dog”.');
+    expect(hits()).toEqual([]);
+  });
+
+  it.each(['images', 'pdf'])('leaves the find shortcut to the browser for %s', async (format) => {
+    reader.bookFormat.value = format;
+    mount();
+    await flush();
+    expect(key({ key: 'f', ctrlKey: true }).defaultPrevented).toBe(false);
+    await flush();
+    expect(searchBox()).toBeNull();
+  });
+});
+
 describe('ReaderView keyboard page turns', () => {
   function key(init: KeyboardEventInit): KeyboardEvent {
     const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
@@ -573,7 +749,9 @@ describe('ReaderView keyboard page turns', () => {
     mount();
     await flush();
 
-    expect(key({ key: 'ArrowRight', altKey: true }).defaultPrevented).toBe(false);
+    expect(key({ key: 'ArrowRight', ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(key({ key: 'ArrowRight', altKey: true, shiftKey: true }).defaultPrevented).toBe(false);
+    expect(reader.jumpForward).not.toHaveBeenCalled();
     expect(reader.textTurn).not.toHaveBeenCalled();
   });
 
@@ -641,6 +819,20 @@ describe('ReaderView series continuation', () => {
   });
 });
 
+describe('ReaderView handled keys', () => {
+  it.each(['scroll', 'pages'] as const)('leaves an arrow a toolbar already used alone in %s mode', async (mode) => {
+    setReadingMode(mode);
+    const host = mount();
+    await flush();
+    const event = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    host.addEventListener('keydown', (handled) => handled.preventDefault(), { once: true });
+    host.dispatchEvent(event);
+
+    expect(reader.textTurn).not.toHaveBeenCalled();
+    expect(reader.goNextSection).not.toHaveBeenCalled();
+  });
+});
+
 describe('ReaderView Escape key', () => {
   it('returns to the book detail page', async () => {
     mount();
@@ -660,6 +852,17 @@ describe('ReaderView Escape key', () => {
     const event = press('Escape');
 
     expect(event.defaultPrevented).toBe(false);
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('closes open reader controls before leaving (standalone: %s)', async (standalone) => {
+    runtime.reader = standalone;
+    reader.closeControls.mockReturnValue(true);
+    mount();
+    await flush();
+
+    expect(press('Escape').defaultPrevented).toBe(true);
     expect(router.replace).not.toHaveBeenCalled();
     expect(router.back).not.toHaveBeenCalled();
   });

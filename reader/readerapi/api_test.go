@@ -416,3 +416,27 @@ func TestHandlerReportsReadOnlyMode(t *testing.T) {
 		t.Errorf("version = %q, want %q", reported.Version, "test-version")
 	}
 }
+
+func TestHandlerServesAnyFileAsDownload(t *testing.T) {
+	dir := writeComicPackage(t)
+	sourceDir := filepath.Join(dir, bookpkg.SourcesFolder, testSourceID)
+	writeJSONFile(t, filepath.Join(sourceDir, bookpkg.SourceMetaFile), bookpkg.SourceMeta{
+		SchemaVersion: bookpkg.SourceMetaSchemaVersion,
+		ID:            testSourceID,
+		Format:        bookpkg.BookFormatFile,
+	})
+	writeFile(t, filepath.Join(sourceDir, bookpkg.SourceFile), []byte("page.html\n"))
+	writeFile(t, filepath.Join(sourceDir, "assets", "page.html"), []byte("<script></script>"))
+
+	library := readerapi.NewLibrary(nil)
+	t.Cleanup(func() { library.Close() })
+	bookID, err := library.Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	response := get(t, readerapi.NewHandler(library, "test"), bookPath(bookID)+"/sources/"+testSourceID+"/assets/page.html")
+	if response.Code != http.StatusOK || response.Header().Get("Content-Type") != "application/octet-stream" ||
+		response.Header().Get("Content-Disposition") != "attachment" {
+		t.Fatalf("response = %d %v, want an octet-stream attachment", response.Code, response.Header())
+	}
+}

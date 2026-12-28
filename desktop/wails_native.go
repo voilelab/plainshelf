@@ -6,8 +6,11 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/voilelab/plainshelf/internal/preferences"
 	"github.com/voilelab/plainshelf/internal/util"
+	"github.com/voilelab/plainshelf/internal/windowstate"
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
@@ -20,14 +23,19 @@ type wailsNative struct {
 	app      *application.App
 	window   *application.WebviewWindow
 	notifier *lazyNotifier
+	tracker  *windowstate.Tracker
 
 	trayMu sync.Mutex
 	tray   *application.SystemTray
 }
 
-func (w *wailsNative) attach(app *application.App, window *application.WebviewWindow) {
+func (w *wailsNative) attach(app *application.App, window *application.WebviewWindow, store *preferences.Store) {
 	w.app = app
 	w.window = window
+	w.tracker = windowstate.NewTracker(trackedWindow{window}, store)
+	changed := func(*application.WindowEvent) { w.tracker.Changed() }
+	window.OnWindowEvent(events.Common.WindowDidMove, changed)
+	window.OnWindowEvent(events.Common.WindowDidResize, changed)
 	service := notifications.New()
 	service.OnNotificationResponse(func(result notifications.NotificationResult) {
 		if result.Error == nil {
@@ -35,6 +43,32 @@ func (w *wailsNative) attach(app *application.App, window *application.WebviewWi
 		}
 	})
 	w.notifier = &lazyNotifier{backend: wailsNotifications{service: service}}
+}
+
+func windowOptions(store *preferences.Store) application.WebviewWindowOptions {
+	options := application.WebviewWindowOptions{
+		Title:                 "PlainShelf",
+		Width:                 1600,
+		Height:                1200,
+		URL:                   "/",
+		FullscreenButtonState: application.ButtonEnabled,
+	}
+	if saved, ok := windowstate.Load(store); ok {
+		options.InitialPosition = application.WindowXY
+		options.X, options.Y = saved.X, saved.Y
+		options.Width, options.Height = saved.Width, saved.Height
+	}
+	return options
+}
+
+func (w *wailsNative) placeWindow() {
+	w.tracker.Place(primaryFirstAreas(w.app.Screen))
+}
+
+func (w *wailsNative) saveWindowState() {
+	if w.tracker != nil {
+		w.tracker.Flush()
+	}
 }
 
 func (w *wailsNative) windowFocused() bool {

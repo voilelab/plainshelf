@@ -1,23 +1,29 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { effectScope, nextTick, watch, type EffectScope } from 'vue';
+import { effectScope, nextTick, ref, type EffectScope } from 'vue';
 import { useBooksSearch } from './useBooksSearch';
 
 let scope: EffectScope;
 
 function setup(initial = '') {
   const commits: string[] = [];
-  const search = scope.run(() => {
-    const result = useBooksSearch(initial);
-    watch(result.committedSearch, (value) => commits.push(value), { flush: 'sync' });
-    return result;
-  })!;
+  const query = ref(initial);
+  const search = scope.run(() =>
+    useBooksSearch(query, (value) => {
+      commits.push(value);
+      query.value = value;
+    })
+  )!;
   async function type(value: string): Promise<void> {
     search.searchInputValue.value = value;
     await nextTick();
   }
-  return { search, commits, type };
+  async function navigate(value: string): Promise<void> {
+    query.value = value;
+    await nextTick();
+  }
+  return { search, commits, type, navigate };
 }
 
 beforeEach(() => {
@@ -95,5 +101,42 @@ describe('immediate commit', () => {
     search.clearSearch();
     expect(search.searchInputValue.value).toBe('');
     expect(commits).toEqual(['']);
+  });
+});
+
+describe('navigation that changes the search', () => {
+  it('shows the search from the URL without committing it again', async () => {
+    const { search, commits, navigate } = setup();
+    await navigate('zzzz');
+    expect(search.searchInputValue.value).toBe('zzzz');
+    vi.advanceTimersByTime(1000);
+    expect(commits).toEqual([]);
+  });
+
+  it('replaces input that was not committed yet', async () => {
+    const { search, commits, type, navigate } = setup('old');
+    await type('older');
+    await navigate('new');
+    vi.advanceTimersByTime(1000);
+    expect(search.searchInputValue.value).toBe('new');
+    expect(commits).toEqual([]);
+  });
+
+  it('keeps a trailing space after its own commit', async () => {
+    const { search, type } = setup();
+    await type('hello ');
+    vi.advanceTimersByTime(300);
+    await nextTick();
+    expect(search.searchInputValue.value).toBe('hello ');
+  });
+
+  it('keeps typing that outran its own commit', async () => {
+    const { search, commits, type } = setup();
+    await type('hel');
+    vi.advanceTimersByTime(300);
+    await type('hello');
+    expect(search.searchInputValue.value).toBe('hello');
+    vi.advanceTimersByTime(300);
+    expect(commits).toEqual(['hel', 'hello']);
   });
 });

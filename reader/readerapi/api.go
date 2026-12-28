@@ -223,7 +223,12 @@ func (h *handlers) writeAsset(w http.ResponseWriter, source *bookpkg.Source, nam
 	}
 	defer asset.File.Close()
 
-	w.Header().Set("Content-Type", contentTypeForExt(asset.Ext))
+	contentType := contentTypeForExt(asset.Ext)
+	if source.HoldsAnyFile() {
+		contentType = "application/octet-stream"
+		w.Header().Set("Content-Disposition", "attachment")
+	}
+	w.Header().Set("Content-Type", contentType)
 	if _, err := io.Copy(w, asset.File); err != nil {
 		return
 	}

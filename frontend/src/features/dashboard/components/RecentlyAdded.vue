@@ -110,4 +110,11 @@ const viewAllTo: RouteLocationRaw = {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+@media (max-width: 768px) {
+  .recently-added-list {
+    gap: 12px;
+    grid-auto-columns: 112px;
+  }
+}
 </style>

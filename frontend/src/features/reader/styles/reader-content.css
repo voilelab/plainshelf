@@ -1,79 +1,8 @@
-.reader-status {
-  margin: 0 auto;
-  max-width: 760px;
-}
-
-.reader-error {
-  display: grid;
-  gap: 10px;
-}
-
-.reader-error p {
-  margin: 0;
-}
-
-.reader-error .button {
-  justify-self: start;
-}
-
-.reader-document {
-  background: var(--reader-paper-gradient);
-  border-radius: 18px;
-  box-shadow:
-    0 16px 40px rgb(var(--reader-shadow-rgb) / 0.08),
-    inset 0 1px 0 rgb(var(--reader-surface-rgb) / 0.7);
-  padding: 22px;
-}
-
-.reader-nav {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px 12px;
-  margin-bottom: 12px;
-}
-
-.reader-nav-button {
-  min-width: 74px;
-}
-
-.reader-nav-center {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-
-.reader-nav-center strong {
-  color: var(--reader-heading);
-  font-size: 0.95rem;
-}
-
-.reader-nav-title {
-  max-width: 100%;
-  color: var(--reader-muted);
-  font-size: 0.88rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.reader-split-warning {
-  margin: 0 0 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgb(var(--reader-notice-rgb) / 0.33);
-  color: var(--reader-notice-text);
-  font-size: 0.9rem;
-}
-
 .reader-content {
-  /* Also cap to the window minus the toolbar/nav chrome and page padding
-     (~224px, scales with zoom; same idea as the 240px mobile rule below),
-     or the overflow: hidden reader layout clips the bottom at zoom > 1. */
-  max-height: min(calc(72vh / var(--app-zoom, 1)), calc(100vh / var(--app-zoom, 1) - 224px));
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 18px 26px;
+  padding: 18px calc(26px * var(--reader-page-margin-scale, 1));
   scrollbar-gutter: stable both-edges;
   outline: none;
 }
@@ -85,26 +14,29 @@
   clip-path: inset(var(--reader-page-clip-top, 0px) 0 var(--reader-page-clip, 0px) 0);
 }
 
-.reader-content:focus-visible {
-  outline: 2px solid rgb(var(--reader-line-rgb) / 0.45);
-  outline-offset: -2px;
-  border-radius: 8px;
-}
-
 .reader-text {
   word-break: break-word;
   margin: 0;
   color: var(--reader-ink);
   font-family: var(--reader-font-family, Georgia, 'Times New Roman', 'Noto Serif TC', 'Songti TC', serif);
   font-size: var(--reader-font-size, 20px);
-  line-height: 1.9;
+  line-height: var(--reader-line-height, 1.9);
+  text-align: var(--reader-text-align, start);
   letter-spacing: 0.01em;
-  transition: font-size 140ms ease-out;
+  transition: font-size var(--motion-medium) var(--ease-enter);
 }
 
 .reader-text-block {
-  margin: 0 0 calc(var(--reader-font-size, 20px) * 0.92);
+  margin: 0 0 calc(var(--reader-font-size, 20px) * var(--reader-paragraph-gap, 0.92));
   white-space: pre-wrap;
+}
+
+.reader-text-line {
+  display: block;
+}
+
+.reader-text-line--indented {
+  text-indent: var(--reader-first-line-indent, 0);
 }
 
 /* Blocks are wrapped per item for virtualization, so each block is the last
@@ -139,11 +71,21 @@
 
 .reader-safe-html :deep(.reader-asset-slot) {
   display: block;
+  text-indent: 0;
 }
 
 .reader-safe-html :deep(.reader-text-block),
 .reader-safe-html :deep(p) {
-  margin: 0 0 calc(var(--reader-font-size, 20px) * 0.92);
+  margin: 0 0 calc(var(--reader-font-size, 20px) * var(--reader-paragraph-gap, 0.92));
+}
+
+.reader-safe-html :deep(p) {
+  text-indent: var(--reader-first-line-indent, 0);
+}
+
+.reader-safe-html :deep(.reader-paragraph--source-indented),
+.reader-safe-html :deep(:is(blockquote, li, dd, table) p) {
+  text-indent: 0;
 }
 
 .reader-text :deep(.reader-block-window-item:last-child .reader-safe-html .reader-text-block:last-child),
@@ -302,32 +244,8 @@
 }
 
 @media (max-width: 720px) {
-  .reader-document {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    border-radius: 14px;
-    padding: 12px;
-  }
-
-  .reader-nav {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .reader-nav-center {
-    grid-column: 1 / -1;
-    order: -1;
-    justify-items: start;
-  }
-
   .reader-content {
-    /* Height comes from the flex chain (ReaderLayout viewport minus real
-       chrome), not a fixed estimate. */
-    max-height: none;
-    flex: 1;
-    min-height: 0;
-    padding: 12px 8px 16px;
+    padding: 12px calc(8px * var(--reader-page-margin-scale, 1)) 16px;
   }
 
   .reader-content--paged {

@@ -5,7 +5,8 @@ const en = {
     open: 'Open imported shelf',
     unavailable: 'QR scanning is unavailable on this device. Paste the share text below, or enter the address and token manually.',
     failed: 'Could not scan. Allow camera access, check the camera, and try again, or enter the address and token manually.',
-    invalid: 'Invalid LAN share QR payload.',
+    invalid: 'That is not a complete LAN share. On the sharing device, copy the share text or show the QR code again, then retry.',
+    unsupportedVersion: 'This share was made by a different version of PlainShelf. Update PlainShelf on both devices, then share again.',
     pairTitle: 'Or pair with a code',
     pairHelp: 'On the computer, press Pair a new device in Share on local network, then type its address and the code it shows.',
     pairAddress: 'Share address',
@@ -15,7 +16,36 @@ const en = {
     pairNotWaiting: 'No code is waiting at that address. It may have expired, been used, or been voided. Press Pair a new device on the computer for a new one.',
     pairUnreachable: 'Could not reach the share at that address. Check that both devices are on the same network.',
     pairAddressInvalid: "Enter the share's IP address, such as 192.168.1.20:20001.",
-    pairCodeInvalid: 'The pairing code is 6 digits.'
+    pairCodeInvalid: 'The pairing code is 6 digits.',
+    pairFailed: 'That address answered, but not with a share this app can use. Check that it is the address the sharing device shows, then press Pair a new device there and try again.',
+    previewHelp: 'Confirm to add the new shelves as read-only sources. Shelves already on this device keep their name and downloads and get the new token. Each shelf is checked first; one that fails is left as it was.',
+    willAdd: 'New',
+    willReplaceToken: 'Replaces the token',
+    tokenReplaced: 'Token updated'
+  },
+  mobileReconnect: {
+    title: 'Reconnect “{name}”',
+    help: 'If the sharing computer was reinstalled, got a new IP address or had its token replaced, get the new connection here. The name and downloaded books are kept.',
+    previewHelp: 'These shelves on this device get the new token. Each one is checked first; one that fails keeps its old token.',
+    confirm: 'Update token',
+    open: 'Open shelf',
+    manual: 'Enter the token by hand',
+    savedAddress: 'Saved address',
+    newAddress: 'New address',
+    comparing: 'Comparing the books at the new address with the last saved list…',
+    sameShare: 'The token and shelf ID match the saved ones, so this is the same share at a new address.',
+    overlap: 'The token is different, but {shared} of the {saved} books last seen on this shelf are also at the new address. Update only if you know this is your computer; a copy of the shelf on another computer looks the same.',
+    different: 'Only {shared} of the {saved} books last seen on this shelf are at the new address, so it looks like another shelf with the same ID. Nothing was changed. Add it as a new shelf instead.',
+    differentNoneShared: 'None of the {saved} books last seen on this shelf are at the new address, so it looks like another shelf with the same ID. Nothing was changed. Add it as a new shelf instead.',
+    noSavedBooks: 'The token is different, and this device has no saved book list for this shelf to compare with. Update only if you know this is the same shelf.',
+    emptyShelf: 'The token is different, and the shelf at the new address has no books to compare. Update only if you know this is the same shelf.',
+    moveHelp: 'Updating keeps the shelf name and downloaded books, along with your reading positions, history and statistics.',
+    confirmMove: 'Update address',
+    addressUpdated: 'Address updated',
+    compareFailed: 'Could not compare the books at the new address. Nothing was changed.',
+    moveFailed: 'Could not update the address. The shelf keeps its old address, token and downloaded books.',
+    occupied: 'This device already has downloaded books for the new address, so nothing was changed. Open the shelf at that address, or remove its downloads and try again.',
+    notShared: 'This share does not include the shelf. Check that you chose the right computer and that the shelf is ticked in Share on local network.'
   },
   mobileLanFinder: {
     title: 'Shares on this network',
@@ -248,13 +278,16 @@ const en = {
     },
     shelf: {
       label: 'Shelf',
+      remote: 'Remote',
       loading: 'Loading shelves...',
       empty: 'No shelves configured',
       unavailableTitle: 'No shelf selected',
       unavailableDescription: 'Configure at least one shelf to browse and read books.',
       unusableDescription: 'The shelf in use is missing its settings or its token. Fix it to keep reading.',
       manage: 'Manage shelves',
-      fix: 'Fix this shelf'
+      fix: 'Fix this shelf',
+      credentialRefused: 'The device this shelf lives on refused the saved token. Reconnect to update it.',
+      reconnect: 'Reconnect'
     },
     dashboard: 'Home',
     library: 'Library',
@@ -282,9 +315,9 @@ const en = {
     empty: {
       title: 'Your shelf is empty',
       description:
-        'PlainShelf reads books straight from your shelf folder. Add files to that folder, or import them here, to get started.',
+        'Import your first book to get started. PlainShelf keeps it in your shelf folder.',
       readOnlyDescription:
-        'This shelf has no books yet. Anything added to the shelf folder will show up here.',
+        'This shelf has no books yet.',
       import: 'Import books',
       docs: 'Read the getting started guide',
       pathLabel: 'Shelf folder:',
@@ -403,6 +436,7 @@ const en = {
       noneShared: 'No shelf is ticked, so nothing is shared yet.',
       urlLabel: 'Address',
       tokenLabel: 'Token',
+      revealToken: 'Show token',
       qrAlt: 'QR code with the address and token',
       rotate: 'Replace token',
       copy: 'Copy share text',
@@ -426,6 +460,16 @@ const en = {
         'What pressing Read does. "Open a new reader" launches a new tab on the web, or the standalone reader app on desktop. "Open in this window" navigates in place instead. This preference is stored only on this device.',
       newReader: 'Open a new reader',
       inWindow: 'Open in this window'
+    },
+    pdfOpen: {
+      title: 'PDF files',
+      label: 'How to open PDFs',
+      description:
+        'What pressing Read does for a PDF. The default program opens the PDF in your shelf, so changes saved there change it; a read-only shelf opens a copy. Reading progress there is not recorded in PlainShelf. This preference is stored only on this device.',
+      copyDescription:
+        'What pressing Read does for a PDF. Another app opens a read-only copy of it. Reading progress and edits made there are not saved back. This preference is stored only on this device.',
+      builtIn: 'Built-in reader',
+      defaultApp: 'Default program'
     },
     language: {
       title: 'Language',
@@ -451,16 +495,18 @@ const en = {
     epubImport: {
       title: 'Import defaults',
       description:
-        'Every import keeps the original file and reads a copy suited to its format. Only EPUB has a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
+        'Every import keeps the original file, and formats PlainShelf can read get a copy suited to reading. EPUB and FB2 have a choice; the import dialog can override it for one batch, and the sources editor can convert a kept original again.',
       formats: {
         text: 'TXT and Markdown',
         textOutcome: 'Saved as UTF-8 text and read directly.',
         pdfOutcome: 'Original kept and read directly.',
-        cbzOutcome: 'Original kept; read as the comic pages unpacked from it.'
+        cbzOutcome: 'Original kept; read as the comic pages unpacked from it.',
+        file: 'Kindle, KEPUB, CBR, CB7, CBT, DJVU and DOCX',
+        fileOutcome: 'Original kept for download; cannot be read in PlainShelf.'
       },
-      presetLabel: 'EPUB: convert to',
+      presetLabel: 'EPUB and FB2: convert to',
       presetHelp:
-        'Markdown stores chapters as H2 headings and keeps supported illustrations. Plain text has no chapter navigation or Markdown images. Comic pages suit an EPUB made of page images; an EPUB without them is converted to Markdown instead.',
+        'Markdown stores chapters as H2 headings and keeps supported illustrations. Plain text has no chapter navigation or Markdown images. Comic pages suit an EPUB made of page images; an EPUB without them, or any FB2, is converted to Markdown instead.',
       presetMarkdown: 'Markdown (chapter headings)',
       presetPlain: 'Plain text',
       presetImages: 'Comic pages (images)',
@@ -634,6 +680,7 @@ const en = {
       addShelfFolderPlaceholder: 'No folder chosen',
       folderNeedsPermission: 'The browser needs your permission to open this folder again.',
       qrConfirm: 'Import shelves',
+      qrDone: 'Done',
       qrTitle: 'Paste QR content to add them all',
       qrPaste: 'QR JSON content',
       qrPreview: 'Preview shelves',
@@ -644,6 +691,9 @@ const en = {
       addShelfDefaultPath: 'Folder to create:',
       addShelfDirectoryNotAbsolute: 'Enter a full path, starting from the root of the drive.',
       removeConfirmYes: 'Delete shelf',
+      addShelfFolderNotFound: 'This folder was not found. Check the path, or connect the drive it is on.',
+      localOpenFailed: 'Could not open this shelf.',
+      localOpenFailedReason: 'Could not open this shelf: {reason}',
       virtualOpenFailed: 'Could not open this virtual shelf. Check the connection and unlock the keychain, then retry.',
       openFolder: 'Open folder',
       openFolderFailed: 'Failed to open shelf folder',
@@ -694,6 +744,7 @@ const en = {
   },
   adminLogs: {
     title: 'Logs',
+    refresh: 'Refresh',
     description: 'Select a log source and date to inspect the log file content.',
     name: 'Name',
     date: 'Date',
@@ -871,7 +922,12 @@ const en = {
       quotaExceeded: 'This device has no room left to store the image. Choose a smaller one or clear another shelf\'s background.',
       saveFailed: 'Could not save the background on this device.'
     },
+    downloadedOnly: {
+      message: 'Cannot reach this shelf. Only downloaded books are listed.',
+      retrying: 'Retrying…'
+    },
     empty: {
+      noDownloadedBooks: 'No downloaded books.',
       noBooksFound: 'No books found for "{query}"{folderSuffix}.',
       noBooksInFolder: 'No books in {folder}.',
       noBooksYet: 'No books yet.',
@@ -951,6 +1007,32 @@ const en = {
     requestTimeout: 'Request timed out — the shelf may be slow or unavailable.',
     shelfNotReady: 'The shelf is still starting up and did not become ready.'
   },
+  fileDownload: {
+    download: 'Download',
+    export: 'Export file',
+    busy: 'Preparing...',
+    current: 'Current version: {name}',
+    currentUnlisted: 'Current version',
+    original: 'Original file: {name}',
+    wholeBook: 'Whole book (all files)'
+  },
+  externalOpen: {
+    openEpub: 'Open original EPUB',
+    opening: 'Opening in the default program. Reading progress there is not recorded in PlainShelf.',
+    openedCopy: 'Opened a read-only copy. Reading progress and edits made there are not saved back.',
+    epubNote:
+      'Open original EPUB opens the file in this shelf, so changes saved in the other program change it. Read shows them only after you convert the original again. Reading progress there is not recorded.',
+    pdfNote:
+      'Read opens the PDF in this shelf in the default program, so changes saved there change it. Reading progress there is not recorded.',
+    copyNote:
+      'Other programs open a read-only copy of this book. Reading progress and edits made there are not saved back.',
+    noApp: 'No program on this device is set to open this file. Install one, or download the file instead.',
+    launchFailed: 'The default program could not be started. You can download the file instead.',
+    needsConnection:
+      'The original file is not on this device. Connect to the shelf, then try again.',
+    openFailed: 'Could not open the file: {reason}',
+    download: 'Download instead'
+  },
   bookDetail: {
     documentTitle: 'Book',
     loading: 'Loading book details...',
@@ -1005,11 +1087,9 @@ const en = {
       startReading: 'Start reading',
       continueReading: 'Continue reading · {percent}%',
       reread: 'Read again',
-      export: 'Export file',
-      downloadPdf: 'Download PDF',
-      exporting: 'Exporting...',
       more: 'More',
       edit: 'Edit',
+      viewEpub: 'View original EPUB',
       editSources: 'Edit content',
       updateStats: 'Update content stats',
       updatingStats: 'Updating stats...',
@@ -1036,6 +1116,8 @@ const en = {
       loadFailed: 'Failed to load detail',
       deleteFailed: 'Failed to delete book',
       downloadFailed: 'Failed to download book',
+      exportNeedsServer: 'Connect to the server to export this file.',
+      downloadInterrupted: 'The download stopped before it finished. If the book was being changed, try again.',
       openFolderFailed: 'Failed to open book folder',
       moveFailed: 'Failed to move book',
       copyFailed: 'Failed to copy book',
@@ -1338,8 +1420,7 @@ const en = {
       count: '{count} downloaded',
       totalSizeLabel: 'Total size',
       deviceStorageLabel: 'Device storage',
-      storageUsed: '{used} / {quota} used',
-      storageUnsupported: 'This device does not support storage estimates.'
+      storageFree: '{free} free'
     },
     list: {
       loading: 'Loading downloaded books...',
@@ -1356,6 +1437,7 @@ const en = {
       retry: 'Retry download',
       downloadFailed: 'Failed to download book',
       sourceUnavailable: 'Cannot reach the shelf source. Check that the computer or NAS serving it is on.',
+      notDownloaded: 'This book is not downloaded to this device, and its shelf cannot be reached. Check the network and that the computer or NAS serving the shelf is on, then try again.',
       sourceUnauthorized: 'The shelf source refused the credential. Update the token or password in Settings.'
     },
     removeConfirm: {
@@ -1377,6 +1459,14 @@ const en = {
       passwordProtected: 'This PDF is password-protected and cannot be opened here.',
       downloadOriginal: 'Download original'
     },
+    epubOriginal: {
+      contents: 'Contents',
+      download: 'Download original',
+      notice: 'The book may look different here than in an EPUB program.',
+      loading: 'Loading the original EPUB...',
+      unreadable: 'This EPUB is damaged or not supported here. You can still download the original.',
+      sectionFailed: 'That part of the book could not be shown. Try another part, or download the original.'
+    },
     fileOnly: {
       message: 'This format can only be downloaded for now.',
       openDetail: 'Go to the book page to download it'
@@ -1388,6 +1478,7 @@ const en = {
       choosePage: 'Choose page',
       hintLtr: 'Next: tap right, press →, or swipe left.',
       hintRtl: 'Next: tap left, press ←, or swipe right.',
+      hintTtb: 'Scroll down to keep reading, or press → to move one screen.',
       pageSize: 'Page size',
       fitHeight: 'Fit height',
       fitWidth: 'Fit width',
@@ -1395,6 +1486,8 @@ const en = {
       zoomIn: 'Zoom in',
       zoomOut: 'Zoom out',
       resetZoom: 'Zoom {zoom}%, reset to 100%',
+      twoPages: 'Two pages',
+      firstPageAlone: 'First page alone',
       setCover: 'Set as cover',
       coverSet: 'Page {page} is now the cover.',
     },
@@ -1415,12 +1508,38 @@ const en = {
       loadFailed: 'Failed to load reader data',
       unknown: 'Unknown error'
     },
+    controls: 'Reading controls',
+    controlsHint: 'Click the center for controls, or press Tab, then Enter',
+    pagedControlsHint: 'Click the center for controls, or press Tab, then Enter · Click the sides to turn pages',
+    chapterNavigation: 'Chapter navigation',
+    previousChapter: 'Prev',
+    nextChapter: 'Next',
     actionsLabel: 'Reader actions',
     decreaseFontSize: 'Decrease font size',
     increaseFontSize: 'Increase font size',
-    chooseFont: 'Choose reading font and theme',
+    search: {
+      open: 'Search in this book',
+      label: 'Text to find in this book',
+      placeholder: 'Find in this book',
+      close: 'Close search',
+      results: 'Search results',
+      showResults: 'Show search results',
+      hint: 'Searches the text of this book on this device.',
+      searching: 'Searching…',
+      none: 'Nothing in this book matches “{query}”.',
+      count: 'Matches: {count}',
+      limited: 'Showing the first {count} matches. Add more words to narrow the search.',
+      previous: 'Previous match',
+      next: 'Next match'
+    },
+    seek: {
+      label: 'Position in the book',
+      back: 'Return to where you were',
+      forward: 'Forward again'
+    },
+    chooseFont: 'Choose reading font, theme and layout',
     fontDialog: {
-      title: 'Reading font and theme',
+      title: 'Reading font, theme and layout',
       description: 'Changes apply immediately and are saved on this device.',
       optionsLabel: 'Available reading fonts',
       close: 'Close font selection',
@@ -1428,6 +1547,32 @@ const en = {
       sample: 'A quiet place to read, between mountains and sea.',
       themeHeading: 'Reading theme',
       themeOptionsLabel: 'Reading themes',
+      typography: {
+        heading: 'Layout',
+        reset: 'Reset layout',
+        sampleFirst: 'A quiet place to read, between mountains and sea, with a lamp by the window and a pot of tea.',
+        sampleSecond: 'Outside, the rain kept time with every page.',
+        lineSpacing: {
+          label: 'Line spacing',
+          options: { compact: 'Compact', standard: 'Standard', relaxed: 'Relaxed' }
+        },
+        paragraphSpacing: {
+          label: 'Paragraph spacing',
+          options: { none: 'None', compact: 'Compact', standard: 'Standard', relaxed: 'Relaxed' }
+        },
+        firstLineIndent: {
+          label: 'First-line indent',
+          options: { none: 'None', 'two-characters': '2 characters' }
+        },
+        pageMargin: {
+          label: 'Page margins',
+          options: { narrow: 'Narrow', standard: 'Standard', wide: 'Wide' }
+        },
+        textAlign: {
+          label: 'Alignment',
+          options: { start: 'Left', justify: 'Justified' }
+        }
+      },
       pageTurnHeading: 'Page turns',
       pageTurnLabel: 'Animate page turns',
       pagedLabel: 'Turn pages instead of scrolling',
@@ -1461,10 +1606,15 @@ const en = {
       singleSectionTitle: 'Part 1'
     },
     imageUnavailable: 'Illustration unavailable',
+    externalImage: {
+      notDownloaded: 'This image is on the web and has not been downloaded.',
+      download: 'Download external images'
+    },
     autosaveFailed: 'Reading progress could not be saved. PlainShelf will retry automatically.',
     mobile: {
       gestureHint: 'Tap the center for controls · Swipe left or right to change chapters',
       pagedGestureHint: 'Tap the center for controls · Tap the sides or swipe to turn pages',
+      stripGestureHint: 'Tap the page for controls · Scroll to keep reading',
       showGestureHint: 'Show reading gestures',
       firstSection: 'You are at the first chapter',
       lastSection: 'You are at the last chapter',
@@ -1499,6 +1649,7 @@ const en = {
     },
     unauthorized: 'Wrong token: the source refused it.',
     unavailable: 'Cannot connect to the source.',
+    checkFailed: 'Could not check that address. Make sure it starts with http:// or https:// and points to the shelf folder.',
     notAShelf: 'That address has no books/ folder, so it is not a PlainShelf shelf.',
     readOnlyHint: 'Opened read-only. Books can be downloaded to this device for offline reading.'
   },
@@ -1555,16 +1706,23 @@ const en = {
     serverUrlLabel: 'Server URL',
     serverUrlPlaceholder: 'http://192.168.1.10:20000',
     tokenLabel: 'Access token (optional)',
-    tokenPlaceholder: 'Needed to record reading history',
+    tokenPlaceholder: 'Only if the server sets protect_read',
     tokenHint: 'Browsing and reading work without a token. Read history and reading time are recorded on this device either way. Add one only if the server has protect_read enabled.',
     loadShelves: 'Load library',
     loadingShelves: 'Connecting…',
     shelfLabel: 'Shelf',
     shelfPlaceholder: 'Select a shelf',
+    shelfLoadFirst: 'Load the library first',
     save: 'Add shelf',
     saveEdit: 'Save',
     saving: 'Saving…',
     serverUrlRequired: 'Enter a server URL first.',
+    serverUrlInvalid: 'That is not a server URL. Enter one such as http://192.168.1.10:20000.',
+    serverUnreachable: 'Cannot reach the server. Check the address and port, that the computer running it is on, and that both devices are on the same network.',
+    serverUnauthorized: 'The server refused the access token. Check the token above and load the library again.',
+    serverHostRefused: 'The server does not accept this host name. Use its IP address, or add the name to allowed_origins on the server.',
+    serverFailed: 'The server reported an error. Try again in a moment; if it keeps failing, check the PlainShelf log on the server.',
+    serverNotPlainShelf: 'No PlainShelf server answered at that address. Check the address and port.',
     shelfRequired: 'Select a shelf to continue.',
     editTitle: 'Edit shelf',
     nameLabel: 'Name',
@@ -1699,8 +1857,31 @@ const en = {
       loading: 'Loading book metadata...',
       loadFailed: 'Failed to load metadata',
       saveFailed: 'Failed to save metadata',
-      conflict: 'This book was changed somewhere else after you opened it, so nothing was saved. Your edits are still in the form; reloading shows the latest details and replaces them.',
-      conflictReload: 'Reload latest details'
+      conflict: 'This book was changed somewhere else after you opened it, so nothing was saved. Your edits are still in the form. Keep them to save only the fields you changed on top of the latest details, or reload to replace them with the latest details.',
+      conflictKeep: 'Keep my changes and save again',
+      conflictReload: 'Reload latest details',
+      overwrite: {
+        title: 'Replace the other changes?',
+        message: 'These fields were also changed somewhere else. Saving replaces those values with yours.',
+        confirm: 'Save my values',
+        theirs: 'Saved elsewhere: {value}',
+        mine: 'Yours: {value}',
+        empty: '(empty)',
+        marked: 'Marked',
+        notMarked: 'Not marked',
+        fields: {
+          title: 'Title',
+          authors: 'Authors',
+          published_at: 'Published At',
+          series: 'Series',
+          nsfw: 'Adult content',
+          star: 'Star rating',
+          language: 'Language',
+          tags: 'Tags',
+          comment: 'Comment',
+          identifiers: 'Identifiers'
+        }
+      }
     },
     newBook: {
       title: 'New empty book',
@@ -1717,9 +1898,9 @@ const en = {
       done: 'Done',
       closeLabel: 'Close import dialog',
       description:
-        'Upload a TXT, Markdown, EPUB, CBZ or PDF file to create a new book entry, or drag-and-drop files here.',
-      fileLabel: 'Book File (.txt, .md, .epub, .cbz, .pdf)',
-      advanced: 'Advanced: EPUB conversion for this import',
+        'Upload a TXT, Markdown, EPUB, FB2, CBZ or PDF file to create a new book entry, or drag-and-drop files here. Kindle, KEPUB, CBR, CB7, CBT, DJVU and DOCX files are only kept: you can download them again, but not read them in PlainShelf.',
+      fileLabel: 'Book File',
+      advanced: 'Advanced: conversion for this import',
       groups: {
         count: {
           one: '{count} file',
@@ -1731,6 +1912,8 @@ const en = {
         asText: 'Saved as UTF-8 text',
         unsupported: 'Not supported',
         other: 'Other',
+        originalOnly: 'Kept only',
+        notReadable: 'Cannot be read in PlainShelf, only downloaded',
         readDirectly: 'Read directly',
         toPages: 'Comic pages',
         toPagesOrMarkdown: 'Comic pages, or Markdown when it has none',
@@ -1747,9 +1930,10 @@ const en = {
         'Plain text has no chapter navigation or Markdown illustrations. You can create a chapterized Markdown source afterwards without changing this TXT source.',
       includeDescription: 'Put the book description at the start of the text',
       selectedFiles: 'Selected Files',
-      fileTitle: 'Title: {title}',
       fileStatus: 'Status:',
+      targetShelf: 'Books are added to the shelf “{name}”.',
       submit: 'Import',
+      retry: 'Retry unfinished files',
       submitting: 'Importing...',
       progress: 'Importing {current} of {total}: {filename}',
       abort: 'Abort',
@@ -1762,8 +1946,8 @@ const en = {
         cancelled: 'Cancelled'
       },
       errors: {
-        noFiles: 'Please choose at least one TXT, Markdown, EPUB, CBZ or PDF file.',
-        unsupportedExtension: 'Book file must be .txt, .md, .epub, .cbz or .pdf.',
+        noFiles: 'Please choose at least one book file.',
+        unsupportedExtension: 'This file type cannot be imported. Supported types: {extensions}.',
         allFailed: 'Import failed.',
         someFailed: {
           one: '{count} file failed.',
@@ -1773,6 +1957,10 @@ const en = {
       },
       results: {
         one: 'Imported 1 book.',
+        notConverted: {
+          one: '{count} file could not be converted, so only the original was kept: {files}. The book page says why.',
+          other: '{count} files could not be converted, so only the originals were kept: {files}. Each book page says why.'
+        },
         many: 'Imported {count} books.',
         partial: 'Imported {count} of {total} books.'
       }
@@ -1813,9 +2001,66 @@ const en = {
       splitPages: 'Split the pages again',
       busy: 'Converting...'
     },
+    externalImages: {
+      button: 'External images {count}',
+      title: 'External images',
+      intro: {
+        one: 'This source shows {count} image from another website. Download it to keep it with the book.',
+        other: 'This source shows {count} images from other websites. Download them to keep them with the book.'
+      },
+      ipNotice: 'Downloading connects to the sites above, and they will see your IP address.',
+      siteCount: {
+        one: '{count} image',
+        other: '{count} images'
+      },
+      download: {
+        one: 'Download {count} image',
+        other: 'Download {count} images'
+      },
+      progress: '{done} of {total} processed',
+      currentSite: 'Downloading from {host}',
+      cancelDownload: 'Cancel download',
+      downloaded: {
+        one: '{count} image downloaded. Apply to store it in this book.',
+        other: '{count} images downloaded. Apply to store them in this book.'
+      },
+      noneDownloaded: 'No image could be downloaded.',
+      failed: {
+        one: '{count} image was not downloaded. Choose what happens to its link.',
+        other: '{count} images were not downloaded. Choose what happens to their links.'
+      },
+      places: '{chapter}, used {count} times in this source',
+      keep: 'Keep link',
+      delete: 'Delete',
+      keepAll: 'Keep all',
+      deleteAll: 'Delete all',
+      retry: 'Try again',
+      notAppliedYet: 'The book does not change until you apply.',
+      close: 'Close',
+      apply: 'Apply: store {stored}, delete {deleted}',
+      applying: 'Saving...',
+      reasons: {
+        EXTERNAL_IMAGE_NOT_IN_SOURCE: 'This source no longer contains the link',
+        EXTERNAL_IMAGE_INVALID_URL: 'The link does not lead to a web address',
+        EXTERNAL_IMAGE_BLOCKED: 'The address is on a private network, so PlainShelf does not connect to it',
+        EXTERNAL_IMAGE_NOT_FOUND: 'The image no longer exists (404)',
+        EXTERNAL_IMAGE_REFUSED: 'The site refused to send the image',
+        EXTERNAL_IMAGE_TIMEOUT: 'The site took too long to respond',
+        EXTERNAL_IMAGE_UNREACHABLE: 'The site cannot be reached',
+        EXTERNAL_IMAGE_TOO_LARGE: 'The image is larger than 20 MB',
+        EXTERNAL_IMAGE_UNSUPPORTED_TYPE: 'Not a JPG, PNG, WebP or GIF image',
+        unknown: 'The download failed'
+      },
+      errors: {
+        changed: 'This source was changed elsewhere, so nothing was saved. Reload the page and download again.',
+        apply: 'The images could not be saved. The book text is unchanged.',
+        unconfirmed: 'The connection dropped while saving. Reload the page to see whether the changes were saved.'
+      }
+    },
     fileSource: {
       readOnly: 'Original file kept as imported',
-      notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here; download it from the book page.',
+      notice: 'This source keeps the original file as it was imported. It cannot be edited or converted here.',
+      fb2Notice: 'This source keeps the original FB2 file as it was imported. It cannot be edited; the reader opens a source converted from it.',
       archiveNotice: 'This source keeps the original EPUB or CBZ file as it was imported. The book is read from a source made from it, so this one cannot be edited or made current.'
     },
     editor: {
@@ -1975,7 +2220,8 @@ const en = {
       messages: {
         sourceSaved: 'Source saved.',
         currentUpdated: 'Current source updated.',
-        derivedCreated: 'Derived source created.'
+        derivedCreated: 'Derived source created.',
+        imagesSaved: 'External images updated.'
       },
       errors: {
         loadSources: 'Failed to load sources',

@@ -6,6 +6,7 @@ const provider = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => provider.value }));
 
 import { useShelfManagement } from './useShelfManagement';
+import { useShelvesStore } from '@/composables/useShelvesStore';
 import { setLocale } from '@/i18n';
 
 beforeEach(() => {
@@ -93,7 +94,8 @@ describe('useShelfManagement default shelf directory', () => {
       libRoot: '/config/PlainShelf/shelves/novels',
       scanInterval: '',
       bookCheckInterval: '',
-      readOnly: false
+      readOnly: false,
+      createLibRoot: true
     });
   });
 
@@ -236,7 +238,8 @@ describe('useShelfManagement default shelf directory', () => {
       libRoot: '/config/PlainShelf/shelves/novels',
       scanInterval: '',
       bookCheckInterval: '',
-      readOnly: false
+      readOnly: false,
+      createLibRoot: true
     });
   });
 
@@ -259,6 +262,24 @@ describe('useShelfManagement default shelf directory', () => {
     expect(addDesktopShelf).toHaveBeenCalledWith(
       expect.objectContaining({ libRoot: '/mnt/archive', readOnly: true })
     );
+  });
+
+  it('says the existing folder was not found and keeps the dialog open', async () => {
+    provider.value = {
+      addDesktopShelf: vi.fn(() => Promise.reject(new Error('SHELF_FOLDER_NOT_FOUND')))
+    };
+    const form = useShelfForm();
+    form.openAddShelfModal();
+    form.pickShelfLocation('existing');
+    form.newShelfName.value = 'Archive';
+    form.newShelfDirectory.value = '/mnt/typo';
+    await nextTick();
+
+    await form.onSubmitAddShelf();
+    expect(form.addShelfError.value).toBe(
+      'This folder was not found. Check the path, or connect the drive it is on.'
+    );
+    expect(form.showAddShelfModal.value).toBe(true);
   });
 
   it('refuses a relative folder before it reaches the backend', async () => {
@@ -342,7 +363,8 @@ describe('useShelfManagement read-only shelves', () => {
       libRoot: '/mnt/archive',
       scanInterval: '',
       bookCheckInterval: '',
-      readOnly: true
+      readOnly: true,
+      createLibRoot: false
     });
   });
 
@@ -432,6 +454,7 @@ describe('useShelfManagement remote shelves', () => {
       scanInterval: '',
       bookCheckInterval: '',
       readOnly: true,
+      createLibRoot: false,
       remote
     });
     expect(m.showAddShelfModal.value).toBe(false);
@@ -567,7 +590,17 @@ it('loads configured failed virtual shelves and refreshes runtime shelves after 
   expect(m.shelfOpError.value).not.toContain('secret');
 });
 
-
+it('does not blame the network when a local shelf fails to open again', async () => {
+  const local = { id: 'usb', name: 'USB', source: '', url: '', read_only: false, open_error: 'locked' };
+  provider.value = {
+    listShelfDetails: vi.fn().mockResolvedValue([local]),
+    retryShelf: vi.fn().mockRejectedValue(new Error('locked'))
+  };
+  const m = useShelfForm();
+  await m.ensureShelvesLoaded();
+  await m.retryShelf('usb');
+  expect(m.shelfOpError.value).toBe('Could not open this shelf.');
+});
 
 describe('LAN QR import', () => {
   const listed = [{ id: 'one', name: 'One', url: 'http://lan/dav/one/' }];
@@ -687,5 +720,53 @@ describe('useShelfManagement in the browser demo', () => {
     await management.onBrowseShelfDirectory();
     expect(management.addShelfError.value).toBe('Cannot use "Photos"');
     expect(management.newShelfDirectory.value).toBe('');
+  });
+});
+
+describe('useShelfManagement shelf selection', () => {
+  const demo = { id: 'demo', name: 'Demo' };
+  const novels = { id: 'novels', name: 'Novels' };
+
+  function stubShelves(initial: Array<{ id: string; name: string }>) {
+    let listed = initial;
+    const listBooks = vi.fn(() => Promise.resolve({ items: [], total: 0 }));
+    const listFolders = vi.fn(() => Promise.resolve([]));
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(listed), {
+      headers: { 'Content-Type': 'application/json' }
+    }))));
+    provider.value = {
+      browserStorage: true,
+      listBooks,
+      listFolders,
+      addDesktopShelf: vi.fn(async () => { listed = [...listed, novels]; }),
+      removeDesktopShelf: vi.fn(async (id: string) => { listed = listed.filter((shelf) => shelf.id !== id); })
+    };
+    return { listBooks, listFolders };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('switches to the added shelf, and back once it is removed', async () => {
+    const { listBooks, listFolders } = stubShelves([demo]);
+    const store = useShelvesStore();
+    await store.fetchShelves();
+    expect(store.selectedShelfID.value).toBe('demo');
+
+    const management = useShelfForm();
+    management.newShelfName.value = 'Novels';
+    await nextTick();
+    await management.onSubmitAddShelf();
+
+    expect(management.addShelfError.value).toBe('');
+    expect(store.selectedShelfID.value).toBe('novels');
+    expect(listBooks).toHaveBeenCalledOnce();
+    expect(listFolders).toHaveBeenCalledOnce();
+
+    management.requestRemoveShelf(novels);
+    await management.confirmRemoveShelf();
+    expect(store.selectedShelfID.value).toBe('demo');
+    expect(listBooks).toHaveBeenCalledTimes(2);
   });
 });

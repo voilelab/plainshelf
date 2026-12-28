@@ -6,6 +6,7 @@ import { buildMarkdownChapterList, type MarkdownChapterListItem } from '@/utils/
 import type { Book, ReadingProgress } from '@/types/book';
 import { isFileFormat, isPagedFormat, type SourceMeta } from '@/types/source';
 import { rememberedPdfPageCount } from '@/utils/pdfPageCounts';
+import { connectionErrorKey } from '@/utils/connectionError';
 import { t } from '@/i18n';
 
 function readChapters(format: string, content: string | null): MarkdownChapterListItem[] {
@@ -25,12 +26,25 @@ export function useBookDetail(bookID: () => string) {
   const progress = ref<ReadingProgress | null>(null);
   const progressContentLength = ref<number | null>(null);
   const currentSource = ref<SourceMeta | null>(null);
+  const sources = ref<SourceMeta[]>([]);
   const chapters = ref<MarkdownChapterListItem[]>([]);
   const loading = ref(false);
   const error = ref('');
   const deleting = ref(false);
+  let fetchGeneration = 0;
+
+  async function fetchSources(currentBookID: string): Promise<void> {
+    let listed: SourceMeta[] = [];
+    try {
+      listed = await getBookshelfProvider().listSources(currentBookID);
+    } catch {
+      listed = [];
+    }
+    if (book.value?.id === currentBookID) sources.value = listed;
+  }
 
   async function fetchDetail(): Promise<void> {
+    const generation = ++fetchGeneration;
     loading.value = true;
     error.value = '';
     try {
@@ -60,13 +74,14 @@ export function useBookDetail(bookID: () => string) {
               : bookContent()
             ).catch(() => null)
           : null;
+      if (generation !== fetchGeneration) return;
 
       book.value = bookData;
       const pageCount = format === 'pdf' ? rememberedPdfPageCount(currentBookID, sourceID) : pageList?.pages.length;
       progress.value = isPagedFormat(format)
         ? {
             ...progressData,
-            percent: pageCount ? comicReadingPercent(progressData.char_offset, pageCount) : undefined
+            percent: pageCount && !progressData.unread ? comicReadingPercent(progressData.char_offset, pageCount) : undefined
           }
         : progressData;
       progressContentLength.value =
@@ -75,15 +90,20 @@ export function useBookDetail(bookID: () => string) {
         ? { ...currentSourceData, page_list: pageList ?? undefined }
         : null;
       chapters.value = readChapters(format, contentText);
+      if (sources.value.length > 0 && !sources.value.some((source) => source.id === sourceID)) sources.value = [];
+      void fetchSources(currentBookID);
     } catch (err) {
+      if (generation !== fetchGeneration) return;
       book.value = null;
       progress.value = null;
       progressContentLength.value = null;
       currentSource.value = null;
+      sources.value = [];
       chapters.value = [];
-      error.value = err instanceof Error ? err.message : t('bookDetail.errors.loadFailed');
+      const key = connectionErrorKey(err);
+      error.value = key ? t(key) : err instanceof Error ? err.message : t('bookDetail.errors.loadFailed');
     } finally {
-      loading.value = false;
+      if (generation === fetchGeneration) loading.value = false;
     }
   }
 
@@ -105,6 +125,7 @@ export function useBookDetail(bookID: () => string) {
     progress,
     progressContentLength,
     currentSource,
+    sources,
     chapters,
     loading,
     error,

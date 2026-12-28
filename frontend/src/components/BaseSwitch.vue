@@ -36,7 +36,7 @@ const emit = defineEmits<{
   flex: none;
   height: 22px;
   padding: 2px;
-  transition: background-color 140ms ease-out;
+  transition: background-color var(--motion-medium) var(--ease-enter);
   width: 40px;
 }
 
@@ -60,19 +60,12 @@ const emit = defineEmits<{
   box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.2);
   display: block;
   height: 16px;
-  transition: transform 140ms ease-out;
+  transition: transform var(--motion-medium) var(--ease-enter);
   width: 16px;
 }
 
 /* 40 track - 2 border - 4 padding - 16 thumb = 18. */
 .base-switch-thumb[data-state='checked'] {
   transform: translateX(18px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .base-switch,
-  .base-switch-thumb {
-    transition: none;
-  }
 }
 </style>

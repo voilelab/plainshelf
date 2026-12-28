@@ -56,9 +56,15 @@ duration is an error, not a default, and the server refuses to start.
 |---|---|---|---|
 | `addr` | string | none (required) | Listen address, `host:port`. Keep it on loopback (`127.0.0.1:20000`) unless a real access boundary fronts the server. |
 | `read_timeout` | duration | none (required) | Maximum time to read a request, including its body. Bounds how long a slow upload may hold a connection. |
-| `write_timeout` | duration | none (required) | Maximum time to write a response. A book import starts this clock once its upload has arrived. Raise it (e.g. `300s`) when large books are served over a slow mount, or transfers are cut off mid-response. |
+| `write_timeout` | duration | none (required) | Maximum time to write a response. A book import starts this clock once its upload has arrived, and a source download restarts it for as long as data keeps moving. Raise it (e.g. `300s`) when large books are served over a slow mount, or transfers are cut off mid-response. |
 
 Durations use Go syntax: `60s`, `5m`, `1h30m`.
+
+Text responses, such as the book list, book text and the app's own scripts and
+styles, are sent with gzip when the browser or client asks for it. There is no
+setting for this. Covers, page images, original PDF/EPUB/CBZ files, asset
+bundles and file downloads are sent as they are. The `dav_export` listener
+never compresses.
 
 On SIGINT or SIGTERM the server stops accepting connections and gives requests
 still in flight 5 seconds to finish, then closes them. The `dav_export`
@@ -461,7 +467,9 @@ loopback HTTP; use HTTPS when credentials cross the network.
 ### `app_conf.epub_import_strategy`
 
 The default conversion options for an EPUB import that does not carry its own.
-See [EPUB import](../epub-import.md) for what each one produces.
+See [EPUB import](../epub-import.md) for what each one produces. An
+[FB2 import](../fb2-import.md) uses the same defaults, with `markdown` in place of
+`images`.
 
 | Key | Type | Default | What it does |
 |---|---|---|---|

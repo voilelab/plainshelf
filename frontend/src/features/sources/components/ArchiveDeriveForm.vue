@@ -1,14 +1,14 @@
 <template>
   <form class="archive-derive" data-testid="archive-derive" @submit.prevent="submit">
-    <label v-if="format === 'epub'" class="archive-derive-field">
+    <label v-if="format !== 'cbz'" class="archive-derive-field">
       <span>{{ t('sources.derive.presetLabel') }}</span>
       <select v-model="preset" class="input" :disabled="busy">
         <option value="markdown">{{ t('sources.derive.presetMarkdown') }}</option>
         <option value="plain">{{ t('sources.derive.presetPlain') }}</option>
-        <option value="images">{{ t('sources.derive.presetImages') }}</option>
+        <option v-if="format === 'epub'" value="images">{{ t('sources.derive.presetImages') }}</option>
       </select>
     </label>
-    <label v-if="format === 'epub' && preset !== 'images'" class="archive-derive-option">
+    <label v-if="format !== 'cbz' && preset !== 'images'" class="archive-derive-option">
       <input v-model="includeDescription" type="checkbox" :disabled="busy">
       {{ t('sources.derive.includeDescription') }}
     </label>
@@ -29,10 +29,10 @@
 import { ref } from 'vue';
 import { useI18n } from '@/i18n';
 import type { EpubImportPreset } from '@/types/book';
-import type { DeriveSourceOptions } from '@/types/source';
+import type { DerivableFormat, DeriveSourceOptions } from '@/types/source';
 
 const props = defineProps<{
-  format: 'epub' | 'cbz';
+  format: DerivableFormat;
   busy: boolean;
   error: string;
 }>();
@@ -50,7 +50,7 @@ const setCurrent = ref(true);
 function submit(): void {
   if (props.busy) return;
   emit('derive', {
-    ...(props.format === 'epub'
+    ...(props.format !== 'cbz'
       ? { strategy: { preset: preset.value, include_description: includeDescription.value } }
       : {}),
     setCurrent: setCurrent.value

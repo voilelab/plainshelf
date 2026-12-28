@@ -29,7 +29,7 @@ describe('EpubImportPanel', () => {
   it('lists every import format, with a choice only for EPUB', () => {
     const host = mount('markdown');
     const rows = [...host.querySelectorAll<HTMLElement>('[data-format]')].map((row) => row.dataset.format);
-    expect(rows).toEqual(['text', 'pdf', 'cbz', 'epub']);
+    expect(rows).toEqual(['text', 'pdf', 'cbz', 'file', 'epub']);
     expect(host.querySelectorAll('[data-format="pdf"] button, [data-format="cbz"] button')).toHaveLength(0);
   });
 

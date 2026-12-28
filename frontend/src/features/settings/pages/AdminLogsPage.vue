@@ -6,7 +6,7 @@
         <p>{{ t('adminLogs.description') }}</p>
       </div>
       <button class="button" type="button" :disabled="loadingLogs" @click="loadLogs">
-        {{ t('common.retry') }}
+        {{ error ? t('common.retry') : t('adminLogs.refresh') }}
       </button>
     </header>
 

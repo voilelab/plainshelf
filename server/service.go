@@ -3,11 +3,13 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
@@ -132,6 +134,9 @@ func MainService(confPath string) error {
 
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
+	_, _ = fmt.Fprintf(os.Stdout, "Open %s in your browser\n", browserURL(conf.ServerConf.Addr, ln.Addr()))
+
 	select {
 	case <-sigCh:
 	case err := <-serveErr:
@@ -139,6 +144,20 @@ func MainService(confPath string) error {
 	}
 
 	return nil
+}
+
+func browserURL(listenAddr string, bound net.Addr) string {
+	host, port, err := net.SplitHostPort(listenAddr)
+	if err != nil {
+		return "http://" + bound.String()
+	}
+	if tcpAddr, ok := bound.(*net.TCPAddr); ok {
+		port = strconv.Itoa(tcpAddr.Port)
+	}
+	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
+		host = "127.0.0.1"
+	}
+	return "http://" + net.JoinHostPort(host, port)
 }
 
 func startDAVExport(conf *DAVExportConf, app *App, logger *logutil.Logger, serveErr chan<- error) (*http.Server, error) {
