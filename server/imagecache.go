@@ -72,11 +72,8 @@ func (c *apiCore) serveImageValidator(
 	return false
 }
 
-// ifNoneMatchWeaklyMatches follows RFC 9110, which allows a list of validators or
-// "*" and requires the weak comparison for GET and HEAD. Plain string equality
-// answers a browser echoing one tag back but misses a client sending several,
-// and the cost of a miss is a full body, unbounded for an asset.
-
+// RFC 9110 section 13.1.2 allows a list of validators or "*" and requires the
+// weak comparison.
 func ifNoneMatchWeaklyMatches(header, etag string) bool {
 	header = strings.TrimSpace(header)
 	if header == "" || etag == "" {
