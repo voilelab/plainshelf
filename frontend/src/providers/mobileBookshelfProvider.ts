@@ -191,7 +191,8 @@ export class MobileBookshelfProvider implements BookshelfReader {
       items,
       total: downloaded.length,
       page,
-      pageSize
+      pageSize,
+      downloaded_only: true
     };
   }
 

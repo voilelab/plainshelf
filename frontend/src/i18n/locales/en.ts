@@ -917,7 +917,12 @@ const en = {
       quotaExceeded: 'This device has no room left to store the image. Choose a smaller one or clear another shelf\'s background.',
       saveFailed: 'Could not save the background on this device.'
     },
+    downloadedOnly: {
+      message: 'Cannot reach this shelf. Only downloaded books are listed.',
+      retrying: 'Retrying…'
+    },
     empty: {
+      noDownloadedBooks: 'No downloaded books.',
       noBooksFound: 'No books found for "{query}"{folderSuffix}.',
       noBooksInFolder: 'No books in {folder}.',
       noBooksYet: 'No books yet.',

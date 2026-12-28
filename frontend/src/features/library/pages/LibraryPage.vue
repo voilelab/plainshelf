@@ -67,6 +67,7 @@
     <p v-if="actionError && !deleteTarget" class="error" role="alert">{{ actionError }}</p>
     <p v-if="shelfRefresh.error.value" class="error" role="alert">{{ shelfRefresh.error.value }}</p>
     <p v-if="charCountError" class="error" role="alert">{{ charCountError }}</p>
+    <DownloadedOnlyNotice :reload-books="reloadBooks" />
     <BookCollectionPage
       :title="selectedFolderTitle"
       :books="visibleBooks"
@@ -295,6 +296,7 @@ import ShelfBackdropModal from '@/features/library/components/ShelfBackdropModal
 import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
 import SetSeriesModal from '@/features/library/components/SetSeriesModal.vue';
 import { summarizeSeries } from '@/utils/series';
+import DownloadedOnlyNotice from '@/features/library/components/DownloadedOnlyNotice.vue';
 import FilterPanel from '@/features/library/components/FilterPanel.vue';
 import ActiveFilterChips from '@/features/library/components/ActiveFilterChips.vue';
 import { useBookFilters } from '@/features/library/composables/useBookFilters';
@@ -337,7 +339,7 @@ import '@/styles/toolbar-controls.css';
 const { t } = useI18n();
 const route = useRoute();
 
-const { books, loading, error, shelfInitializing, shelfUnreachable, fetchBooks } = useBookStore();
+const { books, loading, error, shelfInitializing, shelfUnreachable, downloadedOnly, fetchBooks } = useBookStore();
 const { folders, folderMeta: folderMetadata } = useFolderStore();
 const { selectedShelfID } = useShelvesStore();
 const { pageSize, setPageSize, PAGE_SIZE_OPTIONS } = useBookPagination();
@@ -624,7 +626,7 @@ async function clearSearchAndFilters(): Promise<void> {
 
 const emptyMessage = computed(() => {
   if (books.value.length === 0) {
-    return t('library.empty.noBooksYet');
+    return downloadedOnly.value ? t('library.empty.noDownloadedBooks') : t('library.empty.noBooksYet');
   }
   const blamed = blamedFilter.value;
   if (blamed) {
