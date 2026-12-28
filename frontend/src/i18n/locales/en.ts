@@ -1107,6 +1107,7 @@ const en = {
       copied: 'Book copied.',
       exported: 'Exported to {location}',
       downloadRequired: 'Download this book to your device before you can read it.',
+      downloadFinished: 'This book is on your device. You can read it now.',
       readerLaunchFailed:
         'The standalone reader did not open, so the book opened in this window instead. Check that PlainShelf Reader is installed.'
     },

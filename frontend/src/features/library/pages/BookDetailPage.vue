@@ -86,9 +86,6 @@
       <div v-if="showCopiedMessage" class="loading detail-notice" role="status">
         {{ t('bookDetail.messages.copied') }}
       </div>
-      <div v-if="showDownloadRequiredMessage" class="detail-notice download-required-notice" role="status">
-        {{ t('bookDetail.messages.downloadRequired') }}
-      </div>
       <div v-if="loading" class="loading detail-notice">{{ t('bookDetail.loading') }}</div>
       <div v-else-if="error" class="error detail-error" role="alert">
         <p>{{ error }}</p>
@@ -117,7 +114,7 @@
           :chapters="chapters"
           :read-only="readOnly"
           :removing-import-note="removingImportNote"
-          @select-chapter="goRead(id, $event)"
+          @select-chapter="readBook"
           @remove-import-note="requestRemoveImportNote"
         >
           <template #reading>
@@ -265,7 +262,31 @@
                   {{ t('bookDetail.actions.dismiss') }}
                 </button>
               </div>
-              <p v-if="offlineDownloadError" class="offline-download-error" role="alert">
+              <div v-if="downloadPromptOpen" ref="downloadPrompt" class="download-prompt" role="status">
+                <p>
+                  {{ offlineCopyReadable
+                    ? t('bookDetail.messages.downloadFinished')
+                    : t('bookDetail.messages.downloadRequired') }}
+                </p>
+                <button
+                  v-if="offlineCopyReadable"
+                  class="button primary"
+                  type="button"
+                  @click="readBook(requestedSection)"
+                >
+                  {{ readingActionLabel }}
+                </button>
+                <button
+                  v-else
+                  class="button primary"
+                  type="button"
+                  :disabled="offlineDownloadDisabled"
+                  @click="startOfflineDownload"
+                >
+                  {{ offlineDownloadButtonLabel }}
+                </button>
+              </div>
+              <p v-if="offlineDownloadError" ref="offlineDownloadErrorBox" class="offline-download-error" role="alert">
                 {{ offlineDownloadError }}
               </p>
             </section>
@@ -422,7 +443,21 @@ const {
 });
 
 const actionErrorBox = useTemplateRef<HTMLElement>('actionErrorBox');
-watch(actionErrorBox, (box) => box?.scrollIntoView({ block: 'nearest' }));
+const downloadPrompt = useTemplateRef<HTMLElement>('downloadPrompt');
+const offlineDownloadErrorBox = useTemplateRef<HTMLElement>('offlineDownloadErrorBox');
+
+function reveal(box: HTMLElement | null): void {
+  box?.scrollIntoView({ block: 'nearest' });
+}
+
+watch(actionErrorBox, reveal);
+watch(downloadPrompt, reveal);
+watch(offlineDownloadErrorBox, reveal);
+
+function readBook(...section: [index?: number]): void {
+  goRead(id.value, ...section);
+  reveal(downloadPrompt.value);
+}
 
 const {
   canOpenExternally,
@@ -482,7 +517,7 @@ async function onReadClick(): Promise<void> {
   }
 
   if (readingAction.value !== 'reread' || readsExternally.value) {
-    goRead(id.value);
+    readBook();
     return;
   }
 
@@ -490,7 +525,7 @@ async function onReadClick(): Promise<void> {
   actionError.value = '';
   try {
     await getBookshelfProvider().saveReadProgress(id.value, { char_offset: 0 });
-    goRead(id.value);
+    readBook();
   } catch (err) {
     actionError.value = err instanceof Error ? err.message : t('bookDetail.errors.restartReading');
   } finally {
@@ -501,6 +536,7 @@ async function onReadClick(): Promise<void> {
 const {
   state: offlineDownloadState,
   error: offlineDownloadError,
+  checked: offlineDownloadChecked,
   supported: offlineDownloadSupported,
   refresh: refreshOfflineDownload,
   download: startOfflineDownload,
@@ -508,6 +544,9 @@ const {
 } = useOfflineDownload(() => id.value);
 
 const showOfflineDownloadButton = offlineDownloadSupported;
+const offlineCopyReadable = computed(
+  () => offlineDownloadState.value === 'downloaded' || offlineDownloadState.value === 'update_available'
+);
 const offlineDownloadDisabled = computed(() => offlineDownloadState.value === 'downloading');
 const offlineDownloadButtonLabel = computed(() => {
   switch (offlineDownloadState.value) {
@@ -524,20 +563,28 @@ const offlineDownloadButtonLabel = computed(() => {
 });
 
 function onOfflineDownloadClick(): void {
-  if (offlineDownloadState.value === 'downloaded' || offlineDownloadState.value === 'update_available') {
+  if (offlineCopyReadable.value) {
     void removeOfflineDownload();
     return;
   }
   void startOfflineDownload();
 }
 
-const showDownloadRequiredMessage = computed(
-  () =>
-    route.query.downloadRequired === '1' &&
-    offlineDownloadSupported.value &&
-    offlineDownloadState.value !== 'downloaded' &&
-    offlineDownloadState.value !== 'update_available'
+const downloadPromptRequested = computed(
+  () => route.query.downloadRequired === '1' && offlineDownloadSupported.value && offlineDownloadChecked.value
 );
+const downloadPromptOpen = ref(false);
+watch(
+  [downloadPromptRequested, offlineCopyReadable],
+  ([requested, readable]) => {
+    downloadPromptOpen.value = requested && (downloadPromptOpen.value || !readable);
+  },
+  { immediate: true }
+);
+const requestedSection = computed(() => {
+  const section = Number(route.query.section ?? NaN);
+  return Number.isInteger(section) ? section : undefined;
+});
 
 const refreshingStats = ref(false);
 const metadataEditorOpen = ref(false);
@@ -649,9 +696,10 @@ watch(id, () => {
   metadataSaved.value = false;
   dismissActionError();
   void fetchDetail();
-  if (offlineDownloadSupported.value) {
-    void refreshOfflineDownload();
-  }
+}, { immediate: true });
+
+watch([id, offlineDownloadSupported], () => {
+  void refreshOfflineDownload();
 }, { immediate: true });
 
 if (!readOnly.value) {
@@ -719,14 +767,33 @@ if (!readOnly.value) {
   margin: 8px 0 0;
 }
 
-.download-required-notice {
+.detail-error,
+.download-prompt,
+.offline-download-error {
+  scroll-margin-block: 76px calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
+}
+
+.download-prompt {
+  align-items: center;
   background: rgb(var(--surface-rgb) / 0.76);
   border: 1px solid var(--paper-border);
   border-left: 3px solid var(--paper-accent);
   border-radius: 12px;
   color: var(--paper-text);
+  display: flex;
+  flex-wrap: wrap;
   font-size: 14px;
+  gap: 10px;
   padding: 12px 14px;
+}
+
+.download-prompt p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+
+.download-prompt .button {
+  min-height: 44px;
 }
 
 .reading-card {
