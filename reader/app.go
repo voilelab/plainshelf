@@ -23,6 +23,8 @@ import (
 // Wails v3.1.0 sets this header on every asset request (application.webViewAssetRequest).
 const windowIDHeader = "x-wails-window-id"
 
+const appTitle = "PlainShelf Reader"
+
 type readerWindow struct {
 	shelfID    string
 	standalone bool
@@ -101,11 +103,19 @@ func (a *ReaderApp) newWindowState(shelfID, bookID string, section int) *readerW
 }
 
 func (a *ReaderApp) openWindow(state *readerWindow) uint {
-	return a.native.newWindow(func(win uint) {
+	return a.native.newWindow(a.windowTitle(state.bookID), func(win uint) {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		a.windows[win] = state
 	})
+}
+
+func (a *ReaderApp) windowTitle(bookID string) string {
+	title := strings.TrimSpace(a.library.Title(bookID))
+	if title == "" {
+		return appTitle
+	}
+	return title + " · " + appTitle
 }
 
 func (a *ReaderApp) Launch(launch launchArgs) uint {
@@ -273,6 +283,7 @@ func (a *ReaderApp) openBook(origin uint, dir, shelfID string, section int) (str
 
 	next := a.newWindowState(shelfID, bookID, section)
 	if win := a.fillEmptyWindow(origin, next); win != 0 {
+		a.native.setTitle(win, a.windowTitle(bookID))
 		a.native.reload(win)
 		a.native.focus(win)
 		return bookID, nil

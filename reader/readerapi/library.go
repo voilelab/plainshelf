@@ -90,6 +90,12 @@ func (l *Library) Has(bookID string) bool {
 	return l.withBook(bookID, func(*bookpkg.Book) {})
 }
 
+func (l *Library) Title(bookID string) string {
+	title := ""
+	l.withBook(bookID, func(book *bookpkg.Book) { title = book.Title() })
+	return title
+}
+
 func (l *Library) withBook(bookID string, read func(*bookpkg.Book)) bool {
 	l.mu.RLock()
 	defer l.mu.RUnlock()

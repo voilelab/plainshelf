@@ -37,7 +37,7 @@ func main() {
 	api := readerapi.NewHandler(app.Library(), version.Version)
 	spa := readerapi.NewSPAHandler(frontend.WebFS, app.BootFor)
 	wailsApp := application.New(application.Options{
-		Name:     "PlainShelf Reader",
+		Name:     appTitle,
 		Services: []application.Service{application.NewService(app)},
 		Assets: application.AssetOptions{
 			Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -57,7 +57,10 @@ func main() {
 				logForwardError(app.OpenForwardedLaunch(data.Args, data.WorkingDir))
 			},
 		},
-		OnShutdown: func() { app.Shutdown(context.Background()) },
+		OnShutdown: func() {
+			native.saveWindowStates()
+			app.Shutdown(context.Background())
+		},
 	})
 	appMenu, err := toWailsMenu(applicationMenu(app))
 	if err != nil {
@@ -68,7 +71,7 @@ func main() {
 		logForwardError(app.OpenFinderFile(event.Context().Filename()))
 	})
 
-	native.attach(wailsApp, app.windowReady, app.windowClosed)
+	native.attach(wailsApp, app.preferences, app.windowReady, app.windowClosed)
 	app.Launch(launch)
 
 	if err := wailsApp.Run(); err != nil {
