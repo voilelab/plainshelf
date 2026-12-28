@@ -468,7 +468,7 @@ a {
   opacity: 0.5;
 }
 
-.button:disabled:hover {
+.button:disabled:hover:where(:not(.primary, .danger)) {
   background: var(--button-bg);
 }
 
