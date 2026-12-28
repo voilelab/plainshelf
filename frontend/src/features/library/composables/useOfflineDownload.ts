@@ -3,20 +3,12 @@ import { computed, ref } from 'vue';
 import { getBookshelfProvider } from '@/providers';
 import type { DownloadState } from '@/types/book';
 import { t } from '@/i18n';
-import { ApiError } from '@/api/client';
-
-const DOWNLOAD_ERROR_KEYS: Record<string, string> = {
-  SOURCE_UNAVAILABLE: 'downloads.detail.sourceUnavailable',
-  BOOK_NOT_DOWNLOADED: 'downloads.detail.sourceUnavailable',
-  SOURCE_UNAUTHORIZED: 'downloads.detail.sourceUnauthorized'
-};
+import { connectionErrorKey } from '@/utils/connectionError';
 
 function downloadErrorMessage(err: unknown): string {
-  if (err instanceof ApiError) {
-    const key = err.isTimeout ? DOWNLOAD_ERROR_KEYS.SOURCE_UNAVAILABLE : DOWNLOAD_ERROR_KEYS[err.code ?? ''];
-    if (key) {
-      return t(key);
-    }
+  const key = connectionErrorKey(err);
+  if (key) {
+    return t(key);
   }
   return err instanceof Error ? err.message : t('downloads.detail.downloadFailed');
 }

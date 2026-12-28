@@ -20,6 +20,7 @@ import {
   type ReadingAnchor
 } from '@/features/reader/utils/readingPosition';
 import type { Book, ReaderSection, ReadingProgress } from '@/types/book';
+import { connectionErrorKey } from '@/utils/connectionError';
 import { t } from '@/i18n';
 
 function clampOffset(offset: number, total: number): number {
@@ -329,7 +330,8 @@ export function useReader(bookID: () => string) {
       }
     } catch (err) {
       if (generation === fetchGeneration) {
-        error.value = err instanceof Error ? err.message : t('reader.errors.loadFailed');
+        const key = connectionErrorKey(err);
+        error.value = key ? t(key) : err instanceof Error ? err.message : t('reader.errors.loadFailed');
       }
     } finally {
       if (generation === fetchGeneration) {

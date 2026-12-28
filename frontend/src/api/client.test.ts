@@ -21,7 +21,7 @@ Object.defineProperty(globalThis, 'window', {
   }
 });
 
-const { ApiError, fetchFile, fetchJson, InterruptedDownloadError, setActiveShelfID, setApiTransport } = await import('./client');
+const { ApiError, fetchFile, fetchJson, InterruptedDownloadError, NetworkError, setActiveShelfID, setApiTransport } = await import('./client');
 const { useErrorIncident } = await import('@/composables/useErrorIncident');
 const { incident: shownIncident, dismissIncident } = useErrorIncident();
 
@@ -457,6 +457,6 @@ describe('fetchFile', () => {
       .mockRejectedValueOnce(new TypeError('Failed to fetch')));
 
     await expect(fetchFile('/api/package.zip')).rejects.toBeInstanceOf(InterruptedDownloadError);
-    await expect(fetchFile('/api/package.zip')).rejects.toBeInstanceOf(TypeError);
+    await expect(fetchFile('/api/package.zip')).rejects.toBeInstanceOf(NetworkError);
   });
 });

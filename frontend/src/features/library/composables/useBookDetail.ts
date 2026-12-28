@@ -6,6 +6,7 @@ import { buildMarkdownChapterList, type MarkdownChapterListItem } from '@/utils/
 import type { Book, ReadingProgress } from '@/types/book';
 import { isFileFormat, isPagedFormat, type SourceMeta } from '@/types/source';
 import { rememberedPdfPageCount } from '@/utils/pdfPageCounts';
+import { connectionErrorKey } from '@/utils/connectionError';
 import { t } from '@/i18n';
 
 function readChapters(format: string, content: string | null): MarkdownChapterListItem[] {
@@ -99,7 +100,8 @@ export function useBookDetail(bookID: () => string) {
       currentSource.value = null;
       sources.value = [];
       chapters.value = [];
-      error.value = err instanceof Error ? err.message : t('bookDetail.errors.loadFailed');
+      const key = connectionErrorKey(err);
+      error.value = key ? t(key) : err instanceof Error ? err.message : t('bookDetail.errors.loadFailed');
     } finally {
       if (generation === fetchGeneration) loading.value = false;
     }

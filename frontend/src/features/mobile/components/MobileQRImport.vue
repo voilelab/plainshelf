@@ -141,8 +141,14 @@ const PAIR_ERROR_KEYS: Array<[string, string]> = [
   ['no pairing code is waiting', 'mobileQR.pairNotWaiting'],
   ['could not reach the share', 'mobileQR.pairUnreachable'],
   ["enter the share's IP address", 'mobileQR.pairAddressInvalid'],
-  ['pairing code must be 6 digits', 'mobileQR.pairCodeInvalid']
+  ['pairing code must be 6 digits', 'mobileQR.pairCodeInvalid'],
+  ['unsupported QR version', 'mobileQR.unsupportedVersion']
 ];
+const parseErrorKey = (message: string) =>
+  message.includes('unsupported QR version') ? 'mobileQR.unsupportedVersion' : 'mobileQR.invalid';
+const pairErrorKey = (message: string) =>
+  PAIR_ERROR_KEYS.find(([needle]) => message.includes(needle))?.[1] ?? 'mobileQR.pairFailed';
+const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : '');
 const results = ref<Array<{ name: string; message: string; saved: boolean }>>([]);
 const importing = ref(false);
 const collecting = computed(() => {
@@ -238,8 +244,7 @@ async function parse(text: string): Promise<void> {
     const parsed = await LocalShelf.parseLANShareQR({ text });
     if (alive) await show(parsed);
   } catch (cause) {
-    const message = cause instanceof Error ? cause.message : '';
-    error.value = message || t('mobileQR.invalid');
+    error.value = t(parseErrorKey(messageOf(cause)));
   }
 }
 
@@ -267,9 +272,7 @@ async function pair(): Promise<void> {
     const parsed = await LocalShelf.pairLANShare({ address, code });
     if (alive) await show(parsed);
   } catch (cause) {
-    const message = cause instanceof Error ? cause.message : '';
-    const key = PAIR_ERROR_KEYS.find(([needle]) => message.includes(needle))?.[1];
-    error.value = key ? t(key) : message || t('mobileQR.invalid');
+    error.value = t(pairErrorKey(messageOf(cause)));
   } finally {
     pairCode.value = '';
     busy.value = false;

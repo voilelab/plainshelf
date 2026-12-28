@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PaginatedBooks } from '@/types/book';
 
+const shelves = vi.hoisted(() => ({ selected: undefined as { credentialRefused?: boolean } | undefined }));
 const capability = vi.hoisted(() => ({ rescan: true, snapshotAt: null as number | null }));
 const refreshShelf = vi.fn();
 
@@ -21,6 +22,8 @@ const { useBookStore } = await import('@/composables/useBookStore');
 const { useToasts } = await import('@/composables/useToasts');
 const { ShelfScanInProgressError, ShelfScanRateLimitedError } = await import('@/api/shelves');
 const { t } = await import('@/i18n');
+const { ApiError, NetworkError } = await import('@/api/client');
+const { registerShell } = await import('@/providers/shell');
 
 function toastMessages(): string[] {
   return useToasts().toasts.value.map((toast) => toast.message);
@@ -41,6 +44,8 @@ function page(ids: string[]): PaginatedBooks {
 beforeEach(() => {
   capability.rescan = true;
   capability.snapshotAt = null;
+  shelves.selected = undefined;
+  registerShell(null);
   refreshShelf.mockReset().mockResolvedValue(undefined);
   listBooks.mockReset().mockResolvedValue(page(['a']));
   listFolders.mockReset().mockResolvedValue(['/']);
@@ -176,6 +181,42 @@ describe('useShelfRefresh', () => {
     expect(shelf.error.value).toBe('pCloud is unreachable.');
     expect(toastMessages()).toEqual([]);
   });
+
+  it.each([
+    new ApiError('the shelf source is unavailable', { status: 503, code: 'SOURCE_UNAVAILABLE' }),
+    new NetworkError(new TypeError('Failed to fetch'))
+  ])('explains an unreachable source: %s', async (failure) => {
+    refreshShelf.mockRejectedValue(failure);
+    const shelf = useShelfRefresh();
+
+    await shelf.refresh();
+
+    expect(shelf.error.value).toBe(t('downloads.detail.sourceUnavailable'));
+  });
+
+  const refusal = new ApiError('the shelf source refused the credential', { status: 503, code: 'SOURCE_UNAUTHORIZED' });
+
+  it('leaves a refused token to the reconnect notice', async () => {
+    refreshShelf.mockRejectedValue(refusal);
+    shelves.selected = { credentialRefused: true };
+    registerShell({ shelfReconnectTo: () => '/fix' } as unknown as Parameters<typeof registerShell>[0]);
+    const shelf = useShelfRefresh();
+
+    await shelf.refresh();
+
+    expect(shelf.error.value).toBe('');
+    expect(shelf.refreshing.value).toBe(false);
+  });
+
+  it('explains a refused token where no reconnect notice shows', async () => {
+    refreshShelf.mockRejectedValue(refusal);
+    shelves.selected = { credentialRefused: true };
+    const shelf = useShelfRefresh();
+
+    await shelf.refresh();
+
+    expect(shelf.error.value).toBe(t('downloads.detail.sourceUnauthorized'));
+  });
 });
 
 vi.mock('@/composables/useShelfCapabilities', async () => {
@@ -185,4 +226,4 @@ vi.mock('@/composables/useShelfCapabilities', async () => {
     snapshotAt: computed(() => capability.snapshotAt)
   }) };
 });
-vi.mock('@/composables/useShelvesStore', () => ({ useShelvesStore: () => ({ fetchShelves: async () => {} }) }));
+vi.mock('@/composables/useShelvesStore', () => ({ useShelvesStore: () => ({ fetchShelves: async () => {}, selectedShelf: { get value() { return shelves.selected; } } }) }));

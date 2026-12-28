@@ -36,14 +36,12 @@ import {
 import { InMemoryMobileCoverCache, type MobileCoverCache } from './mobileCoverCache';
 import { ServerBookshelfProvider } from './serverBookshelfProvider';
 import {
+  BookNotDownloadedError,
   isMissingResponseError,
   isServerUnreachableError,
   ServerUnreachableError
 } from './serverUnreachableError';
 
-const OFFLINE_BOOK_CACHE_MISS_ERROR = 'Book is not downloaded and the app is offline';
-const OFFLINE_SOURCE_CACHE_MISS_ERROR = 'Source is not downloaded and the app is offline';
-const OFFLINE_DOWNLOAD_UNAVAILABLE_ERROR = 'Cannot download book while offline';
 export const DOWNLOAD_SHELF_CHANGED_ERROR =
   'The shelf changed while the book was downloading; the download was discarded';
 
@@ -219,7 +217,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.applyCachedCover(cached);
     }
 
-    throw new Error(OFFLINE_BOOK_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   async getBookContent(bookId: string): Promise<BookContent> {
@@ -232,7 +230,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.remote.getBookContent(bookId);
     }
 
-    throw new Error(OFFLINE_BOOK_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   listFolderMeta() {
@@ -349,7 +347,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return cached;
     }
 
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   async getSourceContent(bookId: string, sourceId: string): Promise<string> {
@@ -362,14 +360,14 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.remote.getSourceContent(bookId, sourceId);
     }
 
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   async getSourcePages(bookId: string, sourceId: string): Promise<SourcePageList> {
     const cached = await this.cache.getCachedSource(bookId, sourceId);
     if (cached?.page_list) return cached.page_list;
     if (this.isOnline()) return this.remote.getSourcePages(bookId, sourceId);
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   async getSourceAsset(bookId: string, sourceId: string, name: string): Promise<Blob> {
@@ -382,7 +380,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.remote.getSourceAsset(bookId, sourceId, name);
     }
 
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   async downloadSource(bookId: string, sourceId: string): Promise<DownloadedFile> {
@@ -451,7 +449,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
       return this.remote.getSourceAssetsBundle(bookId, sourceId, names);
     }
 
-    throw new Error(OFFLINE_SOURCE_CACHE_MISS_ERROR);
+    throw new BookNotDownloadedError();
   }
 
   getPersistedShelfID(): string {
@@ -464,7 +462,7 @@ export class MobileBookshelfProvider implements BookshelfReader {
 
   async downloadBook(bookId: string): Promise<void> {
     if (!this.isOnline()) {
-      throw new Error(OFFLINE_DOWNLOAD_UNAVAILABLE_ERROR);
+      throw new ServerUnreachableError();
     }
 
     const scope = currentCacheScopeKey();

@@ -121,7 +121,9 @@ cover each source type in turn.
 The server must listen on a LAN-reachable address instead
 of `127.0.0.1`. From the phone, verify that `http://<server-ip>:20000/health`
 returns `1`, then add a shelf with that server URL under
-**Settings → Shelves**.
+**Settings → Shelves**. An address typed without `http://` gets it added. Tap
+**Load library** to list the server's shelves; after changing the URL or the
+token, load them again before saving.
 
 Browsing, reading, and refreshing the book list require no access token. The
 refresh walks the shelf and writes nothing, so the server treats it as a read. A
