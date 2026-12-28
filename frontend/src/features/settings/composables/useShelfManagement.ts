@@ -19,6 +19,8 @@ interface ShelfRef {
 type ShelfLocationMode = 'new' | 'existing' | 'remote' | 'qr';
 type AddShelfStep = 'pick' | 'form';
 
+const SHELF_FOLDER_NOT_FOUND = 'SHELF_FOLDER_NOT_FOUND';
+
 export function useShelfManagement() {
   const { t } = useI18n();
   const store = useShelvesStore();
@@ -375,6 +377,13 @@ export function useShelfManagement() {
     }
   }
 
+  function addShelfFailure(err: unknown): string {
+    if (!(err instanceof Error)) return t('settings.shelves.addShelfFailed');
+    return err.message.includes(SHELF_FOLDER_NOT_FOUND)
+      ? t('settings.shelves.addShelfFolderNotFound')
+      : err.message;
+  }
+
   async function onSubmitAddShelf(): Promise<void> {
     const name = newShelfName.value.trim();
     const dir = newShelfEffectiveDirectory.value;
@@ -409,11 +418,11 @@ export function useShelfManagement() {
         libRoot: dir,
         scanInterval: '',
         bookCheckInterval: '',
-        readOnly: newShelfLocationMode.value === 'existing' && newShelfReadOnly.value
+        readOnly: newShelfLocationMode.value === 'existing' && newShelfReadOnly.value,
+        createLibRoot: newShelfLocationMode.value === 'new'
       });
     } catch (err) {
-      addShelfError.value =
-        err instanceof Error ? err.message : t('settings.shelves.addShelfFailed');
+      addShelfError.value = addShelfFailure(err);
     } finally {
       addingShelf.value = false;
     }
@@ -435,6 +444,7 @@ export function useShelfManagement() {
       scanInterval: '',
       bookCheckInterval: '',
       readOnly: true,
+      createLibRoot: false,
       remote
     });
   }

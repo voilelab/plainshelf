@@ -80,6 +80,9 @@ func shelfOpenReason(err error) error {
 		return unsupported
 	}
 	if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+		if errors.Is(pathErr, fs.ErrNotExist) {
+			return fmt.Errorf("the folder %s was not found. Reconnect its drive or put the folder back, then retry", pathErr.Path)
+		}
 		return pathErr
 	}
 	return err

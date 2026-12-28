@@ -42,6 +42,7 @@ export interface DesktopAddShelfParams {
   scanInterval: string;
   bookCheckInterval: string;
   readOnly: boolean;
+  createLibRoot: boolean;
   remote?: DesktopShelfSourceParams;
 }
 

@@ -1,7 +1,10 @@
 package main
 
 import (
+	"errors"
+	"io/fs"
 	"log"
+	"os"
 	"slices"
 	"strings"
 
@@ -38,6 +41,7 @@ type AddShelfParams struct {
 	ScanInterval      string `json:"scanInterval"`
 	BookCheckInterval string `json:"bookCheckInterval"`
 	ReadOnly          bool   `json:"readOnly"`
+	CreateLibRoot     bool   `json:"createLibRoot"`
 
 	Remote ShelfSourceParams `json:"remote"`
 }
@@ -57,6 +61,8 @@ type ShelfIDPreview struct {
 }
 
 const shelfOpenFailedMsg = "The virtual shelf could not be opened. Check the connection and unlock the keychain, then retry."
+
+const shelfFolderNotFoundCode = "SHELF_FOLDER_NOT_FOUND"
 
 func (a *DesktopApp) PreviewShelfID(name string) (ShelfIDPreview, error) {
 	if strings.TrimSpace(name) == "" {
@@ -112,7 +118,16 @@ func (a *DesktopApp) AddShelf(params AddShelfParams) error {
 		ReadOnly:          params.ReadOnly,
 	}
 
+	if params.CreateLibRoot {
+		if err := os.MkdirAll(entry.LibRoot, 0o755); err != nil {
+			return util.Errorf("creating the shelf folder: %w", err)
+		}
+	}
+
 	err = a.app.AddShelf(toShelfConfWithID(entry))
+	if errors.Is(err, fs.ErrNotExist) {
+		return errors.New(shelfFolderNotFoundCode)
+	}
 	if err != nil {
 		return util.Errorf("registering shelf: %w", err)
 	}

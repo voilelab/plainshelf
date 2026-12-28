@@ -102,7 +102,7 @@ func desktopAppWithSecrets(t *testing.T, secrets *fakeSecrets) *DesktopApp {
 			a.app.Close()
 		}
 	})
-	if err := a.AddShelf(AddShelfParams{Name: "Local", LibRoot: filepath.Join(dir, "local")}); err != nil {
+	if err := a.AddShelf(AddShelfParams{Name: "Local", LibRoot: filepath.Join(dir, "local"), CreateLibRoot: true}); err != nil {
 		t.Fatalf("AddShelf local: %v", err)
 	}
 	return a

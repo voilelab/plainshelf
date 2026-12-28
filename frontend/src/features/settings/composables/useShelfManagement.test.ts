@@ -94,7 +94,8 @@ describe('useShelfManagement default shelf directory', () => {
       libRoot: '/config/PlainShelf/shelves/novels',
       scanInterval: '',
       bookCheckInterval: '',
-      readOnly: false
+      readOnly: false,
+      createLibRoot: true
     });
   });
 
@@ -237,7 +238,8 @@ describe('useShelfManagement default shelf directory', () => {
       libRoot: '/config/PlainShelf/shelves/novels',
       scanInterval: '',
       bookCheckInterval: '',
-      readOnly: false
+      readOnly: false,
+      createLibRoot: true
     });
   });
 
@@ -260,6 +262,24 @@ describe('useShelfManagement default shelf directory', () => {
     expect(addDesktopShelf).toHaveBeenCalledWith(
       expect.objectContaining({ libRoot: '/mnt/archive', readOnly: true })
     );
+  });
+
+  it('says the existing folder was not found and keeps the dialog open', async () => {
+    provider.value = {
+      addDesktopShelf: vi.fn(() => Promise.reject(new Error('SHELF_FOLDER_NOT_FOUND')))
+    };
+    const form = useShelfForm();
+    form.openAddShelfModal();
+    form.pickShelfLocation('existing');
+    form.newShelfName.value = 'Archive';
+    form.newShelfDirectory.value = '/mnt/typo';
+    await nextTick();
+
+    await form.onSubmitAddShelf();
+    expect(form.addShelfError.value).toBe(
+      'This folder was not found. Check the path, or connect the drive it is on.'
+    );
+    expect(form.showAddShelfModal.value).toBe(true);
   });
 
   it('refuses a relative folder before it reaches the backend', async () => {
@@ -343,7 +363,8 @@ describe('useShelfManagement read-only shelves', () => {
       libRoot: '/mnt/archive',
       scanInterval: '',
       bookCheckInterval: '',
-      readOnly: true
+      readOnly: true,
+      createLibRoot: false
     });
   });
 
@@ -433,6 +454,7 @@ describe('useShelfManagement remote shelves', () => {
       scanInterval: '',
       bookCheckInterval: '',
       readOnly: true,
+      createLibRoot: false,
       remote
     });
     expect(m.showAddShelfModal.value).toBe(false);

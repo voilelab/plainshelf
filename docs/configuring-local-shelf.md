@@ -56,13 +56,15 @@ The dialog shows the exact path before you create the shelf, and that path is
 what is recorded. The app switches to the shelf once it is added. To put the shelf somewhere else, such as an external drive or
 a directory you back up separately, choose **Existing folder** and
 type the **Folder path** in or pick it with **Browse**; a directory you chose is
-kept even if you then change the name.
+kept even if you then change the name. The folder must already exist, though it
+may be empty: a path that is not found is reported instead of created.
 
 If a shelf cannot be opened at startup, for example because its drive is
 unreachable or another PlainShelf holds its lock, the app starts anyway and says
 which shelf was skipped and why. The shelf stays listed in **Settings →
 Shelves** with that reason: fix the cause and choose **Retry**, or **Delete** to
-take it off the list. The app waits only a few seconds for a locked shelf. The
+take it off the list. A shelf whose folder is missing is reported the same way,
+with its path, and the app does not create an empty shelf in its place. The app waits only a few seconds for a locked shelf. The
 server differs: it refuses to start when one of its shelves cannot be opened.
 
 ### On the server

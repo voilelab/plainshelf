@@ -687,6 +687,7 @@ const en = {
       addShelfDefaultPath: 'Folder to create:',
       addShelfDirectoryNotAbsolute: 'Enter a full path, starting from the root of the drive.',
       removeConfirmYes: 'Delete shelf',
+      addShelfFolderNotFound: 'This folder was not found. Check the path, or connect the drive it is on.',
       localOpenFailed: 'Could not open this shelf.',
       localOpenFailedReason: 'Could not open this shelf: {reason}',
       virtualOpenFailed: 'Could not open this virtual shelf. Check the connection and unlock the keychain, then retry.',
