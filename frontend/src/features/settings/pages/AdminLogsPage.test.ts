@@ -74,6 +74,19 @@ afterEach(() => {
 });
 
 describe('AdminLogsPage', () => {
+  it('offers Refresh normally and Retry only after a failure', async () => {
+    const { host } = mountPage();
+    await settle();
+    expect(findButton(host, 'Retry')).toBeUndefined();
+
+    api.listLogs.mockRejectedValueOnce(new Error('offline'));
+    findButton(host, 'Refresh')?.click();
+    await settle();
+
+    expect(findButton(host, 'Refresh')).toBeUndefined();
+    expect(findButton(host, 'Retry')).toBeDefined();
+  });
+
   it('reads a bounded tail rather than the whole file', async () => {
     const { host } = mountPage();
     await settle();

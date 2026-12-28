@@ -60,6 +60,11 @@ public class LocalShelfPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void freeSpace(PluginCall call) {
+        call.resolve(new JSObject().put("bytes", getContext().getFilesDir().getUsableSpace()));
+    }
+
+    @PluginMethod
     public void listShelves(PluginCall call) {
         try {
             LocalShelf.ensureStarted(getContext());

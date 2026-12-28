@@ -14,12 +14,6 @@ export interface DesktopImportBookResult {
   error?: string;
 }
 
-export interface StorageEstimateResult {
-  supported: boolean;
-  usage?: number;
-  quota?: number;
-}
-
 export interface ExternalOpenResult {
   code?: string;
   read_only_copy?: boolean;
@@ -58,7 +52,7 @@ export interface PlatformCapabilities {
   viewsEpubOriginals?: boolean;
   openReader?(id: string, section?: number): Promise<void>;
   openExternalUrl?(url: string): Promise<void>;
-  getStorageEstimate?(): Promise<StorageEstimateResult>;
+  getFreeStorageBytes?(): Promise<number>;
   coversMustBeFetchedAsBlob?: boolean;
 }
 

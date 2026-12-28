@@ -9,24 +9,39 @@ import ShelfUnavailablePanel from './ShelfUnavailablePanel.vue';
 
 const { loading } = useShelvesStore();
 
+function mountPanel(booting: boolean): HTMLElement {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:rest(.*)*', component: defineComponent({ render: () => null }) }]
+  });
+  return mount(ShelfUnavailablePanel, { props: { booting }, plugins: [router] }).host;
+}
+
 beforeEach(() => setLocale('en'));
 
 afterEach(() => {
   loading.value = false;
 });
 
-it('says shelves are loading before calling them missing', async () => {
+it.each([
+  ['the app boots', true, false],
+  ['shelves load', false, true]
+])('says only that shelves are loading while %s', (_case, booting, shelvesLoading) => {
+  loading.value = shelvesLoading;
+  const host = mountPanel(booting);
+
+  expect(host.textContent).toBe('Loading shelves...');
+  expect(host.querySelector('a')).toBeNull();
+});
+
+it('names the missing shelf once loading ends', async () => {
   loading.value = true;
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [{ path: '/:rest(.*)*', component: defineComponent({ render: () => null }) }]
-  });
-  const { host } = mount(ShelfUnavailablePanel, { plugins: [router] });
-  expect(host.querySelector('p')?.textContent).toBe('Loading shelves...');
+  const host = mountPanel(false);
 
   loading.value = false;
   await nextTick();
 
+  expect(host.querySelector('h2')?.textContent).toBe('No shelf selected');
   expect(host.querySelector('p')?.textContent).toBe('Configure at least one shelf to browse and read books.');
   expect(host.querySelector('a')?.getAttribute('href')).toBe('/settings');
 });

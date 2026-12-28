@@ -2,9 +2,9 @@
   <div class="reader-layout reading-surface">
     <RouterView v-if="hasActiveShelf" />
     <section v-else class="reader-no-shelf" role="status">
-      <h2>{{ t('layout.shelf.unavailableTitle') }}</h2>
+      <h2 v-if="!shelfPending">{{ t('layout.shelf.unavailableTitle') }}</h2>
       <p>{{ shelfUnavailableMessage }}</p>
-      <RouterLink :to="shelfUnavailableActionTo" class="button">{{ shelfUnavailableActionLabel }}</RouterLink>
+      <RouterLink v-if="!shelfPending" :to="shelfUnavailableActionTo" class="button">{{ shelfUnavailableActionLabel }}</RouterLink>
     </section>
   </div>
 </template>
@@ -26,11 +26,12 @@ const booting = ref(true);
 const hasActiveShelf = computed(
   () => !booting.value && shelvesLoaded.value && selectedShelfID.value.length > 0
 );
+const shelfPending = computed(() => booting.value || shelvesLoading.value);
 const {
   message: shelfUnavailableMessage,
   actionLabel: shelfUnavailableActionLabel,
   actionTo: shelfUnavailableActionTo
-} = useShelfUnavailableNotice(computed(() => booting.value || shelvesLoading.value));
+} = useShelfUnavailableNotice(shelfPending);
 
 onMounted(async () => {
   try {

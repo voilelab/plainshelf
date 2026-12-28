@@ -1,19 +1,23 @@
 <template>
   <section class="no-shelf-panel" role="status">
-    <h2>{{ t('layout.shelf.unavailableTitle') }}</h2>
+    <h2 v-if="!pending">{{ t('layout.shelf.unavailableTitle') }}</h2>
     <p>{{ message }}</p>
-    <RouterLink :to="actionTo" class="button">{{ actionLabel }}</RouterLink>
+    <RouterLink v-if="!pending" :to="actionTo" class="button">{{ actionLabel }}</RouterLink>
   </section>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useI18n } from '@/i18n';
 import { useShelfUnavailableNotice } from '@/layouts/composables/useShelfUnavailableNotice';
 
+const props = defineProps<{ booting: boolean }>();
+
 const { t } = useI18n();
 const { loading } = useShelvesStore();
-const { message, actionLabel, actionTo } = useShelfUnavailableNotice(loading);
+const pending = computed(() => props.booting || loading.value);
+const { message, actionLabel, actionTo } = useShelfUnavailableNotice(pending);
 </script>
 
 <style scoped>

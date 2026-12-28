@@ -43,7 +43,11 @@ vi.mock('@/features/settings/components/ShelvesPanel.vue', async () => {
 });
 vi.mock('@/features/settings/components/ThemePanel.vue', () => stubPanel('theme'));
 
-const host = vi.hoisted(() => ({ platform: {} as Record<string, unknown> }));
+const host = vi.hoisted(() => ({ platform: {} as Record<string, unknown>, mobile: false }));
+vi.mock('@/providers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers')>()),
+  isMobileRuntime: () => host.mobile
+}));
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => host.platform }));
 
 vi.mock('@/composables/useWriteAccess', async () => {
@@ -140,6 +144,7 @@ afterEach(() => {
   delete window.plainshelfDemo;
   form.loadFailed = false;
   host.platform = {};
+  host.mobile = false;
   vi.clearAllMocks();
 });
 
@@ -158,6 +163,17 @@ describe('SettingsPage PDF choice', () => {
     const { host: page } = await mountSettings();
 
     expect(page.querySelector('[data-panel="pdf-open"]') !== null).toBe(shown);
+  });
+});
+
+describe('SettingsPage reading tab on Android', () => {
+  it('leaves out the reader launch choice and keeps the rest', async () => {
+    host.mobile = true;
+    host.platform = { openSourceExternally: vi.fn() };
+    const { host: page } = await mountSettings();
+    await selectTab(page, 'Reading');
+
+    expect(panelsByTab(page).visible).toEqual([['pdf-open', 'page-turn', 'read-history']]);
   });
 });
 

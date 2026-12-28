@@ -108,7 +108,7 @@ describe('ReaderLayout boot gate', () => {
 
     expect(selectedShelfID.value).toBe('main');
     expect(host.querySelector('routerview')).toBeNull();
-    expect(host.querySelector('.reader-no-shelf')).not.toBeNull();
+    expect(host.querySelector('.reader-no-shelf')?.textContent).toBe('Loading shelves...');
 
     releaseMode(true);
     await flush();

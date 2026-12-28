@@ -706,6 +706,7 @@ const zhHant = {
   },
   adminLogs: {
     title: '日誌',
+    refresh: '重新整理',
     description: '選擇日誌名稱與日期以查看日誌檔內容。',
     name: '名稱',
     date: '日期',
@@ -1342,8 +1343,7 @@ const zhHant = {
       count: '已下載 {count} 本',
       totalSizeLabel: '總佔用空間',
       deviceStorageLabel: '裝置儲存空間',
-      storageUsed: '已使用 {used} / {quota}',
-      storageUnsupported: '此裝置不支援儲存空間估算。'
+      storageFree: '剩餘 {free}'
     },
     list: {
       loading: '載入已下載書籍中...',

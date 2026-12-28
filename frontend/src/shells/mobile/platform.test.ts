@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ native: false, writeFile: vi.fn(), appendFile: vi.fn(), deleteFile: vi.fn(), rename: vi.fn(), open: vi.fn(), content: vi.fn(), packed: vi.fn(), openFile: vi.fn(), shelfType: 'server' }));
+const mocks = vi.hoisted(() => ({ native: false, writeFile: vi.fn(), appendFile: vi.fn(), deleteFile: vi.fn(), rename: vi.fn(), open: vi.fn(), content: vi.fn(), packed: vi.fn(), openFile: vi.fn(), freeSpace: vi.fn(), shelfType: 'server' }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => mocks.native } }));
 vi.mock('@capacitor/browser', () => ({ Browser: { open: mocks.open } }));
 vi.mock('@capacitor/filesystem', () => ({
@@ -9,6 +9,7 @@ vi.mock('@capacitor/filesystem', () => ({
     writeFile: mocks.writeFile, appendFile: mocks.appendFile, deleteFile: mocks.deleteFile, rename: mocks.rename
   }
 }));
+vi.mock('@/providers/localShelf', () => ({ LocalShelf: { freeSpace: mocks.freeSpace } }));
 vi.mock('./externalOpen', () => ({ openMobileFileExternally: mocks.openFile }));
 vi.mock('@/providers/mobileConfig', () => ({ getActiveShelfEntry: () => ({ type: mocks.shelfType }) }));
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ downloadSource: mocks.content, downloadBookPackage: mocks.packed }) }));
@@ -128,6 +129,12 @@ it('keeps the earlier export when it cannot be moved aside', async () => {
   });
   await expect(exportFile('Book.txt', 'new')).rejects.toThrow('unknown error');
   expect([...documents]).toEqual([['PlainShelf/Book.txt', 'old']]);
+});
+it('reads free storage from the device, and only there', async () => {
+  expect(createMobilePlatform().getFreeStorageBytes).toBeUndefined();
+  mocks.native = true;
+  mocks.freeSpace.mockResolvedValue({ bytes: 4096 });
+  await expect(createMobilePlatform().getFreeStorageBytes!()).resolves.toBe(4096);
 });
 it('opens authorization in the native browser', async () => {
   mocks.native = true;
