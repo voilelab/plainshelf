@@ -43,6 +43,17 @@ describe('screenBackdrop', () => {
     expect(screenBackdrop.value).toBe('light');
   });
 
+  it('returns to the layout around a page when the page closes', async () => {
+    const { screenBackdrop, useScreenBackdrop, setTheme } = await load(false);
+    setTheme('dark');
+    effectScope().run(() => useScreenBackdrop(() => 'light'));
+    const page = effectScope();
+    page.run(() => useScreenBackdrop(() => 'dark'));
+    expect(screenBackdrop.value).toBe('dark');
+    page.stop();
+    expect(screenBackdrop.value).toBe('light');
+  });
+
   it('keeps the next page when the previous one closes after it opened', async () => {
     const { screenBackdrop, useScreenBackdrop } = await load(false);
     const previous = effectScope();

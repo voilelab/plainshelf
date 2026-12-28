@@ -11,12 +11,14 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useScreenBackdrop } from '@/composables/useScreenBackdrop';
 import { useServerMode } from '@/composables/useServerMode';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useShelfUnavailableNotice } from '@/layouts/composables/useShelfUnavailableNotice';
 import { useI18n } from '@/i18n';
 
 const { t } = useI18n();
+useScreenBackdrop(() => 'light');
 const { loading: shelvesLoading, loaded: shelvesLoaded, selectedShelfID, ensureShelvesLoaded } =
   useShelvesStore();
 const { fetchServerMode } = useServerMode();

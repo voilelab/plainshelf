@@ -3,7 +3,7 @@ import { useAppTheme } from '@/composables/useAppTheme';
 
 type ScreenBackdrop = 'light' | 'dark';
 
-const pageBackdrop = shallowRef<(() => ScreenBackdrop) | null>(null);
+const openBackdrops = shallowRef<(() => ScreenBackdrop)[]>([]);
 const systemPrefersDark = ref(false);
 
 if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
@@ -21,11 +21,11 @@ const appBackdrop = computed<ScreenBackdrop>(() => {
   return systemPrefersDark.value ? 'dark' : 'light';
 });
 
-export const screenBackdrop = computed<ScreenBackdrop>(() => pageBackdrop.value?.() ?? appBackdrop.value);
+export const screenBackdrop = computed<ScreenBackdrop>(() => openBackdrops.value.at(-1)?.() ?? appBackdrop.value);
 
 export function useScreenBackdrop(backdrop: () => ScreenBackdrop): void {
-  pageBackdrop.value = backdrop;
+  openBackdrops.value = [...openBackdrops.value, backdrop];
   onScopeDispose(() => {
-    if (pageBackdrop.value === backdrop) pageBackdrop.value = null;
+    openBackdrops.value = openBackdrops.value.filter((open) => open !== backdrop);
   });
 }
