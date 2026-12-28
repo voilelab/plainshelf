@@ -64,8 +64,9 @@ unreachable or another PlainShelf holds its lock, the app starts anyway and says
 which shelf was skipped and why. The shelf stays listed in **Settings →
 Shelves** with that reason: fix the cause and choose **Retry**, or **Delete** to
 take it off the list. A shelf whose folder is missing is reported the same way,
-with its path, and the app does not create an empty shelf in its place. The app waits only a few seconds for a locked shelf. The
-server differs: it refuses to start when one of its shelves cannot be opened.
+with its path, and the app does not create an empty shelf in its place. The app
+waits only a few seconds for a locked shelf. The server differs: it refuses to
+start when one of its shelves cannot be opened.
 
 ### On the server
 
