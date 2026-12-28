@@ -51,6 +51,16 @@ vi.mock('@/composables/useToasts', () => ({
 vi.mock('@/i18n', () => ({ t: (key: string) => key }));
 
 import { useReaderLaunch } from './useReaderLaunch';
+import { useShelvesStore } from './useShelvesStore';
+
+const shelvesStore = useShelvesStore();
+
+function selectShelfOfKind(kind: 'local' | 'virtual'): void {
+  shelvesStore.shelves.value = [{ id: 'shelf', name: 'Shelf', kind }];
+  shelvesStore.selectedShelfID.value = 'shelf';
+}
+
+beforeEach(() => selectShelfOfKind('local'));
 
 describe('useReaderLaunch launchReader', () => {
   let openSpy: ReturnType<typeof vi.spyOn>;
@@ -103,6 +113,18 @@ describe('useReaderLaunch launchReader', () => {
     expect(openReader).toHaveBeenCalledWith('book-1', undefined);
     expect(mocks.push).not.toHaveBeenCalled();
     expect(openSpy).not.toHaveBeenCalled();
+    expect(mocks.showToast).not.toHaveBeenCalled();
+  });
+
+  it('reads a virtual shelf in place without trying the standalone reader', () => {
+    selectShelfOfKind('virtual');
+    const openReader = vi.fn().mockRejectedValue(new Error('no local folder'));
+    mocks.openDesktopReader = openReader;
+
+    useReaderLaunch().launchReader('book-1', 3);
+
+    expect(mocks.push).toHaveBeenCalledWith({ path: '/reader/book-1', query: { section: '3' } });
+    expect(openReader).not.toHaveBeenCalled();
     expect(mocks.showToast).not.toHaveBeenCalled();
   });
 

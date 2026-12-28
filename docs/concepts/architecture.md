@@ -203,7 +203,8 @@ reach the desktop library.
 
 Only the desktop shells out to the standalone reader — web and mobile keep the
 in-app reader, which is the same shared code and stays the desktop's fallback if
-the reader will not launch. A chapter jump shells out the same way, passing its
+the reader will not launch. A virtual shelf has no local `.bookpkg` folder to hand
+over, so the desktop always reads it in-app. A chapter jump shells out the same way, passing its
 section so the standalone window opens on that chapter; the in-app reader at that
 section remains the fallback when the reader will not launch.
 

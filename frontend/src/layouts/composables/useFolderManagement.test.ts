@@ -1,5 +1,28 @@
-import { describe, expect, it } from 'vitest';
-import { movedFolderDestination, renamedFolderDestination } from './useFolderManagement';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useShelvesStore } from '@/composables/useShelvesStore';
+import { movedFolderDestination, renamedFolderDestination, useFolderManagement } from './useFolderManagement';
+
+vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => ({ openFolder: vi.fn() }) }));
+
+describe('useFolderManagement open folder', () => {
+  const { shelves, selectedShelfID } = useShelvesStore();
+
+  afterEach(() => {
+    shelves.value = [];
+    selectedShelfID.value = '';
+  });
+
+  it.each([
+    { kind: 'virtual', offered: false },
+    { kind: 'local', offered: true }
+  ] as const)('offers it on a $kind shelf: $offered', ({ kind, offered }) => {
+    shelves.value = [{ id: 'shelf', name: 'Shelf', kind }];
+    selectedShelfID.value = 'shelf';
+
+    expect(useFolderManagement().canOpenFolder.value).toBe(offered);
+  });
+});
 
 describe('renamedFolderDestination', () => {
   it('follows the renamed folder itself', () => {
