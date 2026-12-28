@@ -25,77 +25,79 @@ type ShelfConfWithID struct {
 	ShelfConf `yaml:",inline"`
 }
 
+var errManagerClosed = util.NewError("shelf manager is closed")
+
 type ShelfManager struct {
 	shelves map[string]*ShelfData
+	opening map[string]bool
+	closed  bool
 	lock    sync.RWMutex
 }
 
 func NewShelfManager() *ShelfManager {
 	return &ShelfManager{
 		shelves: make(map[string]*ShelfData),
+		opening: make(map[string]bool),
 	}
 }
 
 func (sm *ShelfManager) AddShelf(conf ShelfConfWithID) error {
-	if conf.ID == "" {
-		return util.Errorf("shelf ID cannot be empty")
-	}
-
-	sm.lock.Lock()
-	defer sm.lock.Unlock()
-
-	if _, exists := sm.shelves[conf.ID]; exists {
-		return util.Errorf("duplicate shelf ID: %q", conf.ID)
-	}
-
-	s, err := NewShelf(&conf.ShelfConf)
-	if err != nil {
-		return util.Errorf("%w", err)
-	}
-
-	if conf.Name == "" {
-		conf.Name = conf.ID
-	}
-
-	sm.shelves[conf.ID] = &ShelfData{
-		Shelf: s,
-		Name:  conf.Name,
-		ID:    conf.ID,
-		conf:  conf.ShelfConf,
-	}
-
-	return nil
+	return sm.openAndAdd(conf, func() (*Shelf, error) {
+		return NewShelf(&conf.ShelfConf)
+	})
 }
 
 func (sm *ShelfManager) AddVirtualShelf(conf ShelfConfWithID, root fsutil.ReadFS, offlineDir string) error {
-	if conf.ID == "" {
-		return util.Errorf("shelf ID cannot be empty")
+	conf.ReadOnly = true
+	return sm.openAndAdd(conf, func() (*Shelf, error) {
+		return NewShelfFromFS(&conf.ShelfConf, root, offlineDir)
+	})
+}
+
+func (sm *ShelfManager) openAndAdd(conf ShelfConfWithID, open func() (*Shelf, error)) error {
+	if err := sm.reserveID(conf.ID); err != nil {
+		return err
 	}
+
+	s, err := open()
 
 	sm.lock.Lock()
 	defer sm.lock.Unlock()
-
-	if _, exists := sm.shelves[conf.ID]; exists {
-		return util.Errorf("duplicate shelf ID: %q", conf.ID)
-	}
-
-	s, err := NewShelfFromFS(&conf.ShelfConf, root, offlineDir)
+	delete(sm.opening, conf.ID)
 	if err != nil {
 		return util.Errorf("%w", err)
+	}
+	if sm.closed {
+		return errors.Join(errManagerClosed, s.Close())
 	}
 
 	if conf.Name == "" {
 		conf.Name = conf.ID
 	}
-
-	conf.ReadOnly = true
 	sm.shelves[conf.ID] = &ShelfData{
 		Shelf: s,
 		Name:  conf.Name,
 		ID:    conf.ID,
 		conf:  conf.ShelfConf,
 	}
+	return nil
+}
 
+func (sm *ShelfManager) reserveID(id string) error {
+	if id == "" {
+		return util.Errorf("shelf ID cannot be empty")
+	}
+
+	sm.lock.Lock()
+	defer sm.lock.Unlock()
+
+	if sm.closed {
+		return errManagerClosed
+	}
+	if _, exists := sm.shelves[id]; exists || sm.opening[id] {
+		return util.Errorf("duplicate shelf ID: %q", id)
+	}
+	sm.opening[id] = true
 	return nil
 }
 
@@ -103,6 +105,7 @@ func (sm *ShelfManager) Close() error {
 	sm.lock.Lock()
 	defer sm.lock.Unlock()
 
+	sm.closed = true
 	errs := make([]error, 0)
 
 	for _, s := range sm.shelves {

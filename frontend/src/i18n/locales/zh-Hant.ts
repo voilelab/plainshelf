@@ -660,6 +660,9 @@ const zhHant = {
       addShelfDirectoryNotAbsolute: '請輸入從磁碟根目錄開始的完整路徑。',
       removeConfirmYes: '刪除書架',
       addShelfFolderNotFound: '找不到這個資料夾。請檢查路徑，或先接上它所在的磁碟。',
+      addShelfFolderListed: '這個資料夾已經是書架「{name}」。請選擇其他資料夾。',
+      addShelfFolderLocked:
+        '這個資料夾正由另一個 PlainShelf 開著，可能在這台或別台電腦上。請先在那邊關閉後再試一次，或以唯讀方式新增。',
       localOpenFailed: '無法開啟此書架。',
       localOpenFailedReason: '無法開啟此書架：{reason}',
       virtualOpenFailed: '無法開啟此虛擬書架。請確認連線並解鎖鑰匙圈後重試。',

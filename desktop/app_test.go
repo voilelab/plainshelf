@@ -215,6 +215,80 @@ func TestAddShelfFolderHandling(t *testing.T) {
 	}
 }
 
+func TestAddShelfListedFolder(t *testing.T) {
+	root := t.TempDir()
+	missing := filepath.Join(t.TempDir(), "unplugged")
+	a, _ := startDesktopApp(t,
+		desktopShelfEntry{ID: "novels", Name: "Novels", LibRoot: root},
+		desktopShelfEntry{ID: "usb", Name: "USB", LibRoot: missing},
+	)
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(root, link); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tt := range []struct{ name, dir, listedID string }{
+		{"same path", root, "novels"},
+		{"trailing slash", root + "/", "novels"},
+		{"symlink", link, "novels"},
+		{"shelf that is not open", missing + "/", "usb"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			before := readShelvesFile(t, a)
+			start := time.Now()
+			err := a.AddShelf(AddShelfParams{Name: "Again", LibRoot: tt.dir})
+			if want := shelfFolderListedCode + ":" + tt.listedID; err == nil || err.Error() != want {
+				t.Fatalf("AddShelf = %v, want %s", err, want)
+			}
+			if took := time.Since(start); took > time.Second {
+				t.Errorf("AddShelf took %v, want under 1s", took)
+			}
+			assertShelfNotAdded(t, a, "again", before)
+		})
+	}
+	assertNotExist(t, missing)
+}
+
+func TestAddShelfLockedFolder(t *testing.T) {
+	a, _ := startDesktopApp(t)
+	root := t.TempDir()
+	holder, err := shelf.NewShelf(&shelf.ShelfConf{LibRoot: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = holder.Close() })
+
+	before := readShelvesFile(t, a)
+	err = a.AddShelf(AddShelfParams{Name: "Held", LibRoot: root})
+	if err == nil || err.Error() != shelfFolderLockedCode {
+		t.Fatalf("AddShelf = %v, want %s", err, shelfFolderLockedCode)
+	}
+	assertShelfNotAdded(t, a, "held", before)
+
+	if err := a.AddShelf(AddShelfParams{Name: "Held", LibRoot: root, ReadOnly: true}); err != nil {
+		t.Fatalf("AddShelf as read-only: %v", err)
+	}
+}
+
+func readShelvesFile(t *testing.T, a *DesktopApp) string {
+	t.Helper()
+	data, err := os.ReadFile(a.shelvesConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func assertShelfNotAdded(t *testing.T, a *DesktopApp, shelfID, shelvesFile string) {
+	t.Helper()
+	if _, open := a.app.ShelfManager().GetShelf(shelfID); open {
+		t.Errorf("shelf %q is open after a refused add", shelfID)
+	}
+	if after := readShelvesFile(t, a); after != shelvesFile {
+		t.Errorf("shelves.json changed:\n%s\nwant:\n%s", after, shelvesFile)
+	}
+}
+
 func TestModifyShelfMissingFolder(t *testing.T) {
 	a, _ := startDesktopApp(t)
 	libRoot := filepath.Join(t.TempDir(), "shelf")
