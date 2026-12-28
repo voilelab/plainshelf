@@ -880,8 +880,9 @@ const zhHant = {
       quotaExceeded: '這台裝置沒有空間儲存這張圖片。請選擇較小的圖片，或清除其他書架的背景。',
       saveFailed: '無法在這台裝置上儲存背景。'
     },
-    downloadedOnly: {
-      message: '目前連不到這個書架，只列出已下載的書。',
+    offline: {
+      downloadedOnly: '目前連不到這個書架，只列出已下載的書。',
+      sourceUnreachable: '目前連不到這個書架。書單是上次更新的內容，只有已下載的書能打開。',
       retrying: '重試中…'
     },
     empty: {

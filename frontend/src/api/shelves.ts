@@ -15,6 +15,7 @@ export interface ShelfInfo {
   capabilities?: ShelfCapabilities;
   offline?: { snapshot_at?: string };
   credentialRefused?: boolean;
+  sourceUnreachable?: boolean;
   id: string;
   name: string;
 
@@ -63,7 +64,8 @@ export async function listServerShelves(target?: ApiTarget): Promise<ShelfInfo[]
         ...(shelf.capabilities && typeof shelf.capabilities === 'object' ? { capabilities } : {}),
         ...(typeof shelf.offline?.snapshot_at === 'string'
           ? { offline: { snapshot_at: shelf.offline.snapshot_at } } : {}),
-        ...(shelf.credential_refused === true ? { credentialRefused: true } : {})
+        ...(shelf.credential_refused === true ? { credentialRefused: true } : {}),
+        ...(shelf.source_unreachable === true ? { sourceUnreachable: true } : {})
       }];
     });
 }

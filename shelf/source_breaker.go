@@ -90,6 +90,15 @@ func (b *sourceBreaker) credentialRefused() bool {
 	return b.refused
 }
 
+func (b *sourceBreaker) down() bool {
+	if b == nil {
+		return false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return !b.downUntil.IsZero()
+}
+
 func isSourceDown(err error) bool {
 	return errors.Is(err, fsutil.ErrSourceUnavailable) && !errors.Is(err, fsutil.ErrSourceUnauthorized)
 }

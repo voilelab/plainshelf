@@ -8,6 +8,7 @@ import { getShell } from '@/providers/shell';
 import { connectionErrorKey } from '@/utils/connectionError';
 import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
+import { useOfflineReason } from '@/features/library/composables/useOfflineReason';
 import { useToasts } from '@/composables/useToasts';
 import { t } from '@/i18n';
 
@@ -19,6 +20,11 @@ async function reconnectNoticeShown(): Promise<boolean> {
   const { fetchShelves, selectedShelf } = useShelvesStore();
   await fetchShelves();
   return selectedShelf.value?.credentialRefused === true && Boolean(getShell()?.shelfReconnectTo?.());
+}
+
+async function offlineNoticeShown(): Promise<boolean> {
+  await useShelvesStore().fetchShelves();
+  return useOfflineReason().offlineReason.value !== null;
 }
 
 export function useShelfRefresh() {
@@ -59,8 +65,11 @@ export function useShelfRefresh() {
       } else if (err instanceof ShelfScanRateLimitedError) {
         showToast(t('library.scanRateLimited', { seconds: err.retryAfterSeconds }));
       } else {
-        const refused = err instanceof ApiError && err.code === 'SOURCE_UNAUTHORIZED';
-        if (refused && (await reconnectNoticeShown())) {
+        const code = err instanceof ApiError ? err.code : undefined;
+        if (code === 'SOURCE_UNAUTHORIZED' && (await reconnectNoticeShown())) {
+          return;
+        }
+        if (code === 'SOURCE_UNAVAILABLE' && (await offlineNoticeShown())) {
           return;
         }
         const key = connectionErrorKey(err);

@@ -23,6 +23,7 @@ type ShelfInfo struct {
 	Offline      *ShelfOffline     `json:"offline,omitzero"`
 
 	CredentialRefused bool `json:"credential_refused,omitzero"`
+	SourceUnreachable bool `json:"source_unreachable,omitzero"`
 }
 
 type ShelfCapabilities struct {
@@ -57,6 +58,7 @@ func newShelfInfo(shelfData shelf.ShelfData) ShelfInfo {
 	info.Capabilities.Fingerprint = false
 	info.Capabilities.CharCount = false
 	info.CredentialRefused = shelfData.CredentialRefused()
+	info.SourceUnreachable = shelfData.SourceUnreachable()
 	if at, ok := shelfData.SnapshotAt(); ok {
 		info.Offline = &ShelfOffline{SnapshotAt: at.UTC()}
 	}
