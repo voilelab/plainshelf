@@ -56,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BookCollectionPage from '@/components/BookCollectionPage.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
@@ -77,6 +77,7 @@ const books = ref<Book[]>([]);
 const loading = ref(false);
 const clearing = ref(false);
 const error = ref('');
+let listGeneration = 0;
 
 useDocumentTitle(() => [t('readHistory.title'), t('app.name')]);
 
@@ -91,15 +92,33 @@ const { page, pageSize, visibleBooks, onPageChange, onPageSizeChange, PAGE_SIZE_
   useBookCollectionRoute({ items: books, buildQuery: buildPageQuery });
 
 async function loadReadHistory(): Promise<void> {
+  const generation = ++listGeneration;
   loading.value = true;
   error.value = '';
 
   try {
-    books.value = await getBookshelfProvider().listReadHistoryBooks();
+    const listed = await getBookshelfProvider().listReadHistoryBooks();
+    if (generation === listGeneration) books.value = listed;
   } catch (err) {
-    error.value = err instanceof Error ? err.message : t('readHistory.loadFailed');
+    if (generation === listGeneration) {
+      error.value = err instanceof Error ? err.message : t('readHistory.loadFailed');
+    }
   } finally {
-    loading.value = false;
+    if (generation === listGeneration) loading.value = false;
+  }
+}
+
+async function refreshOnFocus(): Promise<void> {
+  if (loading.value || clearing.value) return;
+
+  const generation = ++listGeneration;
+  try {
+    const listed = await getBookshelfProvider().listReadHistoryBooks();
+    if (generation !== listGeneration) return;
+    books.value = listed;
+    error.value = '';
+  } catch {
+    return;
   }
 }
 
@@ -108,6 +127,7 @@ async function onClearHistory(): Promise<void> {
     return;
   }
 
+  listGeneration += 1;
   clearing.value = true;
   error.value = '';
 
@@ -154,6 +174,11 @@ const {
 
 onMounted(() => {
   void loadReadHistory();
+  window.addEventListener('focus', refreshOnFocus);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', refreshOnFocus);
 });
 </script>
 

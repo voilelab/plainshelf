@@ -140,19 +140,23 @@ the same JSON files as the desktop app, through the same operations and lock.
 That is what lets a book read in the reader reach the desktop library's progress,
 "recent reading" and reading time (below).
 
-The frontend autosaves reading progress every 10 seconds. To narrow what closing
-a Wails window between two saves can lose, the frontend also stages its latest
-position in Go memory, and the app's single close function waits for it to be
-written (`internal/readingclose`); a flush request over an async event proved
-unreliable during window teardown. The window-close hook (`OnBeforeClose` on the
-desktop, the main window's `WindowClosing` hook in the reader) and `OnShutdown`
-both call that function, which runs once whichever fires first: it writes the staged
-position, then stops LAN sharing (desktop), then closes the server or the open
-book package. The wait is bounded (`readingclose.DefaultTimeout`, 1.5
-seconds) and best-effort: if the cross-process file lock is held longer, or the
-write fails, the window closes anyway and that position can still be lost. The
-staged write merges newest-wins, so it never overwrites a newer entry from the
-other process.
+The frontend autosaves reading progress every 10 seconds, and when its window
+loses focus. The book detail page rereads the progress when its window gains
+focus, and once more a second later, because the reader may still be writing the
+position it saved on losing focus.
+
+To narrow what closing a Wails window between two saves can lose, the frontend
+also stages its latest position in Go memory, and the app's single close
+function waits for it to be written (`internal/readingclose`); a flush request
+over an async event proved unreliable during window teardown. The window-close
+hook (`OnBeforeClose` on the desktop, the main window's `WindowClosing` hook in
+the reader) and `OnShutdown` both call that function, which runs once whichever
+fires first: it writes the staged position, then stops LAN sharing (desktop),
+then closes the server or the open book package. The wait is bounded
+(`readingclose.DefaultTimeout`, 1.5 seconds) and best-effort: if the
+cross-process file lock is held longer, or the write fails, the window closes
+anyway and that position can still be lost. The staged write merges
+newest-wins, so it never overwrites a newer entry from the other process.
 
 On Android, all three documents use the Capacitor backend for every shelf, as
 `plainshelf-cache/reading-progress.json`, `plainshelf-cache/read-history.json`
