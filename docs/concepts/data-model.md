@@ -271,6 +271,8 @@ gets](architecture.md#which-backend-a-document-actually-gets).
 For text sources, each position is a JavaScript UTF-16 character offset. For
 `images` and `pdf` sources, the same per-device integer stores the zero-based
 page index.
+Opening one records page index 0 right away, so a comic or PDF left on its first
+page counts as started, and one with no entry for its shelf counts as not started.
 The web app's view of an original EPUB keeps its own position, an EPUB CFI, in
 `localStorage` under a key per shelf, book and source that starts with
 `epub-position:`. It never touches the saved reading progress above.

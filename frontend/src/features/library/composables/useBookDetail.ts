@@ -80,7 +80,7 @@ export function useBookDetail(bookID: () => string) {
       progress.value = isPagedFormat(format)
         ? {
             ...progressData,
-            percent: pageCount ? comicReadingPercent(progressData.char_offset, pageCount) : undefined
+            percent: pageCount && !progressData.unread ? comicReadingPercent(progressData.char_offset, pageCount) : undefined
           }
         : progressData;
       progressContentLength.value =

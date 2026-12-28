@@ -17,10 +17,17 @@ function makeStore(
 describe('ReadingProgressStore', () => {
   it('starts at zero and persists across store instances', async () => {
     const storage = createInMemoryReadingProgressStorage();
-    expect(await makeStore(storage).get('main', 'book-1')).toEqual({ char_offset: 0 });
+    expect(await makeStore(storage).get('main', 'book-1')).toEqual({ char_offset: 0, unread: true });
 
     await makeStore(storage).save('main', 'book-1', { char_offset: 42 });
     expect(await makeStore(storage).get('main', 'book-1')).toEqual({ char_offset: 42 });
+  });
+
+  it('tells a book left at its start from one never opened, per shelf', async () => {
+    const store = makeStore();
+    await store.save('shelf-1', 'comic', { char_offset: 0, at: 5 });
+    expect(await store.get('shelf-1', 'comic')).toEqual({ char_offset: 0 });
+    expect(await store.get('shelf-2', 'comic')).toEqual({ char_offset: 0, unread: true });
   });
 
   it('keeps concurrent writes and shelves independent', async () => {
@@ -44,7 +51,7 @@ describe('ReadingProgressStore', () => {
       .mockImplementation((text) => backing.save(text));
     const store = makeStore({ load: () => backing.load(), save });
 
-    expect(await store.get('main', 'book-1')).toEqual({ char_offset: 0 });
+    expect(await store.get('main', 'book-1')).toEqual({ char_offset: 0, unread: true });
     await expect(store.save('main', 'book-1', { char_offset: 10 })).rejects.toThrow('quota exceeded');
     await store.save('main', 'book-2', { char_offset: 20 });
     expect(await store.get('main', 'book-2')).toEqual({ char_offset: 20 });

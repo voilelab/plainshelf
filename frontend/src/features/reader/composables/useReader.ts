@@ -317,7 +317,11 @@ export function useReader(bookID: () => string) {
         : buildSingleSection(content.value);
 
       const normalized = normalizeProgress(currentProgress);
-      const effectiveOffset = setProgressBaseline(requestedBookID, normalized.char_offset);
+      const effectiveOffset = setProgressBaseline(
+        requestedBookID,
+        normalized.char_offset,
+        !(currentProgress.unread && isPaged.value && pages.value.length > 0)
+      );
       const effectiveProgress = normalizeProgress({ char_offset: effectiveOffset });
       progress.value = effectiveProgress;
       restoredOffset = effectiveProgress.char_offset;

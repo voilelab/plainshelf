@@ -6,7 +6,6 @@ import { buildDeviceDocumentKey, DeviceDocumentStore } from '@/storage/deviceDoc
 import {
   createReadingProgressDocument,
   getBookReadingEntry,
-  getBookReadingOffset,
   getShelfReadingEntries,
   parseReadingProgressDocument,
   serializeReadingProgressDocument,
@@ -34,7 +33,8 @@ export class ReadingProgressStore extends DeviceDocumentStore<ReadingProgressDoc
   }
 
   async get(shelfKey: string, bookID: string): Promise<ReadingProgress> {
-    return { char_offset: getBookReadingOffset(await this.read(), shelfKey, bookID) };
+    const entry = await this.getEntry(shelfKey, bookID);
+    return entry ? { char_offset: entry.offset } : { char_offset: 0, unread: true };
   }
 
   async getEntry(shelfKey: string, bookID: string): Promise<ProgressEntry | null> {

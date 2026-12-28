@@ -51,6 +51,18 @@ describe('useReadingProgressAutosave', () => {
     await autosave.stop();
   });
 
+  it('stages and writes an unrecorded baseline once', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const stage = vi.fn();
+    const autosave = useReadingProgressAutosave(save, stage);
+    autosave.setBaseline('book-a', 0, false);
+    expect(stage).toHaveBeenCalledExactlyOnceWith('book-a', 0, 0);
+
+    await autosave.flush();
+    await autosave.flush();
+    expect(save).toHaveBeenCalledExactlyOnceWith('book-a', 0, 0);
+  });
+
   it('writes only the latest dirty position on the next interval', async () => {
     const save = vi.fn().mockResolvedValue(undefined);
     const autosave = useReadingProgressAutosave(save);

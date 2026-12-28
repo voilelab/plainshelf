@@ -478,6 +478,14 @@ describe('useReader comics', () => {
     expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('comic', expect.objectContaining({ char_offset: 2 }));
   });
 
+  it('records the first page of a comic that has no record yet', async () => {
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 0, unread: true });
+    const reader = useReader(() => 'comic');
+    await reader.fetchReaderData();
+    await reader.flushReadingProgress();
+    expect(mocks.saveReadProgress).toHaveBeenCalledExactlyOnceWith('comic', expect.objectContaining({ char_offset: 0 }));
+  });
+
   it('restores and saves page indices, includes missing pages and reaches 100% on the last page', async () => {
     const reader = useReader(() => 'comic');
     await reader.fetchReaderData();
@@ -861,6 +869,14 @@ describe('useReader pdf', () => {
     await reader.flushReadingProgress();
     expect(reader.progress.value).toMatchObject({ char_offset: 3, percent: 100 });
     expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('paper', expect.objectContaining({ char_offset: 3 }));
+  });
+
+  it('records the first page of a pdf that has no record yet', async () => {
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 0, unread: true });
+    const reader = useReader(() => 'paper');
+    await reader.fetchReaderData();
+    await reader.flushReadingProgress();
+    expect(mocks.saveReadProgress).toHaveBeenCalledExactlyOnceWith('paper', expect.objectContaining({ char_offset: 0 }));
   });
 
   it('clamps a saved page past the end to the last page', async () => {
