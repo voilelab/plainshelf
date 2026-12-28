@@ -60,7 +60,7 @@ type lazyNotifier struct {
 	denied   bool
 }
 
-// Not registered as a Wails service: Wails v3.1.0's macOS notifier fails
+// Not registered as a Wails service: Wails v3.2.0's macOS notifier fails
 // ServiceStartup without a bundle identifier, and application.Run aborts on
 // any failing service.
 func (n *lazyNotifier) send(title, body string) error {

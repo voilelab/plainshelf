@@ -20,7 +20,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// Wails v3.1.0 sets this header on every asset request (application.webViewAssetRequest).
+// Wails v3.2.0 sets this header on every asset request (application.webViewAssetRequest).
 const windowIDHeader = "x-wails-window-id"
 
 const appTitle = "PlainShelf Reader"

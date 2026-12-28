@@ -13,7 +13,7 @@ func (w trackedWindow) Bounds() windowstate.Rect {
 	return windowstate.Rect(w.Window.Bounds())
 }
 
-// Wails v3.1.0 on macOS resizes from the bottom-left corner, which moves the
+// Wails v3.2.0 on macOS resizes from the bottom-left corner, which moves the
 // top edge that SetBounds has just placed.
 func (w trackedWindow) SetBounds(rect windowstate.Rect) {
 	w.Window.SetBounds(application.Rect(rect))
