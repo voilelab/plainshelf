@@ -25,7 +25,9 @@ const (
 	maxValueBytes = 4096
 )
 
-var appScopedKeys = []string{"plainshelf.shelf"}
+const WindowKey = "plainshelf.window"
+
+var appScopedKeys = []string{"plainshelf.shelf", WindowKey}
 
 func isAppScoped(key string) bool {
 	return slices.Contains(appScopedKeys, key)

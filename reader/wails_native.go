@@ -1,9 +1,13 @@
 package main
 
 import (
+	"maps"
+	"slices"
 	"sync"
 
+	"github.com/voilelab/plainshelf/internal/preferences"
 	"github.com/voilelab/plainshelf/internal/util"
+	"github.com/voilelab/plainshelf/internal/windowstate"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -15,12 +19,18 @@ type wailsNative struct {
 	onReady func(win uint)
 	onClose func(win uint)
 
+	preferences *preferences.Store
+	trackersMu  sync.Mutex
+	trackers    map[uint]*windowstate.Tracker
+
 	createMu sync.Mutex
 	prepare  func(win application.Window)
 }
 
-func (w *wailsNative) attach(app *application.App, onReady, onClose func(win uint)) {
+func (w *wailsNative) attach(app *application.App, store *preferences.Store, onReady, onClose func(win uint)) {
 	w.app = app
+	w.preferences = store
+	w.trackers = map[uint]*windowstate.Tracker{}
 	w.onReady = onReady
 	w.onClose = onClose
 	app.Window.OnCreate(func(win application.Window) {
@@ -32,24 +42,64 @@ func (w *wailsNative) attach(app *application.App, onReady, onClose func(win uin
 
 // Wails v3.1.0 starts the webview inside NewWithOptions, after OnCreate
 // callbacks, so prepare runs before the window's first asset request.
-func (w *wailsNative) newWindow(prepare func(win uint)) uint {
+func (w *wailsNative) newWindow(title string, prepare func(win uint)) uint {
 	w.createMu.Lock()
 	defer w.createMu.Unlock()
 
 	w.prepare = func(win application.Window) {
 		id := win.ID()
 		prepare(id)
-		win.RegisterHook(events.Common.WindowClosing, func(*application.WindowEvent) { w.onClose(id) })
-		win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { w.onReady(id) })
+		tracker := w.trackWindow(id, win)
+		win.RegisterHook(events.Common.WindowClosing, func(*application.WindowEvent) {
+			tracker.Flush()
+			w.untrackWindow(id)
+			w.onClose(id)
+		})
+		win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+			tracker.Place(primaryFirstAreas(w.app.Screen))
+			w.onReady(id)
+		})
 	}
 	defer func() { w.prepare = nil }()
 
-	return w.app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:  "PlainShelf Reader",
-		Width:  1100,
-		Height: 900,
-		URL:    "/",
-	}).ID()
+	return w.app.Window.NewWithOptions(windowOptions(title, w.preferences)).ID()
+}
+
+func windowOptions(title string, store *preferences.Store) application.WebviewWindowOptions {
+	options := application.WebviewWindowOptions{Title: title, Width: 1100, Height: 900, URL: "/"}
+	if saved, ok := windowstate.Load(store); ok {
+		options.InitialPosition = application.WindowXY
+		options.X, options.Y = saved.X, saved.Y
+		options.Width, options.Height = saved.Width, saved.Height
+	}
+	return options
+}
+
+func (w *wailsNative) trackWindow(id uint, win application.Window) *windowstate.Tracker {
+	tracker := windowstate.NewTracker(trackedWindow{win}, w.preferences)
+	changed := func(*application.WindowEvent) { tracker.Changed() }
+	win.OnWindowEvent(events.Common.WindowDidMove, changed)
+	win.OnWindowEvent(events.Common.WindowDidResize, changed)
+
+	w.trackersMu.Lock()
+	defer w.trackersMu.Unlock()
+	w.trackers[id] = tracker
+	return tracker
+}
+
+func (w *wailsNative) untrackWindow(id uint) {
+	w.trackersMu.Lock()
+	defer w.trackersMu.Unlock()
+	delete(w.trackers, id)
+}
+
+func (w *wailsNative) saveWindowStates() {
+	w.trackersMu.Lock()
+	trackers := slices.Collect(maps.Values(w.trackers))
+	w.trackersMu.Unlock()
+	for _, tracker := range trackers {
+		tracker.Flush()
+	}
 }
 
 func (w *wailsNative) window(win uint) application.Window {
@@ -96,6 +146,12 @@ func (w *wailsNative) showError(win uint, title, message string) error {
 		AttachToWindow(window).
 		Show()
 	return nil
+}
+
+func (w *wailsNative) setTitle(win uint, title string) {
+	if window := w.window(win); window != nil {
+		window.SetTitle(title)
+	}
 }
 
 func (w *wailsNative) reload(win uint) {

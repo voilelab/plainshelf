@@ -284,11 +284,18 @@ app.
 
 The desktop and the reader share one `preferences.json`, so a font size chosen in
 the reader is what the desktop's in-app reader uses next. Only the selected shelf
-(`plainshelf.shelf`) is kept per app, under `apps.desktop` or `apps.reader`;
+(`plainshelf.shelf`) and the window's size and position (`plainshelf.window`) are
+kept per app, under `apps.desktop` or `apps.reader`;
 every other key is under `shared`. Go decides which keys are per app
 (`internal/preferences`), and writes one key at a time inside the same
 cross-process file lock the reading documents use, so the two apps writing
 different keys at once keep both.
+
+Go alone reads and writes `plainshelf.window` (`internal/windowstate`). A new
+window takes the last saved size and position; one that would open off every
+screen, or larger than the screens, is moved and shrunk to fit. All reader
+windows share one saved value, and the window changed last sets it. On Wayland
+only the size is restored, because an app cannot place its own windows there.
 
 `frontend/src/main.ts` loads the whole file through `GetPreferences()` before it
 imports the rest of the app, because the locale, the zoom and the selected shelf

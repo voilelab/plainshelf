@@ -25,7 +25,10 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
-		ShouldQuit: func() bool { return !app.beforeClose(context.Background()) },
+		ShouldQuit: func() bool {
+			native.saveWindowState()
+			return !app.beforeClose(context.Background())
+		},
 		OnShutdown: app.Shutdown,
 	})
 	appMenu, err := toWailsMenu(applicationMenu(app, runtime.GOOS))
@@ -34,21 +37,17 @@ func main() {
 	}
 	wailsApp.Menu.SetApplicationMenu(appMenu)
 
-	window := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:                 "PlainShelf",
-		Width:                 1600,
-		Height:                1200,
-		URL:                   "/",
-		FullscreenButtonState: application.ButtonEnabled,
-	})
-	native.attach(wailsApp, window)
+	window := wailsApp.Window.NewWithOptions(windowOptions(app.preferences))
+	native.attach(wailsApp, window, app.preferences)
 	app.watchLANShare()
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+		native.saveWindowState()
 		if app.beforeClose(context.Background()) {
 			event.Cancel()
 		}
 	})
 	window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+		native.placeWindow()
 		app.DomReady(context.Background())
 	})
 
