@@ -7,6 +7,7 @@
       :selected-ids="selectedIds"
       :can-open-book-folder="canOpenBookFolder"
       :read-only="readOnly"
+      :disabled="mobileSelection && selectable"
       @activate="emit('activate', $event)"
       @batch-move="emit('batch-move')"
       @batch-delete="emit('batch-delete')"
@@ -18,7 +19,7 @@
     >
       <article
         class="book-card-view panel"
-        :class="{ 'is-dragging': interactions.draggingBookId.value === book.id, 'is-selected': selectedIds.has(book.id) }"
+        :class="{ 'is-dragging': interactions.draggingBookId.value === book.id, 'is-selected': selectedIds.has(book.id), 'is-long-press-selectable': mobileSelection && selectable }"
         :draggable="selectable && !mobileSelection"
         :aria-selected="selectedIds.has(book.id)"
         @click="interactions.onClick($event, book.id)"

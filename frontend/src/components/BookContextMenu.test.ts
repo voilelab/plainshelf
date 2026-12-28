@@ -58,8 +58,13 @@ describe.each(VIEWS)('book context menu in the %s view', (_name, view, row) => {
   });
 });
 
-describe.each(VIEWS.slice(1))('mobile selection in the %s view', (_name, view, row) => {
+describe.each(VIEWS)('mobile selection in the %s view', (_name, view, row) => {
   it('leaves long press to selection', async () => {
     expect(await rightClickFirst(view, row, { mobileSelection: true })).toEqual([]);
+  });
+
+  it('opens the menu on a shelf without multi-select', async () => {
+    expect(await rightClickFirst(view, row, { mobileSelection: true, selectable: false }))
+      .toEqual(['Read', 'Open Detail', 'Download', 'Edit', 'Delete']);
   });
 });

@@ -56,8 +56,10 @@ in place, as on the desktop.
 
 Reading a book from a server or pCloud requires it to be downloaded first, so every book
 in the library list carries a marker saying whether it is *Not downloaded* or
-*Downloaded*. Long-pressing a book starts a selection, and the bar at the bottom
-downloads everything selected in one go; the markers update when it finishes.
+*Downloaded*. Long-pressing a book starts a selection, tapping other books adds
+them, and the bar at the bottom downloads everything selected in one go; the
+markers update when it finishes. A shelf on the device itself has no such
+selection, so long-pressing a book there opens its menu instead.
 
 When the app cannot reach a PlainShelf server, the library lists only the books
 downloaded from it and says so above the list. The downloaded books still open.
