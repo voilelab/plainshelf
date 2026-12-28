@@ -211,9 +211,15 @@ describe('useBookDetail', () => {
     expect(mocks.getSourceContent).not.toHaveBeenCalled();
     expect(mocks.getBookContent).not.toHaveBeenCalled();
 
-    mocks.getReadProgress.mockResolvedValue({ char_offset: 0, percent: 0 });
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 0 });
     await detail.fetchDetail();
     expect(detail.progress.value?.percent).toBe(33);
+    expect(getReadingAction(detail.progress.value?.percent)).toBe('continue');
+
+    mocks.getReadProgress.mockResolvedValue({ char_offset: 0, unread: true });
+    await detail.fetchDetail();
+    expect(resolveReadingPercent(detail.progress.value)).toBe(0);
+    expect(getReadingAction(resolveReadingPercent(detail.progress.value))).toBe('start');
   });
 
   describe('a pdf book', () => {
@@ -234,6 +240,18 @@ describe('useBookDetail', () => {
       expect(mocks.getSourceContent).not.toHaveBeenCalled();
       expect(mocks.getBookContent).not.toHaveBeenCalled();
       expect(mocks.getSourcePages).not.toHaveBeenCalled();
+    });
+
+    it('starts at 0% without a record here, though another shelf remembered the page count', async () => {
+      rememberPdfPageCount('paper', 'original', 6);
+      mocks.getReadProgress.mockResolvedValue({ char_offset: 0, unread: true });
+      const detail = useBookDetail(() => 'paper');
+      await detail.fetchDetail();
+      expect(resolveReadingPercent(detail.progress.value)).toBe(0);
+
+      mocks.getReadProgress.mockResolvedValue({ char_offset: 0 });
+      await detail.fetchDetail();
+      expect(resolveReadingPercent(detail.progress.value)).toBe(17);
     });
 
     it('reaches 100% on the last page', async () => {

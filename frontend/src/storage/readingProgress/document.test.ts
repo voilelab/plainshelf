@@ -3,7 +3,6 @@ import {
   READING_PROGRESS_DOCUMENT_VERSION,
   createReadingProgressDocument,
   getBookReadingEntry,
-  getBookReadingOffset,
   parseReadingProgressDocument,
   serializeReadingProgressDocument,
   withBookReadingOffset,
@@ -69,10 +68,10 @@ describe('withBookReadingOffset', () => {
     doc = withBookReadingOffset(doc, 'shelf-1', 'book-2', 7);
     doc = withBookReadingOffset(doc, 'shelf-2', 'book-1', 99);
 
-    expect(getBookReadingOffset(doc, 'shelf-1', 'book-1')).toBe(42);
-    expect(getBookReadingOffset(doc, 'shelf-1', 'book-2')).toBe(7);
-    expect(getBookReadingOffset(doc, 'shelf-2', 'book-1')).toBe(99);
-    expect(getBookReadingOffset(doc, 'shelf-2', 'missing')).toBe(0);
+    expect(getBookReadingEntry(doc, 'shelf-1', 'book-1')?.offset).toBe(42);
+    expect(getBookReadingEntry(doc, 'shelf-1', 'book-2')?.offset).toBe(7);
+    expect(getBookReadingEntry(doc, 'shelf-2', 'book-1')?.offset).toBe(99);
+    expect(getBookReadingEntry(doc, 'shelf-2', 'missing')).toBeNull();
   });
 
   it('stamps each write with the provided timestamp', () => {
@@ -83,16 +82,18 @@ describe('withBookReadingOffset', () => {
   it('overwrites an offset and leaves a timestamped tombstone when reset to zero', () => {
     let doc = withBookReadingOffset(createReadingProgressDocument(), 'main', 'book-1', 42, 1000);
     doc = withBookReadingOffset(doc, 'main', 'book-1', 99, 2000);
-    expect(getBookReadingOffset(doc, 'main', 'book-1')).toBe(99);
+    expect(getBookReadingEntry(doc, 'main', 'book-1')?.offset).toBe(99);
 
     doc = withBookReadingOffset(doc, 'main', 'book-1', 0, 3000);
-    expect(getBookReadingOffset(doc, 'main', 'book-1')).toBe(0);
+    expect(getBookReadingEntry(doc, 'main', 'book-1')?.offset).toBe(0);
     expect(doc.shelves.main['book-1']).toEqual({ offset: 0, at: 3000 });
   });
 
-  it('is a no-op when resetting a book that has no entry', () => {
+  it('records a book left at its start, but not an invalid offset', () => {
     const empty = createReadingProgressDocument();
-    expect(withBookReadingOffset(empty, 'main', 'book-1', 0)).toBe(empty);
+    const doc = withBookReadingOffset(empty, 'main', 'book-1', 0, 1000);
+    expect(doc.shelves.main['book-1']).toEqual({ offset: 0, at: 1000 });
+    expect(withBookReadingOffset(doc, 'main', 'book-1', 0, 2000)).toBe(doc);
     expect(withBookReadingOffset(empty, 'main', 'book-1', Number.NaN)).toBe(empty);
   });
 
@@ -108,7 +109,7 @@ describe('withBookReadingOffset', () => {
 
     let doc = withBookReadingOffset(empty, 'main', 'book-1', 10, 1000);
     doc = withBookReadingOffset(doc, 'main', 'book-1', Number.NaN, 2000);
-    expect(getBookReadingOffset(doc, 'main', 'book-1')).toBe(0);
+    expect(getBookReadingEntry(doc, 'main', 'book-1')?.offset).toBe(0);
   });
 });
 

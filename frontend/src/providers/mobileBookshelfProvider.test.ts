@@ -221,7 +221,7 @@ describe('MobileBookshelfProvider — server-unreachable-while-online fallback',
     });
 
     it('starts at zero when the book was never read', async () => {
-      expect(await makeProvider({}).getReadProgress('book-1')).toEqual({ char_offset: 0 });
+      expect(await makeProvider({}).getReadProgress('book-1')).toEqual({ char_offset: 0, unread: true });
     });
 
     it('survives removing the download and is listed for the dashboard', async () => {
@@ -240,7 +240,7 @@ describe('MobileBookshelfProvider — server-unreachable-while-online fallback',
 
       connectTo(SERVER_A, SHELF_B);
 
-      expect(await provider.getReadProgress('book-1')).toEqual({ char_offset: 0 });
+      expect(await provider.getReadProgress('book-1')).toEqual({ char_offset: 0, unread: true });
     });
   });
 

@@ -100,14 +100,6 @@ export function serializeReadingProgressDocument(doc: ReadingProgressDocument): 
   return JSON.stringify(doc);
 }
 
-export function getBookReadingOffset(
-  doc: ReadingProgressDocument,
-  shelfKey: string,
-  bookID: string
-): number {
-  return doc.shelves[shelfKey]?.[bookID]?.offset ?? 0;
-}
-
 export function getBookReadingEntry(
   doc: ReadingProgressDocument,
   shelfKey: string,
@@ -154,7 +146,7 @@ export function withBookReadingOffset(
   const previous = doc.shelves[trimmedShelfKey]?.[trimmedBookID];
   const normalizedOffset = normalizeCount(offset);
 
-  if (normalizedOffset === null || normalizedOffset === 0) {
+  if (normalizedOffset === null) {
     if (!previous || previous.offset === 0) {
       return doc;
     }

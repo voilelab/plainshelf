@@ -8,7 +8,6 @@ import type { Book, PaginatedBooks } from '@/types/book';
 
 const listBooks = vi.fn();
 const getSourcePages = vi.fn();
-const getReadProgress = vi.fn();
 const getReadingActivityRange = vi.fn();
 const getReadHistoryIDs = vi.fn();
 const getLocalReadingEntry = vi.fn();
@@ -16,7 +15,7 @@ const getLocalReadingEntries = vi.fn();
 const rememberedPdfPageCount = vi.fn();
 
 vi.mock('@/providers', () => ({
-  getBookshelfProvider: () => ({ listBooks, getSourcePages, getReadProgress })
+  getBookshelfProvider: () => ({ listBooks, getSourcePages })
 }));
 
 vi.mock('@/storage/readingStats', () => ({
@@ -444,23 +443,38 @@ describe('useDashboardData', () => {
 });
 
 
-it('uses comic page counts for completion, including first and last pages and mobile provider progress', async () => {
+it('uses comic page counts for completion, including first and last pages', async () => {
   listBooks.mockResolvedValue(page([
     makeBook({ id: 'comic', format: 'images', current_source: 'pages' }),
     makeBook({ id: 'unread', format: 'images', current_source: 'pages' })
   ]));
   getReadHistoryIDs.mockResolvedValue(['comic']);
   getSourcePages.mockResolvedValue({ pages: [{}, {}, {}] });
-  getReadProgress.mockResolvedValue({ char_offset: 0 });
+  getLocalReadingEntries.mockResolvedValue({ comic: { offset: 0, at: 10 } });
+  getLocalReadingEntry.mockResolvedValue({ offset: 0, at: 10 });
   const store = useDashboardData();
   await store.fetchDashboardData();
   expect(store.recentReading.value[0].percent).toBe(33);
   expect(store.inProgress.value).toBe(1);
+  expect([...store.startedBookIds.value]).toEqual(['comic']);
   expect(getSourcePages).not.toHaveBeenCalledWith('unread', 'pages');
-  getReadProgress.mockResolvedValue({ char_offset: 2 });
+  getLocalReadingEntries.mockResolvedValue({ comic: { offset: 2, at: 20 } });
+  getLocalReadingEntry.mockResolvedValue({ offset: 2, at: 20 });
   await store.fetchDashboardData();
   expect(store.recentReading.value[0].percent).toBe(100);
   expect(store.inProgress.value).toBe(0);
+});
+
+it('does not count a comic without a reading record, even when the history lists it', async () => {
+  listBooks.mockResolvedValue(page([makeBook({ id: 'unread', format: 'images', current_source: 'pages' })]));
+  getReadHistoryIDs.mockResolvedValue(['unread']);
+  getSourcePages.mockResolvedValue({ pages: [{}, {}, {}] });
+  const store = useDashboardData();
+  await store.fetchDashboardData();
+
+  expect(store.inProgress.value).toBe(0);
+  expect(store.recentReading.value[0].percent).toBeNull();
+  expect(store.startedBookIds.value.size).toBe(0);
 });
 
 describe('pdf progress', () => {
@@ -494,6 +508,15 @@ describe('pdf progress', () => {
       ['unknown', null]
     ]);
     expect(getSourcePages).not.toHaveBeenCalled();
+  });
+
+  it('counts a pdf left on its first page', async () => {
+    getLocalReadingEntries.mockResolvedValue({ middle: { offset: 0, at: 30 } });
+    const store = useDashboardData();
+    await store.fetchDashboardData();
+
+    expect(store.inProgress.value).toBe(1);
+    expect([...store.startedBookIds.value]).toEqual(['middle']);
   });
 
   it('counts a middle-page pdf but not one at its last page', async () => {

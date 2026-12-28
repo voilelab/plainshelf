@@ -77,6 +77,7 @@ export interface ReadingProgress {
   file_path?: string;
   char_offset: number;
   percent?: number;
+  unread?: boolean;
 }
 
 export interface BookContent {

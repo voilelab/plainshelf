@@ -6,6 +6,7 @@ import { getReadHistoryIDs } from '@/storage/readHistory';
 import { getLocalReadingEntries, getLocalReadingEntry } from '@/storage/readingProgress';
 import type { ProgressEntry } from '@/storage/readingProgress';
 import type { Book } from '@/types/book';
+import { isPagedFormat } from '@/types/source';
 import { mapWithConcurrency } from '@/utils/concurrency';
 import { comicReadingPercent } from '@/utils/comicProgress';
 import { rememberedPdfPageCount } from '@/utils/pdfPageCounts';
@@ -32,6 +33,10 @@ function estimateReadingPercent(offset: number, charCount: number | undefined): 
   }
   const ratio = (offset / charCount) * 100;
   return Math.min(100, Math.max(0, Math.round(ratio)));
+}
+
+function hasStarted(book: Book, entry: ProgressEntry | undefined): entry is ProgressEntry {
+  return entry !== undefined && (isPagedFormat(book.format) || entry.offset > 0);
 }
 
 function pdfPageCount(book: Book): number | null {
@@ -62,7 +67,6 @@ export function useDashboardData() {
   const loading = ref(false);
   const error = ref('');
   const readingActivity = ref<Record<string, number>>({});
-  const comicOffsets = ref<Record<string, number>>({});
   const comicPageCounts = ref<Record<string, number>>({});
   const readingProgress = ref<Record<string, ProgressEntry>>({});
   const recentReading = ref<RecentReadingItem[]>([]);
@@ -76,8 +80,8 @@ export function useDashboardData() {
   const inProgress = computed<number>(() => {
     let count = 0;
     for (const book of books.value) {
-      const entry = book.id in comicOffsets.value ? { offset: comicOffsets.value[book.id] } : readingProgress.value[book.id];
-      if (!entry || (book.format !== 'images' && entry.offset <= 0)) {
+      const entry = readingProgress.value[book.id];
+      if (!hasStarted(book, entry)) {
         continue;
       }
       if (book.format === 'images') {
@@ -155,16 +159,9 @@ export function useDashboardData() {
       .slice(0, RECENTLY_ADDED_LIMIT)
   );
 
-  const startedBookIds = computed<Set<string>>(() => {
-    const ids = new Set<string>();
-    for (const [id, entry] of Object.entries(readingProgress.value)) {
-      if (entry && entry.offset > 0) {
-        ids.add(id);
-      }
-    }
-    for (const id of Object.keys(comicOffsets.value)) ids.add(id);
-    return ids;
-  });
+  const startedBookIds = computed<Set<string>>(
+    () => new Set(books.value.filter((book) => hasStarted(book, readingProgress.value[book.id])).map((book) => book.id))
+  );
 
   const currentStreak = computed<number>(() => {
     const cursor = new Date();
@@ -187,12 +184,12 @@ export function useDashboardData() {
   });
 
   function recentReadingPercent(book: Book, entry: ProgressEntry | null): number | null {
+    if (!entry) return null;
     if (book.format === 'images') {
       return book.id in comicPageCounts.value
-        ? comicReadingPercent(comicOffsets.value[book.id] ?? 0, comicPageCounts.value[book.id])
+        ? comicReadingPercent(entry.offset, comicPageCounts.value[book.id])
         : null;
     }
-    if (!entry) return null;
     if (book.format === 'pdf') {
       const pageCount = pdfPageCount(book);
       return pageCount ? comicReadingPercent(entry.offset, pageCount) : null;
@@ -250,19 +247,12 @@ export function useDashboardData() {
         readingProgress.value = {};
       }
       comicPageCounts.value = {};
-      comicOffsets.value = {};
       const comics = data.items.filter((book) => book.format === 'images');
-      const historyIDs = new Set(comics.length ? await getReadHistoryIDs().catch(() => []) : []);
-      const startedComics = comics.filter((book) => book.current_source &&
-        (historyIDs.has(book.id) || book.id in readingProgress.value));
+      const startedComics = comics.filter((book) => book.current_source && book.id in readingProgress.value);
       await mapWithConcurrency(startedComics, 3, async (book) => {
         try {
-          const provider = getBookshelfProvider();
-          const [pages, progress] = await Promise.all([
-            provider.getSourcePages(book.id, book.current_source!), provider.getReadProgress(book.id)
-          ]);
-          comicPageCounts.value[book.id] = pages.pages.length;
-          comicOffsets.value[book.id] = progress.char_offset;
+          const { pages } = await getBookshelfProvider().getSourcePages(book.id, book.current_source!);
+          comicPageCounts.value[book.id] = pages.length;
         } catch {
         }
       });
