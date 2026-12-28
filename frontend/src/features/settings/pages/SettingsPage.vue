@@ -40,6 +40,7 @@
 
       <TabsContent value="reading" class="settings-tab-content">
         <ReaderLaunchPanel
+          v-if="!isMobileRuntime()"
           :value="readerLaunchMode"
           :disabled="loading || saving"
           @change="onReaderLaunchModeChange"

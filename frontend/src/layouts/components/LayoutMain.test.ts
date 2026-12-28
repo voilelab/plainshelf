@@ -43,7 +43,7 @@ async function render(path: string, props: Record<string, unknown> = {}) {
   });
   await router.push(path);
   const { host } = mount(LayoutMain, {
-    props: { narrow: true, drawerOpen: false, hasActiveShelf: true, currentFolder: undefined, ...props },
+    props: { narrow: true, drawerOpen: false, hasActiveShelf: true, booting: false, currentFolder: undefined, ...props },
     plugins: [router]
   });
   return { host, topbar: host.querySelector<HTMLElement>('.topbar-stub')! };

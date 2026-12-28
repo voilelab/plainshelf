@@ -18,7 +18,7 @@
         <h2>{{ t('downloads.title') }}</h2>
         <p>{{ t('downloads.description') }}</p>
       </div>
-      <button type="button" class="button" :disabled="loading" @click="loadEntries">
+      <button v-if="error" type="button" class="button" @click="loadEntries">
         {{ t('common.retry') }}
       </button>
     </header>
@@ -34,13 +34,10 @@
         <span class="downloads-overview-label">{{ t('downloads.overview.totalSizeLabel') }}</span>
         <span class="downloads-overview-value">{{ formatBytes(totalSizeBytes) }}</span>
       </div>
-      <div class="downloads-overview-row">
+      <div v-if="freeStorageBytes !== null" class="downloads-overview-row">
         <span class="downloads-overview-label">{{ t('downloads.overview.deviceStorageLabel') }}</span>
-        <span v-if="storageEstimate && storageEstimate.supported" class="downloads-overview-value">
-          {{ t('downloads.overview.storageUsed', { used: formatBytes(storageEstimate.usage ?? 0), quota: formatBytes(storageEstimate.quota ?? 0) }) }}
-        </span>
-        <span v-else class="downloads-overview-value downloads-overview-muted">
-          {{ t('downloads.overview.storageUnsupported') }}
+        <span class="downloads-overview-value">
+          {{ t('downloads.overview.storageFree', { free: formatBytes(freeStorageBytes) }) }}
         </span>
       </div>
     </section>
@@ -93,7 +90,6 @@ import { useRouter } from 'vue-router';
 import BookCoverImg from '@/components/BookCoverImg.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import { getBookshelfProvider } from '@/providers';
-import type { StorageEstimateResult } from '@/providers/platformCapabilities';
 import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import type { DownloadedBookEntry } from '@/providers/bookshelfProvider';
 import type { Book } from '@/types/book';
@@ -106,7 +102,7 @@ const router = useRouter();
 const { t } = useI18n();
 
 const entries = ref<DownloadedBookEntry[]>([]);
-const storageEstimate = ref<StorageEstimateResult | null>(null);
+const freeStorageBytes = ref<number | null>(null);
 const loading = ref(false);
 const error = ref('');
 const deleteTarget = ref<Book | null>(null);
@@ -125,20 +121,28 @@ const totalSizeBytes = computed(() =>
 
 useDocumentTitle(() => [t('downloads.title'), t('app.name')]);
 
+async function readFreeStorageBytes(): Promise<number | null> {
+  try {
+    return (await getPlatformCapabilities().getFreeStorageBytes?.()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadEntries(): Promise<void> {
   loading.value = true;
   error.value = '';
 
   try {
     const provider = getBookshelfProvider();
-    const [nextEntries, nextEstimate] = await Promise.all([
+    const [nextEntries, nextFreeBytes] = await Promise.all([
       useShelfCapabilities().download.value
         ? provider.listDownloadedBookEntries?.() ?? Promise.resolve([])
         : Promise.resolve([]),
-      getPlatformCapabilities().getStorageEstimate?.() ?? Promise.resolve({ supported: false })
+      readFreeStorageBytes()
     ]);
     entries.value = nextEntries;
-    storageEstimate.value = nextEstimate;
+    freeStorageBytes.value = nextFreeBytes;
   } catch (err) {
     error.value = err instanceof Error ? err.message : t('downloads.list.loadFailed');
   } finally {
@@ -214,6 +218,7 @@ onMounted(() => {
 .downloads-overview {
   display: grid;
   gap: 8px;
+  padding: 16px;
 }
 
 .downloads-overview-row {
@@ -230,11 +235,6 @@ onMounted(() => {
 
 .downloads-overview-value {
   font-weight: 600;
-}
-
-.downloads-overview-muted {
-  color: var(--muted);
-  font-weight: 400;
 }
 
 .downloads-list {

@@ -304,6 +304,19 @@ describe('MainLayout folders', () => {
 });
 
 describe('MainLayout shelf notices', () => {
+  it('does not call the shelf missing while the server mode is still unknown', async () => {
+    let releaseMode: (value: boolean) => void = () => {};
+    api.getReadOnlyMode.mockReturnValue(new Promise<boolean>((resolve) => { releaseMode = resolve; }));
+
+    const { host } = await mountLayout();
+    expect(host.querySelector('.no-shelf-panel')?.textContent).toBe('Loading shelves...');
+
+    releaseMode(false);
+    await flush();
+    expect(host.querySelector('.no-shelf-panel')).toBeNull();
+    expect(host.querySelector('.routed-page')).not.toBeNull();
+  });
+
   it('replaces the page with a settings link when no shelf is configured', async () => {
     api.listShelves.mockResolvedValue([]);
 

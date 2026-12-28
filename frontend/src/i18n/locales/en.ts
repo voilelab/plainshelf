@@ -739,6 +739,7 @@ const en = {
   },
   adminLogs: {
     title: 'Logs',
+    refresh: 'Refresh',
     description: 'Select a log source and date to inspect the log file content.',
     name: 'Name',
     date: 'Date',
@@ -1409,8 +1410,7 @@ const en = {
       count: '{count} downloaded',
       totalSizeLabel: 'Total size',
       deviceStorageLabel: 'Device storage',
-      storageUsed: '{used} / {quota} used',
-      storageUnsupported: 'This device does not support storage estimates.'
+      storageFree: '{free} free'
     },
     list: {
       loading: 'Loading downloaded books...',

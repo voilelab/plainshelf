@@ -51,6 +51,7 @@
           :narrow="isNarrowViewport"
           :drawer-open="drawerOpen"
           :has-active-shelf="hasActiveShelf"
+          :booting="booting"
           :current-folder="currentFolder"
           @toggle-drawer="drawerOpen = !drawerOpen"
         />
@@ -62,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
 import BookBatchProgressModal from '@/components/BookBatchProgressModal.vue';
 import MobileTabBar from '@/components/MobileTabBar.vue';
@@ -102,11 +103,16 @@ const { currentFolder } = folderManagement;
 const { loaded: shelvesLoaded, selectedShelfID, ensureShelvesLoaded } = useShelvesStore();
 const { fetchServerMode } = useServerMode();
 const { layoutClass: shelfBackdropClass, layoutStyle: shelfBackdropStyle } = useShelfBackdrop();
+const booting = ref(true);
 const hasActiveShelf = computed(() => shelvesLoaded.value && selectedShelfID.value.length > 0);
 
 onMounted(async () => {
-  await fetchServerMode();
-  await ensureShelvesLoaded();
+  try {
+    await fetchServerMode();
+    await ensureShelvesLoaded();
+  } finally {
+    booting.value = false;
+  }
 
   if (!hasActiveShelf.value) {
     return;

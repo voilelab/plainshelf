@@ -32,6 +32,7 @@ interface LocalShelfPlugin {
     token: string;
     shelves: Array<{ id: string; name: string; url: string }>;
   }>;
+  freeSpace(): Promise<{ bytes: number }>;
   listShelves(): Promise<{ shelves: LocalShelfInfo[] }>;
   createShelf(options: { name: string }): Promise<{ id: string }>;
   renameShelf(options: { id: string; name: string }): Promise<void>;

@@ -41,7 +41,7 @@ The implemented migration from the optional methods formerly on `BookshelfProvid
 | `supportsServerMode` (removed) | — | Every backend now has a Go server to answer `/api/mode` |
 | `filtersNsfwOnDevice`, `localNsfwMarks` | mobile, pCloud | Still used by `EmbeddedPCloudReader` for the device preference and offline filtering |
 | `coversMustBeFetchedAsBlob` | mobile | Platform boolean, retained on Android: direct WebView image requests bypass CapacitorHttp and can be blocked as mixed content |
-| `getStorageEstimate` | mobile | Platform interface |
+| `getStorageEstimate` | mobile | Platform interface, replaced by `getFreeStorageBytes` |
 | `openLocalBookFiles`, `importBookFromLocalPath` | desktop | Platform interface |
 | `openDesktopFolder`, `openDesktopBookFolder`, `openDesktopShelfFolder`, `openDesktopShelfDirectory` | desktop | Platform interface, renamed without `Desktop` |
 | `openDesktopReader` | desktop | Platform interface |
@@ -163,7 +163,7 @@ interface PlatformCapabilities {
   openSourceExternally?(bookId: string, sourceId: string): Promise<ExternalOpenResult>; // code: NO_APP, LAUNCH_FAILED or NEEDS_CONNECTION
   externalOpenUsesCopy?: boolean;
   openExternalUrl?(url: string): Promise<void>;
-  getStorageEstimate?(): Promise<StorageEstimateResult>;
+  getFreeStorageBytes?(): Promise<number>;
 
   // Rendering workarounds.
   coversMustBeFetchedAsBlob?: boolean;
@@ -179,7 +179,7 @@ in one place instead of spread over the provider.
 |---|---|---|---|
 | Server (browser) | absent: shelves come only from the YAML file | absent | browser `window.open` |
 | Desktop (Wails) | Wails bindings | Wails bindings | Wails `Browser.OpenURL` |
-| Android (Capacitor) | absent from the shared desktop management form; the mobile entry editor uses its existing Go plugin | Documents export, opening files in other apps, storage estimate, blob covers | Capacitor `Browser` (browser preview uses `window.open`) |
+| Android (Capacitor) | absent from the shared desktop management form; the mobile entry editor uses its existing Go plugin | Documents export, opening files in other apps, free storage, blob covers | Capacitor `Browser` (browser preview uses `window.open`) |
 | wasm demo | host page (`shelves.js`): browser storage and picked folders | folder picker in Chromium | `window.open` |
 
 **None of this goes over the HTTP API.** Shelf management stays a host

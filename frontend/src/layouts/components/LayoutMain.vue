@@ -16,7 +16,7 @@
 
     <div ref="pageArea" class="page-area" :class="{ 'page-area-tabbar': isMobileShell }">
       <RouterView v-if="canShowRouteContent" />
-      <ShelfUnavailablePanel v-else />
+      <ShelfUnavailablePanel v-else :booting="booting" />
     </div>
   </div>
 </template>
@@ -36,6 +36,7 @@ const props = defineProps<{
   narrow: boolean;
   drawerOpen: boolean;
   hasActiveShelf: boolean;
+  booting: boolean;
   currentFolder: string | undefined;
 }>();
 const emit = defineEmits<{ 'toggle-drawer': [] }>();
