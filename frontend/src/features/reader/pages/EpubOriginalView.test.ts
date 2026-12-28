@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '../../../../testing/mount';
+import { screenBackdrop } from '@/composables/useScreenBackdrop';
 import EpubOriginalView from './EpubOriginalView.vue';
 
 const mocks = vi.hoisted(() => ({
@@ -46,6 +47,11 @@ describe('EpubOriginalView', () => {
     viewerEvents().onRelocated({ cfi: 'new-cfi', href: 'ch1.xhtml' });
     expect(mocks.save).toHaveBeenCalledWith('book', 'epub', 'new-cfi');
     expect(host.textContent).toContain('may look different');
+  });
+
+  it('is a dark page to the system bars', async () => {
+    await openPage();
+    expect(screenBackdrop.value).toBe('dark');
   });
 
   it('turns pages with the arrow that points forward in the book', async () => {

@@ -96,6 +96,11 @@
 }
 
 :root {
+  --safe-area-block: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  --safe-area-inline: calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+}
+
+:root {
   --motion-fast: 120ms;
   --motion-medium: 150ms;
   --motion-slow: 200ms;

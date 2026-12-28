@@ -45,6 +45,7 @@ import ChapterModal from '@/features/reader/components/ChapterModal.vue';
 import { useReaderSettings } from '@/features/reader/composables/useReaderSettings';
 import { openEpubViewer, type EpubTocEntry, type EpubViewer } from '@/features/reader/utils/epubViewer';
 import { useBookActions } from '@/composables/useBookActions';
+import { useScreenBackdrop } from '@/composables/useScreenBackdrop';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
 import { useI18n } from '@/i18n';
@@ -74,6 +75,8 @@ const currentTocIndex = computed(() =>
   toc.value.findIndex((entry) => entry.target.split('#')[0] === currentHref.value)
 );
 let generation = 0;
+
+useScreenBackdrop(() => 'dark');
 
 useDocumentTitle(() => [title.value, 'PlainShelf']);
 

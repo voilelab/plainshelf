@@ -161,7 +161,7 @@ function failureReason(code: string): string {
   display: grid;
   gap: 14px;
   padding: 18px;
-  width: min(520px, calc(100vw / var(--app-zoom, 1) - 32px));
+  width: min(520px, calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px));
 }
 
 .external-images-modal h2 {

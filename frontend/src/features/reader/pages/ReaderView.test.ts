@@ -27,6 +27,8 @@ const series = vi.hoisted(() => ({
   nextBook: undefined as unknown as Ref<unknown>
 }));
 
+const settings = vi.hoisted(() => ({ theme: undefined as unknown as Ref<string> }));
+
 const runtime = vi.hoisted(() => ({ reader: false, mobilePresentation: false }));
 const router = vi.hoisted(() => ({
   back: vi.fn(),
@@ -108,11 +110,13 @@ vi.mock('@/features/reader/composables/useReaderSettings', async () => {
   const actual = await vi.importActual<
     typeof import('@/features/reader/composables/useReaderSettings')
   >('@/features/reader/composables/useReaderSettings');
+  settings.theme = ref('light');
   return {
     ...actual,
     useReaderSettings: () => ({
       fontSize: ref(20),
       fontFamily: ref('system'),
+      theme: settings.theme,
       isAtMinFontSize: ref(false),
       isAtMaxFontSize: ref(false),
       increaseFontSize: vi.fn(),
@@ -243,6 +247,7 @@ vi.mock('@/features/reader/components/FontSelectionModal.vue', () => ({
 
 import ReaderView from './ReaderView.vue';
 import { useReaderTypography } from '@/features/reader/composables/useReaderTypography';
+import { screenBackdrop } from '@/composables/useScreenBackdrop';
 import { setReadingMode } from '@/composables/usePageTurnPreference';
 
 let mounted: { app: App; host: HTMLElement } | null = null;
@@ -288,6 +293,7 @@ beforeEach(() => {
   reader.book.value = null;
   bookActions.downloadBook.mockReset();
   reader.bookFormat.value = 'txt';
+  settings.theme.value = 'light';
   reader.pageDirection.value = 'ltr';
   reader.currentSectionIndex.value = 1;
   reader.sections.value = [{}, {}, {}];
@@ -298,6 +304,33 @@ afterEach(() => {
   mounted?.host.remove();
   mounted = null;
   document.body.innerHTML = '';
+});
+
+describe('ReaderView screen backdrop', () => {
+  it.each([
+    ['txt', 'light', 'light'],
+    ['txt', 'sepia', 'light'],
+    ['txt', 'dark', 'dark'],
+    ['images', 'light', 'dark'],
+    ['pdf', 'light', 'dark'],
+    ['file', 'dark', 'light']
+  ])('for a %s book in the %s theme is %s', async (format, theme, backdrop) => {
+    reader.bookFormat.value = format;
+    settings.theme.value = theme;
+    mount();
+    await flush();
+
+    expect(screenBackdrop.value).toBe(backdrop);
+  });
+
+  it('returns to the app theme after leaving', async () => {
+    settings.theme.value = 'dark';
+    mount();
+    await flush();
+    mounted?.app.unmount();
+
+    expect(screenBackdrop.value).toBe('light');
+  });
 });
 
 describe('ReaderView navigation chrome', () => {

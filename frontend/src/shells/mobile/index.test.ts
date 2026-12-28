@@ -12,7 +12,8 @@ const h = vi.hoisted(() => ({
   settle: vi.fn(),
   settleFiles: vi.fn(),
   native: false,
-  removeStaleOpenedCopies: vi.fn()
+  removeStaleOpenedCopies: vi.fn(),
+  installSystemBars: vi.fn()
 }));
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => h.native } }));
@@ -48,6 +49,7 @@ vi.mock('@/providers/movedReadingData', () => ({ settleMovedReadingData: h.settl
 vi.mock('@/providers/progressFiles', () => ({ settleProgressFiles: h.settleFiles }));
 vi.mock('@/providers/shell', () => ({ registerShell: h.registerShell }));
 vi.mock('./deviceDocumentStorage', () => ({ createMobileDeviceDocumentStorage: vi.fn() }));
+vi.mock('./systemBars', () => ({ installSystemBars: h.installSystemBars }));
 vi.mock('./backButton', () => ({ installBackButton: vi.fn() }));
 vi.mock('./shelfInfo', () => ({ activeMobileShelfInfo: vi.fn() }));
 vi.mock('./routerGuard', () => ({ installMobileRouterGuards: vi.fn() }));
@@ -114,6 +116,17 @@ describe('installMobileShell', () => {
     await installMobileShell();
 
     expect(h.removeStaleOpenedCopies).toHaveBeenCalledTimes(cleanups);
+  });
+
+  it.each([
+    ['styles', true, 1],
+    ['leaves', false, 0]
+  ])('%s the system bars when native is %s', async (_verb, native, installs) => {
+    h.native = native;
+    h.installSystemBars.mockClear();
+    await installMobileShell();
+
+    expect(h.installSystemBars).toHaveBeenCalledTimes(installs);
   });
 
   it('settles moved reading data once the shell provides its device storage', async () => {

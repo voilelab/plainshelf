@@ -22,6 +22,8 @@ const { default: ReaderLayout } = await import('./ReaderLayout.vue');
 const { useWriteAccess } = await import('@/composables/useWriteAccess');
 const { useShelvesStore } = await import('@/composables/useShelvesStore');
 const { useServerMode } = await import('@/composables/useServerMode');
+const { screenBackdrop } = await import('@/composables/useScreenBackdrop');
+const { useAppTheme } = await import('@/composables/useAppTheme');
 const { setActiveShelfID } = await import('@/api/client');
 
 const { shelves, loaded, selectedShelfID } = useShelvesStore();
@@ -57,6 +59,18 @@ afterEach(() => {
   mounted?.unmount();
   mounted = null;
   document.body.innerHTML = '';
+});
+
+describe('ReaderLayout screen backdrop', () => {
+  it('stays light around its pages when the app theme is dark', () => {
+    listShelvesMock.mockResolvedValue([]);
+    useAppTheme().setTheme('dark');
+    mount();
+    expect(screenBackdrop.value).toBe('light');
+    mounted?.unmount();
+    expect(screenBackdrop.value).toBe('dark');
+    useAppTheme().setTheme('system');
+  });
 });
 
 describe('ReaderLayout shelf state', () => {

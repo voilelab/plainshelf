@@ -27,6 +27,7 @@ import { settleMovedReadingData } from '@/providers/movedReadingData';
 import { settleProgressFiles } from '@/providers/progressFiles';
 import { registerShell } from '@/providers/shell';
 import { installBackButton } from './backButton';
+import { installSystemBars } from './systemBars';
 import { createMobileDeviceDocumentStorage } from './deviceDocumentStorage';
 import { activeMobileShelfInfo } from './shelfInfo';
 import { adoptLocalShelves } from './adoptLocalShelves';
@@ -48,7 +49,10 @@ function isUsableEmbeddedEntry(entry: ShelfEntry | null): entry is PCloudShelfEn
 export async function installMobileShell(): Promise<void> {
   await initMobileConfig();
   await adoptLocalShelves();
-  if (Capacitor.isNativePlatform()) void removeStaleOpenedCopies();
+  if (Capacitor.isNativePlatform()) {
+    void removeStaleOpenedCopies();
+    installSystemBars();
+  }
   const active = getActiveShelfEntry();
   const isLocal = active?.type === 'local';
   const wrapsRemote = !isLocal && !isUsableEmbeddedEntry(active);

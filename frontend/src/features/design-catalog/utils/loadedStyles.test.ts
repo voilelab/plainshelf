@@ -4,7 +4,7 @@ import '@/styles.css';
 import css from '@/styles.css?raw';
 import { loadedColorTokens, loadedFontSizes } from './loadedStyles';
 
-const NOT_COLORS = /^--(font|shadow$|z|motion|ease)(-|$)|^--mobile-tab-bar-height$/;
+const NOT_COLORS = /^--(font|shadow$|z|motion|ease|safe-area)(-|$)|^--mobile-tab-bar-height$/;
 
 let extra: HTMLStyleElement | null = null;
 

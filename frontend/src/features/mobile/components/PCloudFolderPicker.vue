@@ -168,13 +168,13 @@ onBeforeUnmount(close);
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  width: min(480px, calc(100vw / var(--app-zoom, 1) - 32px));
+  width: min(480px, calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px));
   /* Capped rather than fixed: a folder with three children gets a short dialog,
      while a long listing scrolls inside the list instead of pushing the confirm
      button off the bottom of a phone screen. First line is the fallback for
      engines without dvh. */
-  max-height: min(560px, calc(100vh / var(--app-zoom, 1) - 64px));
-  max-height: min(560px, calc(100dvh / var(--app-zoom, 1) - 64px));
+  max-height: min(560px, calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 64px));
+  max-height: min(560px, calc(100dvh / var(--app-zoom, 1) - var(--safe-area-block) - 64px));
   box-sizing: border-box;
 }
 
