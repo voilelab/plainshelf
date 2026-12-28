@@ -106,7 +106,7 @@ function onKeydown(event: KeyboardEvent): void {
 <style scoped src="../styles/reader-modal.css"></style>
 <style scoped>
 .reader-search-dialog {
-  width: min(calc(100vw / var(--app-zoom, 1) - 32px), 560px);
+  width: min(calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px), 560px);
   grid-template-rows: auto auto minmax(0, 1fr);
 }
 

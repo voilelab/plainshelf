@@ -70,11 +70,11 @@ function onPointerDownOutside(event: Event): void {
 
 .base-dialog-content {
   position: fixed;
-  top: 50%;
-  left: 50%;
+  top: calc(50% + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2);
+  left: calc(50% + (env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2);
   transform: translate(-50%, -50%);
   z-index: var(--z-modal);
-  max-width: calc(100vw / var(--app-zoom, 1) - 32px);
-  max-height: calc(100vh / var(--app-zoom, 1) - 32px);
+  max-width: calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px);
+  max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px);
 }
 </style>

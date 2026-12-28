@@ -207,6 +207,7 @@ import ReaderSearchBar from '@/features/reader/components/ReaderSearchBar.vue';
 import ReaderSearchDialog from '@/features/reader/components/ReaderSearchDialog.vue';
 import SeriesEndCard from '@/features/reader/components/SeriesEndCard.vue';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
+import { useScreenBackdrop } from '@/composables/useScreenBackdrop';
 import { setCoverFromPage } from '@/composables/setCoverFromPage';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
@@ -323,6 +324,10 @@ const {
   setFontFamily,
   setTheme
 } = useReaderSettings(defaultFontSize);
+useScreenBackdrop(() => {
+  if (isPagedFormat(bookFormat.value)) return 'dark';
+  return theme.value === 'dark' && !isFileFormat(bookFormat.value) ? 'dark' : 'light';
+});
 const { typography } = useReaderTypography();
 const { t } = useI18n();
 const readingHeartbeat = useReadingHeartbeat(() => id.value);

@@ -74,6 +74,78 @@ export const CONTRACTS = [
     why: 'The tab bar grows by the bottom inset, so a notice above it has to move up by the same amount.'
   },
   {
+    name: 'BaseDialog fits between the top and bottom system bars',
+    file: 'src/components/BaseDialog.vue',
+    selector: '.base-dialog-content',
+    property: 'max-height',
+    must: /var\(--safe-area-block\)/,
+    why: 'Android draws its status and navigation bars over the WebView, on top of the dialog buttons.'
+  },
+  {
+    name: 'BaseDialog fits beside a system bar on either side',
+    file: 'src/components/BaseDialog.vue',
+    selector: '.base-dialog-content',
+    property: 'max-width',
+    must: /var\(--safe-area-inline\)/,
+    why: 'In landscape the Android navigation buttons sit on the left or right, on top of the dialog.'
+  },
+  {
+    name: 'BaseDialog is centered between the top and bottom system bars',
+    file: 'src/components/BaseDialog.vue',
+    selector: '.base-dialog-content',
+    property: 'top',
+    must: /env\(safe-area-inset-top/,
+    why: 'Centering on the full screen pushes a tall dialog under the larger of the two bars.'
+  },
+  {
+    name: 'BaseDialog is centered beside a system bar on either side',
+    file: 'src/components/BaseDialog.vue',
+    selector: '.base-dialog-content',
+    property: 'left',
+    must: /env\(safe-area-inset-left/,
+    why: 'Centering on the full screen pushes a wide dialog under the navigation buttons in landscape.'
+  },
+  {
+    name: 'BaseAlertDialog fits between the top and bottom system bars',
+    file: 'src/components/BaseAlertDialog.vue',
+    selector: '.base-alert-dialog-content',
+    property: 'max-height',
+    must: /var\(--safe-area-block\)/,
+    why: 'Android draws its status and navigation bars over the WebView, on top of the dialog buttons.'
+  },
+  {
+    name: 'BaseAlertDialog fits beside a system bar on either side',
+    file: 'src/components/BaseAlertDialog.vue',
+    selector: '.base-alert-dialog-content',
+    property: 'max-width',
+    must: /var\(--safe-area-inline\)/,
+    why: 'In landscape the Android navigation buttons sit on the left or right, on top of the dialog.'
+  },
+  {
+    name: 'BaseAlertDialog is centered between the top and bottom system bars',
+    file: 'src/components/BaseAlertDialog.vue',
+    selector: '.base-alert-dialog-content',
+    property: 'top',
+    must: /env\(safe-area-inset-top/,
+    why: 'Centering on the full screen pushes a tall dialog under the larger of the two bars.'
+  },
+  {
+    name: 'BaseAlertDialog is centered beside a system bar on either side',
+    file: 'src/components/BaseAlertDialog.vue',
+    selector: '.base-alert-dialog-content',
+    property: 'left',
+    must: /env\(safe-area-inset-left/,
+    why: 'Centering on the full screen pushes a wide dialog under the navigation buttons in landscape.'
+  },
+  {
+    name: 'the source editor clears the system bars',
+    file: 'src/features/sources/pages/EditBookSourcesPage.vue',
+    selector: '.source-editor-page',
+    property: 'padding',
+    must: /env\(safe-area-inset-top/,
+    why: 'The page fills the screen without MainLayout, so nothing else moves its back button below the status bar.'
+  },
+  {
     name: 'keyboard focus shows a themed ring',
     file: 'src/styles.css',
     selector: ':focus-visible',

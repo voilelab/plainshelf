@@ -696,6 +696,8 @@ watch(
   min-height: 0;
   overflow: hidden;
   box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
   display: flex;
   flex-direction: column;
   background: var(--surface);

@@ -3,7 +3,7 @@
   display: grid;
   gap: 10px;
   width: min(100%, 560px);
-  max-height: calc(100vh / var(--app-zoom, 1) - 32px);
+  max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px);
   overflow: hidden;
   padding: 16px;
 }
@@ -17,7 +17,7 @@
      against an indefinite parent and lets the grid collapse toward its
      min-content width (the Latin "Noto …" labels), cramping the CJK text.
      A viewport-based width keeps it definite. */
-  width: min(calc(100vw / var(--app-zoom, 1) - 32px), 620px);
+  width: min(calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px), 620px);
   overflow: auto;
 }
 
@@ -232,7 +232,7 @@
   display: grid;
   gap: 8px;
   overflow: auto;
-  max-height: calc(100vh / var(--app-zoom, 1) - 170px);
+  max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 170px);
   padding-right: 2px;
 }
 
@@ -313,6 +313,6 @@
   }
 
   .chapter-modal-list {
-    max-height: calc(100vh / var(--app-zoom, 1) - 190px);
+    max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 190px);
   }
 }

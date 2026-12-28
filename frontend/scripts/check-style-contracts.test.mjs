@@ -22,6 +22,19 @@ const DASHBOARD_PAGE = 'src/features/dashboard/pages/DashboardPage.vue';
 const LIBRARY_PAGE = 'src/features/library/pages/LibraryPage.vue';
 const BOOK_DETAIL = 'src/features/library/components/BookDetail.vue';
 const BOOK_CARD = 'src/components/BookCardView.vue';
+const DIALOG = 'src/components/BaseDialog.vue';
+const ALERT_DIALOG = 'src/components/BaseAlertDialog.vue';
+const SOURCE_EDITOR = 'src/features/sources/pages/EditBookSourcesPage.vue';
+
+const dialogStyle = (selector) => `<style scoped>
+${selector} {
+  top: calc(50% + env(safe-area-inset-top, 0px));
+  left: calc(50% + env(safe-area-inset-left, 0px));
+  max-width: calc(100vw - var(--safe-area-inline));
+  max-height: calc(100vh - var(--safe-area-block));
+}
+</style>
+`;
 
 /** A tree that honours every contract, for a test to break one field of. */
 function healthyTree() {
@@ -81,6 +94,12 @@ function healthyTree() {
 `,
     [BOOK_CARD]: `<style scoped>
 .book-card-title { font-family: var(--font-display); }
+</style>
+`,
+    [DIALOG]: dialogStyle('.base-dialog-content'),
+    [ALERT_DIALOG]: dialogStyle('.base-alert-dialog-content'),
+    [SOURCE_EDITOR]: `<style scoped>
+.source-editor-page { padding: env(safe-area-inset-top, 0px) 0 0; }
 </style>
 `,
     [COMIC_READER]: `<style scoped>

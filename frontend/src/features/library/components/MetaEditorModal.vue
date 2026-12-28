@@ -358,8 +358,8 @@ function fieldText(field: BookFormField, values: BookFormFields): string {
 .metadata-editor-modal {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  width: min(860px, calc(100vw / var(--app-zoom, 1) - 32px));
-  max-height: calc(100vh / var(--app-zoom, 1) - 32px);
+  width: min(860px, calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px));
+  max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px);
   overflow: hidden;
 }
 
@@ -475,8 +475,8 @@ function fieldText(field: BookFormField, values: BookFormFields): string {
 
 @media (max-width: 520px) {
   .metadata-editor-modal {
-    width: calc(100vw / var(--app-zoom, 1) - 16px);
-    max-height: calc(100vh / var(--app-zoom, 1) - 16px);
+    width: calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 16px);
+    max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 16px);
   }
 
   .metadata-editor-header {
