@@ -14,7 +14,7 @@
           </ContextMenuItem>
         </template>
         <template v-else>
-          <ContextMenuItem class="reka-menu-item" @select="emit('read', bookId)">
+          <ContextMenuItem v-if="isReadableFormat(format)" class="reka-menu-item" @select="emit('read', bookId)">
             {{ t('bookCollection.contextMenu.read') }}
           </ContextMenuItem>
           <ContextMenuItem class="reka-menu-item" @select="emit('activate', { id: bookId, metaKey: false, ctrlKey: false, shiftKey: false })">
@@ -59,10 +59,12 @@ import {
   ContextMenuTrigger
 } from 'reka-ui';
 import type { BookActivation } from '@/types/bookSelection';
+import { isReadableFormat } from '@/types/source';
 import { useI18n } from '@/i18n';
 
 defineProps<{
   bookId: string;
+  format?: string;
   selectedIds: ReadonlySet<string>;
   canOpenBookFolder: boolean;
   readOnly: boolean;

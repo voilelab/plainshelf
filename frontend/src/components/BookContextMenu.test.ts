@@ -48,6 +48,11 @@ describe.each(VIEWS)('book context menu in the %s view', (_name, view, row) => {
     expect(await rightClickFirst(view, row, { readOnly: true })).toEqual(['Read', 'Open Detail', 'Download']);
   });
 
+  it('omits reading for a book that can only be downloaded', async () => {
+    expect(await rightClickFirst(view, row, { books: [{ ...books[0], format: 'file' }] }))
+      .toEqual(['Open Detail', 'Download', 'Edit', 'Delete']);
+  });
+
   it('offers batch actions on a book inside a multi-selection', async () => {
     expect(await rightClickFirst(view, row, { selectedIds: new Set(['book-1', 'book-2']) }))
       .toEqual(['Move', 'Move to trash']);

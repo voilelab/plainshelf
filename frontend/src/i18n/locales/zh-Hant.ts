@@ -1036,6 +1036,11 @@ const zhHant = {
       continue: '繼續上次的進度',
       reread: '已讀完'
     },
+    fileOnly: {
+      sectionLabel: '檔案操作',
+      title: '這種格式無法在 PlainShelf 閱讀',
+      hint: '這裡保存的是原始檔案，請存下後用其他程式開啟。'
+    },
     actions: {
       startReading: '開始閱讀',
       continueReading: '繼續閱讀 · {percent}%',
