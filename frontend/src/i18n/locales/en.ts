@@ -1220,7 +1220,7 @@ const en = {
   bookCollection: {
     noFolder: 'No folder',
     noDate: 'No date',
-    noSummary: 'No summary',
+    volume: '#{index}',
     loadingBooks: 'Loading books...',
     shelfInitializing: 'Shelf is loading, please wait...',
     shelfUnreachable: 'The shelf is taking too long to respond. It may be unavailable (e.g. SMB mount disconnected).',

@@ -22,6 +22,7 @@
               :book-id="item.book.id"
               :cover-url="item.book.cover_url"
               :alt="item.book.title"
+              :series-index="item.book.series?.index"
               class="recent-reading-cover"
             />
             <p class="recent-reading-book-title" :title="item.book.title">{{ item.book.title }}</p>
@@ -136,7 +137,7 @@ const now = Date.now();
   aspect-ratio: 2 / 3;
   background: var(--surface-sunken);
   border-radius: 6px;
-  object-fit: cover;
+  object-fit: contain;
   width: 100%;
 }
 

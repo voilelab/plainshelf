@@ -14,6 +14,7 @@
             :book-id="book.id"
             :cover-url="book.cover_url"
             :alt="book.title"
+            :series-index="book.series?.index"
             class="recently-added-cover"
           />
           <p class="recently-added-book-title" :title="book.title">{{ book.title }}</p>
@@ -96,7 +97,7 @@ const viewAllTo: RouteLocationRaw = {
   aspect-ratio: 2 / 3;
   background: var(--surface-sunken);
   border-radius: 6px;
-  object-fit: cover;
+  object-fit: contain;
   width: 100%;
 }
 

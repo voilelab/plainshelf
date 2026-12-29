@@ -18,6 +18,7 @@
         :book-id="currentBook.id"
         :cover-url="currentBook.cover_url"
         :alt="currentBook.title"
+        :series-index="currentBook.series?.index"
         class="random-book-cover"
       />
       <div class="random-book-info">

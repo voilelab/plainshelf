@@ -1,8 +1,6 @@
 import { effectScope, nextTick, ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import bookcover from '@/assets/bookcover.svg';
-
 const { getBookCoverMock, getBookCoverUrlMock, coversMustBeFetchedAsBlobMock, capability } =
   vi.hoisted(() => ({
     getBookCoverMock: vi.fn(),
@@ -58,7 +56,7 @@ describe('useCoverSrc', () => {
     await flush();
     await nextTick();
 
-    expect(result.src.value.startsWith('blob:')).toBe(true);
+    expect(result.src.value?.startsWith('blob:')).toBe(true);
     expect(getBookCoverMock).toHaveBeenCalledWith('book-mobile-1');
     expect(getBookCoverUrlMock).not.toHaveBeenCalled();
 
@@ -104,14 +102,14 @@ describe('useCoverSrc', () => {
     await flush();
     await nextTick();
     const firstSrc = result.src.value;
-    expect(firstSrc.startsWith('blob:')).toBe(true);
+    expect(firstSrc?.startsWith('blob:')).toBe(true);
 
     cacheKey.value = 2;
     await nextTick();
     await flush();
     await nextTick();
 
-    expect(result.src.value.startsWith('blob:')).toBe(true);
+    expect(result.src.value?.startsWith('blob:')).toBe(true);
     expect(result.src.value).not.toBe(firstSrc);
     expect(getBookCoverMock).toHaveBeenCalledTimes(2);
 
@@ -141,7 +139,7 @@ describe('useCoverSrc', () => {
     await flush();
     await nextTick();
 
-    expect(resultA.src.value.startsWith('blob:')).toBe(true);
+    expect(resultA.src.value?.startsWith('blob:')).toBe(true);
     expect(resultB.src.value).toBe(resultA.src.value);
     expect(getBookCoverMock).toHaveBeenCalledTimes(1);
 
@@ -152,7 +150,7 @@ describe('useCoverSrc', () => {
     expect(revokeSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back to bookcover when the cover fetch fails (mobile)', async () => {
+  it('has no src when the cover fetch fails (mobile)', async () => {
     coversMustBeFetchedAsBlobMock.mockReturnValue(true);
     getBookCoverMock.mockRejectedValue(new Error('network error'));
 
@@ -168,12 +166,12 @@ describe('useCoverSrc', () => {
     await flush();
     await nextTick();
 
-    expect(result.src.value).toBe(bookcover);
+    expect(result.src.value).toBeNull();
 
     scope.stop();
   });
 
-  it('handleError resets src back to bookcover', async () => {
+  it('handleError clears src', async () => {
     coversMustBeFetchedAsBlobMock.mockReturnValue(true);
     getBookCoverMock.mockResolvedValue(new Blob(['ok'], { type: 'image/png' }));
 
@@ -188,10 +186,10 @@ describe('useCoverSrc', () => {
 
     await flush();
     await nextTick();
-    expect(result.src.value.startsWith('blob:')).toBe(true);
+    expect(result.src.value?.startsWith('blob:')).toBe(true);
 
     result.handleError();
-    expect(result.src.value).toBe(bookcover);
+    expect(result.src.value).toBeNull();
 
     scope.stop();
   });
@@ -201,7 +199,7 @@ describe('useCoverSrc', () => {
     getBookCoverUrlMock.mockReturnValue('http://localhost:20000/api/shelves/s/books/b/cover');
 
     const scope = effectScope();
-    let src!: { value: string };
+    let src!: { value: string | null };
     scope.run(() => {
       ({ src } = useCoverSrc(
         () => 'b',
