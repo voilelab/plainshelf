@@ -171,9 +171,12 @@ describe('MainLayout sidebar', () => {
     expect(host.querySelector('.sidebar-inner')).not.toBeNull();
     expect(host.querySelector('.sidebar-rail-nav')).toBeNull();
 
+    expect(host.querySelector('.topbar .brand')?.classList.contains('brand-in-sidebar')).toBe(true);
+
     byLabel('Collapse sidebar').click();
     await flush();
 
+    expect(host.querySelector('.topbar .brand')?.classList.contains('brand-in-sidebar')).toBe(false);
     expect(host.querySelector('.sidebar-inner')).toBeNull();
     expect(host.querySelector('.sidebar')?.classList.contains('sidebar-rail')).toBe(true);
     const rail = [...host.querySelectorAll('.sidebar-rail-nav a')].map((el) => el.getAttribute('aria-label'));
@@ -209,7 +212,7 @@ describe('MainLayout sidebar', () => {
     const { host } = await mountLayout();
 
     const sections = [...host.querySelectorAll('.sidebar-section')].map((el) => el.getAttribute('aria-label'));
-    expect(sections).toEqual(['Shelf', 'READING', 'FOLDERS', 'MAINTENANCE', 'ADMIN']);
+    expect(sections).toEqual(['Shelf', 'Library', 'Folders', 'Manage']);
     const links = [...host.querySelectorAll('.sidebar-inner a.sidebar-nav-item')].map((el) => el.getAttribute('href'));
     expect(links).toEqual([
       '/home', '/read-history', '/series', '/trash', '/duplicates', '/similar', '/admin/logs', '/settings'

@@ -50,6 +50,7 @@
         <LayoutMain
           :narrow="isNarrowViewport"
           :drawer-open="drawerOpen"
+          :brand-in-sidebar="!isRailSidebar && !isNarrowViewport"
           :has-active-shelf="hasActiveShelf"
           :booting="booting"
           :current-folder="currentFolder"

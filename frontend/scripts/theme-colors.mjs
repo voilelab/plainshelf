@@ -46,13 +46,16 @@ export const CONTRAST_PAIRS = [
   { fg: '--text-emphasis', bg: '--surface-sunken', min: AA_TEXT },
   { fg: '--surface-strong', bg: '--text', min: AA_TEXT },
   { fg: '--accent-text', bg: '--accent-soft', min: AA_TEXT },
-  { fg: '--accent-text', bg: '--accent-tint', min: AA_TEXT },
   { fg: '--danger-ink', bg: '--danger-soft', min: AA_TEXT },
   { fg: '--success-text', bg: '--success-soft', min: AA_TEXT },
   { fg: '--info-text', bg: '--info-soft', min: AA_TEXT },
   { fg: '--warning-text', bg: '--warning-soft', min: AA_TEXT },
   { fg: '--on-accent', bg: '--danger-strong', min: AA_TEXT },
   { fg: '--on-accent', bg: '--warning-strong', min: AA_TEXT },
+  { fg: '--sidebar-active-text', bg: '--sidebar-active-bg', min: AA_TEXT },
+  { fg: '--sidebar-text', bg: '--sidebar-hover-bg', min: AA_TEXT },
+  { fg: '--sidebar-muted', bg: '--sidebar-hover-bg', min: AA_TEXT },
+  { fg: '--accent-text', bg: '--accent-tint', min: AA_TEXT },
   { fg: '--accent', bg: '--accent-soft', min: DISTINGUISHABLE },
   ...['--bg', '--surface', '--surface-subtle', '--surface-sunken', '--surface-strong', '--button-bg'].map((bg) => ({
     fg: '--focus-border',
@@ -64,10 +67,7 @@ export const CONTRAST_PAIRS = [
 function shelfBackdropPairs(tokens) {
   return [...tokens.keys()]
     .filter((name) => name.startsWith('--shelf-backdrop-') && name !== '--shelf-backdrop-scrim')
-    .flatMap((bg) => [
-      ...['--text', '--text-emphasis', '--text-subtle'].map((fg) => ({ fg, bg, min: AA_TEXT })),
-      { fg: '--muted', bg, min: DISTINGUISHABLE }
-    ]);
+    .flatMap((bg) => ['--text', '--sidebar-text', '--sidebar-muted'].map((fg) => ({ fg, bg, min: AA_TEXT })));
 }
 
 const READER_CONTRAST_PAIRS = ['--reader-ink', '--reader-heading', '--reader-ink-soft', '--reader-muted'].map(

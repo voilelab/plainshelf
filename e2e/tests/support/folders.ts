@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export function foldersNav(page: Page): Locator {
+function foldersNav(page: Page): Locator {
   return page.getByRole('navigation', { name: 'Folders', exact: true });
 }
 
@@ -13,7 +13,7 @@ export async function expandFoldersSection(page: Page): Promise<void> {
   if ((await toggle.getAttribute('aria-expanded')) === 'false') {
     await toggle.click();
   }
-  await expect(foldersNav(page)).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
 export function folderRow(page: Page, name: string): Locator {
@@ -65,14 +65,15 @@ export async function openFolderContextMenu(page: Page, name: string): Promise<v
   await folderRow(page, name).click({ button: 'right' });
 }
 
-function allBooksRow(page: Page): Locator {
-  return foldersNav(page)
+export function allBooksRow(page: Page): Locator {
+  return page
+    .locator('.sidebar')
     .locator('.sidebar-nav-item')
     .filter({ has: page.getByRole('button', { name: 'All books', exact: true }) });
 }
 
 export async function selectAllBooks(page: Page): Promise<void> {
-  await foldersNav(page).getByRole('button', { name: 'All books', exact: true }).click();
+  await page.locator('.sidebar').getByRole('button', { name: 'All books', exact: true }).click();
 }
 
 export async function selectNoFolder(page: Page): Promise<void> {

@@ -139,16 +139,14 @@ const en = {
     previousPage: 'Previous page',
     nextPage: 'Next page',
     sections: {
-      folders: 'FOLDERS',
-      reading: 'READING',
-      maintenance: 'MAINTENANCE',
-      admin: 'ADMIN'
+      library: 'Library',
+      folders: 'Folders',
+      manage: 'Manage'
     },
     sectionToggleLabels: {
+      library: 'Toggle sidebar library',
       folders: 'Toggle sidebar folders',
-      reading: 'Toggle sidebar history',
-      maintenance: 'Toggle sidebar maintenance',
-      admin: 'Toggle sidebar administration'
+      manage: 'Toggle sidebar management'
     },
     folderOrder: {
       up: 'Move up',
@@ -278,6 +276,8 @@ const en = {
     },
     shelf: {
       label: 'Shelf',
+      editable: 'Editable',
+      readOnly: 'Read-only',
       remote: 'Remote',
       loading: 'Loading shelves...',
       empty: 'No shelves configured',

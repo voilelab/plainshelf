@@ -16,7 +16,7 @@ import {
 export const SIDEBAR_RESIZE_HIT_AREA_MARGINS = { coarse: 12, fine: 6 };
 export const RAIL_SIDEBAR_WIDTH = 48;
 const DEFAULT_EXPANDED_SIDEBAR_WIDTH = 240;
-const SIDEBAR_SECTION_KEYS = ['folders', 'reading', 'maintenance', 'admin'] as const;
+const SIDEBAR_SECTION_KEYS = ['library', 'folders', 'manage'] as const;
 export type SidebarSectionKey = (typeof SIDEBAR_SECTION_KEYS)[number];
 
 export function useSidebarLayout() {
@@ -27,10 +27,9 @@ export function useSidebarLayout() {
   const isRailSidebar = computed(() => sidebarMode.value === 'rail');
   const lastExpandedSidebarWidth = ref<number | null>(getStoredSidebarExpandedWidth());
   const collapsedSidebarSections = reactive<Record<SidebarSectionKey, boolean>>({
+    library: false,
     folders: false,
-    reading: false,
-    maintenance: false,
-    admin: false
+    manage: false
   });
 
   const isNarrowViewport = useIsNarrowViewport();

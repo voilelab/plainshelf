@@ -24,6 +24,11 @@ const DARK = `
   --text-emphasis: #cbd3de;
   --focus-border: #5d93e6;
   --accent-text: #8cb6ff;
+  --sidebar-active-bg: #3b3020;
+  --sidebar-active-text: #e6c58a;
+  --sidebar-hover-bg: #26221d;
+  --sidebar-text: #cdc6ba;
+  --sidebar-muted: #a8a195;
   --accent-soft: #1a2a43;
   --accent-tint: #203558;
   --danger-ink: #ffb4ab;
@@ -103,6 +108,11 @@ function tokens(dark = DARK, systemDark = DARK, readerDark = READER_DARK, palett
   --text-emphasis: #334155;
   --focus-border: #2f7ae5;
   --accent-text: #1e3a8a;
+  --sidebar-active-bg: #e3d7bf;
+  --sidebar-active-text: #7a5418;
+  --sidebar-hover-bg: #e9e1d1;
+  --sidebar-text: #4f4a42;
+  --sidebar-muted: #655e53;
   --accent-soft: #eff6ff;
   --accent-tint: #dbeafe;
   --danger-ink: #991b1b;
@@ -334,14 +344,11 @@ describe('contrastRatio', () => {
 });
 
 describe('shelf backdrop swatches', () => {
-  const SIDEBAR_TEXT = '  --text-emphasis: #334155;\n  --text-subtle: #556273;\n';
-  const DARK_SIDEBAR_TEXT = '  --text-emphasis: #cbd3de;\n  --text-subtle: #a7b1bf;\n';
-
   function withSwatch(light, dark) {
-    const darkBlock = DARK + DARK_SIDEBAR_TEXT + dark;
+    const darkBlock = DARK + dark;
     return tokens(darkBlock, darkBlock).replace(
       '  --z-modal: 80;\n',
-      `${SIDEBAR_TEXT}${light}  --shelf-backdrop-scrim: rgb(233 237 242 / 0.7);\n  --z-modal: 80;\n`
+      `${light}  --shelf-backdrop-scrim: rgb(233 237 242 / 0.7);\n  --z-modal: 80;\n`
     );
   }
 
@@ -359,6 +366,6 @@ describe('shelf backdrop swatches', () => {
       '  --shelf-backdrop-sky: #8a9bb0;\n  --shelf-backdrop-scrim: rgb(13 17 23 / 0.72);\n'
     );
     const found = await findThemeViolations(await tree({ 'src/styles.css': css }));
-    expect(found).toContain('dark: --text-subtle #a7b1bf on --shelf-backdrop-sky #8a9bb0 is 1.31:1, want at least 4.5:1');
+    expect(found).toContainEqual(expect.stringContaining('dark: --sidebar-muted #a8a195 on --shelf-backdrop-sky #8a9bb0'));
   });
 });

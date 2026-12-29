@@ -2,16 +2,18 @@
   <button
     type="button"
     class="sidebar-section-toggle"
+    :class="{ 'sidebar-section-collapsed': collapsed }"
     :aria-label="t(`layout.sectionToggleLabels.${section}`)"
     :aria-expanded="!collapsed"
     :aria-controls="`sidebar-section-${section}`"
   >
     <span class="sidebar-section-title" aria-hidden="true">{{ t(`layout.sections.${section}`) }}</span>
-    <span class="sidebar-section-toggle-icon" aria-hidden="true">{{ collapsed ? '▸' : '▾' }}</span>
+    <Icon class="sidebar-section-toggle-icon" :name="collapsed ? 'chevron-right' : 'chevron-down'" />
   </button>
 </template>
 
 <script setup lang="ts">
+import Icon from '@/components/Icon.vue';
 import { useI18n } from '@/i18n';
 import type { SidebarSectionKey } from '@/layouts/composables/useSidebarLayout';
 
@@ -27,23 +29,37 @@ const { t } = useI18n();
 .sidebar-section-toggle {
   align-items: center;
   background: transparent;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 6px;
-  color: var(--text-subtle);
+  color: var(--sidebar-muted);
   cursor: pointer;
   display: flex;
   flex: 1;
   gap: 4px;
-  justify-content: space-between;
   min-height: 28px;
   min-width: 0;
-  padding: 0 4px 0 0;
+  padding: 0 10px;
   text-align: left;
 }
 
-.sidebar-section-toggle:hover {
-  background: var(--surface-sunken);
-  border-color: var(--border);
+.sidebar-section-title {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+
+.sidebar-section-toggle-icon {
+  flex: 0 0 auto;
+  height: 14px;
+  opacity: 0;
+  transition: opacity var(--motion-medium) var(--ease-standard);
+  width: 14px;
+}
+
+.sidebar-section-toggle:hover .sidebar-section-toggle-icon,
+.sidebar-section-toggle:focus-visible .sidebar-section-toggle-icon,
+.sidebar-section-collapsed .sidebar-section-toggle-icon {
+  opacity: 1;
 }
 
 .sidebar-section-toggle:focus-visible {
@@ -51,14 +67,13 @@ const { t } = useI18n();
   outline-offset: 2px;
 }
 
-.sidebar-section-toggle .sidebar-section-title {
-  flex: 1;
-}
+@media (hover: none) {
+  .sidebar-section-toggle {
+    min-height: 40px;
+  }
 
-.sidebar-section-toggle-icon {
-  color: var(--muted);
-  flex: 0 0 auto;
-  font-size: 12px;
-  line-height: 1;
+  .sidebar-section-toggle-icon {
+    opacity: 1;
+  }
 }
 </style>

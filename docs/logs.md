@@ -7,8 +7,7 @@ its configuration names. The desktop app writes to
 
 ## Reading a log
 
-Open **Settings → Logs** in the sidebar's admin section to pick a log by name
-and date.
+Open **Logs** in the sidebar's **Manage** section to pick a log by name and date.
 
 The page shows the **end** of the file, not all of it. A log file grows for as
 long as the day lasts, and every HTTP request adds a line, so a busy day can

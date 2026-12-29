@@ -1,136 +1,122 @@
 <template>
-  <button
-    class="collapse-btn"
-    type="button"
-    :aria-label="rail ? t('layout.expandSidebar') : t('layout.collapseSidebar')"
-    @click="emit('toggle-mode')"
-  >
-    {{ rail ? '→' : '←' }}
-  </button>
+  <template v-if="showRailNav">
+    <SidebarRailNav :items="railNavItems" />
+    <div class="sidebar-rail-footer">
+      <SidebarModeButton :rail="rail" @click="emit('toggle-mode')" />
+    </div>
+  </template>
 
-  <SidebarRailNav v-if="showRailNav" :items="railNavItems" />
+  <div v-else class="sidebar-inner" @dragover="onDragOver" @dragleave="onDragLeave" @drop="stop">
+    <div class="sidebar-layout">
+      <div class="sidebar-top">
+        <AppBrand class="sidebar-brand" aria-hidden="true" />
+        <SidebarShelfPicker :picker="shelfPicker" />
+      </div>
 
-  <div v-else class="sidebar-inner">
-    <SidebarShelfPicker :picker="shelfPicker" />
-
-    <template v-if="hasActiveShelf">
-      <div class="sidebar-nav-divider" role="presentation"></div>
-
-      <SidebarFoldableSection
-        nav
-        section="reading"
-        :collapsed="collapsedSections.reading"
-        @toggle="emit('toggle-section', 'reading')"
-      >
-        <RouterLink
-          to="/home"
-          class="sidebar-nav-item"
-          exact-active-class="active"
-        >
-          <SidebarNavIcon name="dashboard" />
-          <span>{{ t('layout.dashboard') }}</span>
-        </RouterLink>
-        <RouterLink
-          v-if="!isMobileShell"
-          to="/read-history"
-          class="sidebar-nav-item"
-          exact-active-class="active"
-        >
-          <SidebarNavIcon name="recently-read" />
-          <span>{{ t('layout.recentlyRead') }}</span>
-        </RouterLink>
-        <RouterLink
-          to="/series"
-          class="sidebar-nav-item"
-          :class="{ active: onSeriesRoute }"
-        >
-          <SidebarNavIcon name="series" />
-          <span>{{ t('layout.series') }}</span>
-        </RouterLink>
-        <RouterLink
-          v-if="libraryEditingAvailable"
-          to="/trash"
-          class="sidebar-nav-item"
-          exact-active-class="active"
-        >
-          <SidebarNavIcon name="trash" />
-          <span>{{ t('layout.trash') }}</span>
-        </RouterLink>
-      </SidebarFoldableSection>
-
-      <div class="sidebar-nav-divider" role="presentation"></div>
-
-      <SidebarFolderSection
-        :collapsed="collapsedSections.folders"
-        :folder-management="folderManagement"
-        @toggle="emit('toggle-section', 'folders')"
-      />
-
-      <template v-if="libraryEditingAvailable">
-        <div class="sidebar-nav-divider" role="presentation"></div>
-
+      <div class="sidebar-scroll">
         <SidebarFoldableSection
+          v-if="hasActiveShelf || showDownloads"
           nav
-          section="maintenance"
-          :collapsed="collapsedSections.maintenance"
-          @toggle="emit('toggle-section', 'maintenance')"
+          section="library"
+          :collapsed="collapsedSections.library"
+          @toggle="emit('toggle-section', 'library')"
         >
-          <RouterLink
-            v-for="item in MAINTENANCE_NAV_ITEMS"
-            :key="item.key"
-            :to="item.to"
-            class="sidebar-nav-item"
-            exact-active-class="active"
-          >
-            <SidebarNavIcon v-if="item.icon" :name="item.icon" />
-            <span>{{ t(item.labelKey) }}</span>
-          </RouterLink>
-        </SidebarFoldableSection>
-      </template>
-    </template>
-
-    <template v-if="hasDownloadsStore && !isMobileShell">
-      <div class="sidebar-nav-divider" role="presentation"></div>
-      <section class="sidebar-section" :aria-label="t('layout.downloads')">
-        <nav class="sidebar-nav-list" :aria-label="t('layout.downloads')">
-          <RouterLink to="/downloads" class="sidebar-nav-item" exact-active-class="active">
+          <template v-if="hasActiveShelf">
+            <SidebarAllBooksRow
+              :active="route.name === 'library' && !currentFolder"
+              :read-only="!writesEnabled"
+              @select="onSelectFolder('')"
+              @create-folder="openCreateFolderModal('/')"
+              @move-book="onMoveBook"
+              @move-folder="onMoveFolder"
+            />
+            <RouterLink to="/home" class="sidebar-nav-item" exact-active-class="active">
+              <SidebarNavIcon name="dashboard" />
+              <span>{{ t('layout.dashboard') }}</span>
+            </RouterLink>
+            <RouterLink
+              v-if="!isMobileShell"
+              to="/read-history"
+              class="sidebar-nav-item"
+              exact-active-class="active"
+            >
+              <SidebarNavIcon name="recently-read" />
+              <span>{{ t('layout.recentlyRead') }}</span>
+            </RouterLink>
+            <RouterLink to="/series" class="sidebar-nav-item" :class="{ active: onSeriesRoute }">
+              <SidebarNavIcon name="series" />
+              <span>{{ t('layout.series') }}</span>
+            </RouterLink>
+          </template>
+          <RouterLink v-if="showDownloads" to="/downloads" class="sidebar-nav-item" exact-active-class="active">
             <SidebarNavIcon name="downloads" />
             <span>{{ t('layout.downloads') }}</span>
           </RouterLink>
-        </nav>
-      </section>
-    </template>
+          <RouterLink
+            v-if="hasActiveShelf && libraryEditingAvailable"
+            to="/trash"
+            class="sidebar-nav-item"
+            exact-active-class="active"
+          >
+            <SidebarNavIcon name="trash" />
+            <span>{{ t('layout.trash') }}</span>
+          </RouterLink>
+        </SidebarFoldableSection>
 
-    <template v-if="!isMobileShell">
-      <div class="sidebar-nav-divider" role="presentation"></div>
+        <SidebarFolderSection
+          v-if="hasActiveShelf"
+          :collapsed="collapsedSections.folders"
+          :folder-management="folderManagement"
+          @toggle="emit('toggle-section', 'folders')"
+        />
 
-      <SidebarFoldableSection
-        nav
-        section="admin"
-        :collapsed="collapsedSections.admin"
-        @toggle="emit('toggle-section', 'admin')"
-      >
+        <SidebarFoldableSection
+          v-if="hasActiveShelf && (libraryEditingAvailable || showLogs)"
+          nav
+          section="manage"
+          :collapsed="collapsedSections.manage"
+          @toggle="emit('toggle-section', 'manage')"
+        >
+          <template v-if="libraryEditingAvailable">
+            <RouterLink
+              v-for="item in MAINTENANCE_NAV_ITEMS"
+              :key="item.key"
+              :to="item.to"
+              class="sidebar-nav-item"
+              exact-active-class="active"
+            >
+              <SidebarNavIcon v-if="item.icon" :name="item.icon" />
+              <span>{{ t(item.labelKey) }}</span>
+            </RouterLink>
+          </template>
+          <RouterLink v-if="showLogs" to="/admin/logs" class="sidebar-nav-item" exact-active-class="active">
+            <SidebarNavIcon name="logs" />
+            <span>{{ t('layout.adminLogs') }}</span>
+          </RouterLink>
+        </SidebarFoldableSection>
+      </div>
+
+      <div class="sidebar-footer" :class="{ 'sidebar-footer-mode-only': isMobileShell }">
         <RouterLink
-          v-if="hasActiveShelf && serverAdminAvailable"
-          to="/admin/logs"
-          class="sidebar-nav-item"
+          v-if="!isMobileShell"
+          to="/settings"
+          class="sidebar-nav-item sidebar-footer-link"
           exact-active-class="active"
         >
-          <SidebarNavIcon name="logs" />
-          <span>{{ t('layout.adminLogs') }}</span>
-        </RouterLink>
-        <RouterLink to="/settings" class="sidebar-nav-item" exact-active-class="active">
           <SidebarNavIcon name="settings" />
           <span>{{ t('layout.settings') }}</span>
         </RouterLink>
-      </SidebarFoldableSection>
-    </template>
+        <SidebarModeButton class="sidebar-footer-mode" :rail="rail" @click="emit('toggle-mode')" />
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import AppBrand from '@/components/AppBrand.vue';
+import SidebarAllBooksRow from '@/components/SidebarAllBooksRow.vue';
 import SidebarNavIcon from '@/components/SidebarNavIcon.vue';
 import SidebarRailNav, { type SidebarRailItem } from '@/components/SidebarRailNav.vue';
 import { useBookStore } from '@/composables/useBookStore';
@@ -140,8 +126,10 @@ import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useI18n } from '@/i18n';
 import SidebarFoldableSection from '@/layouts/components/SidebarFoldableSection.vue';
 import SidebarFolderSection from '@/layouts/components/SidebarFolderSection.vue';
+import SidebarModeButton from '@/layouts/components/SidebarModeButton.vue';
 import SidebarShelfPicker from '@/layouts/components/SidebarShelfPicker.vue';
 import type { FolderManagement } from '@/layouts/composables/useFolderManagement';
+import { useDragAutoScroll } from '@/layouts/composables/useDragAutoScroll';
 import { useShelfPicker } from '@/layouts/composables/useShelfPicker';
 import type { SidebarSectionKey } from '@/layouts/composables/useSidebarLayout';
 import { getBookshelfProvider, isMobileRuntime } from '@/providers';
@@ -164,13 +152,17 @@ const route = useRoute();
 const router = useRouter();
 const { fetchBooks } = useBookStore();
 const { fetchFolders } = useFolderStore();
-const { libraryEditingAvailable, serverAdminAvailable } = useWriteAccess();
+const { libraryEditingAvailable, serverAdminAvailable, writesEnabled } = useWriteAccess();
+const { currentFolder, onSelectFolder, openCreateFolderModal, onMoveBook, onMoveFolder } = props.folderManagement;
+const { onDragOver, onDragLeave, stop } = useDragAutoScroll();
 
 const hasDownloadsStore = computed(() =>
   useShelfCapabilities().download.value && Boolean(getBookshelfProvider().listDownloadedBookEntries)
 );
 
 const isMobileShell = isMobileRuntime();
+const showDownloads = computed(() => hasDownloadsStore.value && !isMobileShell);
+const showLogs = computed(() => serverAdminAvailable.value && !isMobileShell);
 
 const onSeriesRoute = computed(() => route.name === 'series-list' || route.name === 'series-detail');
 const railNavItems = computed<SidebarRailItem[]>(() => {
@@ -203,36 +195,77 @@ const shelfPicker = useShelfPicker({
 </script>
 
 <style scoped>
-.collapse-btn {
-  align-items: center;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  font-size: 12px;
-  font-weight: 700;
-  height: 24px;
-  justify-content: center;
-  margin: 12px auto 0;
-  width: 24px;
-}
-
-.collapse-btn:hover {
-  background: var(--surface-sunken);
-}
-
 .sidebar-inner {
+  container: sidebar / size;
   flex: 1;
   min-height: 0;
-  min-width: 176px;
+}
+
+.sidebar-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 16px;
+}
+
+.sidebar-top {
+  flex: none;
+}
+
+.sidebar-brand {
+  min-height: 66px;
+  padding-left: 9px;
+}
+
+.sidebar-scroll {
+  flex: 1;
+  margin: 0 -16px;
+  min-height: 0;
   overflow-y: auto;
-  padding: 8px;
+  padding: 0 16px 12px;
+  scrollbar-width: thin;
+}
+
+.sidebar-footer {
+  align-items: center;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 10px 0;
+}
+
+.sidebar-footer-link {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-footer-mode {
+  margin-left: auto;
+}
+
+.sidebar-rail-footer {
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+@container sidebar (max-height: 440px) {
+  .sidebar-layout {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .sidebar-scroll {
+    overflow: visible;
+  }
 }
 
 @media (max-width: 768px) {
-  .collapse-btn {
+  .sidebar-footer-mode,
+  .sidebar-footer-mode-only {
     display: none;
   }
 }

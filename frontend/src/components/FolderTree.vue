@@ -1,37 +1,12 @@
 <template>
-  <nav class="sidebar-nav-list" :aria-label="t('layout.foldersNavLabel')">
+  <nav ref="root" class="sidebar-nav-list" :aria-label="t('layout.foldersNavLabel')">
     <p v-if="orderError" role="alert">{{ orderError }}</p>
-    <ContextMenuRoot>
-      <ContextMenuTrigger as-child :disabled="readOnly">
-        <div
-          class="sidebar-nav-item"
-          :class="{ active: !selected, 'drop-target': isRootDropTarget }"
-          @dragover.prevent="onRootDragOver"
-          @dragenter.prevent="onRootDragEnter"
-          @dragleave="onRootDragLeave"
-          @drop="onRootDrop"
-        >
-          <span class="tree-toggle-placeholder" aria-hidden="true"></span>
-          <button type="button" class="sidebar-nav-item-label" @click="emit('select', '')">
-            {{ t('library.allBooks') }}
-          </button>
-          <span class="sidebar-nav-count">{{ totalBookCount }}</span>
-        </div>
-      </ContextMenuTrigger>
-      <ContextMenuPortal>
-        <ContextMenuContent class="reka-menu">
-          <ContextMenuItem class="reka-menu-item" @select="emit('create-folder', '/')">
-            {{ t('layout.createFolder.add') }}
-          </ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenuPortal>
-    </ContextMenuRoot>
     <div
       v-if="topLevelBookCount > 0 || selected === ROOT_FOLDER_FILTER"
       class="sidebar-nav-item"
       :class="{ active: selected === ROOT_FOLDER_FILTER }"
     >
-      <span class="tree-toggle-placeholder" aria-hidden="true"></span>
+      <SidebarNavIcon name="no-folder" />
       <button type="button" class="sidebar-nav-item-label" @click="emit('select', ROOT_FOLDER_FILTER)">
         {{ t('bookCollection.noFolder') }}
       </button>
@@ -54,11 +29,9 @@
             v-bind="item.bind"
             as="div"
             class="sidebar-nav-item folder-node"
-            :class="[{ active: isSelected(item.value) }, dropClass(item.value)]"
-            :style="{
-              paddingLeft: `calc(8px + ${(item.level - 1) * 14}px)`,
-              '--drop-indent': `calc(32px + ${(item.level - 1) * 14}px)`
-            }"
+            :class="[{ active: isSelected(item.value), 'folder-node-nested': item.level > 1 }, dropClass(item.value)]"
+            :data-folder-path="item.value.path"
+            :style="{ '--tree-indent': `${(item.level - 1) * indentStep}px`, '--tree-step': `${indentStep}px` }"
             :draggable="canDragFolder()"
             @dragstart="(event: DragEvent) => onDragStart(event, item.value)"
             @drag="onDrag"
@@ -69,6 +42,17 @@
             @drop="(event: DragEvent) => onDrop(event, item.value)"
             @select="() => emit('select', item.value.path)"
           >
+            <span v-if="item.level > 1" class="tree-guide" aria-hidden="true"></span>
+            <FolderIcon :icon="folderIcon(item.value)" />
+            <button
+              type="button"
+              class="sidebar-nav-item-label"
+              :title="item.value.name"
+              @click.stop="emit('select', item.value.path)"
+            >
+              {{ item.value.name }}
+            </button>
+            <span class="sidebar-nav-count">{{ folderBookCount(item.value) }}</span>
             <button
               v-if="hasChildren(item.value)"
               type="button"
@@ -76,19 +60,8 @@
               :aria-label="isExpanded ? 'Collapse folder' : 'Expand folder'"
               @click.stop="handleToggle"
             >
-              {{ isExpanded ? '▼' : '▶' }}
+              <Icon :name="isExpanded ? 'chevron-down' : 'chevron-right'" />
             </button>
-            <span v-else class="tree-toggle-placeholder" aria-hidden="true"></span>
-
-            <FolderIcon :icon="folderIcon(item.value)" />
-            <button
-              type="button"
-              class="sidebar-nav-item-label"
-              @click.stop="emit('select', item.value.path)"
-            >
-              {{ item.value.name }}
-            </button>
-            <span class="sidebar-nav-count">{{ folderBookCount(item.value) }}</span>
           </TreeItem>
         </ContextMenuTrigger>
         <ContextMenuPortal>
@@ -156,7 +129,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -168,6 +141,8 @@ import {
   TreeRoot
 } from 'reka-ui';
 import FolderIcon from './FolderIcon.vue';
+import Icon from './Icon.vue';
+import SidebarNavIcon from './SidebarNavIcon.vue';
 import type { FolderMeta } from '@/api/folders';
 import { useBookStore } from '@/composables/useBookStore';
 import { useI18n } from '@/i18n';
@@ -176,6 +151,7 @@ import { planFolderOrder, type FolderOrderPlacement } from '@/utils/folderOrder'
 import { setFolderSortKey } from '@/api/folders';
 import { getActiveShelfID } from '@/api/client';
 import { useFolderStore } from '@/composables/useFolderStore';
+import { FOLDER_DRAG_MIME, isDragLeavingElement, readDraggedBookIDs } from '@/utils/sidebarDrop';
 
 type FolderNode = {
   name: string;
@@ -209,7 +185,6 @@ const { t } = useI18n();
 const { folderMeta, folderMetaError, fetchFolders, error: folderLoadError } = useFolderStore();
 const savingOrder = ref(false);
 const orderError = ref('');
-const FOLDER_MIME = 'application/x-plainshelf-folder-path';
 const REORDER_EDGE = 0.25;
 type FolderDropPlacement = FolderOrderPlacement | 'into';
 function parentOf(path: string): string {
@@ -265,7 +240,6 @@ async function saveOrder(
 }
 const { books } = useBookStore();
 
-const totalBookCount = computed(() => books.value.length);
 const topLevelBookCount = computed(() => bookCountByFolder.value.get('') ?? 0);
 
 const bookCountByFolder = computed(() => {
@@ -339,13 +313,25 @@ function onDeleteFolder(node: FolderNode): void {
   emit('delete-folder', node.path);
 }
 
+const WIDEST_INDENT_PX = 26;
+const DEEP_INDENT_PX = 18;
+const DEEP_TREE_LEVELS = 4;
+
+function treeDepth(nodes: FolderNode[]): number {
+  return nodes.reduce((depth, node) => Math.max(depth, 1 + treeDepth(node.children)), 0);
+}
+
+const indentStep = computed(() =>
+  treeDepth(props.nodes) >= DEEP_TREE_LEVELS ? DEEP_INDENT_PX : WIDEST_INDENT_PX
+);
+
+const root = useTemplateRef<HTMLElement>('root');
 const expanded = ref<string[]>([]);
-const isRootDropTarget = ref(false);
 const dropIndicator = ref<{ path: string; placement: FolderDropPlacement } | null>(null);
 
 function dropClass(node: FolderNode): string | undefined {
   if (dropIndicator.value?.path !== node.path) return undefined;
-  return dropIndicator.value.placement === 'into' ? 'drop-target' : `drop-${dropIndicator.value.placement}`;
+  return dropIndicator.value.placement === 'into' ? 'sidebar-drop-target' : `drop-${dropIndicator.value.placement}`;
 }
 
 function dropPlacement(event: DragEvent, node: FolderNode, source: string | undefined): FolderDropPlacement {
@@ -375,7 +361,6 @@ function moveDragFolder(payload: { x: number; y: number }): void {
 
 function endDragFolder(): void {
   dragFolder.value = null;
-  isRootDropTarget.value = false;
 }
 
 function emitPointerPosition(event: DragEvent): void {
@@ -395,7 +380,7 @@ function onDragStart(event: DragEvent, node: FolderNode): void {
     return;
   }
 
-  event.dataTransfer?.setData(FOLDER_MIME, node.path);
+  event.dataTransfer?.setData(FOLDER_DRAG_MIME, node.path);
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move';
   }
@@ -423,9 +408,7 @@ function onDragOver(event: DragEvent, node: FolderNode): void {
 }
 
 function onDragLeave(event: DragEvent, node: FolderNode): void {
-  const currentTarget = event.currentTarget;
-  const relatedTarget = event.relatedTarget;
-  if (!(currentTarget instanceof Node) || (relatedTarget instanceof Node && currentTarget.contains(relatedTarget))) {
+  if (!isDragLeavingElement(event)) {
     return;
   }
   if (dropIndicator.value?.path === node.path) {
@@ -441,7 +424,7 @@ function onDrop(event: DragEvent, node: FolderNode): void {
     return;
   }
 
-  const folderPath = event.dataTransfer?.getData(FOLDER_MIME);
+  const folderPath = event.dataTransfer?.getData(FOLDER_DRAG_MIME);
   const placement = dropPlacement(event, node, folderPath);
   if (folderPath && placement !== 'into') {
     void saveOrder(folderPath, node.path, placement);
@@ -465,64 +448,6 @@ function onDrop(event: DragEvent, node: FolderNode): void {
     return;
   }
   emit('move-folder', { folderPath, targetFolder: node.path });
-}
-
-function onRootDragOver(event: DragEvent): void {
-  if (event.clientX !== 0 || event.clientY !== 0) {
-    moveDragFolder({ x: event.clientX, y: event.clientY });
-  }
-}
-
-function onRootDragEnter(): void {
-  isRootDropTarget.value = true;
-}
-
-function onRootDragLeave(event: DragEvent): void {
-  const currentTarget = event.currentTarget;
-  const relatedTarget = event.relatedTarget;
-  if (!(currentTarget instanceof Node) || (relatedTarget instanceof Node && currentTarget.contains(relatedTarget))) {
-    return;
-  }
-  isRootDropTarget.value = false;
-}
-
-function onRootDrop(event: DragEvent): void {
-  isRootDropTarget.value = false;
-
-  if (props.readOnly) {
-    endDragFolder();
-    return;
-  }
-  const draggedBooks = readDraggedBookIDs(event.dataTransfer);
-  if (draggedBooks.ids.length > 0) {
-    emit('move-book', {
-      bookIds: draggedBooks.ids,
-      targetFolder: '/',
-      batch: draggedBooks.batch
-    });
-    endDragFolder();
-    return;
-  }
-
-  const folderPath = event.dataTransfer?.getData(FOLDER_MIME);
-  if (folderPath) {
-    emit('move-folder', { folderPath, targetFolder: '/' });
-  }
-  endDragFolder();
-}
-
-function readDraggedBookIDs(dataTransfer: DataTransfer | null): { ids: string[]; batch: boolean } {
-  if (!dataTransfer) return { ids: [], batch: false };
-  const raw = dataTransfer.getData('application/x-plainshelf-book-ids');
-  if (raw) {
-    try {
-      const ids = JSON.parse(raw);
-      if (Array.isArray(ids)) return { ids: [...new Set(ids.filter((id): id is string => typeof id === 'string' && id.length > 0))], batch: true };
-    } catch {
-    }
-  }
-  const single = dataTransfer.getData('application/x-plainshelf-book-id');
-  return { ids: single ? [single] : [], batch: false };
 }
 
 function expandPath(path: string | undefined): void {
@@ -558,33 +483,63 @@ watch(
   },
   { immediate: true }
 );
+
+watch(
+  () => selectedTreeNode.value?.path,
+  async (path) => {
+    if (!path) return;
+    await nextTick();
+    [...(root.value?.querySelectorAll<HTMLElement>('[data-folder-path]') ?? [])]
+      .find((row) => row.dataset.folderPath === path)
+      ?.scrollIntoView({ block: 'nearest' });
+  },
+  { immediate: true, flush: 'post' }
+);
 </script>
 
 <style scoped>
-
 .folder-tree-root {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 4px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.tree-toggle-placeholder {
-  flex: 0 0 20px;
-  width: 20px;
-}
-
-.drop-target {
-  background: var(--accent-tint);
-  outline: 1px solid var(--accent-outline);
-}
-
 .folder-node {
-  gap: 4px;
-  padding-right: 4px;
+  --tree-offset: min(var(--tree-indent), 45%);
+  padding-left: calc(12px + var(--tree-offset));
   position: relative;
+}
+
+.folder-node-nested {
+  font-size: 14px;
+  gap: 9px;
+}
+
+.folder-node :deep(.folder-icon) {
+  height: 19px;
+  width: 19px;
+}
+
+.folder-node-nested :deep(.folder-icon) {
+  height: 17px;
+  width: 17px;
+}
+
+.tree-guide {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--sidebar-guide) 0 1px,
+    transparent 1px var(--tree-step)
+  );
+  bottom: -2px;
+  left: 21px;
+  pointer-events: none;
+  position: absolute;
+  top: -2px;
+  width: calc(var(--tree-offset) - 4px);
 }
 
 .folder-node.drop-before::before,
@@ -593,47 +548,49 @@ watch(
   border-radius: 2px;
   content: '';
   height: 2px;
-  left: var(--drop-indent);
+  left: calc(12px + var(--tree-offset));
   pointer-events: none;
   position: absolute;
   right: 4px;
 }
 
 .folder-node.drop-before::before {
-  top: -2px;
+  top: -3px;
 }
 
 .folder-node.drop-after::after {
-  bottom: -2px;
-}
-
-.folder-node :deep(.sidebar-nav-item-label) {
-  flex: 1;
-  min-width: 0;
-  width: auto;
-}
-
-.tree-toggle,
-.tree-toggle-placeholder {
-  align-items: center;
-  border: 0;
-  color: var(--text-subtle);
-  display: inline-flex;
-  flex: 0 0 20px;
-  font-size: 11px;
-  height: 20px;
-  justify-content: center;
-  width: 20px;
+  bottom: -3px;
 }
 
 .tree-toggle {
+  align-items: center;
+  align-self: stretch;
   background: transparent;
-  border-radius: 4px;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
   cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 24px;
+  justify-content: center;
+  margin: 0 -8px 0 -8px;
+  padding: 0;
+}
+
+.tree-toggle svg {
+  height: 15px;
+  width: 15px;
 }
 
 .tree-toggle:hover {
-  background: var(--accent-soft);
+  background: var(--sidebar-active-bg);
+}
+
+@media (pointer: coarse) {
+  .tree-toggle {
+    flex-basis: 36px;
+    margin-right: -12px;
+  }
 }
 
 .folder-drag-preview {

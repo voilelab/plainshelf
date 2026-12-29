@@ -54,13 +54,9 @@ const { t } = useI18n();
 }
 
 .sidebar-rail-item {
-  height: 32px;
+  flex: none;
   justify-content: center;
   padding: 0;
-  width: 32px;
-}
-
-.sidebar-rail-item :deep(.sidebar-nav-icon) {
-  margin-right: 0;
+  width: 40px;
 }
 </style>
