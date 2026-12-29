@@ -145,4 +145,10 @@ test('mobile library keeps the download badge inside its row and notices above t
   const incidentBox = await incident.boundingBox();
   expect(incidentBox!.y + incidentBox!.height, 'incident above the tab bar').toBeLessThanOrEqual(tabBarBox!.y);
   expect(toastBox!.y + toastBox!.height, 'toast above the incident').toBeLessThanOrEqual(incidentBox!.y);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await reopenMobileAt(page, baseUrl, '/books');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await page.getByRole('button', { name: 'Expand sidebar' }).click();
+  await expect(page.locator('.sidebar-brand')).toBeVisible();
 });
