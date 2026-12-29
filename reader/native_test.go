@@ -2,22 +2,26 @@ package main
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
 	"testing"
 
+	"github.com/voilelab/plainshelf/internal/nativetext"
+	"github.com/voilelab/plainshelf/internal/preferences"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 type fakeNative struct {
-	dir       string
-	prompts   []uint
-	errors    []string
-	errorWins []uint
-	reloads   []uint
-	focuses   []uint
-	created   []uint
-	current   uint
-	titles    map[uint]string
+	dir         string
+	prompts     []uint
+	errors      []string
+	titlesAsked []string
+	errorWins   []uint
+	reloads     []uint
+	focuses     []uint
+	created     []uint
+	current     uint
+	titles      map[uint]string
 }
 
 func (f *fakeNative) newWindow(title string, prepare func(win uint)) uint {
@@ -31,7 +35,8 @@ func (f *fakeNative) newWindow(title string, prepare func(win uint)) uint {
 
 func (f *fakeNative) currentWindow() uint { return f.current }
 
-func (f *fakeNative) openDirectory(win uint, _ string) (string, error) {
+func (f *fakeNative) openDirectory(win uint, title string) (string, error) {
+	f.titlesAsked = append(f.titlesAsked, title)
 	f.prompts = append(f.prompts, win)
 	return f.dir, nil
 }
@@ -172,7 +177,7 @@ func TestApplicationMenuOpenBook(t *testing.T) {
 	application.New(application.Options{Name: "PlainShelf Reader"})
 	app, native := newTestApp(t)
 	win := launchBook(t, app, "")
-	specs := applicationMenu(app)
+	specs := applicationMenu(app, nativetext.Text{})
 
 	for _, spec := range specs {
 		for _, item := range spec.items {
@@ -186,11 +191,42 @@ func TestApplicationMenuOpenBook(t *testing.T) {
 			if !slices.Equal(native.prompts, []uint{win}) {
 				t.Fatalf("Open Book prompts = %v, want one on the current window %d", native.prompts, win)
 			}
-			if _, err := toWailsMenu(specs); err != nil {
+			if _, err := toWailsMenu(specs, nativetext.Text{}); err != nil {
 				t.Fatalf("toWailsMenu: %v", err)
 			}
 			return
 		}
 	}
 	t.Fatal("Open Book menu item not found")
+}
+
+func TestNativeTextFollowsLocale(t *testing.T) {
+	for _, tc := range []struct {
+		locale, file, open, prompt, failure string
+	}{
+		{"", "File", "Open Book…", "Open a book", "Cannot open this folder"},
+		{"en", "File", "Open Book…", "Open a book", "Cannot open this folder"},
+		{"zh-Hant", "檔案", "開啟書籍…", "開啟書籍", "無法開啟這個資料夾"},
+	} {
+		t.Run(tc.locale, func(t *testing.T) {
+			app, native := newTestApp(t)
+			app.preferences = preferences.NewStore(filepath.Join(t.TempDir(), "preferences.json"), preferences.AppReader)
+			if err := app.SetPreference(preferences.LocaleKey, tc.locale); err != nil {
+				t.Fatal(err)
+			}
+
+			file := applicationMenu(app, app.text())[1]
+			if file.label != tc.file || file.items[0].label != tc.open || file.items[0].accel != "CmdOrCtrl+O" {
+				t.Errorf("file menu = %q with %q (%s), want %q with %q", file.label, file.items[0].label, file.items[0].accel, tc.file, tc.open)
+			}
+
+			native.dir = t.TempDir()
+			if _, err := app.openBookPackageIn(app.Launch(launchArgs{section: noLaunchSection})); err == nil {
+				t.Fatal("opened a folder without book.json")
+			}
+			if !slices.Equal(native.titlesAsked, []string{tc.prompt}) || !slices.Equal(native.errors, []string{tc.failure}) {
+				t.Errorf("dialogs = %q then %q, want %q then %q", native.titlesAsked, native.errors, tc.prompt, tc.failure)
+			}
+		})
+	}
 }

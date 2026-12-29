@@ -256,7 +256,7 @@ func (a *DesktopApp) shelfDetails(entry desktopShelfEntry) *DesktopShelfDetails 
 		if entry.Source != nil {
 			details.OpenError = shelfOpenFailedMsg
 		} else {
-			details.OpenError = a.openFailures.reason(entry.ID)
+			details.OpenError = a.openFailures.reason(a.text(), entry.ID)
 		}
 	}
 	return details
@@ -293,7 +293,10 @@ func (a *DesktopApp) RetryShelf(shelfID string) error {
 		return nil
 	}
 	if entry.Source == nil {
-		return a.openLocalShelf(a.app, *entry, localLockWait)
+		if err := a.openLocalShelf(a.app, *entry, localLockWait); err != nil {
+			return errors.New(localOpenReason(a.text(), err))
+		}
+		return nil
 	}
 	if err := a.app.AddShelf(toShelfConfWithID(*entry)); err != nil {
 		return util.NewError(shelfOpenFailedMsg)

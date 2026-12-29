@@ -32,7 +32,8 @@ func main() {
 		ShouldQuit: shouldQuit,
 		OnShutdown: app.Shutdown,
 	})
-	appMenu, err := toWailsMenu(applicationMenu(app, runtime.GOOS))
+	text := app.text()
+	appMenu, err := toWailsMenu(applicationMenu(app, text, runtime.GOOS), text)
 	if err != nil {
 		log.Fatal(err)
 	}

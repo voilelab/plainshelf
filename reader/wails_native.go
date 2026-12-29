@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/voilelab/plainshelf/internal/nativetext"
 	"github.com/voilelab/plainshelf/internal/preferences"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/internal/windowstate"
@@ -140,11 +141,9 @@ func (w *wailsNative) showError(win uint, title, message string) error {
 	if window == nil {
 		return errNativeNotReady
 	}
-	w.app.Dialog.Error().
-		SetTitle(title).
-		SetMessage(message).
-		AttachToWindow(window).
-		Show()
+	dialog := w.app.Dialog.Error().SetTitle(title).SetMessage(message).AttachToWindow(window)
+	dialog.AddButton(nativetext.Read(w.preferences).Label("OK")).SetAsDefault()
+	dialog.Show()
 	return nil
 }
 
@@ -167,14 +166,14 @@ func (w *wailsNative) focus(win uint) {
 	}
 }
 
-func toWailsMenu(specs []menuSpec) (*application.Menu, error) {
+func toWailsMenu(specs []menuSpec, text nativetext.Text) (*application.Menu, error) {
 	root := application.NewMenu()
 	for _, spec := range specs {
 		switch spec.role {
 		case appMenuRole:
-			root.AddRole(application.AppMenu)
+			addRoleMenu(root, application.AppMenu, text)
 		case editMenuRole:
-			root.AddRole(application.EditMenu)
+			addRoleMenu(root, application.EditMenu, text)
 		default:
 			sub := root.AddSubmenu(spec.label)
 			for _, item := range spec.items {
@@ -188,4 +187,22 @@ func toWailsMenu(specs []menuSpec) (*application.Menu, error) {
 		}
 	}
 	return root, nil
+}
+
+func addRoleMenu(root *application.Menu, role application.Role, text nativetext.Text) {
+	menu := application.NewMenu()
+	menu.AddRole(role)
+	translateRoleMenu(menu, text)
+	root.Append(menu)
+}
+
+func translateRoleMenu(menu *application.Menu, text nativetext.Text) {
+	for i := 0; menu.ItemAt(i) != nil; i++ {
+		item := menu.ItemAt(i)
+		item.SetLabel(text.Label(item.Label()))
+		if submenu := item.GetSubmenu(); submenu != nil {
+			submenu.SetLabel(item.Label())
+			translateRoleMenu(submenu, text)
+		}
+	}
 }

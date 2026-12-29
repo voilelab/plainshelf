@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log"
 	"net/http"
 	"net/url"
@@ -14,6 +13,7 @@ import (
 	"time"
 
 	"github.com/voilelab/plainshelf/internal/logutil"
+	"github.com/voilelab/plainshelf/internal/nativetext"
 	"github.com/voilelab/plainshelf/internal/preferences"
 	"github.com/voilelab/plainshelf/internal/readhistory"
 	"github.com/voilelab/plainshelf/internal/readingclose"
@@ -43,8 +43,8 @@ type DesktopApp struct {
 
 	secrets secretStore
 
-	shelfOpenErrs []error
-	openFailures  openFailures
+	shelfOpenFailures []shelfOpenFailure
+	openFailures      openFailures
 }
 
 func (a *DesktopApp) secretStore() secretStore {
@@ -73,6 +73,10 @@ func newPreferencesStore(app string) *preferences.Store {
 	return preferences.NewStore(path, app)
 }
 
+func (a *DesktopApp) text() nativetext.Text {
+	return nativetext.Read(a.preferences)
+}
+
 func (a *DesktopApp) GetPreferences() (map[string]string, error) {
 	return a.preferences.Read()
 }
@@ -94,12 +98,13 @@ func (a *DesktopApp) Startup(context.Context) {
 
 func (a *DesktopApp) DomReady(context.Context) {
 	if a.startupErr == nil {
-		a.warnShelfOpenErrs()
+		a.warnShelfFailures()
 		return
 	}
 
-	err := a.native.showMessage(errorDialog, "PlainShelf failed to start",
-		"PlainShelf could not start its backend and will now close.\n\n"+a.startupErr.Error())
+	text := a.text()
+	err := a.native.showMessage(errorDialog, text.Label("PlainShelf failed to start"),
+		startupFailureMessage(text, a.startupErr))
 	if err != nil {
 		log.Println("Failed to show startup error dialog:", err)
 	}
@@ -107,12 +112,13 @@ func (a *DesktopApp) DomReady(context.Context) {
 	a.native.quit()
 }
 
-func (a *DesktopApp) warnShelfOpenErrs() {
-	if len(a.shelfOpenErrs) == 0 {
+func (a *DesktopApp) warnShelfFailures() {
+	if len(a.shelfOpenFailures) == 0 {
 		return
 	}
-	err := a.native.showMessage(warningDialog, "Some shelves could not be opened",
-		errors.Join(a.shelfOpenErrs...).Error()+"\n\nRetry or remove them in Settings → Shelves.")
+	text := a.text()
+	err := a.native.showMessage(warningDialog, text.Label("Some shelves could not be opened"),
+		shelfWarningMessage(text, a.shelfOpenFailures))
 	if err != nil {
 		log.Println("Failed to show shelf warning dialog:", err)
 	}
@@ -218,7 +224,7 @@ func (a *DesktopApp) startServer() error {
 	shelvesConfigPath := filepath.Join(dataRoot, "shelves.json")
 	storedConf, err := loadOrMigrateDesktopShelves(shelvesConfigPath, dataRoot)
 	if err != nil {
-		return util.Errorf("loading shelf config: %w", err)
+		return util.Errorf("%w", &shelfConfigError{path: shelvesConfigPath, err: err})
 	}
 
 	appConf := &server.AppConf{
@@ -248,7 +254,7 @@ func (a *DesktopApp) startServer() error {
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
-	a.shelfOpenErrs = slices.Concat(
+	a.shelfOpenFailures = slices.Concat(
 		a.openLocalShelves(app, storedConf.Shelves),
 		openVirtualShelves(app, storedConf.VirtualShelves),
 	)
@@ -265,14 +271,13 @@ func (a *DesktopApp) startServer() error {
 	return nil
 }
 
-func openVirtualShelves(app *server.App, entries []desktopShelfEntry) []error {
-	var errs []error
+func openVirtualShelves(app *server.App, entries []desktopShelfEntry) []shelfOpenFailure {
+	var failures []shelfOpenFailure
 	for _, entry := range entries {
 		if err := app.AddShelf(toShelfConfWithID(entry)); err != nil {
-			err = util.Errorf("shelf %q: %w", entry.Name, err)
-			log.Println("Failed to open virtual shelf:", err)
-			errs = append(errs, err)
+			log.Printf("Failed to open virtual shelf %q: %v", entry.ID, err)
+			failures = append(failures, shelfOpenFailure{name: entry.Name, remote: true, err: err})
 		}
 	}
-	return errs
+	return failures
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/voilelab/plainshelf/internal/nativetext"
 	"github.com/voilelab/plainshelf/internal/readhistory"
 	"github.com/voilelab/plainshelf/internal/readingprogress"
 	"github.com/voilelab/plainshelf/internal/readingstats"
@@ -314,7 +315,7 @@ func TestSaveShelvesReplacesFile(t *testing.T) {
 }
 
 func TestBookFileFilters(t *testing.T) {
-	filters := bookFileFilters()
+	filters := bookFileFilters(nativetext.Text{})
 	if len(filters) != 1 {
 		t.Fatalf("expected exactly one file filter, got %d", len(filters))
 	}
@@ -327,10 +328,10 @@ func TestBookFileFilters(t *testing.T) {
 }
 
 func TestSaveFileFiltersFollowExtension(t *testing.T) {
-	if got := saveFileFilters("Paper.PDF"); len(got) != 1 || got[0].pattern != "*.pdf" {
+	if got := saveFileFilters(nativetext.Text{}, "Paper.PDF"); len(got) != 1 || got[0].pattern != "*.pdf" {
 		t.Fatalf("filters for a pdf = %+v, want *.pdf", got)
 	}
-	if got := saveFileFilters("Notes.txt"); len(got) != 1 || got[0].pattern != "*.txt" {
+	if got := saveFileFilters(nativetext.Text{}, "Notes.txt"); len(got) != 1 || got[0].pattern != "*.txt" {
 		t.Fatalf("filters for a txt = %+v, want *.txt", got)
 	}
 }
