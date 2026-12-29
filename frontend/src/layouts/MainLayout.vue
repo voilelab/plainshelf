@@ -21,7 +21,11 @@
         ref="sidebarPanelRef"
         as="aside"
         class="sidebar"
-        :class="{ 'sidebar-drawer-open': isNarrowViewport && drawerOpen, 'sidebar-rail': isRailSidebar }"
+        :class="{
+          'sidebar-drawer-open': isNarrowViewport && drawerOpen,
+          'sidebar-rail': isRailSidebar,
+          'sidebar-above-tab-bar': isMobileShell
+        }"
         size-unit="px"
         :default-size="240"
         :min-size="isRailSidebar ? RAIL_SIDEBAR_WIDTH : 200"
@@ -150,6 +154,13 @@ onMounted(async () => {
   backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
+}
+
+@media (min-width: 769px) {
+  .sidebar-above-tab-bar {
+    padding: env(safe-area-inset-top, 0px) 0
+      calc(var(--mobile-tab-bar-height) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .shelf-backdrop-color .sidebar {
