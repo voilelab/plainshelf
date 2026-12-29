@@ -11,11 +11,12 @@ import { useReaderLaunch } from '@/composables/useReaderLaunch';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import type { BookTransferMode } from '@/api/books';
-import { InterruptedDownloadError } from '@/api/client';
+import { ApiError, InterruptedDownloadError } from '@/api/client';
 import { bookPackageLink, sourceDownloadLink } from '@/api/sources';
 import type { Book } from '@/types/book';
 import { isArchiveFormat, isReadableFormat, type DownloadedFile } from '@/types/source';
 import type { TaskStatus } from '@/types/task';
+import { connectionErrorKey } from '@/utils/connectionError';
 import { getFolderPath, folderPathEquals } from '@/utils/folders';
 import { t } from '@/i18n';
 
@@ -86,6 +87,8 @@ async function readableSourceId(book: Book): Promise<string> {
 function downloadErrorMessage(err: unknown): string {
   if (err instanceof ServerUnreachableError) return t('bookDetail.errors.exportNeedsServer');
   if (err instanceof InterruptedDownloadError) return t('bookDetail.errors.downloadInterrupted');
+  const key = err instanceof ApiError ? connectionErrorKey(err) : null;
+  if (key) return t(key);
   return err instanceof Error ? err.message : t('bookDetail.errors.downloadFailed');
 }
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bindWails, unbindWails } from '#testing/wailsRuntime';
 
 const { openDesktopReaderMock } = vi.hoisted(() => ({
@@ -15,7 +15,77 @@ vi.mock('@/api/desktop', async (importOriginal) => {
 
 vi.mock('@wailsio/runtime', () => import('#testing/wailsRuntime'));
 
-import { createWailsPlatform } from './wailsBookshelfProvider';
+import { setActiveShelfID } from '@/api/client';
+import { BookNotDownloadedError } from './serverUnreachableError';
+import { WailsBookshelfProvider, createWailsPlatform } from './wailsBookshelfProvider';
+
+describe('WailsBookshelfProvider downloads', () => {
+  const fetchMock = vi.fn();
+  let downloaded: boolean;
+
+  beforeEach(() => {
+    downloaded = false;
+    fetchMock.mockReset().mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') downloaded = true;
+      if (init?.method === 'DELETE') {
+        downloaded = false;
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({
+        meta: { id: 'b 1', title: 'Emma' },
+        download_state: downloaded ? 'downloaded' : 'not_downloaded'
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('window', { location: { search: '' } });
+    setActiveShelfID('lounge');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setActiveShelfID('');
+  });
+
+  it('follows a book through download and removal', async () => {
+    const provider = new WailsBookshelfProvider();
+    await expect(provider.getDownloadState('b 1')).resolves.toBe('not_downloaded');
+
+    await provider.downloadBook('b 1');
+    await expect(provider.getDownloadState('b 1')).resolves.toBe('downloaded');
+
+    await provider.removeDownload('b 1');
+    await expect(provider.getDownloadState('b 1')).resolves.toBe('not_downloaded');
+
+    const writes = fetchMock.mock.calls.filter(([, init]) => ['PUT', 'DELETE'].includes(init?.method));
+    expect(writes.map(([url]) => String(url))).toEqual(
+      Array(2).fill(expect.stringContaining('/api/shelves/lounge/books/b%201/download'))
+    );
+  });
+
+  it('reads a book without a state, as on a local shelf, as not downloaded', async () => {
+    fetchMock.mockResolvedValue(Response.json({ meta: { id: 'b 1', title: 'Emma' } }));
+    await expect(new WailsBookshelfProvider().getDownloadState('b 1')).resolves.toBe('not_downloaded');
+  });
+});
+
+it.each([
+  ['SaveSourceDownload', () => createWailsPlatform().saveSourceToFile!('book-1', 'src')],
+  ['SaveBookPackage', () => createWailsPlatform().saveBookPackageToFile!('book-1')]
+])('%s names a book that is not downloaded, and passes other errors on', async (method, save) => {
+  try {
+    const binding = vi.fn().mockRejectedValueOnce(new Error('BOOK_NOT_DOWNLOADED'));
+    bindWails({ DesktopApp: { [method]: binding } });
+    vi.stubGlobal('window', { __PLAINSHELF_DESKTOP__: true });
+    await expect(save()).rejects.toBeInstanceOf(BookNotDownloadedError);
+
+    const diskFull = new Error('disk full');
+    binding.mockRejectedValueOnce(diskFull);
+    await expect(save()).rejects.toBe(diskFull);
+  } finally {
+    vi.unstubAllGlobals();
+    unbindWails();
+  }
+});
 
 describe('WailsPlatform.openReader', () => {
   beforeEach(() => {

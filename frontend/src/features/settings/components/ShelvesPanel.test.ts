@@ -45,7 +45,8 @@ vi.mock('@/components/ConfirmModal.vue', () => ({
 }));
 vi.mock('@/components/DeleteModal.vue', () => ({
   default: defineComponent({
-    setup: (_props, { slots }) => () => h('div', { class: 'modal-stub' }, slots.default?.())
+    props: { description: { type: String, default: '' } },
+    setup: (props, { slots }) => () => h('div', { class: 'modal-stub' }, [props.description, slots.default?.()])
   })
 }));
 
@@ -623,6 +624,17 @@ it('shows source and safe failure state with retry and remove, without local-onl
   expect(retryShelf).toHaveBeenCalledWith('remote');
   expect(rows[2]?.textContent).not.toContain('Open folder');
   expect(rows[2]?.textContent).toContain('Modify');
+  app.unmount();
+});
+
+it.each([
+  ['a local shelf', { id: 'local', name: 'Local' }, false],
+  ['a remote shelf', { id: 'remote', name: 'Remote', source: 'plainshelf' }, true]
+])('removing %s says what happens to its downloads', (_name, shelf, warns) => {
+  state.desktop = true;
+  mgmt.value = buildManagement({ pendingRemoveShelf: ref(shelf) });
+  const { host, app } = mount();
+  expect(host.textContent?.includes('downloaded from it to this device are deleted')).toBe(warns);
   app.unmount();
 });
 

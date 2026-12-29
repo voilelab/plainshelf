@@ -465,4 +465,5 @@ the LAN. Its shelf list is fixed today, so no demo reads a remote shelf yet.
   first with `server.CheckSource`, a host call rather than a route, which
   answers `SOURCE_UNAUTHORIZED`, `SOURCE_UNAVAILABLE` or `NOT_A_SHELF`. A
   desktop virtual shelf whose secret cannot be read at startup is skipped and
-  reported instead of failing the app.
+  reported instead of failing the app. Deleting one on the desktop also deletes
+  its offline directory, unless another entry has the same scope.

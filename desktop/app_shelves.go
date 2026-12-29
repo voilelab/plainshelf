@@ -420,12 +420,27 @@ func (a *DesktopApp) RemoveShelf(shelfID string) error {
 		}
 	}
 	a.openFailures.clear(shelfID)
+	offlineErr := a.removeOfflineCopies(conf, source)
 
 	if a.lanShare != nil {
 		if err := a.lanShare.forgetShelf(shelfID); err != nil {
-			return util.Errorf("saving LAN share config: %w", err)
+			return errors.Join(offlineErr, util.Errorf("saving LAN share config: %w", err))
 		}
 	}
 
+	return offlineErr
+}
+
+func (a *DesktopApp) removeOfflineCopies(remaining *desktopShelvesConfig, source *shelf.SourceConf) error {
+	if source == nil {
+		return nil
+	}
+	scope := source.Scope()
+	if scope == "" || remaining.hasScope(scope) {
+		return nil
+	}
+	if err := a.app.RemoveOfflineScope(scope); err != nil {
+		return util.Errorf("removing the shelf's offline copies: %w", err)
+	}
 	return nil
 }

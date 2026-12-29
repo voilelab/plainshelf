@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -9,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/voilelab/plainshelf/internal/fsutil"
 	"github.com/voilelab/plainshelf/internal/nativetext"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/server"
@@ -31,13 +33,26 @@ func (a *DesktopApp) OpenBookFiles() ([]string, error) {
 	return normalizeSelectedLocalPaths(paths), nil
 }
 
+const bookNotDownloadedCode = "BOOK_NOT_DOWNLOADED"
+
+func isSourceOffline(err error) bool {
+	return errors.Is(err, fsutil.ErrSourceUnavailable)
+}
+
+func saveError(err error) error {
+	if isSourceOffline(err) {
+		return errors.New(bookNotDownloadedCode)
+	}
+	return util.Errorf("%w", err)
+}
+
 func (a *DesktopApp) SaveSourceDownload(shelfID, bookID, sourceID string) error {
 	if a.app == nil {
 		return util.NewError("desktop backend app instance is nil")
 	}
 	download, err := a.app.OpenSourceDownload(shelfID, bookID, sourceID)
 	if err != nil {
-		return util.Errorf("%w", err)
+		return saveError(err)
 	}
 	defer download.Close()
 	return a.saveDownload(download.Name, download.Write)
@@ -49,7 +64,7 @@ func (a *DesktopApp) SaveBookPackage(shelfID, bookID string) error {
 	}
 	download, err := a.app.OpenBookPackage(shelfID, bookID)
 	if err != nil {
-		return util.Errorf("%w", err)
+		return saveError(err)
 	}
 	return a.saveDownload(download.Name, download.Write)
 }
@@ -63,7 +78,10 @@ func (a *DesktopApp) saveDownload(name string, write func(io.Writer) error) erro
 	if savePath == "" {
 		return nil
 	}
-	return writeDownloadFile(savePath, write)
+	if err := writeDownloadFile(savePath, write); err != nil {
+		return saveError(err)
+	}
+	return nil
 }
 
 func writeDownloadFile(savePath string, write func(io.Writer) error) error {

@@ -15,6 +15,7 @@ import { shelfSourceCheckMessageKey, type ShelfSourceKind } from '@/utils/shelfS
 interface ShelfRef {
   id: string;
   name: string;
+  source?: string;
 }
 
 type ShelfLocationMode = 'new' | 'existing' | 'remote' | 'qr';

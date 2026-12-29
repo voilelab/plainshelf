@@ -36,7 +36,7 @@ The implemented migration from the optional methods formerly on `BookshelfProvid
 | `refreshShelf` | server, mobile, pCloud | Shelf interface, gated by `rescan` |
 | `supportsCharCountListing` | mobile, pCloud | Shelf capability `char_count` |
 | `getShelfFetchedAt` | mobile, pCloud | Shelf field `offline.snapshot_at` |
-| `downloadBook`, `removeDownload`, `getDownloadState`, `listDownloadedBookEntries` | mobile | Shelf interface, backed by the Go API, gated by `download` |
+| `downloadBook`, `removeDownload`, `getDownloadState`, `listDownloadedBookEntries` | mobile; desktop all but the last | Shelf interface, backed by the Go API, gated by `download` |
 | `getPersistedShelfID` | mobile | Offline wrapper for remote-server entries (see below) |
 | `supportsServerMode` (removed) | — | Every backend now has a Go server to answer `/api/mode` |
 | `filtersNsfwOnDevice`, `localNsfwMarks` | mobile, pCloud | Still used by `EmbeddedPCloudReader` for the device preference and offline filtering |

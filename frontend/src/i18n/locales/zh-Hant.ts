@@ -639,6 +639,7 @@ const zhHant = {
       removeFailed: '移除書架失敗',
       removeShelfTitle: '刪除書架',
       removeConfirmDescription: '此操作只會從 PlainShelf 中移除書架，不會刪除目錄。',
+      removeRemoteConfirmDescription: '此操作只會從 PlainShelf 中移除書架，另一台裝置上的書不受影響。從這個書架下載到這台裝置的書會一併刪除。',
       addShelf: '新增書架',
       addShelfTitle: '新增書架',
       addShelfCloseLabel: '關閉建立書架對話框',

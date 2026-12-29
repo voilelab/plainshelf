@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '../../../../testing/mount';
+import { ApiError } from '@/api/client';
 import { screenBackdrop } from '@/composables/useScreenBackdrop';
 import EpubOriginalView from './EpubOriginalView.vue';
 
@@ -83,6 +84,14 @@ describe('EpubOriginalView', () => {
     await flushPromises();
     expect(host.querySelector('[role="alert"]')).toBeNull();
     expect(button(host, 'Next').disabled).toBe(false);
+  });
+
+  it('explains in the interface language that the book is not downloaded', async () => {
+    mocks.file.mockRejectedValueOnce(new ApiError('raw source text', { status: 503, code: 'BOOK_NOT_DOWNLOADED' }));
+    const { host } = await openPage();
+    const alert = host.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain('This book is not downloaded to this device');
+    expect(alert).not.toContain('raw source text');
   });
 
   it('closes a book that finishes opening after the page is left', async () => {
