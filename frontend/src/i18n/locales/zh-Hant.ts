@@ -139,16 +139,14 @@ const zhHant = {
     previousPage: '上一頁',
     nextPage: '下一頁',
     sections: {
+      library: '書庫',
       folders: '資料夾',
-      reading: '閱讀',
-      maintenance: '維護',
-      admin: '管理'
+      manage: '管理'
     },
     sectionToggleLabels: {
+      library: '切換側欄書庫區塊',
       folders: '切換側欄資料夾區塊',
-      reading: '切換側欄閱讀紀錄區塊',
-      maintenance: '切換側欄維護區塊',
-      admin: '切換側欄管理區塊'
+      manage: '切換側欄管理區塊'
     },
     folderOrder: {
       up: '上移',
@@ -269,6 +267,8 @@ const zhHant = {
     },
     shelf: {
       label: '書架',
+      editable: '可編輯',
+      readOnly: '唯讀',
       remote: '遠端',
       loading: '載入書架中...',
       empty: '尚未設定書架',

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useServer } from './support/server';
 import { anotherFixturePath, helloFixturePath, importBookAs } from './support/books';
-import { addFolder, foldersNav, selectAllBooks, selectFolder } from './support/folders';
+import { addFolder, allBooksRow, selectAllBooks, selectFolder } from './support/folders';
 import { connectMobile, reopenMobileAt } from './support/mobile';
 
 const getServer = useServer();
@@ -75,7 +75,7 @@ test('moves the selected books from the toolbar in card view and the right-click
 
   const titleRows = page.locator('.book-title-row');
   await titleRows.filter({ hasText: 'ms-move-hello' })
-    .dragTo(foldersNav(page).getByRole('button', { name: 'All books', exact: true }));
+    .dragTo(allBooksRow(page));
   await expect(titleRows).toHaveCount(1);
   await expect(titleRows).toContainText('ms-move-another');
 });

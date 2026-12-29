@@ -1,10 +1,9 @@
 <template>
   <section class="sidebar-section" :aria-label="title">
-    <div v-if="$slots.action" class="sidebar-header-row sidebar-foldable-header">
+    <div class="sidebar-header-row">
       <SidebarSectionToggle :section="section" :collapsed="collapsed" @click="emit('toggle')" />
       <slot name="action" />
     </div>
-    <SidebarSectionToggle v-else :section="section" :collapsed="collapsed" @click="emit('toggle')" />
     <component
       :is="nav ? 'nav' : 'div'"
       v-show="!collapsed"
@@ -35,20 +34,21 @@ const title = computed(() => t(`layout.sections.${props.section}`));
 </script>
 
 <style scoped>
+.sidebar-section {
+  margin: 0;
+}
+
 .sidebar-header-row {
   align-items: center;
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-
-.sidebar-foldable-header {
-  gap: 8px;
+  gap: 4px;
+  min-height: 28px;
+  margin: 15px 0 4px;
 }
 
 .sidebar-foldable-content {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 </style>
