@@ -47,6 +47,16 @@ const zhHant = {
     occupied: '這台裝置已經有新位址的下載，所以沒有做任何變更。請開啟該位址的書架，或移除它的下載後再試一次。',
     notShared: '這個分享不包含這個書架。請確認選對電腦，並且已在「分享到區網」勾選這個書架。'
   },
+  desktopReconnect: {
+    help: '分享端電腦換過 token 或位址變了時，在這裡輸入新的連線資料。書架名稱、閱讀位置和閱讀紀錄都會保留。',
+    shareText: '在分享端電腦複製的分享內容',
+    useManual: '手動輸入網址和 token',
+    useShareText: '改為貼上分享內容',
+    close: '關閉重新連線',
+    listed: '清單上已有另一個書架使用這個網址。沒有做任何變更。',
+    failed: '無法更新連線。書架仍使用原本的網址和 token。',
+    done: '已重新連線「{name}」。'
+  },
   mobileLanFinder: {
     title: '這個網路上的分享',
     searching: '正在尋找這個網路上的 PlainShelf 分享…',
@@ -658,9 +668,9 @@ const zhHant = {
       qrTitle: '貼上 QR 內容一次加入',
       qrPaste: 'QR JSON 內容',
       qrPreview: '預覽書架',
-      qrHelp: '先預覽，再確認新增所有列出的唯讀 PlainShelf 來源。失敗項目不儲存；已存在的來源與 token 保持原樣。',
+      qrHelp: '先預覽，再確認新增所有列出的唯讀 PlainShelf 來源。失敗項目不儲存；清單上已有的書架會保留名稱，只換成新 token。',
       qrAdded: '已新增',
-      qrExists: '已存在，已略過',
+      qrExists: '已存在，token 沒有變',
       qrFailed: '無法匯入此書架',
       addShelfDefaultPath: '將建立的資料夾：',
       addShelfDirectoryNotAbsolute: '請輸入從磁碟根目錄開始的完整路徑。',

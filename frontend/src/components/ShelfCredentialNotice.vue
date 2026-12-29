@@ -11,7 +11,7 @@ import { useRoute, type RouteLocationRaw } from 'vue-router';
 import { useBookStore } from '@/composables/useBookStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useI18n } from '@/i18n';
-import { getShell } from '@/providers/shell';
+import { shelfReconnectTo } from '@/providers/shelfReconnect';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -19,15 +19,15 @@ const { loading } = useBookStore();
 const { selectedShelf, fetchShelves } = useShelvesStore();
 
 const reconnectTo = computed<RouteLocationRaw | null>(() => {
-  const to = selectedShelf.value?.credentialRefused ? getShell()?.shelfReconnectTo?.() : null;
+  const to = selectedShelf.value?.credentialRefused ? shelfReconnectTo(selectedShelf.value) : null;
   if (!to || typeof to === 'string') {
-    return to ?? null;
+    return to;
   }
   return { ...to, query: { ...route.query, ...(to.query ?? {}) } };
 });
 
 watch(loading, (now, before) => {
-  if (before && !now && selectedShelf.value?.kind === 'virtual' && getShell()?.shelfReconnectTo) {
+  if (before && !now && selectedShelf.value?.kind === 'virtual' && shelfReconnectTo(selectedShelf.value)) {
     void fetchShelves();
   }
 });

@@ -49,6 +49,9 @@ vi.mock('@/components/DeleteModal.vue', () => ({
   })
 }));
 
+const nav = vi.hoisted(() => ({ route: { query: {} as Record<string, unknown> }, replace: vi.fn() }));
+vi.mock('vue-router', () => ({ useRoute: () => nav.route, useRouter: () => ({ replace: nav.replace }) }));
+
 const mgmt = vi.hoisted(() => ({ value: null as Record<string, unknown> | null }));
 vi.mock('@/features/settings/composables/useShelfManagement', () => ({
   useShelfManagement: () => mgmt.value
@@ -70,6 +73,7 @@ function buildManagement(overrides: Record<string, unknown> = {}): Record<string
     shelvesLoading: ref(false),
     shelvesError: ref(''),
     ensureShelvesLoaded: vi.fn(),
+    reloadReconnected: vi.fn(),
     shelfOpError: ref(''),
     removingShelfIDs: ref(new Set<string>()),
     pendingRemoveShelf: ref(null),
@@ -141,6 +145,7 @@ beforeEach(() => {
   state.desktop = false;
   state.mobile = false;
   state.demo = undefined;
+  nav.route = { query: {} };
   mgmt.value = buildManagement();
   accessApi.getServerAccess.mockResolvedValue(loopbackAccess());
 });
@@ -685,7 +690,10 @@ it('renders the QR preview and per-source results in the add dialog', async () =
     showAddShelfModal: ref(true),
     newShelfLocationMode: ref('qr'),
     qrText: ref('pasted JSON'),
-    qrShelves: ref([{ id: 'one', name: 'One', url: 'http://lan/dav/one/' }]),
+    qrShelves: ref([
+      { id: 'one', name: 'One', url: 'http://lan/dav/one/' },
+      { id: 'old', name: 'Old', url: 'http://lan/dav/old/', exists: true }
+    ]),
     qrResults: ref([{ name: 'Two', url: 'http://lan/dav/two/', status: 'SOURCE_UNAVAILABLE' }]),
     previewQR
   });
@@ -693,7 +701,9 @@ it('renders the QR preview and per-source results in the add dialog', async () =
   await nextTick();
   expect(host.querySelector('.shelf-source-chosen')?.textContent).toContain('Paste QR content');
   expect(host.querySelector('[data-testid="shelf-qr-json"]')).not.toBeNull();
-  expect(host.querySelector('[data-testid="shelf-qr-preview"]')?.textContent).toContain('One — http://lan/dav/one/');
+  expect(host.querySelector('[data-testid="shelf-qr-preview"]')?.textContent).toMatch(
+    /One — http:\/\/lan\/dav\/one\/\s*New.*Old — .*Replaces the token/s
+  );
   expect(host.querySelector('[data-testid="shelf-qr-results"]')?.textContent).toContain('Two — SOURCE_UNAVAILABLE');
   const preview = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Preview shelves');
   preview!.click();
@@ -717,6 +727,35 @@ it.each([
 
   const dialog = host.querySelector('[data-testid="shelf-qr-json"]')?.closest<HTMLElement>('.modal-stub');
   expect(dialog?.dataset.cancelText).toBe(expected);
+});
+
+describe('reconnecting a remote shelf', () => {
+  const remote = { id: 'nas', name: 'NAS', source: 'webdav', url: 'http://nas/', credentialRefused: true };
+  const reconnectButton = (host: HTMLElement) =>
+    [...host.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Reconnect');
+
+  beforeEach(() => {
+    state.demo = { shelves: { reconnectShelf: vi.fn() } };
+    mgmt.value = buildManagement({ shelves: ref([{ id: 'local', name: 'Local', source: '' }, remote]) });
+  });
+
+  it('explains a refused token and offers reconnecting on remote shelves only', async () => {
+    const { host } = mount();
+    const rows = host.querySelectorAll<HTMLElement>('tbody tr');
+    expect(reconnectButton(rows[0])).toHaveLength(0);
+    expect(rows[1].textContent).toContain('refused the saved token');
+    reconnectButton(rows[1])[0].click();
+    await nextTick();
+    expect(host.querySelector<HTMLInputElement>('[data-testid="reconnect-url"]')?.value).toBe('http://nas/');
+  });
+
+  it('opens from the notice link and drops the request from the address', async () => {
+    nav.route = { query: { tab: 'shelves', reconnect: 'nas' } };
+    const { host } = mount();
+    await nextTick();
+    expect(host.querySelector('[data-testid="reconnect-url"]')).not.toBeNull();
+    expect(nav.replace).toHaveBeenCalledWith({ query: { tab: 'shelves' } });
+  });
 });
 
 describe('ShelvesPanel in the browser demo', () => {

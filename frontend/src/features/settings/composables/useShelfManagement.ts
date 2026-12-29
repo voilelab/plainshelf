@@ -8,6 +8,7 @@ import { useFolderStore } from '@/composables/useFolderStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useI18n } from '@/i18n';
 import { isAbsoluteShelfPath } from '@/features/settings/utils/shelfPath';
+import { lanShareParseErrorKey } from '@/utils/lanShareParseError';
 import { useSourceCheck } from '@/composables/useSourceCheck';
 import { shelfSourceCheckMessageKey, type ShelfSourceKind } from '@/utils/shelfSourceCheck';
 
@@ -35,11 +36,12 @@ export function useShelfManagement() {
     managementDetails.value
       ? managementDetails.value.map((detail) => ({
           ...detail,
-          readOnly: detail.read_only
+          readOnly: detail.read_only,
+          credentialRefused: store.shelves.value.some((shelf) => shelf.id === detail.id && shelf.credentialRefused)
         }))
       : store.shelves.value.map((shelf) => ({
           ...shelf,
-          source: '',
+          source: '' as const,
           url: '',
           open_error: '',
           fixed: false
@@ -74,6 +76,15 @@ export function useShelfManagement() {
     await refreshShelves(false);
     const currentID = store.selectedShelfID.value;
     if (currentID && currentID !== previousID) {
+      await loadSelectedShelf();
+    }
+  }
+
+  async function reloadReconnected(ids: string[]): Promise<void> {
+    const previousID = store.selectedShelfID.value;
+    await fetchShelves();
+    const selectedID = store.selectedShelfID.value;
+    if (selectedID === previousID && ids.includes(selectedID)) {
       await loadSelectedShelf();
     }
   }
@@ -161,12 +172,13 @@ export function useShelfManagement() {
       const shelves = await getPlatformCapabilities().shelves!.previewLANShareQR!(text);
       if (token === qrPreviewToken) qrShelves.value = shelves;
     } catch (err) {
-      if (token === qrPreviewToken) addShelfError.value = err instanceof Error ? err.message : t('settings.shelves.qrFailed');
+      if (token === qrPreviewToken) addShelfError.value = t(lanShareParseErrorKey(err));
     }
   }
 
   function qrStatus(status: string): string {
     if (status === 'added') return t('settings.shelves.qrAdded');
+    if (status === 'updated') return t('mobileQR.tokenReplaced');
     if (status === 'exists') return t('settings.shelves.qrExists');
     if (status === 'failed') return t('settings.shelves.qrFailed');
     const key = shelfSourceCheckMessageKey({ code: status, books: 0 });
@@ -415,9 +427,12 @@ export function useShelfManagement() {
         notifyImportFinished(
           'shelves',
           results.filter((r) => r.status === 'added').length,
-          results.filter((r) => r.status !== 'added' && r.status !== 'exists').length
+          results.filter((r) => !['added', 'updated', 'exists'].includes(r.status)).length
         );
-        await fetchShelves();
+        const updatedURLs = results.filter((r) => r.status === 'updated').map((r) => r.url);
+        await reloadReconnected(
+          shelves.value.filter((shelf) => updatedURLs.includes(shelf.url)).map((shelf) => shelf.id)
+        );
         return;
       }
       if (newShelfLocationMode.value === 'remote') {
@@ -553,6 +568,7 @@ export function useShelfManagement() {
     shelvesLoading,
     shelvesError,
     fetchShelves,
+    reloadReconnected,
     ensureShelvesLoaded,
     shelfOpError,
     removingShelfIDs,

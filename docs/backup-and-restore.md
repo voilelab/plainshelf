@@ -331,7 +331,7 @@ PlainShelf backup does not reach:
 |---|---|---|
 | `env:NAME` | an environment variable of the server process | wherever you set it: a service unit, a Compose file, a shell profile |
 | `file:/path` | that file, often outside the config directory | the file itself, or a Docker secret's source |
-| `host:ID` on the desktop | the operating system keychain | keychain backup, or remove the shelf and add it again |
+| `host:ID` on the desktop | the operating system keychain | keychain backup, or **Reconnect** the shelf |
 | `host:ID` on Android | Android Keystore | after a reinstall, authorize pCloud or enter the token again |
 
 The secret is not in the store either: PlainShelf never writes it there. See

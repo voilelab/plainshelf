@@ -313,7 +313,7 @@ func (a *DesktopApp) RetryShelf(shelfID string) error {
 		}
 		return nil
 	}
-	if err := a.app.AddShelf(toShelfConfWithID(*entry)); err != nil {
+	if err := openVirtualShelf(a.app, *entry); err != nil {
 		return util.NewError(shelfOpenFailedMsg)
 	}
 	return nil

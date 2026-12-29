@@ -108,12 +108,13 @@ device by path alone:
   move.json       only while a move to another address is unfinished
 ```
 
-When the Android app reconnects a shelf at a new address, the whole directory is
+When the Android or desktop app reconnects a shelf at a new address, the whole directory is
 renamed to the new scope's. `move.json` names both directories and the shelf
 entries that own the copies. An entry opened at its new address removes the
 record; one still saved with the old address, because the app stopped before
 saving the new one, takes its copies back. A move is refused when the new scope
-already has downloads, and never merges the two.
+already has downloads, and never merges the two; the desktop app then uses the
+copies already kept for the new address.
 
 Nothing in it is ever written to the source.
 

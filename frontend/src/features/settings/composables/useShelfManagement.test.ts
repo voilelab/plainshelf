@@ -669,6 +669,16 @@ describe('LAN QR import', () => {
     expect(form.qrShelves.value).toEqual([]);
     expect(form.canSubmitAddShelf.value).toBe(false);
   });
+  it('explains text that is not a share without the parser wording', async () => {
+    const message = 'github.com/voilelab/plainshelf/internal/lanshare.Parse: invalid QR JSON';
+    provider.value = { previewLANShareQR: vi.fn().mockRejectedValue(new Error(message)) };
+    const form = useShelfForm();
+    form.pickShelfLocation('qr');
+    form.qrText.value = 'hello';
+    await form.previewQR();
+    expect(form.addShelfError.value).toContain('not a complete LAN share');
+    expect(form.addShelfError.value).not.toContain('lanshare');
+  });
   it('surfaces parser rejection and clears pasted secrets when cancelled', async () => {
     provider.value = { previewLANShareQR: vi.fn().mockRejectedValue(new Error('unsupported QR version')) };
     const form = useShelfForm();
@@ -676,7 +686,7 @@ describe('LAN QR import', () => {
     form.pickShelfLocation('qr');
     form.qrText.value = 'secret JSON';
     await form.previewQR();
-    expect(form.addShelfError.value).toBe('unsupported QR version');
+    expect(form.addShelfError.value).toContain('different version of PlainShelf');
     expect(form.canSubmitAddShelf.value).toBe(false);
     form.closeAddShelfModal();
     expect(form.qrText.value).toBe('');

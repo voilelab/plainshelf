@@ -137,7 +137,10 @@
         </button>
         <p class="shelf-add-help">{{ t('settings.shelves.qrHelp') }}</p>
         <ul v-if="qrShelves.length" data-testid="shelf-qr-preview">
-          <li v-for="shelf in qrShelves" :key="shelf.id">{{ shelf.name }} — {{ shelf.url }}</li>
+          <li v-for="shelf in qrShelves" :key="shelf.id">
+            {{ shelf.name }} — {{ shelf.url }}
+            <strong>{{ t(shelf.exists ? 'mobileQR.willReplaceToken' : 'mobileQR.willAdd') }}</strong>
+          </li>
         </ul>
         <ul v-if="qrResults.length" role="status" data-testid="shelf-qr-results">
           <li v-for="(result, index) in qrResults" :key="index">{{ result.name }} — {{ qrStatus(result.status) }}</li>
@@ -217,6 +220,13 @@
     </form>
   </ConfirmModal>
 
+  <ShelfReconnectModal
+    v-if="reconnectingShelf"
+    :shelf="reconnectingShelf"
+    @close="reconnectingShelf = null"
+    @reconnected="onReconnected"
+  />
+
   <MobileShelvesPanel v-if="isMobileEnv" />
 
   <section v-if="isMobileEnv" class="panel settings-group">
@@ -284,6 +294,13 @@
                 >
                   {{ t('settings.shelves.virtualOpenFailed') }}
                 </p>
+                <p
+                  v-else-if="shelf.credentialRefused"
+                  class="settings-message settings-message-error"
+                  role="alert"
+                >
+                  {{ t('layout.shelf.credentialRefused') }}
+                </p>
               </template>
             </td>
             <td class="shelf-id-cell">{{ shelf.id }}</td>
@@ -315,6 +332,15 @@
                   @click="requestModifyShelf(shelf)"
                 >
                   {{ t('settings.shelves.modify') }}
+                </button>
+                <button
+                  v-if="canReconnectShelf && isReconnectable(shelf)"
+                  type="button"
+                  class="shelf-modify-btn"
+                  :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
+                  @click="reconnectingShelf = shelf"
+                >
+                  {{ t('layout.shelf.reconnect') }}
                 </button>
                 <button
                   type="button"
@@ -370,7 +396,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onMounted, ref, useId, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, shallowRef, useId, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import RemoteSourceFields from '@/components/shelfSource/RemoteSourceFields.vue';
 import type { IconName } from '@/components/icons/registry';
@@ -380,6 +407,8 @@ import ShelfSourceStatus from '@/components/shelfSource/ShelfSourceStatus.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import ScanIntervalField from '@/features/settings/components/ScanIntervalField.vue';
 import BookCheckIntervalField from '@/features/settings/components/BookCheckIntervalField.vue';
+import ShelfReconnectModal from '@/features/settings/components/ShelfReconnectModal.vue';
+import { isReconnectable, type ReconnectableShelf } from '@/features/settings/utils/reconnectableShelf';
 import ShelfReadOnlyField from '@/features/settings/components/ShelfReadOnlyField.vue';
 import ServerAccessSection from '@/features/settings/components/ServerAccessSection.vue';
 import { isMockApiMode } from '@/api/client';
@@ -398,6 +427,7 @@ const { t } = useI18n();
 const { serverSettingsEditable } = useWriteAccess();
 const isDesktopEnv = computed(() => Boolean(getPlatformCapabilities().shelves));
 const browserStorage = computed(() => getPlatformCapabilities().shelves?.browserStorage === true);
+const canReconnectShelf = computed(() => Boolean(getPlatformCapabilities().shelves?.reconnectShelf));
 const canOpenShelfFolder = computed(() => Boolean(getPlatformCapabilities().openShelfFolder));
 const isMobileEnv = computed(() => isMobileRuntime());
 const showServerAccess = computed(() => !isDesktopEnv.value && !isMobileEnv.value && !isMockApiMode());
@@ -418,6 +448,7 @@ const {
   shelvesLoading,
   shelvesError,
   ensureShelvesLoaded,
+  reloadReconnected,
   shelfOpError,
   removingShelfIDs,
   pendingRemoveShelf,
@@ -471,8 +502,29 @@ const {
 } = useShelfManagement();
 
 const qrImported = computed(() =>
-  qrResults.value.some((result) => result.status === 'added' || result.status === 'exists')
+  qrResults.value.some((result) => ['added', 'updated', 'exists'].includes(result.status))
 );
+
+const route = useRoute();
+const router = useRouter();
+const reconnectingShelf = shallowRef<ReconnectableShelf | null>(null);
+
+watch(
+  [() => route.query.reconnect, shelves],
+  ([id]) => {
+    const shelf = shelves.value.find((candidate) => candidate.id === id);
+    if (!shelf || !isReconnectable(shelf) || !canReconnectShelf.value) return;
+    reconnectingShelf.value = shelf;
+    const { reconnect: _opened, ...query } = route.query;
+    void router.replace({ query });
+  },
+  { immediate: true }
+);
+
+async function onReconnected(id: string): Promise<void> {
+  reconnectingShelf.value = null;
+  await reloadReconnected([id]);
+}
 
 interface LocationOption {
   value: 'new' | 'existing' | 'remote';
