@@ -229,17 +229,19 @@ func (a *DesktopApp) switchLogin(conf *desktopShelvesConfig, entry *desktopShelf
 		}
 	}()
 
+	_, wasOpen := a.app.ShelfManager().GetShelf(previous.ID)
+	undo = append(undo, func() error { return a.reopenShelf(previous, wasOpen) })
+
 	restoreSecret, err := a.replaceSecret(previous.ID, next.secret)
 	if err != nil {
 		return err
 	}
 	undo = append(undo, restoreSecret)
 
-	if _, open := a.app.ShelfManager().GetShelf(previous.ID); open {
+	if wasOpen {
 		if err := a.app.RemoveShelf(previous.ID); err != nil {
 			return util.Errorf("closing the shelf: %w", err)
 		}
-		undo = append(undo, func() error { return openVirtualShelf(a.app, previous) })
 	}
 
 	entry.Source = &next.src
@@ -266,6 +268,13 @@ func (a *DesktopApp) switchLogin(conf *desktopShelvesConfig, entry *desktopShelf
 		return util.Errorf("opening the shelf: %w", err)
 	}
 	return nil
+}
+
+func (a *DesktopApp) reopenShelf(entry desktopShelfEntry, wasOpen bool) error {
+	if _, open := a.app.ShelfManager().GetShelf(entry.ID); open || !wasOpen {
+		return nil
+	}
+	return openVirtualShelf(a.app, entry)
 }
 
 var errKeychain = util.NewError("the keychain could not store the shelf's token")

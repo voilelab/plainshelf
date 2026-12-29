@@ -733,3 +733,32 @@ func TestReconnectShelfThatIsNotOpen(t *testing.T) {
 	}
 	assertLounge(t, a, secrets, url, share.token(t))
 }
+
+func TestReconnectUndoReopensWithSecret(t *testing.T) {
+	url, token := davExport(t)
+	secrets := newFakeSecrets()
+	a := desktopAppWithSecrets(t, secrets)
+	err := a.AddShelf(AddShelfParams{
+		Name:   "Lounge",
+		Remote: ShelfSourceParams{Source: shelf.SourceWebDAV, URL: url, Secret: token},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	conf, err := loadDesktopShelves(a.shelvesConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.shelvesConfigPath = filepath.Join(a.shelvesConfigPath, "shelves.json")
+	entry := conf.find(loungeID)
+	if err := a.switchLogin(conf, entry, newLogin(entry, "http://127.0.0.1:1/open/", "", "")); err == nil {
+		t.Fatal("switched although the shelf list could not be saved")
+	}
+	if secrets.m[loungeID] != token {
+		t.Fatal("the old secret was not restored")
+	}
+	if _, open := a.app.ShelfManager().GetShelf(loungeID); !open {
+		t.Fatal("the old shelf was not opened again")
+	}
+}
