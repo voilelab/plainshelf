@@ -3,8 +3,11 @@ package shelf
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"runtime/debug"
 	"sync"
 	"sync/atomic"
@@ -82,6 +85,8 @@ type ShelfConf struct {
 	LibRoot string          `yaml:"lib_root" json:"lib_root"`
 
 	RequireLibRoot bool `yaml:"-" json:"-"`
+
+	RequireBooksFolder bool `yaml:"-" json:"-"`
 
 	Source *SourceConf `yaml:"source" json:"source,omitzero"`
 
@@ -222,6 +227,13 @@ func NewShelf(conf *ShelfConf) (*Shelf, error) {
 		}
 	}
 
+	if conf.RequireBooksFolder && !conf.ReadOnly {
+		if err := checkBooksFolder(conf.LibRoot); err != nil {
+			rt.Close()
+			return nil, util.Errorf("%w", err)
+		}
+	}
+
 	var shelfLock ShelfLock
 	switch conf.LockMode {
 	case "", "flock":
@@ -243,6 +255,22 @@ func NewShelf(conf *ShelfConf) (*Shelf, error) {
 	}
 
 	return startShelf(conf, settings, dbRoot, rt.Close, shelfLock, false, nil)
+}
+
+type BooksFolderMissingError struct {
+	LibRoot string
+}
+
+func (e *BooksFolderMissingError) Error() string {
+	return fmt.Sprintf("the shelf folder %s has no %s folder", e.LibRoot, booksFolder)
+}
+
+func checkBooksFolder(libRoot string) error {
+	_, err := os.Stat(filepath.Join(libRoot, booksFolder))
+	if errors.Is(err, fs.ErrNotExist) {
+		return &BooksFolderMissingError{LibRoot: libRoot}
+	}
+	return err
 }
 
 func NewShelfFromFS(conf *ShelfConf, root fsutil.ReadFS, offlineDir string) (*Shelf, error) {

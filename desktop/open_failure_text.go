@@ -72,6 +72,9 @@ func localOpenReason(text nativetext.Text, err error) string {
 		}
 		return fmt.Sprintf("書架所在的檔案系統不支援檔案鎖，無法鎖定 %s。請改用支援檔案鎖的方式掛載，再重試。", unsupported.LockPath)
 	}
+	if missing, ok := errors.AsType[*shelf.BooksFolderMissingError](err); ok {
+		return text.Format("the folder %s has no “books” folder. If it is on a drive, the drive may not be connected: connect it, then retry. If you removed “books” yourself, create it again and retry, or remove this shelf and add it again.", missing.LibRoot)
+	}
 	if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
 		switch {
 		case errors.Is(pathErr, fs.ErrNotExist):

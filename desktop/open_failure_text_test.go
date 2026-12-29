@@ -33,6 +33,7 @@ func TestShelfWarningHidesInternals(t *testing.T) {
 	}
 	failures := map[string]shelfOpenFailure{
 		"missing folder":  {err: &fs.PathError{Op: "stat", Path: "/usb", Err: fs.ErrNotExist}},
+		"no books folder": {err: &shelf.BooksFolderMissingError{LibRoot: "/usb"}},
 		"no permission":   {err: &fs.PathError{Op: "mkdir", Path: "/usb", Err: fs.ErrPermission}},
 		"bad path":        {err: &fs.PathError{Op: "mkdir", Path: "/usb", Err: errors.New("not a directory")}},
 		"unknown holder":  {err: locked(shelf.ShelfLockedError{})},

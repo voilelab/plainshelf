@@ -63,9 +63,10 @@ var zhHant = map[string]string{
 	"Retry or remove them in Settings → Shelves.": "請到「設定 → 書架」重試或移除。",
 
 	"the folder %s was not found. Reconnect its drive or put the folder back, then retry.": "找不到資料夾 %s。請重新接上磁碟或把資料夾放回原處，再重試。",
-	"PlainShelf has no permission to use %s. Change its permissions, then retry.":          "PlainShelf 沒有權限使用 %s。請調整權限後再重試。",
-	"%s could not be used (%v). Check that path, then retry.":                              "無法使用 %s（%v）。請檢查這個路徑後再重試。",
-	"the shelf could not be opened. Check its folder and settings, then retry.":            "無法開啟這個書架。請檢查它的資料夾與設定後再重試。",
+	"the folder %s has no “books” folder. If it is on a drive, the drive may not be connected: connect it, then retry. If you removed “books” yourself, create it again and retry, or remove this shelf and add it again.": "資料夾 %s 裡沒有「books」資料夾。如果它在外接或網路磁碟上，磁碟可能沒有掛上，請接上後再重試。如果是你自己刪掉「books」，請重新建立它再重試，或移除這個書架後重新加入。",
+	"PlainShelf has no permission to use %s. Change its permissions, then retry.": "PlainShelf 沒有權限使用 %s。請調整權限後再重試。",
+	"%s could not be used (%v). Check that path, then retry.":                     "無法使用 %s（%v）。請檢查這個路徑後再重試。",
+	"the shelf could not be opened. Check its folder and settings, then retry.":   "無法開啟這個書架。請檢查它的資料夾與設定後再重試。",
 	"The shelf is not open.": "這個書架尚未開啟。",
 	"its token or password is not in the keychain. Remove the shelf, then add it again.":               "鑰匙圈裡沒有它的 token 或密碼。請移除這個書架，再重新新增。",
 	"The virtual shelf could not be opened. Check the connection and unlock the keychain, then retry.": "無法開啟這個虛擬書架。請確認連線並解鎖鑰匙圈後重試。",
