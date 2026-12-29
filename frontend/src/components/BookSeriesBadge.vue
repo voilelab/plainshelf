@@ -1,5 +1,7 @@
 <template>
-  <span v-if="label" class="book-series-badge" :title="label">{{ label }}</span>
+  <span v-if="name" class="book-series-badge" :title="`${name} ${volume}`">
+    <span class="book-series-name">{{ name }}</span>{{ ' ' }}<span class="book-series-volume">{{ volume }}</span>
+  </span>
 </template>
 
 <script setup lang="ts">
@@ -11,11 +13,8 @@ const props = defineProps<{ book: Pick<Book, 'series'> }>();
 
 const { t } = useI18n();
 
-const label = computed(() => {
-  const name = props.book.series?.name.trim();
-  if (!name) return '';
-  return t('bookDetail.seriesValue', { name, index: String(props.book.series!.index) });
-});
+const name = computed(() => props.book.series?.name.trim() ?? '');
+const volume = computed(() => t('bookCollection.volume', { index: String(props.book.series?.index) }));
 </script>
 
 <style scoped>
@@ -24,17 +23,26 @@ const label = computed(() => {
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--surface));
   border-radius: 999px;
   color: color-mix(in srgb, var(--accent) 80%, var(--text));
-  display: inline-block;
+  display: inline-flex;
   flex: 0 1 auto;
   font-size: 11px;
   font-weight: 600;
+  gap: 4px;
   line-height: 1.4;
   max-width: 100%;
   min-width: 0;
-  overflow: hidden;
   padding: 2px 8px;
-  text-overflow: ellipsis;
   vertical-align: middle;
   white-space: nowrap;
+}
+
+.book-series-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-series-volume {
+  flex: none;
 }
 </style>

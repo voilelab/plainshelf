@@ -86,9 +86,8 @@ describe('SeriesListPage', () => {
   it('shows a cover thumbnail on every series row', async () => {
     const host = await mountAt('/series', SHELF);
 
-    const covers = Array.from(host.querySelectorAll<HTMLImageElement>('.series-row img.series-cover'));
+    const covers = Array.from(host.querySelectorAll('.series-row .series-cover'));
     expect(covers).toHaveLength(2);
-    expect(covers.every((img) => img.getAttribute('src'))).toBe(true);
   });
 
   it('explains how to start a series on a shelf without one', async () => {

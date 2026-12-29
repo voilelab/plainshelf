@@ -126,7 +126,29 @@ describe('BookCardView download state', () => {
   });
 });
 
+describe('BookCardView without a summary', () => {
+  it('names the author once and shows no filler text', () => {
+    const { host } = mountCard(false, [{ ...sampleBook, authors: ['K. Lee'] }]);
+
+    expect(host.querySelector('.book-card-summary')).toBeNull();
+    expect(host.querySelector('.book-card-body')?.textContent?.split('K. Lee')).toHaveLength(2);
+  });
+
+  it('keeps the full title reachable when the visible one is clamped', () => {
+    const title = '很長的書名'.repeat(12);
+    const { host } = mountCard(false, [{ ...sampleBook, title }]);
+    expect(host.querySelector('.book-card-title')?.getAttribute('title')).toBe(title);
+  });
+});
+
 describe('BookCardView series badge', () => {
+  it('keeps the volume out of the part that is cut off', () => {
+    const { host } = mountCard(false, [{ ...sampleBook, series: { name: 'Saga', index: 1.5 } }]);
+    expect(host.querySelector('.book-series-name')?.textContent).toBe('Saga');
+    expect(host.querySelector('.book-series-volume')?.textContent).toBe('#1.5');
+  });
+
+
   it('shows the series and number only on books that have one', () => {
     const { host } = mountCard(false, [
       { ...sampleBook, id: 'a', series: { name: 'Saga', index: 2 } },

@@ -2,10 +2,9 @@ import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { onScopeDispose, ref, watch, type Ref } from 'vue';
 import { getBookshelfProvider } from '@/providers';
 import { acquireObjectUrl, releaseObjectUrl } from '@/composables/objectUrlCache';
-import bookcover from '@/assets/bookcover.svg';
 
 interface UseCoverSrcResult {
-  src: Ref<string>;
+  src: Ref<string | null>;
   handleError: () => void;
 }
 
@@ -23,7 +22,7 @@ export function useCoverSrc(
   coverUrl: () => string | undefined,
   cacheKey?: () => number | undefined
 ): UseCoverSrcResult {
-  const src = ref<string>(bookcover);
+  const src = ref<string | null>(null);
   const cacheKeyGetter = cacheKey ?? ((): number | undefined => undefined);
 
   let activeKey: string | null = null;
@@ -42,7 +41,7 @@ export function useCoverSrc(
 
     const url = coverUrl();
     if (!url) {
-      src.value = bookcover;
+      src.value = null;
       return;
     }
 
@@ -65,7 +64,7 @@ export function useCoverSrc(
       })
       .catch(() => {
         if (token === requestToken) {
-          src.value = bookcover;
+          src.value = null;
         }
       });
   }
@@ -75,7 +74,7 @@ export function useCoverSrc(
   onScopeDispose(releaseActive);
 
   function handleError(): void {
-    src.value = bookcover;
+    src.value = null;
   }
 
   return { src, handleError };

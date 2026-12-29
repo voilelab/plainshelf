@@ -63,6 +63,12 @@ function shelfBackdropPairs(tokens) {
     ]);
 }
 
+function jacketPairs(tokens) {
+  return [...tokens.keys()]
+    .filter((name) => /^--jacket-\d+$/.test(name))
+    .map((bg) => ({ fg: '--jacket-ink', bg, min: AA_TEXT }));
+}
+
 const READER_CONTRAST_PAIRS = ['--reader-ink', '--reader-heading', '--reader-ink-soft', '--reader-muted'].map(
   (fg) => ({ fg, bg: '--reader-paper', min: AA_TEXT })
 );
@@ -187,7 +193,7 @@ export async function findThemeViolations(base = '.') {
     if (/^--(z-|mobile-|font-|shadow$)/.test(name)) continue;
     if (!dark.has(name)) violations.push(`:root defines ${name} with no dark value`);
   }
-  const pairs = [...CONTRAST_PAIRS, ...shelfBackdropPairs(light)];
+  const pairs = [...CONTRAST_PAIRS, ...shelfBackdropPairs(light), ...jacketPairs(light)];
   violations.push(
     ...contrastViolations('light', light, pairs),
     ...contrastViolations('dark', new Map([...light, ...dark]), pairs)
