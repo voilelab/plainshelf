@@ -500,6 +500,52 @@ describe('BookDetailPage reading a book that is not downloaded', () => {
   });
 });
 
+describe('BookDetailPage with a format PlainShelf cannot read', () => {
+  const primaryButtons = (host: HTMLElement) =>
+    [...host.querySelectorAll('.primary-actions .button.primary')].map((button) => button.textContent?.trim());
+
+  function useSource(format: string): void {
+    mocks.detailBook.value = { ...originalBook(), format, current_source: 'source-1' };
+    mocks.currentSource.value = { id: 'source-1', created_at: '', comment: '', md5_hash: '', format };
+    mocks.sources.value = [mocks.currentSource.value];
+  }
+
+  it('makes Download the main button and explains why, without progress', async () => {
+    useSource('file');
+    const host = mountPage();
+    await flush();
+
+    expect(primaryButtons(host)).toEqual([expect.stringMatching(/^Download/)]);
+    expect(host.querySelector('[data-testid="file-only-note"]')?.textContent).toContain('PlainShelf cannot open this format');
+    expect(host.querySelector('.progress-percent')).toBeNull();
+    expect(host.querySelector('[data-testid="progress-device-note"]')).toBeNull();
+  });
+
+  it('offers reading again once a readable version is current', async () => {
+    useSource('file');
+    const host = mountPage();
+    await flush();
+
+    mocks.sources.value = [...mocks.sources.value, { ...mocks.currentSource.value, id: 'source-2', format: 'md' }];
+    mocks.currentSource.value = mocks.sources.value[1];
+    await flush();
+
+    expect(primaryButtons(host)).toEqual(['Continue reading · 25%']);
+    expect(host.querySelector('[data-testid="file-only-note"]')).toBeNull();
+    expect(host.querySelector('.progress-percent')).not.toBeNull();
+  });
+
+  it('does not ask for an offline copy in order to read', async () => {
+    useSource('file');
+    mocks.offline.supported.value = true;
+    mocks.route.query = { downloadRequired: '1' };
+    const host = mountPage();
+    await flush();
+
+    expect(host.querySelector('.download-prompt')).toBeNull();
+  });
+});
+
 describe('BookDetailPage metadata editor', () => {
   it('shows Edit beside More and keeps the other actions in More', async () => {
     const host = mountPage();

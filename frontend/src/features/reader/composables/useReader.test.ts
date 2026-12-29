@@ -83,6 +83,19 @@ describe('useReader source consistency', () => {
     expect(reader.error.value).toBe('');
   });
 
+  it.each([
+    ['file', 0],
+    ['md', 1]
+  ])('records a %s book in the read history %i times', async (format, times) => {
+    mocks.getSource.mockResolvedValue({ id: 'source-1', schema_version: 1, format });
+
+    const reader = useReader(() => 'book-1');
+    await reader.fetchReaderData();
+
+    expect(reader.bookFormat.value).toBe(format);
+    expect(mocks.addReadHistory).toHaveBeenCalledTimes(times);
+  });
+
   it('explains a server that cannot be reached', async () => {
     mocks.getBook.mockRejectedValue(new NetworkError(new TypeError('Failed to fetch')));
 
