@@ -485,6 +485,12 @@ const en = {
       light: 'Light',
       dark: 'Dark'
     },
+    palette: {
+      label: 'Color palette',
+      description: 'The color family of the interface. It works with any theme and leaves reader pages and shelf backgrounds alone. Stored only on this device.',
+      beige: 'Beige',
+      lavender: 'Lavender'
+    },
     tabs: {
       general: 'General',
       reading: 'Reading',

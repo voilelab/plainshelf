@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
+import { initAppPalette } from '@/composables/useAppPalette';
 import { initAppTheme } from '@/composables/useAppTheme';
 import { initAppZoom } from '@/composables/useAppZoom';
 import { reportUnhandledError } from '@/composables/useErrorIncident';
@@ -38,6 +39,7 @@ export async function bootstrap(): Promise<void> {
   }
 
   initAppTheme();
+  initAppPalette();
   initAppZoom();
 
   if (isReaderRuntime()) {
