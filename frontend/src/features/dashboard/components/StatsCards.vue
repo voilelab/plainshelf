@@ -1,6 +1,6 @@
 <template>
   <div class="dashboard-stats">
-    <div class="stat-strip panel">
+    <div class="stat-strip">
       <RouterLink class="stat-item stat-item-link" to="/books">
         <span class="stat-label">{{ t('dashboard.stats.totalBooks') }}</span>
         <span class="stat-value">{{ totalBooks }}</span>
@@ -27,7 +27,7 @@
       </div>
     </div>
 
-    <div class="rating-distribution panel">
+    <div class="rating-distribution">
       <span class="stat-label">{{ t('dashboard.stats.ratingDistribution') }}</span>
       <div class="star-distribution" role="img" :aria-label="starDistributionAriaLabel">
         <div v-for="star in [5, 4, 3, 2, 1]" :key="star" class="star-bar-row">
@@ -99,7 +99,7 @@ const starDistributionAriaLabel = computed(() =>
 .dashboard-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 24px;
 }
 
 /* The five headline numbers sit on one line; each item grows to share the row
@@ -110,8 +110,9 @@ const starDistributionAriaLabel = computed(() =>
   display: flex;
   flex: 1 1 360px;
   flex-wrap: wrap;
+  border-top: 1px solid var(--border);
   gap: 8px 24px;
-  padding: 14px 18px;
+  padding-top: 22px;
 }
 
 .stat-item {
@@ -160,8 +161,9 @@ const starDistributionAriaLabel = computed(() =>
   display: flex;
   flex: 0 1 260px;
   flex-direction: column;
+  border-top: 1px solid var(--border);
   gap: 6px;
-  padding: 14px 18px;
+  padding-top: 22px;
 }
 
 .star-distribution {

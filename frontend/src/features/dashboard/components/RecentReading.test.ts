@@ -99,4 +99,40 @@ describe('RecentReading', () => {
     expect(launch.push).toHaveBeenCalledWith({ path: '/reader/b1' });
     expect(openSpy).not.toHaveBeenCalled();
   });
+
+  it('shows the authors and progress of a book', () => {
+    const { host } = mountRecent({
+      items: [makeItem({ book: makeBook({ authors: ['Ann', 'Bo'] }), percent: 42 })]
+    });
+
+    expect(host.querySelector('.recent-reading-authors')?.textContent?.trim()).toBe('Ann, Bo');
+    expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('42');
+  });
+
+  it('leaves out unknown authors, progress and time instead of showing 0%', () => {
+    const { host } = mountRecent({ items: [makeItem()] });
+
+    expect(host.querySelector('.recent-reading-authors')).toBeNull();
+    expect(host.querySelector('[role="progressbar"]')).toBeNull();
+    expect(host.querySelector('.recent-reading-time')).toBeNull();
+    expect(host.textContent).not.toContain('%');
+  });
+
+  it('keeps the full text of a long title reachable', () => {
+    const title = 'A very long title '.repeat(12).trim();
+    const { host } = mountRecent({ items: [makeItem({ book: makeBook({ title }) })] });
+
+    expect(host.querySelector('.recent-reading-book-title')?.getAttribute('title')).toBe(title);
+  });
+
+  it('keeps finished books and the given order', () => {
+    const { host } = mountRecent({
+      items: [
+        makeItem({ book: makeBook({ id: 'done', title: 'Done' }), percent: 100 }),
+        makeItem({ book: makeBook({ id: 'next', title: 'Next' }), percent: 5 })
+      ]
+    });
+
+    expect([...host.querySelectorAll('.recent-reading-book-title')].map((el) => el.textContent)).toEqual(['Done', 'Next']);
+  });
 });

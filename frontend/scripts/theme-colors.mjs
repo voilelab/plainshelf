@@ -64,6 +64,16 @@ export const CONTRAST_PAIRS = [
   }))
 ];
 
+function cardTintPairs(tokens) {
+  return [...tokens.keys()]
+    .filter((name) => name.startsWith('--card-tint-'))
+    .flatMap((bg) => [
+      { fg: '--text', bg, min: AA_TEXT },
+      { fg: '--text-secondary', bg, min: AA_TEXT },
+      { fg: '--accent', bg, min: DISTINGUISHABLE }
+    ]);
+}
+
 function shelfBackdropPairs(tokens) {
   return [...tokens.keys()]
     .filter((name) => name.startsWith('--shelf-backdrop-') && name !== '--shelf-backdrop-scrim')
@@ -192,7 +202,7 @@ export async function findThemeViolations(base = '.') {
     if (/^--(z-|mobile-|font-|shadow$)/.test(name)) continue;
     if (!dark.has(name)) violations.push(`:root defines ${name} with no dark value`);
   }
-  const pairs = [...CONTRAST_PAIRS, ...shelfBackdropPairs(light), ...jacketPairs(light)];
+  const pairs = [...CONTRAST_PAIRS, ...shelfBackdropPairs(light), ...cardTintPairs(light), ...jacketPairs(light)];
   violations.push(
     ...contrastViolations('light', light, pairs),
     ...contrastViolations('dark', new Map([...light, ...dark]), pairs)

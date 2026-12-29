@@ -113,6 +113,14 @@ describe('RandomBook', () => {
     expect(host.querySelector('.random-book-book-title')?.textContent).toBe('StartedOne');
   });
 
+  it('shows a coverless book with a long title and no author', () => {
+    const title = 'A very long title '.repeat(12).trim();
+    const { host } = mountRandom({ books: [makeBook({ title, cover_url: undefined })] });
+
+    expect(host.querySelector('.random-book-cover')).not.toBeNull();
+    expect(host.querySelector('.random-book-book-title')?.textContent).toBe(title);
+  });
+
   it.each([
     ['file', ['View Details']],
     ['md', ['View Details', 'Read Now']]
