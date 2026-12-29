@@ -467,6 +467,12 @@ const zhHant = {
       light: '淺色',
       dark: '深色'
     },
+    palette: {
+      label: '配色',
+      description: '介面的色調，可以搭配任何主題，不影響閱讀頁面和書架背景。此偏好只保存在這台裝置。',
+      beige: '米色',
+      lavender: '淡紫'
+    },
     tabs: {
       general: '一般',
       reading: '閱讀',

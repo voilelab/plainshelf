@@ -21,6 +21,26 @@
         </SelectPortal>
       </SelectRoot>
     </label>
+    <label class="setting-item">
+      <div>
+        <div class="setting-label">{{ t('settings.palette.label') }}</div>
+        <p class="setting-description">{{ t('settings.palette.description') }}</p>
+      </div>
+      <SelectRoot :model-value="palette" @update:model-value="onSelectPalette">
+        <SelectTrigger class="setting-select select-trigger" data-testid="palette-select">
+          <SelectValue>{{ t(`settings.palette.${palette}`) }}</SelectValue>
+        </SelectTrigger>
+        <SelectPortal>
+          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6">
+            <SelectViewport>
+              <SelectItem v-for="option in APP_PALETTES" :key="option" class="reka-menu-item" :value="option">
+                <SelectItemText>{{ t(`settings.palette.${option}`) }}</SelectItemText>
+              </SelectItem>
+            </SelectViewport>
+          </SelectContent>
+        </SelectPortal>
+      </SelectRoot>
+    </label>
   </section>
 </template>
 
@@ -36,11 +56,13 @@ import {
   SelectViewport,
   type AcceptableValue
 } from 'reka-ui';
+import { APP_PALETTES, parseAppPalette, useAppPalette } from '@/composables/useAppPalette';
 import { parseAppTheme, useAppTheme, type AppTheme } from '@/composables/useAppTheme';
 import { useI18n } from '@/i18n';
 
 const { t } = useI18n();
 const { theme, setTheme } = useAppTheme();
+const { palette, setPalette } = useAppPalette();
 
 const themeOptions: AppTheme[] = ['system', 'light', 'dark'];
 const themeLabelKeys = {
@@ -52,6 +74,12 @@ const themeLabelKeys = {
 function onSelect(value: AcceptableValue): void {
   if (typeof value === 'string') {
     setTheme(parseAppTheme(value));
+  }
+}
+
+function onSelectPalette(value: AcceptableValue): void {
+  if (typeof value === 'string') {
+    setPalette(parseAppPalette(value));
   }
 }
 </script>

@@ -68,7 +68,22 @@ function readerTokens(readerDark = READER_DARK) {
 `;
 }
 
-function tokens(dark = DARK, systemDark = DARK, readerDark = READER_DARK) {
+const LAVENDER = '  --accent: #6852bc;\n';
+const LAVENDER_DARK = '  --accent: #7860d2;\n';
+
+function paletteTokens(light = LAVENDER, dark = LAVENDER_DARK, systemDark = dark) {
+  return `
+:root[data-palette='lavender'] {${light}}
+
+:root[data-palette='lavender'][data-theme='dark'] {${dark}}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-palette='lavender']:not([data-theme]) {${systemDark}}
+}
+`;
+}
+
+function tokens(dark = DARK, systemDark = DARK, readerDark = READER_DARK, palette = paletteTokens()) {
   return `:root {
   --bg: #f4f6f8;
   --surface: #ffffff;
@@ -108,6 +123,7 @@ function tokens(dark = DARK, systemDark = DARK, readerDark = READER_DARK) {
   :root:not([data-theme]) {${systemDark}}
 }
 
+${palette}
 ${readerTokens(readerDark)}
 body { background: var(--bg); }
 `;
@@ -279,6 +295,44 @@ describe('reader themes', () => {
     expect(found).toEqual([
       "src/styles.css needs reader token blocks: .reading-surface[data-reader-theme='sepia']"
     ]);
+  });
+});
+
+describe('palettes', () => {
+  const found = async (...palette) =>
+    findThemeViolations(await tree({ 'src/styles.css': tokens(DARK, DARK, READER_DARK, paletteTokens(...palette)) }));
+
+  it('reports a palette color with no dark value', async () => {
+    expect(await found(`${LAVENDER}  --muted: #6c6979;\n`)).toContain(
+      ":root[data-palette='lavender'] defines --muted with no dark value"
+    );
+  });
+
+  it('reports a palette whose system dark block drifts', async () => {
+    expect(await found(LAVENDER, LAVENDER_DARK, '  --accent: #7a63d4;\n')).toEqual([
+      `:root[data-palette='lavender']:not([data-theme]) --accent is "#7a63d4", :root[data-palette='lavender'][data-theme='dark'] has "#7860d2"`
+    ]);
+  });
+
+  it('reports palette text below WCAG AA', async () => {
+    const violations = await found('  --accent: #b3a4ec;\n');
+    expect(violations.some((line) => line.startsWith('lavender light: --on-accent #ffffff on --accent #b3a4ec'))).toBe(true);
+  });
+
+  it('reports a missing palette block', async () => {
+    const css = tokens(DARK, DARK, READER_DARK, '');
+    const violations = await findThemeViolations(await tree({ 'src/styles.css': css }));
+    expect(violations[0]).toContain("needs :root[data-palette='lavender']");
+  });
+});
+
+describe('book jackets', () => {
+  it('reports a jacket its title is unreadable on', async () => {
+    const jacket = (bg) => `  --jacket-1: ${bg};\n  --jacket-ink: #f6ecd9;\n`;
+    const dark = DARK + jacket('#3b3656');
+    const css = tokens(dark, dark).replace('  --z-modal: 80;\n', `${jacket('#c9b8a0')}  --z-modal: 80;\n`);
+    const violations = await findThemeViolations(await tree({ 'src/styles.css': css }));
+    expect(violations.some((line) => line.startsWith('light: --jacket-ink #f6ecd9 on --jacket-1 #c9b8a0'))).toBe(true);
   });
 });
 

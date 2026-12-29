@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { nextTick } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
-import { mount } from '../../testing/mount';
+import { mount } from '#testing/mount';
 
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({}) }));
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => ({}) }));

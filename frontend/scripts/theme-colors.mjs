@@ -8,6 +8,13 @@ export const TOKEN_FILE = 'src/styles.css';
 export const DARK_SELECTOR = ":root[data-theme='dark']";
 export const SYSTEM_DARK_SELECTOR = ':root:not([data-theme])';
 
+const PALETTES = ['lavender'].map((name) => ({
+  name,
+  light: `:root[data-palette='${name}']`,
+  dark: `:root[data-palette='${name}'][data-theme='dark']`,
+  systemDark: `:root[data-palette='${name}']:not([data-theme])`
+}));
+
 export const READER_THEME_SELECTORS = {
   light: '.reading-surface',
   sepia: ".reading-surface[data-reader-theme='sepia']",
@@ -177,15 +184,7 @@ export async function findThemeViolations(base = '.') {
     return [`${TOKEN_FILE} needs :root, ${DARK_SELECTOR} and ${SYSTEM_DARK_SELECTOR} token blocks`];
   }
 
-  const violations = [];
-  for (const [name, value] of dark) {
-    if (systemDark.get(name) !== value) {
-      violations.push(`${SYSTEM_DARK_SELECTOR} ${name} is "${systemDark.get(name)}", ${DARK_SELECTOR} has "${value}"`);
-    }
-  }
-  for (const name of systemDark.keys()) {
-    if (!dark.has(name)) violations.push(`${SYSTEM_DARK_SELECTOR} defines ${name}, ${DARK_SELECTOR} does not`);
-  }
+  const violations = darkDriftViolations([DARK_SELECTOR, dark], [SYSTEM_DARK_SELECTOR, systemDark]);
   for (const name of dark.keys()) {
     if (!light.has(name)) violations.push(`${DARK_SELECTOR} defines ${name}, which :root does not`);
   }
@@ -198,8 +197,45 @@ export async function findThemeViolations(base = '.') {
     ...contrastViolations('light', light, pairs),
     ...contrastViolations('dark', new Map([...light, ...dark]), pairs)
   );
-  violations.push(...readerThemeViolations(css));
+  violations.push(...paletteViolations(css, light, dark, pairs), ...readerThemeViolations(css));
   return violations;
+}
+
+function darkDriftViolations([darkSelector, dark], [systemSelector, systemDark]) {
+  const violations = [];
+  for (const [name, value] of dark) {
+    if (systemDark.get(name) !== value) {
+      violations.push(`${systemSelector} ${name} is "${systemDark.get(name)}", ${darkSelector} has "${value}"`);
+    }
+  }
+  for (const name of systemDark.keys()) {
+    if (!dark.has(name)) violations.push(`${systemSelector} defines ${name}, ${darkSelector} does not`);
+  }
+  return violations;
+}
+
+function paletteViolations(css, baseLight, baseDark, pairs) {
+  return PALETTES.flatMap((palette) => {
+    const [light, dark, systemDark] = [palette.light, palette.dark, palette.systemDark].map((selector) =>
+      tokenBlock(css, selector)
+    );
+    if (!light || !dark || !systemDark) {
+      return [`${TOKEN_FILE} needs ${palette.light}, ${palette.dark} and ${palette.systemDark} token blocks`];
+    }
+    const violations = darkDriftViolations([palette.dark, dark], [palette.systemDark, systemDark]);
+    for (const name of light.keys()) {
+      if (!baseLight.has(name)) violations.push(`${palette.light} defines ${name}, which :root does not`);
+      if (!dark.has(name)) violations.push(`${palette.light} defines ${name} with no dark value`);
+    }
+    for (const name of dark.keys()) {
+      if (!light.has(name)) violations.push(`${palette.dark} defines ${name}, which ${palette.light} does not`);
+    }
+    return [
+      ...violations,
+      ...contrastViolations(`${palette.name} light`, new Map([...baseLight, ...light]), pairs),
+      ...contrastViolations(`${palette.name} dark`, new Map([...baseLight, ...baseDark, ...light, ...dark]), pairs)
+    ];
+  });
 }
 
 function readerThemeViolations(css) {
