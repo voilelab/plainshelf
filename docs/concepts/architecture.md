@@ -140,9 +140,14 @@ the same JSON files as the desktop app, through the same operations and lock.
 That is what lets a book read in the reader reach the desktop library's progress,
 "recent reading" and reading time (below).
 
-The frontend autosaves reading progress every 10 seconds. To narrow what closing
-a Wails window between two saves can lose, the frontend also stages its latest
-position in Go memory. An async event can arrive too late during window teardown.
+The frontend autosaves reading progress every 10 seconds, and when its window
+loses focus. The book detail page rereads the progress when its window gains
+focus, and once more a second later, because the reader may still be writing the
+position it saved on losing focus.
+
+To narrow what closing a Wails window between two saves can lose, the frontend
+also stages its latest position in Go memory. An async event can arrive too late
+during window teardown.
 The desktop app checks for unsaved edits before it allows a window close or app
 quit. Once Wails calls `OnShutdown`, the app writes the staged position, stops
 LAN sharing, then closes the server. The standalone reader saves reading

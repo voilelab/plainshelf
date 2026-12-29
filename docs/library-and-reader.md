@@ -39,6 +39,9 @@ progress bar says so: progress is not stored in the shelf, so a phone opening a
 book read halfway on a computer starts at 0%. See [Reading state is not part of
 the shelf](concepts/architecture.md#reading-state-is-not-part-of-the-shelf).
 
+Returning to the desktop window after reading in the standalone reader updates
+the progress on the detail page and the order of the recently read list.
+
 When the current source is an images source, **Cover options → Choose from
 pages** shows its pages and makes the one you pick the book cover. The comic
 reader's **Set as cover** button does the same for the page on screen. The page

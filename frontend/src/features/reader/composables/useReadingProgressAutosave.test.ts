@@ -284,4 +284,19 @@ describe('useReadingProgressAutosave', () => {
     );
     expect(windowTarget.removeEventListener).toHaveBeenCalledWith('pagehide', expect.any(Function));
   });
+
+  it('writes the position when another window takes focus', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const autosave = useReadingProgressAutosave(save);
+    autosave.setBaseline('book-a', 0);
+    autosave.start();
+
+    autosave.update(10);
+    windowTarget.listeners.get('blur')?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenCalledExactlyOnceWith('book-a', 10, 0);
+
+    await autosave.stop();
+    expect(windowTarget.listeners.has('blur')).toBe(false);
+  });
 });
