@@ -40,7 +40,7 @@ func (w *wailsNative) attach(app *application.App, store *preferences.Store, onR
 	})
 }
 
-// Wails v3.1.0 starts the webview inside NewWithOptions, after OnCreate
+// Wails starts the webview inside NewWithOptions, after OnCreate
 // callbacks, so prepare runs before the window's first asset request.
 func (w *wailsNative) newWindow(title string, prepare func(win uint)) uint {
 	w.createMu.Lock()

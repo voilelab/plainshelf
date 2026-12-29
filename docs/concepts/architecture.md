@@ -146,17 +146,18 @@ focus, and once more a second later, because the reader may still be writing the
 position it saved on losing focus.
 
 To narrow what closing a Wails window between two saves can lose, the frontend
-also stages its latest position in Go memory, and the app's single close
-function waits for it to be written (`internal/readingclose`); a flush request
-over an async event proved unreliable during window teardown. The window-close
-hook (`OnBeforeClose` on the desktop, the main window's `WindowClosing` hook in
-the reader) and `OnShutdown` both call that function, which runs once whichever
-fires first: it writes the staged position, then stops LAN sharing (desktop),
-then closes the server or the open book package. The wait is bounded
-(`readingclose.DefaultTimeout`, 1.5 seconds) and best-effort: if the
-cross-process file lock is held longer, or the write fails, the window closes
-anyway and that position can still be lost. The staged write merges
-newest-wins, so it never overwrites a newer entry from the other process.
+also stages its latest position in Go memory. An async event can arrive too late
+during window teardown.
+The desktop app checks for unsaved edits before it allows a window close or app
+quit. Once Wails calls `OnShutdown`, the app writes the staged position, stops
+LAN sharing, then closes the server. The standalone reader saves reading
+progress and closes the book package for each window on `WindowClosing`. Its
+`OnShutdown` hook does the same for any windows still open when the app quits.
+
+Both apps wait up to 1.5 seconds for each write (`readingclose.DefaultTimeout`).
+If the other process holds the file lock longer or the write fails, the app
+continues closing and may lose that position. The staged write never overwrites
+a newer entry from the other process.
 
 On Android, all three documents use the Capacitor backend for every shelf, as
 `plainshelf-cache/reading-progress.json`, `plainshelf-cache/read-history.json`
