@@ -47,6 +47,16 @@ const en = {
     occupied: 'This device already has downloaded books for the new address, so nothing was changed. Open the shelf at that address, or remove its downloads and try again.',
     notShared: 'This share does not include the shelf. Check that you chose the right computer and that the shelf is ticked in Share on local network.'
   },
+  desktopReconnect: {
+    help: 'If the sharing computer replaced its token or got a new address, enter the new connection here. The shelf keeps its name, reading positions and history.',
+    shareText: 'Share text copied on the sharing computer',
+    useManual: 'Enter the address and token by hand',
+    useShareText: 'Paste the share text instead',
+    close: 'Close reconnecting',
+    listed: 'Another shelf on the list already uses that address. Nothing was changed.',
+    failed: 'Could not update the connection. The shelf keeps its old address and token.',
+    done: 'Reconnected “{name}”.'
+  },
   mobileLanFinder: {
     title: 'Shares on this network',
     searching: 'Looking for PlainShelf shares on this network…',
@@ -684,9 +694,9 @@ const en = {
       qrTitle: 'Paste QR content to add them all',
       qrPaste: 'QR JSON content',
       qrPreview: 'Preview shelves',
-      qrHelp: 'Preview first, then confirm to add all listed shelves as read-only PlainShelf sources. Failed sources are not saved. Existing sources and their tokens are kept.',
+      qrHelp: 'Preview first, then confirm to add all listed shelves as read-only PlainShelf sources. Failed sources are not saved. Shelves already on the list keep their name and get the new token.',
       qrAdded: 'Added',
-      qrExists: 'Already exists; skipped',
+      qrExists: 'Already exists; the token has not changed',
       qrFailed: 'Could not import this shelf',
       addShelfDefaultPath: 'Folder to create:',
       addShelfDirectoryNotAbsolute: 'Enter a full path, starting from the root of the drive.',

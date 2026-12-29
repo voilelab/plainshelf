@@ -350,8 +350,11 @@ its supplied name and URL. Each source is checked before saving. A failed
 connection or refused token leaves that source unsaved; other sources are
 still attempted, and the dialog shows each result. Paste and confirm again to
 retry failures. An existing PlainShelf source with the same URL (ignoring a
-trailing slash) is skipped, including on retries: its name and token are never
-replaced. Name collisions receive the usual new shelf ID suffix.
+trailing slash) keeps its name and ID and gets the new token once the check
+accepts it; the preview marks it **Replaces the token**. A share at a new
+address is added as another shelf; to move the existing one instead, use
+[Reconnect](#reconnect-a-remote-shelf). Name collisions receive the usual new
+shelf ID suffix.
 
 Imported tokens use the existing OS keychain flow, never `shelves.json`, logs
 or URLs. The pasted JSON is cleared after import or closing the dialog.
@@ -391,8 +394,32 @@ any WebDAV server holding a shelf directory, such as a NAS.
   It remains visible in **Settings → Shelves**, with its source, URL and a safe
   failure summary. Unlock the keychain or restore the connection, then choose
   **Retry** to open it without restarting, or remove it there (including its
-  keychain secret). Virtual shelves have no **Open folder** action or read-only
-  toggle.
+  keychain secret). If the secret is missing from the keychain, choose
+  **Reconnect** to enter it again. Virtual shelves have no **Open folder** action
+  or read-only toggle.
+
+### Reconnect a remote shelf
+
+When the other device replaces its token or gets a new address, choose
+**Reconnect** next to the shelf in **Settings → Shelves**. If the source refuses
+the saved token, the library also shows a notice with the same button. Paste the
+new share text, or enter the address and token by hand; a WebDAV shelf takes the
+address, account and password.
+
+The shelf keeps its ID, name, reading positions and history. The new connection
+is checked before anything changes, and if the check fails the shelf keeps its
+old address and token. The new token goes to the keychain, as when adding.
+
+A new address must hold the same shelf:
+
+| What the new address shows | Result |
+|---|---|
+| The same token and shelf ID (PlainShelf shares only) | Updated |
+| A new token, and at least half of the books last seen on the shelf | Asks you to confirm |
+| No books to compare, on either side | Asks you to confirm |
+| Fewer of those books | Refused as another shelf; add it as a new one |
+
+An address that another shelf on the list already uses is refused too.
 
 The same is available in a server's config file as a
 [`source` block](concepts/shelf-sources.md#the-source-block).

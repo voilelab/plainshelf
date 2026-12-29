@@ -1,15 +1,19 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json/v2"
 	"errors"
+	"log"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/voilelab/plainshelf/internal/lanshare"
 	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/shelf"
 )
@@ -400,4 +404,332 @@ func TestFailedVirtualShelfManagement(t *testing.T) {
 	if err := a.RetryShelf(details[0].ID); err != nil {
 		t.Fatalf("retry an open local shelf: %v", err)
 	}
+}
+
+type testShare struct {
+	exporter  *server.App
+	tokenFile string
+}
+
+func newTestShare(t *testing.T, titles ...string) *testShare {
+	t.Helper()
+	dir := t.TempDir()
+	exporter, err := server.NewApp(&server.AppConf{
+		Shelves:   []*shelf.ShelfConfWithID{{ID: "default_shelf", LibRoot: filepath.Join(dir, "shelf")}},
+		StorePath: filepath.Join(dir, "store"),
+		Security:  &server.SecurityConf{Mode: server.SecurityModeNone},
+	})
+	if err != nil {
+		t.Fatalf("NewApp exporter: %v", err)
+	}
+	t.Cleanup(func() { exporter.Close() })
+	exported, _ := exporter.ShelfManager().GetShelf("default_shelf")
+	if err := exported.WaitReady(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for _, title := range titles {
+		if _, err := exported.NewBook(nil, title); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := exported.ExportBookCache(); err != nil {
+		t.Fatal(err)
+	}
+	share := &testShare{exporter: exporter, tokenFile: filepath.Join(dir, "dav.token")}
+	if err := server.EnsureDAVExportToken(share.tokenFile); err != nil {
+		t.Fatal(err)
+	}
+	return share
+}
+
+func (s *testShare) serve(t *testing.T) string {
+	t.Helper()
+	srv := httptest.NewServer(s.exporter.DAVExportHandler(s.tokenFile))
+	t.Cleanup(srv.Close)
+	return srv.URL + "/dav/default_shelf/"
+}
+
+func (s *testShare) token(t *testing.T) string {
+	t.Helper()
+	bs, err := os.ReadFile(s.tokenFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(string(bs))
+}
+
+func (s *testShare) rotate(t *testing.T) {
+	t.Helper()
+	if _, err := server.RotateDAVExportToken(s.tokenFile); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (s *testShare) text(t *testing.T, url string) string {
+	t.Helper()
+	return importText(t, url, s.token(t), []lanshare.Shelf{{ID: "default_shelf", Name: "Their name", URL: url}})
+}
+
+const loungeID = "lounge"
+
+func desktopAppReading(t *testing.T, share *testShare, url string) (*DesktopApp, *fakeSecrets) {
+	t.Helper()
+	secrets := newFakeSecrets()
+	a := desktopAppWithSecrets(t, secrets)
+	err := a.AddShelf(AddShelfParams{
+		Name:   "Lounge",
+		Remote: ShelfSourceParams{Source: shelf.SourcePlainShelf, URL: url, Secret: share.token(t)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	loungeTitles(t, a)
+	return a, secrets
+}
+
+func loungeTitles(t *testing.T, a *DesktopApp) []string {
+	t.Helper()
+	open, ok := a.app.ShelfManager().GetShelf(loungeID)
+	if !ok {
+		t.Fatal("the shelf is not open")
+	}
+	if err := open.WaitReady(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := open.RescanUnthrottled(); err != nil {
+		t.Fatalf("Rescan: %v", err)
+	}
+	books, err := open.ListBooks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var titles []string
+	for _, book := range books {
+		titles = append(titles, book.Title())
+	}
+	slices.Sort(titles)
+	return titles
+}
+
+func reconnect(t *testing.T, a *DesktopApp, params ReconnectShelfParams) ReconnectShelfResult {
+	t.Helper()
+	params.ShelfID = loungeID
+	result, err := a.ReconnectShelf(params)
+	if err != nil {
+		t.Fatalf("ReconnectShelf: %v", err)
+	}
+	return result
+}
+
+func assertLounge(t *testing.T, a *DesktopApp, secrets *fakeSecrets, url, token string) {
+	t.Helper()
+	conf, err := loadDesktopShelves(a.shelvesConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(conf.VirtualShelves) != 1 {
+		t.Fatalf("virtual shelves = %+v, want one", conf.VirtualShelves)
+	}
+	entry := conf.VirtualShelves[0]
+	want := shelf.SourceConf{Type: shelf.SourcePlainShelf, URL: url, Credential: "host:" + loungeID}
+	if entry.ID != loungeID || entry.Name != "Lounge" || *entry.Source != want {
+		t.Fatalf("entry = %+v (source %+v), want Lounge at %+v", entry, entry.Source, want)
+	}
+	if secrets.m[loungeID] != token {
+		t.Fatalf("keychain holds %q, want %q", secrets.m[loungeID], token)
+	}
+	if raw, _ := os.ReadFile(a.shelvesConfigPath); strings.Contains(string(raw), token) {
+		t.Fatalf("shelves.json carries the token: %s", raw)
+	}
+	if _, open := a.app.ShelfManager().GetShelf(loungeID); !open {
+		t.Fatal("the shelf is not open")
+	}
+}
+
+func TestReconnectReplacedToken(t *testing.T) {
+	var logged bytes.Buffer
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	share := newTestShare(t, "Emma")
+	url := share.serve(t)
+	a, secrets := desktopAppReading(t, share, url)
+	old := share.token(t)
+	share.rotate(t)
+
+	result := reconnect(t, a, ReconnectShelfParams{URL: url, Secret: "wrong"})
+	if result.Status != reconnectRefused || result.Reason != server.SourceCheckUnauthorized {
+		t.Fatalf("wrong token = %+v", result)
+	}
+	assertLounge(t, a, secrets, url, old)
+
+	if result := reconnect(t, a, ReconnectShelfParams{ShareText: share.text(t, url)}); result.Status != reconnectUpdated {
+		t.Fatalf("new share text = %+v", result)
+	}
+	assertLounge(t, a, secrets, url, share.token(t))
+	if titles := loungeTitles(t, a); !slices.Equal(titles, []string{"Emma"}) {
+		t.Fatalf("books after reconnecting = %v", titles)
+	}
+
+	share.rotate(t)
+	if result := reconnect(t, a, ReconnectShelfParams{URL: url, Secret: share.token(t)}); result.Status != reconnectUpdated {
+		t.Fatalf("typed token = %+v", result)
+	}
+	assertLounge(t, a, secrets, url, share.token(t))
+	if strings.Contains(logged.String(), share.token(t)) {
+		t.Fatalf("the log carries the token: %s", logged.String())
+	}
+}
+
+func TestReconnectMovedSameToken(t *testing.T) {
+	share := newTestShare(t, "Emma")
+	a, secrets := desktopAppReading(t, share, share.serve(t))
+	moved := share.serve(t)
+
+	if result := reconnect(t, a, ReconnectShelfParams{ShareText: share.text(t, moved)}); result.Status != reconnectUpdated {
+		t.Fatalf("same token at a new address = %+v", result)
+	}
+	assertLounge(t, a, secrets, moved, share.token(t))
+}
+
+func TestReconnectMovedNewToken(t *testing.T) {
+	share := newTestShare(t, "Emma", "Persuasion")
+	url := share.serve(t)
+	a, secrets := desktopAppReading(t, share, url)
+	oldScope := a.scopeOf(t, loungeID)
+	old := share.token(t)
+	moved := share.serve(t)
+	share.rotate(t)
+	params := ReconnectShelfParams{ShareText: share.text(t, moved)}
+
+	result := reconnect(t, a, params)
+	want := ReconnectShelfResult{Status: reconnectConfirm, Reason: reasonOverlap, URL: moved, Saved: 2, Shared: 2}
+	if result != want {
+		t.Fatalf("new token at a new address = %+v, want %+v", result, want)
+	}
+	assertLounge(t, a, secrets, url, old)
+
+	params.Confirmed = true
+	if result := reconnect(t, a, params); result.Status != reconnectUpdated {
+		t.Fatalf("confirmed = %+v", result)
+	}
+	assertLounge(t, a, secrets, moved, share.token(t))
+	if ids := a.app.OfflineBookIDs(oldScope); len(ids) != 0 {
+		t.Fatalf("offline copies stayed at the old address: %v", ids)
+	}
+	if ids := a.app.OfflineBookIDs(a.scopeOf(t, loungeID)); len(ids) != 2 {
+		t.Fatalf("offline copies at the new address = %v, want both books", ids)
+	}
+}
+
+func (a *DesktopApp) scopeOf(t *testing.T, id string) string {
+	t.Helper()
+	conf, err := loadDesktopShelves(a.shelvesConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return conf.find(id).Source.Scope()
+}
+
+func TestReconnectRefusesOtherShelf(t *testing.T) {
+	share := newTestShare(t, "Emma")
+	url := share.serve(t)
+	a, secrets := desktopAppReading(t, share, url)
+	other := newTestShare(t, "Dracula")
+
+	for _, confirmed := range []bool{false, true} {
+		params := ReconnectShelfParams{ShareText: other.text(t, other.serve(t)), Confirmed: confirmed}
+		result := reconnect(t, a, params)
+		if result.Status != reconnectRefused || result.Reason != reasonDifferent {
+			t.Fatalf("another shelf, confirmed %v = %+v", confirmed, result)
+		}
+		assertLounge(t, a, secrets, url, share.token(t))
+	}
+}
+
+func TestReconnectRefusals(t *testing.T) {
+	share := newTestShare(t, "Emma")
+	url := share.serve(t)
+	a, secrets := desktopAppReading(t, share, url)
+	listed := share.serve(t)
+	err := a.AddShelf(AddShelfParams{
+		Name:   "Listed",
+		Remote: ShelfSourceParams{Source: shelf.SourcePlainShelf, URL: listed, Secret: share.token(t)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := importText(t, url, "t", []lanshare.Shelf{{ID: "comics", Name: "Comics", URL: url + "comics/"}})
+
+	for _, tc := range []struct {
+		reason string
+		params ReconnectShelfParams
+	}{
+		{reasonShareInvalid, ReconnectShelfParams{ShareText: "hello"}},
+		{reasonShareUnsupported, ReconnectShelfParams{ShareText: `{"v":2}`}},
+		{reasonAddressInvalid, ReconnectShelfParams{URL: "192.168.1.20", Secret: "t"}},
+		{reasonNotShared, ReconnectShelfParams{ShareText: elsewhere}},
+		{reasonAddressListed, ReconnectShelfParams{ShareText: share.text(t, listed)}},
+	} {
+		result := reconnect(t, a, tc.params)
+		if result.Status != reconnectRefused || result.Reason != tc.reason {
+			t.Errorf("result = %+v, want %s", result, tc.reason)
+		}
+	}
+	if err := a.RemoveShelf("listed"); err != nil {
+		t.Fatal(err)
+	}
+	assertLounge(t, a, secrets, url, share.token(t))
+}
+
+func TestReconnectKeepsShelfOnFailure(t *testing.T) {
+	share := newTestShare(t, "Emma")
+	url := share.serve(t)
+	a, secrets := desktopAppReading(t, share, url)
+	old := share.token(t)
+	moved := share.serve(t)
+	share.rotate(t)
+	params := ReconnectShelfParams{ShelfID: loungeID, ShareText: share.text(t, moved), Confirmed: true}
+
+	secrets.setErr = errors.New("keychain refused secret " + share.token(t))
+	if _, err := a.ReconnectShelf(params); err == nil || strings.Contains(err.Error(), share.token(t)) {
+		t.Fatalf("refusing keychain = %v", err)
+	}
+	secrets.setErr = nil
+	assertLounge(t, a, secrets, url, old)
+
+	conf, err := loadDesktopShelves(a.shelvesConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := conf.find(loungeID)
+	entry.ScanInterval = "not a duration"
+	if err := a.switchLogin(conf, entry, newLogin(entry, moved, "", share.token(t))); err == nil {
+		t.Fatal("switched to a shelf that cannot open")
+	}
+	conf.find(loungeID).ScanInterval = ""
+	if err := saveDesktopShelves(a.shelvesConfigPath, conf); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.RetryShelf(loungeID); err != nil {
+		t.Fatal(err)
+	}
+	assertLounge(t, a, secrets, url, old)
+	if ids := a.app.OfflineBookIDs(a.scopeOf(t, loungeID)); len(ids) != 1 {
+		t.Fatalf("offline copies after undoing = %v, want the one book", ids)
+	}
+}
+
+func TestReconnectShelfThatIsNotOpen(t *testing.T) {
+	share := newTestShare(t, "Emma")
+	url := share.serve(t)
+	a, secrets := desktopAppReading(t, share, url)
+	if err := a.app.RemoveShelf(loungeID); err != nil {
+		t.Fatal(err)
+	}
+	delete(secrets.m, loungeID)
+
+	if result := reconnect(t, a, ReconnectShelfParams{URL: url, Secret: share.token(t)}); result.Status != reconnectUpdated {
+		t.Fatalf("result = %+v", result)
+	}
+	assertLounge(t, a, secrets, url, share.token(t))
 }

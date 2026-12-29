@@ -2,6 +2,7 @@ import {
   openDesktopExternalURL,
   hasDesktopShelfManagementBindings,
   listDesktopShelfDetails,
+  reconnectDesktopShelf,
   retryDesktopShelf,
   previewDesktopLANShareQR,
   importDesktopLANShareQR,
@@ -105,7 +106,11 @@ export function createWailsPlatform(): PlatformCapabilities {
   return {
     shelves: {
       ...(hasDesktopShelfManagementBindings()
-        ? { listShelfDetails: listDesktopShelfDetails, retryShelf: retryDesktopShelf }
+        ? {
+            listShelfDetails: listDesktopShelfDetails,
+            retryShelf: retryDesktopShelf,
+            reconnectShelf: reconnectDesktopShelf
+          }
         : {}),
       previewLANShareQR: previewDesktopLANShareQR,
       importLANShareQR: importDesktopLANShareQR,

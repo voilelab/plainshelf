@@ -54,7 +54,7 @@ func shelfWarningMessage(text nativetext.Text, failures []shelfOpenFailure) stri
 
 func remoteOpenReason(text nativetext.Text, err error) string {
 	if errors.Is(err, errSecretNotFound) {
-		return text.Label("its token or password is not in the keychain. Remove the shelf, then add it again.")
+		return text.Label("its token or password is not in the keychain. Reconnect the shelf to enter it again.")
 	}
 	return text.Label(shelfOpenFailedMsg)
 }

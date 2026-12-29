@@ -10,6 +10,8 @@ import (
 
 const Version = 1
 
+var ErrUnsupportedVersion = util.NewError("unsupported QR version (expected v:1)")
+
 type Shelf struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -29,7 +31,7 @@ func Parse(text string) (Payload, error) {
 		return Payload{}, util.NewError("invalid QR JSON")
 	}
 	if p.V != Version {
-		return Payload{}, util.NewError("unsupported QR version (expected v:1)")
+		return Payload{}, ErrUnsupportedVersion
 	}
 	if strings.TrimSpace(p.Token) == "" || strings.ContainsAny(p.Token, "\r\n") {
 		return Payload{}, util.NewError("QR token is missing or invalid")

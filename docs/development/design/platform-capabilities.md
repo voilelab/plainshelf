@@ -145,6 +145,7 @@ interface PlatformCapabilities {
     checkShelfSource(params: ShelfSourceParams): Promise<ShelfSourceCheck>;
     listShelfDetails?(): Promise<ShelfDetails[]>; // Includes entries that failed to open.
     retryShelf?(shelfID: string): Promise<void>;
+    reconnectShelf?(params: ReconnectShelfParams): Promise<ReconnectShelfResult>;
     getShelfDetails(shelfID: string): Promise<ShelfDetails>;
     modifyShelf(params: ModifyShelfParams): Promise<void>;
     removeShelf(shelfID: string): Promise<void>;

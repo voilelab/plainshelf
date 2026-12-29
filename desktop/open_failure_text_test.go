@@ -87,7 +87,7 @@ func TestVirtualShelfWarning(t *testing.T) {
 		t.Fatalf("messages = %+v, quits = %d; want one warning", native.messages, native.quits)
 	}
 	got := native.messages[0]
-	want := "「客廳 NAS」：鑰匙圈裡沒有它的 token 或密碼。請移除這個書架，再重新新增。\n\n請到「設定 → 書架」重試或移除。"
+	want := "「客廳 NAS」：鑰匙圈裡沒有它的 token 或密碼。請重新連線這個書架，再輸入一次。\n\n請到「設定 → 書架」重試或移除。"
 	if got.kind != warningDialog || got.title != "有書架無法開啟" || got.message != want {
 		t.Fatalf("warning = %+v, want %q", got, want)
 	}

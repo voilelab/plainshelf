@@ -109,6 +109,7 @@ import {
   upsertShelfEntry,
   type DavShelfEntry
 } from '@/providers/mobileConfig';
+import { lanShareParseErrorKey } from '@/utils/lanShareParseError';
 import { shelfSourceCheckMessageKey } from '@/utils/shelfSourceCheck';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
 import { moveSharedShelf } from '@/features/mobile/utils/moveSharedShelf';
@@ -144,8 +145,6 @@ const PAIR_ERROR_KEYS: Array<[string, string]> = [
   ['pairing code must be 6 digits', 'mobileQR.pairCodeInvalid'],
   ['unsupported QR version', 'mobileQR.unsupportedVersion']
 ];
-const parseErrorKey = (message: string) =>
-  message.includes('unsupported QR version') ? 'mobileQR.unsupportedVersion' : 'mobileQR.invalid';
 const pairErrorKey = (message: string) =>
   PAIR_ERROR_KEYS.find(([needle]) => message.includes(needle))?.[1] ?? 'mobileQR.pairFailed';
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : '');
@@ -244,7 +243,7 @@ async function parse(text: string): Promise<void> {
     const parsed = await LocalShelf.parseLANShareQR({ text });
     if (alive) await show(parsed);
   } catch (cause) {
-    error.value = t(parseErrorKey(messageOf(cause)));
+    error.value = t(lanShareParseErrorKey(cause));
   }
 }
 

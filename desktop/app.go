@@ -271,10 +271,17 @@ func (a *DesktopApp) startServer() error {
 	return nil
 }
 
+func openVirtualShelf(app *server.App, entry desktopShelfEntry) error {
+	if err := app.SettleOfflineMove(entry.Source.Scope(), entry.ID); err != nil {
+		log.Printf("Failed to settle the offline copies of shelf %q: %v", entry.ID, err)
+	}
+	return app.AddShelf(toShelfConfWithID(entry))
+}
+
 func openVirtualShelves(app *server.App, entries []desktopShelfEntry) []shelfOpenFailure {
 	var failures []shelfOpenFailure
 	for _, entry := range entries {
-		if err := app.AddShelf(toShelfConfWithID(entry)); err != nil {
+		if err := openVirtualShelf(app, entry); err != nil {
 			log.Printf("Failed to open virtual shelf %q: %v", entry.ID, err)
 			failures = append(failures, shelfOpenFailure{name: entry.Name, remote: true, err: err})
 		}

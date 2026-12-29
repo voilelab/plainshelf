@@ -4,7 +4,7 @@ import { computed, ref } from 'vue';
 import { ShelfScanInProgressError, ShelfScanRateLimitedError } from '@/api/shelves';
 import { ApiError } from '@/api/client';
 import { getBookshelfProvider } from '@/providers';
-import { getShell } from '@/providers/shell';
+import { shelfReconnectTo } from '@/providers/shelfReconnect';
 import { connectionErrorKey } from '@/utils/connectionError';
 import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
@@ -19,7 +19,7 @@ const error = ref('');
 async function reconnectNoticeShown(): Promise<boolean> {
   const { fetchShelves, selectedShelf } = useShelvesStore();
   await fetchShelves();
-  return selectedShelf.value?.credentialRefused === true && Boolean(getShell()?.shelfReconnectTo?.());
+  return selectedShelf.value?.credentialRefused === true && shelfReconnectTo(selectedShelf.value) !== null;
 }
 
 async function offlineNoticeShown(): Promise<boolean> {

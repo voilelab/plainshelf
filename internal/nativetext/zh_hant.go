@@ -68,6 +68,6 @@ var zhHant = map[string]string{
 	"%s could not be used (%v). Check that path, then retry.":                     "無法使用 %s（%v）。請檢查這個路徑後再重試。",
 	"the shelf could not be opened. Check its folder and settings, then retry.":   "無法開啟這個書架。請檢查它的資料夾與設定後再重試。",
 	"The shelf is not open.": "這個書架尚未開啟。",
-	"its token or password is not in the keychain. Remove the shelf, then add it again.":               "鑰匙圈裡沒有它的 token 或密碼。請移除這個書架，再重新新增。",
+	"its token or password is not in the keychain. Reconnect the shelf to enter it again.":             "鑰匙圈裡沒有它的 token 或密碼。請重新連線這個書架，再輸入一次。",
 	"The virtual shelf could not be opened. Check the connection and unlock the keychain, then retry.": "無法開啟這個虛擬書架。請確認連線並解鎖鑰匙圈後重試。",
 }
