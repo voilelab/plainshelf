@@ -60,9 +60,8 @@ type lazyNotifier struct {
 	denied   bool
 }
 
-// Not registered as a Wails service: Wails v3.1.0's macOS notifier fails
-// ServiceStartup without a bundle identifier, and application.Run aborts on
-// any failing service.
+// Without a bundle identifier, the Wails macOS notifier fails ServiceStartup.
+// Registering it as a service would then abort application.Run.
 func (n *lazyNotifier) send(title, body string) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()

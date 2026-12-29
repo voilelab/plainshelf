@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"sync"
 	"time"
 )
@@ -55,12 +54,11 @@ func (g *closeGuard) allowClose() {
 	g.closing = true
 }
 
-func (a *DesktopApp) beforeClose(context.Context) (prevent bool) {
-	if !a.closeGuard.requestClose(a.DiscardAndClose) {
-		a.native.emit(closeRequestedEvent, nil)
+func (a *DesktopApp) shouldQuit() bool {
+	if a.closeGuard.requestClose(a.DiscardAndClose) {
 		return true
 	}
-	a.Shutdown()
+	a.native.emit(closeRequestedEvent, nil)
 	return false
 }
 

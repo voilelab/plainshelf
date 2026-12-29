@@ -15,6 +15,10 @@ func main() {
 	app := NewDesktopApp(native)
 	app.Startup(context.Background())
 
+	shouldQuit := func() bool {
+		native.saveWindowState()
+		return app.shouldQuit()
+	}
 	wailsApp := application.New(application.Options{
 		Name:     "PlainShelf",
 		Services: []application.Service{application.NewService(app)},
@@ -25,10 +29,7 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
-		ShouldQuit: func() bool {
-			native.saveWindowState()
-			return !app.beforeClose(context.Background())
-		},
+		ShouldQuit: shouldQuit,
 		OnShutdown: app.Shutdown,
 	})
 	text := app.text()
@@ -42,8 +43,7 @@ func main() {
 	native.attach(wailsApp, window, app.preferences)
 	app.watchLANShare()
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		native.saveWindowState()
-		if app.beforeClose(context.Background()) {
+		if !shouldQuit() {
 			event.Cancel()
 		}
 	})

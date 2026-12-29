@@ -20,7 +20,7 @@
         </button>
       </header>
 
-      <p class="meta">{{ t('libraryForms.importBook.description') }}</p>
+      <p class="meta">{{ t(isMobileRuntime() ? 'libraryForms.importBook.descriptionMobile' : 'libraryForms.importBook.description') }}</p>
       <p v-if="selectedShelf" class="meta" data-testid="import-target-shelf">
         {{ t('libraryForms.importBook.targetShelf', { name: selectedShelf.name }) }}
       </p>
@@ -140,6 +140,7 @@ import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { hasFileTransfer, readDroppedFiles, readSelectedFiles } from '@/utils/file';
+import { isMobileRuntime } from '@/providers/runtime';
 import { getEpubImportStrategySetting } from '@/api/settings';
 import type { EpubImportPreset } from '@/types/book';
 

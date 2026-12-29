@@ -66,7 +66,7 @@ jobs:
           GOARCH: amd64
         run: cd reader && govulncheck ./...
 
-      # Wails v3 has no cgo-free darwin backend outside its experimental purego tag, so the darwin scans on Linux need it (wails v3.1.0 internal/buildguard).
+      # Wails internal/buildguard requires the purego tag for Darwin scans without cgo.
       - name: Scan desktop module (darwin)
         if: ${{ !cancelled() }}
         env:

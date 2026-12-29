@@ -5,12 +5,17 @@ import { createApp, h, nextTick, reactive, type App } from 'vue';
 const mocks = vi.hoisted(() => ({
   importBook: vi.fn(),
   importBookFromLocalPath: vi.fn(),
+  mobileRuntime: false,
   filePickerMatchesByMime: false,
   getEpubImportStrategySetting: vi.fn()
 }));
 
 vi.mock('@/providers', () => ({ bookshelfWriter: () => mocks }));
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks }));
+vi.mock('@/providers/runtime', async (load) => ({
+  ...(await load<typeof import('@/providers/runtime')>()),
+  isMobileRuntime: () => mocks.mobileRuntime
+}));
 vi.mock('@/api/settings', () => ({ getEpubImportStrategySetting: mocks.getEpubImportStrategySetting }));
 vi.mock('@/composables/useBookStore', () => ({ useBookStore: () => ({ fetchBooks: vi.fn() }) }));
 vi.mock('@/composables/useFolderStore', () => ({ useFolderStore: () => ({ fetchFolders: vi.fn() }) }));
@@ -59,6 +64,7 @@ function readingOf(host: HTMLElement, format: string): string {
 
 beforeEach(() => {
   mocks.filePickerMatchesByMime = false;
+  mocks.mobileRuntime = false;
   setLocale('en');
   mocks.importBook.mockReset().mockResolvedValue({ id: 'book' });
   mocks.importBookFromLocalPath.mockReset().mockResolvedValue({ id: 'book' });
@@ -197,6 +203,14 @@ describe('ImportBookModal desktop paths', () => {
     await flush();
     expect(mocks.importBookFromLocalPath).not.toHaveBeenCalled();
     expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['c.txt']);
+  });
+});
+
+describe('ImportBookModal description', () => {
+  it.each([[false, true], [true, false]])('on mobile %s mentions drag-and-drop: %s', async (mobile, mentioned) => {
+    mocks.mobileRuntime = mobile;
+    const host = await mount([]);
+    expect(host.querySelector('.meta')?.textContent?.includes('drag-and-drop')).toBe(mentioned);
   });
 });
 

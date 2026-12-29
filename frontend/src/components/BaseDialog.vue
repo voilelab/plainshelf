@@ -77,4 +77,13 @@ function onPointerDownOutside(event: Event): void {
   max-width: calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px);
   max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px);
 }
+
+@media (max-width: 520px) {
+  .base-dialog-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    width: 100%;
+  }
+}
 </style>

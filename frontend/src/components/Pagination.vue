@@ -166,4 +166,21 @@ function onPageSizeSelect(value: AcceptableValue): void {
 .page-size-select {
   padding: 6px 10px;
 }
+
+@media (max-width: 760px) {
+  .pagination {
+    flex-wrap: wrap;
+  }
+
+  .page-size-label {
+    white-space: nowrap;
+  }
+
+  .pagination-list {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    order: 1;
+  }
+}
 </style>
