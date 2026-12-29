@@ -1813,6 +1813,7 @@ const zhHant = {
       done: '完成',
       closeLabel: '關閉匯入對話框',
       description: '上傳 TXT、Markdown、EPUB、FB2、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
+      descriptionMobile: '選擇 TXT、Markdown、EPUB、FB2、CBZ 或 PDF 檔案來建立新書。Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
       fileLabel: '書籍檔案',
       advanced: '進階：這次匯入的轉換方式',
       groups: {

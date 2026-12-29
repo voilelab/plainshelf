@@ -3,7 +3,7 @@
     <div class="comic-chrome comic-chrome-top">
       <Transition name="comic-chrome">
         <header v-show="chromeVisible" class="comic-toolbar">
-          <button v-if="showBackNavigation" class="button" type="button" @click="emit('back')">{{ t('common.back') }}</button>
+          <button v-if="showBackNavigation" class="button comic-back" type="button" @click="emit('back')">{{ t('common.back') }}</button>
           <button v-if="showBackNavigation" class="button" type="button" @click="emit('openBookDetail')">{{ t('reader.showBookDetail') }}</button>
           <strong>{{ title }}</strong>
           <span class="comic-count" :aria-live="immersive ? undefined : 'polite'">{{ pageCount }}</span>
@@ -462,4 +462,10 @@ function onTouchEnd(event: TouchEvent): void {
 .comic-chrome-enter-active, .comic-chrome-leave-active { transition: opacity var(--motion-medium) var(--ease-standard); }
 .comic-chrome-enter-from, .comic-chrome-leave-to { opacity: 0; }
 .comic-hint { display: block; text-align: center; font-size: 0.75rem; color: var(--comic-muted); margin-top: 4px; }
+@media (max-width: 520px) {
+  .comic-back { order: -2; }
+  .comic-toolbar strong { flex: 1 1 40%; order: -1; }
+  .comic-count { order: -1; }
+  .comic-size { order: 1; }
+}
 </style>

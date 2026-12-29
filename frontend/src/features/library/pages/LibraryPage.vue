@@ -130,9 +130,7 @@
             </span>
           </template>
         </template>
-        <template v-else>
-          {{ t('library.allBooks') }}
-        </template>
+        <span v-else class="all-books-meta">{{ t('library.allBooks') }}</span>
       </template>
 
       <template #toolbar>
@@ -839,8 +837,12 @@ watch(
 }
 
 @media (max-width: 760px) {
+  .all-books-meta {
+    display: none;
+  }
+
   .search-bar {
-    flex: 1 1 100%;
+    flex: 1 1 calc(100% - 150px);
     min-width: 0;
   }
 
@@ -856,10 +858,11 @@ watch(
   }
 
   .sort-bar {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
   }
 
   .sort-select {
+    flex: 1 1 auto;
     min-width: 92px;
   }
 }
