@@ -37,17 +37,25 @@
           :label="t('bookCollection.selection.selectBook', { title: book.title })"
           @toggle="emit('toggle-selection', book.id)"
         />
-        <BookCoverImg :book-id="book.id" :cover-url="book.cover_url" :alt="book.title" class="book-card-cover" />
-        <BookDownloadBadge :state="book.download_state" class="book-card-download" />
-        <BookSeriesBadge :book="book" class="book-card-series" />
+        <div class="book-card-cover-slot">
+          <BookCoverImg
+            :book-id="book.id"
+            :cover-url="book.cover_url"
+            :alt="book.title"
+            :series-index="book.series?.index"
+            class="book-card-cover"
+          />
+          <BookDownloadBadge :state="book.download_state" class="book-card-download" />
+          <BookSeriesBadge :book="book" class="book-card-series" />
+        </div>
 
         <div class="book-card-body">
           <div class="book-card-folder-row">
             <p class="book-card-folder">{{ folderLabel(book) }}</p>
             <BookNsfwBadge :book="book" />
           </div>
-          <h3 class="book-card-title">{{ book.title }}</h3>
-          <p class="book-card-summary">{{ summaryText(book) }}</p>
+          <h3 class="book-card-title" :title="book.title">{{ book.title }}</h3>
+          <p v-if="summaries.get(book.id)" class="book-card-summary">{{ summaries.get(book.id) }}</p>
           <p class="book-card-meta">
             <span v-if="book.authors?.length">{{ book.authors[0] }}</span>
             <span v-if="book.language">{{ book.language.toUpperCase() }}</span>
@@ -117,17 +125,6 @@ function folderLabel(book: Book): string {
 
 const summaries = useBookSummaries(() => props.books);
 
-function summaryText(book: Book): string {
-  const summary = summaries.value.get(book.id);
-  if (summary) {
-    return summary;
-  }
-  if (book.authors?.length) {
-    return book.authors.join(', ');
-  }
-  return t('bookCollection.noSummary');
-}
-
 function primaryDateLabel(book: Book): string {
   const rawValue = book.updated_at || book.published_at || book.created_at;
   return rawValue ? formatDateLabel(rawValue) : t('bookCollection.noDate');
@@ -143,11 +140,10 @@ function primaryDateLabel(book: Book): string {
 }
 
 .book-card-view {
-  --book-card-cover-height: 220px;
   position: relative;
   cursor: pointer;
   display: grid;
-  grid-template-rows: var(--book-card-cover-height) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 100%;
   overflow: hidden;
   transition:
@@ -176,11 +172,16 @@ function primaryDateLabel(book: Book): string {
     transform var(--motion-fast) var(--ease-standard);
 }
 
+.book-card-cover-slot {
+  position: relative;
+}
+
 .book-card-cover {
-  width: 100%;
-  height: var(--book-card-cover-height);
-  object-fit: cover;
+  aspect-ratio: 2 / 3;
   background: var(--surface-sunken);
+  display: block;
+  object-fit: contain;
+  width: 100%;
 }
 
 /* Over the cover, opposite the selection checkbox (top-left, styles.css), so
@@ -196,11 +197,10 @@ function primaryDateLabel(book: Book): string {
 }
 
 .book-card-series {
+  bottom: 8px;
   left: 8px;
   max-width: calc(100% - 16px);
   position: absolute;
-  top: calc(var(--book-card-cover-height) - 8px);
-  transform: translateY(-100%);
   z-index: 2;
 }
 
@@ -262,19 +262,13 @@ function primaryDateLabel(book: Book): string {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0;
+  margin: auto 0 0;
   font-size: 12px;
 }
 
 .book-card-meta span:not(:last-child)::after {
   content: '·';
   margin-left: 8px;
-}
-
-@media (max-width: 760px) {
-  .book-card-view {
-    --book-card-cover-height: 180px;
-  }
 }
 
 @media (max-width: 560px) {

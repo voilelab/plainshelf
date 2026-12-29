@@ -1173,7 +1173,7 @@ const zhHant = {
   bookCollection: {
     noFolder: '未分類',
     noDate: '無日期',
-    noSummary: '沒有簡介',
+    volume: '第 {index} 集',
     loadingBooks: '載入書籍中...',
     shelfInitializing: '書架載入中，請稍候...',
     shelfUnreachable: '書架回應逾時，可能無法連線（例如 SMB 掛載已中斷）。',

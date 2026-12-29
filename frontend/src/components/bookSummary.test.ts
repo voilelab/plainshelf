@@ -4,7 +4,6 @@ import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import BookCardView from './BookCardView.vue';
 import BookListView from './BookListView.vue';
-import en from '@/i18n/locales/en';
 import type { Book } from '@/types/book';
 
 function book(overrides: Partial<Book>): Book {
@@ -43,19 +42,12 @@ describe('book summaries', () => {
     expect(list).toBe(card);
   });
 
-  it('falls back when the description strips down to nothing', async () => {
-    for (const comment of ['<br>', '<p></p>', '![封面](cover.png)']) {
+  it('shows no summary when the description strips down to nothing', async () => {
+    for (const comment of ['<br>', '<p></p>', '<p>  </p>', '![封面](cover.png)']) {
       const { card, list } = await summaries(book({ comment, authors: ['作者甲', '作者乙'] }));
 
-      expect(card, comment).toBe('作者甲, 作者乙');
+      expect(card, comment).toBeNull();
       expect(list, comment).toBeNull();
     }
-  });
-
-  it('says so when a book has neither a description nor an author', async () => {
-    const { card, list } = await summaries(book({ comment: '<p>  </p>' }));
-
-    expect(card).toBe(en.bookCollection.noSummary);
-    expect(list).toBeNull();
   });
 });
