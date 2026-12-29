@@ -4,6 +4,7 @@ import { useShelvesStore } from './useShelvesStore';
 export function useShelfCapabilities() {
   const { selectedShelf } = useShelvesStore();
   return {
+    localFolder: computed(() => selectedShelf.value?.kind !== 'virtual'),
     rescan: computed(() => selectedShelf.value?.capabilities?.rescan ?? true),
     charCount: computed(() => selectedShelf.value?.capabilities?.char_count ?? true),
     fingerprint: computed(() => selectedShelf.value?.capabilities?.fingerprint ?? true),

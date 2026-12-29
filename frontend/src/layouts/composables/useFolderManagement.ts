@@ -12,6 +12,7 @@ import {
 } from '@/api/folders';
 import { FolderMetaConflictError, FolderNotEmptyError } from '@/api/folderErrors';
 import { useBookStore } from '@/composables/useBookStore';
+import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useToasts } from '@/composables/useToasts';
 import { getActiveShelfID } from '@/api/client';
@@ -93,6 +94,7 @@ export function useFolderManagement() {
   const readOnly = computed(() => !writesEnabled.value);
   const batchOperations = useBookBatchOperations();
   const { showToast } = useToasts();
+  const { localFolder } = useShelfCapabilities();
 
   const moveBookError = ref('');
   const showCreateFolderModal = ref(false);
@@ -139,7 +141,7 @@ export function useFolderManagement() {
   });
 
   const folderTree = computed(() => buildFolderTreeNodes(folders.value, folderMeta.value));
-  const canOpenFolder = computed(() => Boolean(getPlatformCapabilities().openFolder));
+  const canOpenFolder = computed(() => localFolder.value && Boolean(getPlatformCapabilities().openFolder));
   const isDeletingPendingFolder = computed(
     () => pendingDeleteFolderPath.value.length > 0 && (deletingFolderMap.value[pendingDeleteFolderPath.value] ?? false)
   );

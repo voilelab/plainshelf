@@ -61,6 +61,7 @@ vi.mock('@/i18n', () => ({ t: (key: string) => key }));
 import { InterruptedDownloadError } from '@/api/client';
 import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import { useBookActions } from './useBookActions';
+import { useShelvesStore } from './useShelvesStore';
 
 function book(overrides: Partial<Book> = {}): Book {
   return {
@@ -116,6 +117,27 @@ describe('useBookActions copy', () => {
     expect(actions.copyTarget.value).not.toBeNull();
     expect(actions.actionError.value).toBe('disk full');
     expect(actions.copying.value).toBe(false);
+  });
+});
+
+describe('useBookActions open folder', () => {
+  const { shelves, selectedShelfID } = useShelvesStore();
+
+  afterEach(() => {
+    shelves.value = [];
+    selectedShelfID.value = '';
+    mocks.platform = { downloadsByLink: true };
+  });
+
+  it.each([
+    { kind: 'virtual', offered: false },
+    { kind: 'local', offered: true }
+  ] as const)('offers it on a $kind shelf: $offered', ({ kind, offered }) => {
+    mocks.platform = { openBookFolder: vi.fn() };
+    shelves.value = [{ id: 'shelf', name: 'Shelf', kind }];
+    selectedShelfID.value = 'shelf';
+
+    expect(useBookActions().canOpenBookFolder.value).toBe(offered);
   });
 });
 

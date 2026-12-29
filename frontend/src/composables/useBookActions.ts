@@ -3,6 +3,7 @@ import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useBookStore } from '@/composables/useBookStore';
+import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useTaskChainProgress } from '@/composables/useTaskChainProgress';
 import { useToasts } from '@/composables/useToasts';
@@ -94,6 +95,7 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
   const { fetchBooks } = useBookStore();
   const { showToast } = useToasts();
   const { launchReader } = useReaderLaunch();
+  const { localFolder } = useShelfCapabilities();
 
   const downloading = ref(false);
   const actionError = ref('');
@@ -140,7 +142,7 @@ export function useBookActions(options: UseBookActionsOptions = {}) {
     sortFolderPaths([...new Set(folders.value.filter((folder) => folder && folder !== '/'))].sort(), metadata?.value ?? {})
   );
 
-  const canOpenBookFolder = computed(() => Boolean(getPlatformCapabilities().openBookFolder));
+  const canOpenBookFolder = computed(() => localFolder.value && Boolean(getPlatformCapabilities().openBookFolder));
 
   function goRead(id: string, sectionIndex?: number): void {
     launchReader(id, sectionIndex);
