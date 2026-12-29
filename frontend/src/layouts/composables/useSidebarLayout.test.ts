@@ -180,7 +180,7 @@ describe('useSidebarLayout narrow viewport', () => {
 describe('useSidebarLayout sections', () => {
   it('collapses and re-expands each foldable section independently', async () => {
     const { api } = await mountSidebar();
-    const sections = ['folders', 'reading', 'maintenance', 'admin'] as const;
+    const sections = ['library', 'folders', 'manage'] as const;
 
     for (const section of sections) {
       expect(api.collapsedSidebarSections[section]).toBe(false);
@@ -189,7 +189,7 @@ describe('useSidebarLayout sections', () => {
     api.toggleSidebarSection('folders');
 
     expect(api.collapsedSidebarSections.folders).toBe(true);
-    expect(api.collapsedSidebarSections.reading).toBe(false);
+    expect(api.collapsedSidebarSections.library).toBe(false);
 
     api.toggleSidebarSection('folders');
     expect(api.collapsedSidebarSections.folders).toBe(false);

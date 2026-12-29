@@ -61,8 +61,14 @@ async function openMenu(target: HTMLElement): Promise<string[]> {
   return [...document.body.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim() ?? '');
 }
 
+const revealed: string[] = [];
+
 beforeEach(() => {
   setLocale('en');
+  revealed.length = 0;
+  Element.prototype.scrollIntoView = function (this: Element) {
+    revealed.push(this.querySelector('.sidebar-nav-item-label')?.textContent?.trim() ?? '');
+  };
 });
 
 afterEach(() => {
@@ -107,13 +113,13 @@ describe('FolderTree folder icons', () => {
 describe('FolderTree No folder row', () => {
   it('is hidden while every book is in a folder', () => {
     books.value = [inFolder('Fiction')];
-    expect(labels(mount({}).host)).toEqual(['All books', 'Fiction', 'Broken']);
+    expect(labels(mount({}).host)).toEqual(['Fiction', 'Broken']);
   });
 
   it('counts top-level books and selects the top level', async () => {
     books.value = [inFolder(), inFolder(), inFolder('Fiction')];
     const { host, selected } = mount({});
-    expect(labels(host)).toEqual(['All books', 'No folder', 'Fiction', 'Broken']);
+    expect(labels(host)).toEqual(['No folder', 'Fiction', 'Broken']);
 
     const label = [...host.querySelectorAll<HTMLElement>('.sidebar-nav-item-label')].find(
       (el) => el.textContent?.trim() === 'No folder'
@@ -147,6 +153,36 @@ describe('FolderTree expansion', () => {
     await nextTick();
     expect(labels(host)).not.toContain('Fiction child');
     expect(labels(host)).toContain('Essays child');
+  });
+});
+
+describe('FolderTree selected row', () => {
+  const nested = [{
+    name: 'A', path: 'A', children: [{
+      name: 'B', path: 'A/B', children: [{ name: 'C', path: 'A/B/C', children: [] }]
+    }]
+  }];
+  const settle = async () => {
+    for (let i = 0; i < 4; i++) await nextTick();
+  };
+
+  it('is scrolled into view once its folder loads and on each new selection', async () => {
+    const props = shallowReactive<Record<string, unknown>>({ nodes: [], selected: 'A/B/C' });
+    mount(props);
+    await settle();
+    expect(revealed).toEqual([]);
+
+    props.nodes = nested;
+    await settle();
+    expect(revealed).toEqual(['C']);
+
+    props.nodes = structuredClone(nested);
+    await settle();
+    expect(revealed).toEqual(['C']);
+
+    props.selected = 'A';
+    await settle();
+    expect(revealed).toEqual(['C', 'A']);
   });
 });
 

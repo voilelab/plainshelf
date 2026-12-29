@@ -20,8 +20,8 @@ sitting directly under it is in no folder.
 
 In the sidebar, **All books** lists every book on the shelf, including those in
 folders, and selecting a folder lists only the books directly inside it, not
-those in its subfolders. Books in no folder are listed under **No folder**, just
-below **All books**; that entry appears only while at least one such book
+those in its subfolders. Books in no folder are listed under **No folder**, at
+the top of the **Folders** section; that entry appears only while at least one such book
 exists. To create a top-level folder, use the **+** beside the **Folders**
 heading, or right-click **All books** and choose **Add folder**; dropping a book
 or a folder on **All books** moves it to the top level. **Move to…** and

@@ -7,6 +7,7 @@
     <MainTopbar
       :narrow="narrow"
       :drawer-open="drawerOpen"
+      :brand-in-sidebar="brandInSidebar"
       :location-label="currentLocationLabel"
       :back-to="topbarBackTo"
       @toggle-drawer="emit('toggle-drawer')"
@@ -35,6 +36,7 @@ import { isMobileRuntime } from '@/providers';
 const props = defineProps<{
   narrow: boolean;
   drawerOpen: boolean;
+  brandInSidebar: boolean;
   hasActiveShelf: boolean;
   booting: boolean;
   currentFolder: string | undefined;

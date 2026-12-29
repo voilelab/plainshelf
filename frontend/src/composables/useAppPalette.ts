@@ -5,7 +5,7 @@ const STORAGE_KEY = 'app-palette';
 
 export const APP_PALETTES = ['beige', 'lavender'] as const;
 
-export type AppPalette = (typeof APP_PALETTES)[number];
+type AppPalette = (typeof APP_PALETTES)[number];
 
 export function parseAppPalette(rawValue: string | null): AppPalette {
   return (APP_PALETTES as readonly string[]).includes(rawValue ?? '') ? (rawValue as AppPalette) : 'beige';
