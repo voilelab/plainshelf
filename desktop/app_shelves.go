@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"os"
@@ -62,7 +63,11 @@ type ShelfIDPreview struct {
 
 const shelfOpenFailedMsg = "The virtual shelf could not be opened. Check the connection and unlock the keychain, then retry."
 
-const shelfFolderNotFoundCode = "SHELF_FOLDER_NOT_FOUND"
+const (
+	shelfFolderNotFoundCode = "SHELF_FOLDER_NOT_FOUND"
+	shelfFolderLockedCode   = "SHELF_FOLDER_LOCKED"
+	shelfFolderListedCode   = "SHELF_FOLDER_LISTED"
+)
 
 func (a *DesktopApp) PreviewShelfID(name string) (ShelfIDPreview, error) {
 	if strings.TrimSpace(name) == "" {
@@ -107,6 +112,10 @@ func (a *DesktopApp) AddShelf(params AddShelfParams) error {
 		return util.Errorf("loading shelf config: %w", err)
 	}
 
+	if listed := conf.findByFolder(normalizedLibRoot); listed != nil {
+		return fmt.Errorf("%s:%s", shelfFolderListedCode, listed.ID)
+	}
+
 	id := conf.nextShelfID(name)
 
 	entry := desktopShelfEntry{
@@ -124,12 +133,18 @@ func (a *DesktopApp) AddShelf(params AddShelfParams) error {
 		}
 	}
 
-	err = a.app.AddShelf(toShelfConfWithID(entry))
-	if errors.Is(err, fs.ErrNotExist) {
-		return errors.New(shelfFolderNotFoundCode)
-	}
-	if err != nil {
-		return util.Errorf("registering shelf: %w", err)
+	shelfConf := toShelfConfWithID(entry)
+	shelfConf.LockTimeout = localLockWait.String()
+	if err := a.app.AddShelf(shelfConf); err != nil {
+		log.Printf("Failed to add local shelf %q: %v", id, err)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			return errors.New(shelfFolderNotFoundCode)
+		case errors.Is(err, shelf.ErrShelfLocked):
+			return errors.New(shelfFolderLockedCode)
+		default:
+			return shelfOpenReason(err)
+		}
 	}
 
 	conf.Shelves = append(conf.Shelves, entry)

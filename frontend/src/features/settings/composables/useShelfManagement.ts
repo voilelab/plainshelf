@@ -20,6 +20,8 @@ type ShelfLocationMode = 'new' | 'existing' | 'remote' | 'qr';
 type AddShelfStep = 'pick' | 'form';
 
 const SHELF_FOLDER_NOT_FOUND = 'SHELF_FOLDER_NOT_FOUND';
+const SHELF_FOLDER_LOCKED = 'SHELF_FOLDER_LOCKED';
+const SHELF_FOLDER_LISTED = /SHELF_FOLDER_LISTED:([\w-]+)/;
 
 export function useShelfManagement() {
   const { t } = useI18n();
@@ -379,9 +381,18 @@ export function useShelfManagement() {
 
   function addShelfFailure(err: unknown): string {
     if (!(err instanceof Error)) return t('settings.shelves.addShelfFailed');
-    return err.message.includes(SHELF_FOLDER_NOT_FOUND)
-      ? t('settings.shelves.addShelfFolderNotFound')
-      : err.message;
+    if (err.message.includes(SHELF_FOLDER_NOT_FOUND)) {
+      return t('settings.shelves.addShelfFolderNotFound');
+    }
+    if (err.message.includes(SHELF_FOLDER_LOCKED)) {
+      return t('settings.shelves.addShelfFolderLocked');
+    }
+    const listedID = SHELF_FOLDER_LISTED.exec(err.message)?.[1];
+    if (listedID) {
+      const name = shelves.value.find((shelf) => shelf.id === listedID)?.name ?? listedID;
+      return t('settings.shelves.addShelfFolderListed', { name });
+    }
+    return err.message;
   }
 
   async function onSubmitAddShelf(): Promise<void> {

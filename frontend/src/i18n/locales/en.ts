@@ -692,6 +692,9 @@ const en = {
       addShelfDirectoryNotAbsolute: 'Enter a full path, starting from the root of the drive.',
       removeConfirmYes: 'Delete shelf',
       addShelfFolderNotFound: 'This folder was not found. Check the path, or connect the drive it is on.',
+      addShelfFolderListed: 'This folder is already the shelf “{name}”. Choose another folder.',
+      addShelfFolderLocked:
+        'This folder is open in another PlainShelf, on this computer or another one. Close it there and try again, or add it as read-only.',
       localOpenFailed: 'Could not open this shelf.',
       localOpenFailedReason: 'Could not open this shelf: {reason}',
       virtualOpenFailed: 'Could not open this virtual shelf. Check the connection and unlock the keychain, then retry.',

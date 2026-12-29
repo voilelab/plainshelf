@@ -57,7 +57,9 @@ what is recorded. The app switches to the shelf once it is added. To put the she
 a directory you back up separately, choose **Existing folder** and
 type the **Folder path** in or pick it with **Browse**; a directory you chose is
 kept even if you then change the name. The folder must already exist, though it
-may be empty: a path that is not found is reported instead of created.
+may be empty: a path that is not found is reported instead of created. A folder
+that is already on the list is refused with the name of its shelf, and so is a
+folder that another PlainShelf has open, unless you add it as read-only.
 
 If a shelf cannot be opened at startup, for example because its drive is
 unreachable or another PlainShelf holds its lock, the app starts anyway and says

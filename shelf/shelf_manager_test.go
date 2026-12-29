@@ -160,6 +160,77 @@ func TestShelfManagerLifecycle(t *testing.T) {
 	closed = true
 }
 
+func TestAddShelfWaitKeepsManagerFree(t *testing.T) {
+	held := t.TempDir()
+	holder := openShelfWithoutCleanup(t, &ShelfConf{LibRoot: held})
+	holderOpen := true
+	t.Cleanup(func() {
+		if holderOpen {
+			_ = holder.Close()
+		}
+	})
+
+	sm := NewShelfManager()
+	if err := sm.AddShelf(ShelfConfWithID{ID: "ready", ShelfConf: ShelfConf{LibRoot: t.TempDir()}}); err != nil {
+		t.Fatal(err)
+	}
+	waiting := ShelfConfWithID{ID: "waiting", ShelfConf: ShelfConf{LibRoot: held, LockTimeout: "30s"}}
+	added := make(chan error, 1)
+	go func() { added <- sm.AddShelf(waiting) }()
+	waitShelfOpening(t, sm, waiting.ID)
+
+	answered := make(chan bool, 1)
+	go func() {
+		_, ready := sm.GetShelf("ready")
+		_, half := sm.GetShelf(waiting.ID)
+		answered <- ready && !half && len(sm.GetAllShelves()) == 1
+	}()
+	select {
+	case ok := <-answered:
+		if !ok {
+			t.Fatal("the manager does not list exactly the ready shelf")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("GetShelf waited for another shelf's lock")
+	}
+	if err := sm.AddShelf(waiting); err == nil {
+		t.Fatal("AddShelf accepted an ID that is still being opened")
+	}
+
+	if err := sm.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := holder.Close(); err != nil {
+		t.Fatal(err)
+	}
+	holderOpen = false
+	if err := <-added; !errors.Is(err, errManagerClosed) {
+		t.Fatalf("AddShelf finishing after Close = %v, want errManagerClosed", err)
+	}
+	reopened, err := NewShelf(&ShelfConf{LibRoot: held, LockTimeout: "50ms"})
+	if err != nil {
+		t.Fatalf("the shelf opened after Close still holds its lock: %v", err)
+	}
+	if err := reopened.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func waitShelfOpening(t *testing.T, sm *ShelfManager, id string) {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		if !sm.lock.TryRLock() {
+			continue
+		}
+		opening := sm.opening[id]
+		sm.lock.RUnlock()
+		if opening {
+			return
+		}
+	}
+	t.Fatalf("shelf %q never started opening with the manager free", id)
+}
+
 func TestShelfConfigurationValidation(t *testing.T) {
 	tests := []struct {
 		name string

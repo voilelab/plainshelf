@@ -58,6 +58,28 @@ func (c *desktopShelvesConfig) find(id string) *desktopShelfEntry {
 	return nil
 }
 
+func (c *desktopShelvesConfig) findByFolder(dir string) *desktopShelfEntry {
+	isSamePath := func(entry desktopShelfEntry) bool {
+		return filepath.Clean(entry.LibRoot) == filepath.Clean(dir)
+	}
+	if i := slices.IndexFunc(c.Shelves, isSamePath); i >= 0 {
+		return &c.Shelves[i]
+	}
+
+	info, err := os.Stat(dir)
+	if err != nil {
+		return nil
+	}
+	isSameFolder := func(entry desktopShelfEntry) bool {
+		other, err := os.Stat(entry.LibRoot)
+		return err == nil && os.SameFile(info, other)
+	}
+	if i := slices.IndexFunc(c.Shelves, isSameFolder); i >= 0 {
+		return &c.Shelves[i]
+	}
+	return nil
+}
+
 func (c *desktopShelvesConfig) nextShelfID(name string) string {
 	return generateDesktopShelfID(name, c.existingIDs())
 }
