@@ -122,7 +122,7 @@ func loadOrMigrateDesktopShelves(configPath, dataRoot string) (*desktopShelvesCo
 
 	conf := defaultDesktopShelvesConfig(dataRoot)
 	for _, entry := range conf.Shelves {
-		if err := os.MkdirAll(entry.LibRoot, 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(entry.LibRoot, "books"), 0o755); err != nil {
 			log.Printf("Failed to create the default shelf folder: %v", err)
 		}
 	}

@@ -58,6 +58,7 @@ func (a *DesktopApp) openLocalShelves(app *server.App, entries []desktopShelfEnt
 
 func (a *DesktopApp) openLocalShelf(app *server.App, entry desktopShelfEntry, lockWait time.Duration) error {
 	conf := toShelfConfWithID(entry)
+	conf.RequireBooksFolder = true
 	conf.LockTimeout = max(lockWait, minLocalLockWait).String()
 	if err := app.AddShelf(conf); err != nil {
 		log.Printf("Failed to open local shelf %q: %v", entry.ID, err)

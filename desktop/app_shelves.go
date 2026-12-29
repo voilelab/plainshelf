@@ -143,7 +143,7 @@ func (a *DesktopApp) AddShelf(params AddShelfParams) error {
 		case errors.Is(err, shelf.ErrShelfLocked):
 			return errors.New(shelfFolderLockedCode)
 		default:
-			return shelfOpenReason(err)
+			return errors.New(localOpenReason(a.text(), err))
 		}
 	}
 

@@ -74,9 +74,25 @@ func unopenableShelf(t *testing.T) (entry desktopShelfEntry, repair func()) {
 		if err := os.Remove(blocker); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.MkdirAll(entry.LibRoot, 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(entry.LibRoot, "books"), 0o755); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func emptyShelfFolder(t *testing.T) string {
+	t.Helper()
+	libRoot := t.TempDir()
+	if err := os.Mkdir(filepath.Join(libRoot, "books"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return libRoot
+}
+
+func assertEmptyDir(t *testing.T, dir string) {
+	t.Helper()
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+		t.Fatalf("%s holds %v, %v; want an empty folder", dir, entries, err)
 	}
 }
 
@@ -96,7 +112,7 @@ func assertShelfOpen(t *testing.T, a *DesktopApp, shelfID string, want bool) {
 
 func TestStartupSkipsBadLocalShelf(t *testing.T) {
 	bad, repair := unopenableShelf(t)
-	a, native := startDesktopApp(t, bad, desktopShelfEntry{ID: "good", Name: "Good", LibRoot: t.TempDir()})
+	a, native := startDesktopApp(t, bad, desktopShelfEntry{ID: "good", Name: "Good", LibRoot: emptyShelfFolder(t)})
 
 	if native.quits != 0 || len(native.messages) != 1 || native.messages[0].kind != warningDialog {
 		t.Fatalf("messages = %+v, quits = %d; want one warning and no quit", native.messages, native.quits)
@@ -167,6 +183,83 @@ func TestStartupMissingShelfFolder(t *testing.T) {
 	}
 	if _, err := reopened.GetBook(book.ID()); err != nil {
 		t.Fatalf("the book is gone after the retry: %v", err)
+	}
+}
+
+func TestStartupUnmountedDrive(t *testing.T) {
+	mountPoint := filepath.Join(t.TempDir(), "mnt")
+	source, err := shelf.NewShelf(&shelf.ShelfConf{LibRoot: mountPoint})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := source.WaitReady(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	book, err := source.NewBook(nil, "Kept")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := source.Close(); err != nil {
+		t.Fatal(err)
+	}
+	drive := mountPoint + "-drive"
+	if err := os.Rename(mountPoint, drive); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(mountPoint, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	a, native := startDesktopApp(t, desktopShelfEntry{ID: "nas", Name: "NAS", LibRoot: mountPoint})
+
+	if native.quits != 0 || len(native.messages) != 1 || !strings.Contains(native.messages[0].message, mountPoint) {
+		t.Fatalf("messages = %+v, quits = %d; want one warning naming %s", native.messages, native.quits, mountPoint)
+	}
+	assertShelfOpen(t, a, "nas", false)
+	details, err := a.GetShelfDetails("nas")
+	if err != nil || !strings.Contains(details.OpenError, "the folder "+mountPoint+" has no “books” folder") {
+		t.Fatalf("open error = %+v, %v; want the mount point's path", details, err)
+	}
+	if err := a.RetryShelf("nas"); err == nil {
+		t.Fatal("RetryShelf succeeded on an empty mount point")
+	}
+	assertEmptyDir(t, mountPoint)
+
+	if err := os.Remove(mountPoint); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(drive, mountPoint); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.RetryShelf("nas"); err != nil {
+		t.Fatalf("RetryShelf after the drive came back: %v", err)
+	}
+	assertShelfOpen(t, a, "nas", true)
+	reopened := mustShelf(t, a, "nas")
+	if err := reopened.WaitReady(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := reopened.GetBook(book.ID()); err != nil {
+		t.Fatalf("the book is gone after the retry: %v", err)
+	}
+}
+
+func TestReadOnlyShelfWithoutBooks(t *testing.T) {
+	libRoot := t.TempDir()
+	a, native := startDesktopApp(t, desktopShelfEntry{ID: "archive", Name: "Archive", LibRoot: libRoot, ReadOnly: true})
+
+	if len(native.messages) != 0 {
+		t.Fatalf("messages = %+v; want none for a read-only shelf", native.messages)
+	}
+	assertShelfOpen(t, a, "archive", true)
+	assertEmptyDir(t, libRoot)
+
+	if err := a.ModifyShelf(ModifyShelfParams{ShelfID: "archive", Name: "Archive"}); err != nil {
+		t.Fatalf("ModifyShelf to writable: %v", err)
+	}
+	assertShelfReadOnly(t, a, "archive", false)
+	if _, err := os.Stat(filepath.Join(libRoot, "books")); err != nil {
+		t.Fatalf("switching to writable did not create the shelf structure: %v", err)
 	}
 }
 

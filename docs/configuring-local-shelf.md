@@ -66,9 +66,13 @@ unreachable or another PlainShelf holds its lock, the app starts anyway and says
 which shelf was skipped and why. The shelf stays listed in **Settings →
 Shelves** with that reason: fix the cause and choose **Retry**, or **Delete** to
 take it off the list. A shelf whose folder is missing is reported the same way,
-with its path, and the app does not create an empty shelf in its place. The app
-waits only a few seconds for a locked shelf. The server differs: it refuses to
-start when one of its shelves cannot be opened.
+with its path, and the app does not create an empty shelf in its place. So is a
+writable shelf whose folder has no `books/`, which is what an unmounted drive
+looks like when its mount point is still there. If you removed `books/` yourself,
+create it again and choose **Retry**, or **Delete** the shelf and add its folder
+again. The app waits only a few seconds for a locked shelf. The server differs:
+it refuses to start when one of its shelves cannot be opened, and it still
+creates the structure of an empty shelf folder.
 
 ### On the server
 
