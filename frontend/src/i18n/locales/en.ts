@@ -1052,8 +1052,7 @@ const en = {
     seriesValue: '{name} #{index}',
     emptyDetails: 'No additional details are available for this book.',
     sections: {
-      publication: 'Publication',
-      content: 'Content',
+      info: 'Book information',
       notes: 'Notes',
       chapters: 'Chapters'
     },
