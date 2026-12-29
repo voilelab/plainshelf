@@ -63,9 +63,13 @@ func TestShutdownWritesProgressThenStopsLAN(t *testing.T) {
 	app, store, addr, env := newShutdownAppEnv(t, time.Second)
 	app.StageReadingProgress("a", "book-a", 420, 1000)
 
-	if prevent := app.beforeClose(t.Context()); prevent {
-		t.Fatal("beforeClose must allow the close")
+	if !app.shouldQuit() {
+		t.Fatal("shouldQuit must allow the close")
 	}
+	if !lanDialable(addr) {
+		t.Fatal("approving a quit must leave LAN sharing active until shutdown")
+	}
+	app.Shutdown()
 
 	if got := diskOffset(t, store, "a", "book-a"); got != 420 {
 		t.Fatalf("persisted offset = %d, want 420", got)
@@ -108,8 +112,8 @@ func TestCloseWithUnsavedAsksFrontend(t *testing.T) {
 	app, native, addr := newCloseGuardApp(t, 50*time.Millisecond)
 	app.SetUnsavedChanges(true)
 
-	if prevent := app.beforeClose(t.Context()); !prevent {
-		t.Fatal("beforeClose must cancel the close while changes are unsaved")
+	if app.shouldQuit() {
+		t.Fatal("shouldQuit must cancel the close while changes are unsaved")
 	}
 	app.AcknowledgeCloseRequest()
 
@@ -131,7 +135,7 @@ func TestCloseWithUnsavedAsksFrontend(t *testing.T) {
 func TestDiscardAndCloseShutsDown(t *testing.T) {
 	app, native, addr := newCloseGuardApp(t, time.Minute)
 	app.SetUnsavedChanges(true)
-	app.beforeClose(t.Context())
+	app.shouldQuit()
 	app.AcknowledgeCloseRequest()
 
 	app.DiscardAndClose()
@@ -139,9 +143,10 @@ func TestDiscardAndCloseShutsDown(t *testing.T) {
 	if got := native.quitCount(); got != 1 {
 		t.Fatalf("quit calls = %d, want 1", got)
 	}
-	if prevent := app.beforeClose(t.Context()); prevent {
-		t.Fatal("beforeClose must allow the close after the user discards")
+	if !app.shouldQuit() {
+		t.Fatal("shouldQuit must allow the close after the user discards")
 	}
+	app.Shutdown()
 	if lanDialable(addr) {
 		t.Fatal("shutdown did not run after the user discarded")
 	}
@@ -151,22 +156,22 @@ func TestCloseContinuesWithoutFrontendAck(t *testing.T) {
 	app, native, _ := newCloseGuardApp(t, 50*time.Millisecond)
 	app.SetUnsavedChanges(true)
 
-	if prevent := app.beforeClose(t.Context()); !prevent {
-		t.Fatal("beforeClose must wait for the frontend first")
+	if app.shouldQuit() {
+		t.Fatal("shouldQuit must wait for the frontend first")
 	}
 	waitForQuit(t, native)
-	if prevent := app.beforeClose(t.Context()); prevent {
-		t.Fatal("beforeClose must allow the close once the frontend timed out")
+	if !app.shouldQuit() {
+		t.Fatal("shouldQuit must allow the close once the frontend timed out")
 	}
 }
 
 func TestCloseAsksAgainAfterStaying(t *testing.T) {
 	app, native, _ := newCloseGuardApp(t, 50*time.Millisecond)
 	app.SetUnsavedChanges(true)
-	app.beforeClose(t.Context())
+	app.shouldQuit()
 	app.AcknowledgeCloseRequest()
 
-	if prevent := app.beforeClose(t.Context()); !prevent {
+	if app.shouldQuit() {
 		t.Fatal("a second close must ask again")
 	}
 	waitForQuit(t, native)
@@ -177,8 +182,8 @@ func TestCloseAllowedAfterSaving(t *testing.T) {
 	app.SetUnsavedChanges(true)
 	app.SetUnsavedChanges(false)
 
-	if prevent := app.beforeClose(t.Context()); prevent {
-		t.Fatal("beforeClose must allow the close once everything is saved")
+	if !app.shouldQuit() {
+		t.Fatal("shouldQuit must allow the close once everything is saved")
 	}
 	if len(native.events) != 0 {
 		t.Fatalf("emitted events = %+v, want none", native.events)
@@ -188,7 +193,7 @@ func TestCloseAllowedAfterSaving(t *testing.T) {
 func TestShutdownTwiceIsNoop(t *testing.T) {
 	app, store, _ := newShutdownApp(t, time.Second)
 	app.StageReadingProgress("a", "book-a", 420, 1000)
-	app.beforeClose(t.Context())
+	app.Shutdown()
 
 	app.StageReadingProgress("a", "book-a", 999, 2000)
 	app.Shutdown()
