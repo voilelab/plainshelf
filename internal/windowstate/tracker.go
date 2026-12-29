@@ -38,7 +38,7 @@ type Tracker struct {
 	hasX11Offset bool
 }
 
-// Wails v3.2.0 on X11 positions a window by its frame but reports the position
+// On X11, Wails positions the window by its frame but reports the coordinates
 // of the content inside that frame.
 func NewTracker(window Window, store *preferences.Store) *Tracker {
 	return &Tracker{window: window, store: store, hasX11Offset: runtime.GOOS == "linux"}
