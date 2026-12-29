@@ -17,6 +17,7 @@ export function useOfflineDownload(bookId: () => string) {
   const capability = useShelfCapabilities();
   const state = ref<DownloadState>('not_downloaded');
   const error = ref('');
+  const checked = ref(false);
 
   const supported = computed(() => {
     const provider = getBookshelfProvider();
@@ -24,6 +25,7 @@ export function useOfflineDownload(bookId: () => string) {
   });
 
   async function refresh(): Promise<void> {
+    checked.value = false;
     const provider = getBookshelfProvider();
     if (!supported.value || !provider.getDownloadState) {
       state.value = 'not_downloaded';
@@ -37,6 +39,7 @@ export function useOfflineDownload(bookId: () => string) {
     } catch {
       if (requestedId === bookId()) state.value = 'not_downloaded';
     }
+    if (requestedId === bookId()) checked.value = true;
   }
 
   async function download(): Promise<void> {
@@ -80,6 +83,7 @@ export function useOfflineDownload(bookId: () => string) {
   return {
     state,
     error,
+    checked,
     supported,
     refresh,
     download,

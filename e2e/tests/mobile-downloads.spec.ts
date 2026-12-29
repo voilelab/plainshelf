@@ -36,7 +36,7 @@ async function uploadCoverOnDetailPage(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Remove' })).toBeEnabled();
 }
 
-test('lists, sizes, and removes downloads on the /downloads page', async ({ page }) => {
+test('lists, sizes, and removes downloads on the /downloads page, then offers the download again when reading', async ({ page }) => {
   const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
@@ -74,6 +74,31 @@ test('lists, sizes, and removes downloads on the /downloads page', async ({ page
 
   expect(await getDownloadStateViaHook(page, helloId)).toBe('not_downloaded');
   expect(await getDownloadedEntryViaHook(page, helloId)).toBeNull();
+
+  await page.setViewportSize({ width: 390, height: 520 });
+  await reopenMobileAt(page, baseUrl, `/books/${helloId}`);
+  await page.getByRole('button', { name: 'Start reading' }).click();
+
+  const prompt = page.locator('.download-prompt');
+  await expect(prompt).toContainText('Download this book to your device before you can read it.');
+  await expect(prompt).toBeInViewport({ ratio: 1 });
+  expect(await getDownloadStateViaHook(page, helloId)).toBe('not_downloaded');
+
+  let blocked = true;
+  await page.route(`**/api/**/books/${helloId}/**`, (route) => (blocked ? route.abort() : route.continue()));
+  await prompt.getByRole('button', { name: 'Download to device' }).click();
+  const failure = page.locator('.offline-download-error');
+  await expect(failure).toBeInViewport({ ratio: 1 });
+
+  blocked = false;
+  await prompt.getByRole('button', { name: 'Retry download' }).click();
+  await expect(prompt).toContainText('This book is on your device.');
+  await prompt.getByRole('button', { name: 'Start reading' }).click();
+  await expect(page).toHaveURL(new RegExp(`/reader/${helloId}`));
+
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Start reading' })).toBeVisible();
+  await expect(prompt).toHaveCount(0);
 });
 
 test('shows the cached cover from a blob: URL in the library while offline', async ({ page }) => {

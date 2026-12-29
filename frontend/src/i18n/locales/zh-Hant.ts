@@ -1060,6 +1060,7 @@ const zhHant = {
       copied: '書籍已複製。',
       exported: '已匯出至 {location}',
       downloadRequired: '請先將這本書下載到裝置，才能開始閱讀。',
+      downloadFinished: '這本書已下載到裝置，可以開始閱讀了。',
       readerLaunchFailed: '獨立 reader 沒有開啟，已改在目前視窗開啟這本書。請確認已安裝 PlainShelf Reader。'
     },
     errors: {
