@@ -164,6 +164,32 @@ func TestAPIOfflineVirtualShelfContract(t *testing.T) {
 	apitest.AssertErrorEnvelope(t, rec, http.StatusServiceUnavailable, "SOURCE_UNAVAILABLE", "the shelf source is unavailable")
 }
 
+func TestAPISourceUnreachableContract(t *testing.T) {
+	env := apitest.New(t)
+	libRoot, _ := apitest.SeedVirtualSource(t, "Dune")
+	source := env.AddVirtualShelf(t, libRoot)
+	rescan := func(want int) {
+		t.Helper()
+		apitest.AssertStatus(t, env.Post(apitest.ShelfIDURL(apitest.VirtualShelfID, "scans"), nil), want)
+	}
+
+	if body := env.Get("/api/shelves").Body.String(); strings.Contains(body, "source_unreachable") {
+		t.Errorf("a reachable source is reported as unreachable: %s", body)
+	}
+
+	source.SetOffline(true)
+	rescan(http.StatusServiceUnavailable)
+	if body := env.Get("/api/shelves").Body.String(); strings.Count(body, `"source_unreachable":true`) != 1 {
+		t.Errorf("want only the virtual shelf reported as unreachable: %s", body)
+	}
+
+	source.SetOffline(false)
+	rescan(http.StatusOK)
+	if shelfInfoByID(t, env)[apitest.VirtualShelfID].SourceUnreachable {
+		t.Error("the shelf still reports an unreachable source after a rescan reached it")
+	}
+}
+
 func TestAPIDownloadUnderReadOnlyServer(t *testing.T) {
 	env := apitest.New(t, apitest.WithReadOnlyServer())
 	libRoot, ids := apitest.SeedVirtualSource(t, "Dune")

@@ -207,6 +207,8 @@ func TestAPICredentialRefusedContract(t *testing.T) {
 	rescan(http.StatusServiceUnavailable)
 	if body := reader.Get("/api/shelves").Body.String(); !strings.Contains(body, `"credential_refused":true`) {
 		t.Errorf("a replaced token is not reported: %s", body)
+	} else if strings.Contains(body, "source_unreachable") {
+		t.Errorf("a source that refused the token is reported as unreachable: %s", body)
 	}
 	if got := listBooks(t, reader, remoteShelfID); len(got) != 1 {
 		t.Errorf("listed %v while the token is refused, want the last listing", got)

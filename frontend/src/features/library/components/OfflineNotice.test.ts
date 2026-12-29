@@ -3,17 +3,18 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { mount } from '../../../../testing/mount';
 
-const h = vi.hoisted(() => ({ fetchFolders: vi.fn(), fetchShelves: vi.fn() }));
-const downloadedOnly = ref(false);
-vi.mock('@/composables/useBookStore', () => ({ useBookStore: () => ({ downloadedOnly }) }));
+const h = vi.hoisted(() => ({ fetchFolders: vi.fn(), fetchShelves: vi.fn(), refresh: vi.fn() }));
+const offlineReason = ref<string | null>(null);
+vi.mock('@/features/library/composables/useOfflineReason', () => ({ useOfflineReason: () => ({ offlineReason }) }));
+vi.mock('@/features/library/composables/useShelfRefresh', () => ({ useShelfRefresh: () => ({ refresh: h.refresh }) }));
 vi.mock('@/composables/useFolderStore', () => ({ useFolderStore: () => ({ fetchFolders: h.fetchFolders }) }));
 vi.mock('@/composables/useShelvesStore', () => ({ useShelvesStore: () => ({ fetchShelves: h.fetchShelves }) }));
-import DownloadedOnlyNotice from './DownloadedOnlyNotice.vue';
+import OfflineNotice from './OfflineNotice.vue';
 
 const reloadBooks = vi.fn<() => Promise<void>>();
 
 function show(): HTMLElement {
-  return mount(DownloadedOnlyNotice, { props: { reloadBooks } }).host;
+  return mount(OfflineNotice, { props: { reloadBooks } }).host;
 }
 
 async function settle(): Promise<void> {
@@ -22,9 +23,10 @@ async function settle(): Promise<void> {
 }
 
 beforeEach(() => {
-  downloadedOnly.value = false;
+  offlineReason.value = null;
   h.fetchFolders.mockReset().mockResolvedValue(undefined);
   h.fetchShelves.mockReset().mockResolvedValue(undefined);
+  h.refresh.mockReset().mockResolvedValue(undefined);
   reloadBooks.mockReset().mockResolvedValue(undefined);
 });
 
@@ -33,9 +35,9 @@ it('stays hidden while the full listing is shown', () => {
 });
 
 it('reloads books, folders and shelves on retry and hides once the full listing is back', async () => {
-  downloadedOnly.value = true;
+  offlineReason.value = 'downloadedOnly';
   reloadBooks.mockImplementation(async () => {
-    downloadedOnly.value = false;
+    offlineReason.value = null;
   });
   const host = show();
   expect(host.querySelector('[role="status"]')?.textContent).toContain('downloaded');
@@ -50,7 +52,7 @@ it('reloads books, folders and shelves on retry and hides once the full listing 
 });
 
 it('blocks a second retry while one is running, then offers it again if still offline', async () => {
-  downloadedOnly.value = true;
+  offlineReason.value = 'downloadedOnly';
   let finish = () => {};
   reloadBooks.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
   const host = show();
@@ -63,4 +65,20 @@ it('blocks a second retry while one is running, then offers it again if still of
   finish();
   await settle();
   expect(button.disabled).toBe(false);
+});
+
+it('rescans the shelf on retry when its source is unreachable', async () => {
+  offlineReason.value = 'sourceUnreachable';
+  h.refresh.mockImplementation(async () => {
+    offlineReason.value = null;
+  });
+  const host = show();
+  expect(host.querySelector('[role="status"]')?.textContent).toContain('last update');
+
+  host.querySelector('button')!.click();
+  await settle();
+
+  expect(h.refresh).toHaveBeenCalledTimes(1);
+  expect(reloadBooks).not.toHaveBeenCalled();
+  expect(host.textContent).toBe('');
 });

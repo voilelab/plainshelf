@@ -64,6 +64,8 @@ selection, so long-pressing a book there opens its menu instead.
 When the app cannot reach a PlainShelf server, the library lists only the books
 downloaded from it and says so above the list. The downloaded books still open.
 **Retry** asks the server again and brings the full list back once it answers.
+A pCloud or other-device shelf keeps its full list from the last update; the
+same notice says that only the downloaded books can be opened.
 
 **Series** in the side menu lists the shelf's series and opens one to show its
 books in series order, as on the desktop.
