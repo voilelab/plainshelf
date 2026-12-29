@@ -113,6 +113,15 @@ describe('RandomBook', () => {
     expect(host.querySelector('.random-book-book-title')?.textContent).toBe('StartedOne');
   });
 
+  it.each([
+    ['file', ['View Details']],
+    ['md', ['View Details', 'Read Now']]
+  ])('offers for a %s book: %j', (format, actions) => {
+    const { host } = mountRandom({ books: [makeBook({ format })] });
+
+    expect([...host.querySelectorAll('.random-book-actions a')].map((link) => link.textContent?.trim())).toEqual(actions);
+  });
+
   it('opens the reader in a new tab under the new-reader preference and does not push', () => {
     const { host } = mountRandom({ books: [makeBook({ id: 'b1', title: 'Book' })] });
 

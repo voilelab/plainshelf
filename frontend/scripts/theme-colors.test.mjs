@@ -256,6 +256,16 @@ describe('findThemeViolations', () => {
   });
 });
 
+describe('book jackets', () => {
+  it('reports a jacket its title is unreadable on', async () => {
+    const jacket = (bg) => `  --jacket-1: ${bg};\n  --jacket-ink: #f6ecd9;\n`;
+    const dark = DARK + jacket('#3b3656');
+    const css = tokens(dark, dark).replace('  --z-modal: 80;\n', `${jacket('#c9b8a0')}  --z-modal: 80;\n`);
+    const violations = await findThemeViolations(await tree({ 'src/styles.css': css }));
+    expect(violations.some((line) => line.startsWith('light: --jacket-ink #f6ecd9 on --jacket-1 #c9b8a0'))).toBe(true);
+  });
+});
+
 describe('findUndefinedTokens', () => {
   it('reports a var() naming a token nothing defines', async () => {
     const found = await findUndefinedTokens(

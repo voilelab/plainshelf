@@ -110,8 +110,8 @@ which otherwise imports the files you pick at once, waits for you to choose
 
 The file is stored unchanged and its content is not checked. The title comes
 from the file name; authors, series and a cover are not read from the file.
-**Download** on the book page returns the same file, named after the book's
-title. A file with DRM is kept as it is: PlainShelf does not decrypt it. The size
+The book page offers **Download** instead of **Start reading**; it returns the
+same file, named after the book's title. A file with DRM is kept as it is: PlainShelf does not decrypt it. The size
 limit is the same as for a PDF.
 
 The file picker also shows ordinary `.zip` files, because `.fb2.zip` ends the

@@ -1042,6 +1042,11 @@ const zhHant = {
       continue: '繼續上次的進度',
       reread: '已讀完'
     },
+    fileOnly: {
+      sectionLabel: '檔案操作',
+      title: '這種格式無法在 PlainShelf 閱讀',
+      hint: '這裡保存的是原始檔案，請存下後用其他程式開啟。'
+    },
     actions: {
       startReading: '開始閱讀',
       continueReading: '繼續閱讀 · {percent}%',
@@ -1174,7 +1179,7 @@ const zhHant = {
   bookCollection: {
     noFolder: '未分類',
     noDate: '無日期',
-    noSummary: '沒有簡介',
+    volume: '第 {index} 集',
     loadingBooks: '載入書籍中...',
     shelfInitializing: '書架載入中，請稍候...',
     shelfUnreachable: '書架回應逾時，可能無法連線（例如 SMB 掛載已中斷）。',

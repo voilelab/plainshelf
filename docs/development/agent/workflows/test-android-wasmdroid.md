@@ -30,7 +30,7 @@ the APK of commit `0be9202`.
 | Connect to another PlainShelf over WebDAV, with the server's `dav_export` on `127.0.0.1:20001` inside the phone | Works, including reconnecting with pasted share text after the token changed |
 | Share a local shelf on the network | Starts on the phone's `10.0.2.15`; checked only from the phone's own Terminal |
 | Read the app's DOM over the WebView's devtools socket | Works; see step 5 |
-| Landscape with the navigation buttons on either side | Works; run `wm user-rotation lock 1` or `lock 3` in the Terminal, and `lock 0` to go back |
+| Landscape with the navigation buttons on either side | Works; run `wm user-rotation lock 1` or `lock 3` in the Terminal, and `lock 0` before changing sides |
 | adb | Not possible: this version's local page has no **Allow adb** setting |
 | QR scan | Not possible: the phone has no camera service |
 
@@ -128,11 +128,15 @@ touches for gestures, the back button and the file picker. To change pages from
 a script, use the app's own router; a hand-made `history.pushState` opens
 `https://localhostundefined/` in the phone's browser.
 
-Four things look like app bugs and are not:
+Five things look like app bugs and are not:
 
 - `keyboard.type` loses Shift inside the phone, so `:` arrives as `;`. Hold
   Shift with `keyboard.down` and press the key.
 - The reader leaves only on two back presses within two seconds.
+- Going straight from `lock 1` to `lock 3`, or back, usually leaves
+  the navigation buttons drawn on the old side, over the app. Android's own
+  Settings app shows the same, and the app's insets are right (PSW-379, commit
+  `0be2318`).
 - The Terminal takes the keyboard focus once clicked. Click the app before
   typing into it.
 - Deleting an exported file from the Terminal leaves its MediaStore row behind,

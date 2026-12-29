@@ -18,6 +18,7 @@
         :book-id="currentBook.id"
         :cover-url="currentBook.cover_url"
         :alt="currentBook.title"
+        :series-index="currentBook.series?.index"
         class="random-book-cover"
       />
       <div class="random-book-info">
@@ -27,7 +28,7 @@
           <RouterLink class="button" :to="`/books/${currentBook.id}`">
             {{ t('dashboard.randomBook.viewDetail') }}
           </RouterLink>
-          <RouterLink v-slot="{ href }" custom :to="readerRoutePath(currentBook.id)">
+          <RouterLink v-if="isReadableFormat(currentBook.format)" v-slot="{ href }" custom :to="readerRoutePath(currentBook.id)">
             <a class="button primary" :href="href" @click="onReaderLinkClick($event, currentBook.id)">
               {{ t('dashboard.randomBook.readNow') }}
             </a>
@@ -44,6 +45,7 @@ import BookCoverImg from '@/components/BookCoverImg.vue';
 import { useI18n } from '@/i18n';
 import { readerRoutePath, useReaderLaunch } from '@/composables/useReaderLaunch';
 import type { Book } from '@/types/book';
+import { isReadableFormat } from '@/types/source';
 
 const props = withDefaults(
   defineProps<{

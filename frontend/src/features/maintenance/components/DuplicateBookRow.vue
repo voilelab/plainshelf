@@ -9,7 +9,7 @@
       @confirm="confirmDelete"
     />
 
-    <img :src="coverSrc" :alt="book.title" class="duplicate-cover" @error="onCoverError" />
+    <BookCoverImg :book-id="book.id" :cover-url="book.cover_url" :alt="book.title" class="duplicate-cover" />
 
     <div class="duplicate-meta">
       <h4 class="duplicate-title">{{ book.title }}</h4>
@@ -32,12 +32,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { bookshelfWriter } from '@/providers';
 import type { Book } from '@/types/book';
 import { getFolderPath, folderPathLabel } from '@/utils/folders';
-import bookcover from '@/assets/bookcover.svg';
+import BookCoverImg from '@/components/BookCoverImg.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import { useI18n } from '@/i18n';
 
@@ -52,30 +52,11 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
-const hasCoverLoadError = ref(false);
 const showDeleteModal = ref(false);
 const deleting = ref(false);
 const deleteError = ref('');
 
-const coverSrc = computed(() => {
-  if (hasCoverLoadError.value) {
-    return bookcover;
-  }
-  return props.book.cover_url || bookcover;
-});
-
 const folderLabel = computed(() => folderPathLabel(getFolderPath(props.book)));
-
-watch(
-  () => props.book.cover_url,
-  () => {
-    hasCoverLoadError.value = false;
-  }
-);
-
-function onCoverError(): void {
-  hasCoverLoadError.value = true;
-}
 
 function openBook(): void {
   void router.push(`/books/${props.book.id}`);

@@ -1093,6 +1093,11 @@ const en = {
       continue: 'Continue where you left off',
       reread: 'Finished'
     },
+    fileOnly: {
+      sectionLabel: 'File actions',
+      title: 'PlainShelf cannot open this format',
+      hint: 'The original file is kept here. Save it to read it in another program.'
+    },
     actions: {
       startReading: 'Start reading',
       continueReading: 'Continue reading · {percent}%',
@@ -1226,7 +1231,7 @@ const en = {
   bookCollection: {
     noFolder: 'No folder',
     noDate: 'No date',
-    noSummary: 'No summary',
+    volume: '#{index}',
     loadingBooks: 'Loading books...',
     shelfInitializing: 'Shelf is loading, please wait...',
     shelfUnreachable: 'The shelf is taking too long to respond. It may be unavailable (e.g. SMB mount disconnected).',

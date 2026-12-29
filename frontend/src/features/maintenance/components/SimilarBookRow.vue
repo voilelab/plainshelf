@@ -1,6 +1,6 @@
 <template>
   <article class="similar-book-row" :class="{ 'is-more-complete': isMoreComplete }">
-    <img :src="coverSrc" :alt="book.title" class="similar-cover" @error="onCoverError" />
+    <BookCoverImg :book-id="book.id" :cover-url="book.cover_url" :alt="book.title" class="similar-cover" />
 
     <div class="similar-info">
       <div class="similar-title-line">
@@ -53,9 +53,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 
-import bookcover from '@/assets/bookcover.svg';
+import BookCoverImg from '@/components/BookCoverImg.vue';
 import { useI18n } from '@/i18n';
 import type { Book } from '@/types/book';
 import { formatDateLabel } from '@/utils/date';
@@ -90,14 +90,6 @@ const emit = defineEmits<{
   requestDelete: [];
 }>();
 
-const hasCoverLoadError = ref(false);
-
-const coverSrc = computed(() => {
-  if (hasCoverLoadError.value) {
-    return bookcover;
-  }
-  return props.book.cover_url || bookcover;
-});
 
 const charCountLabel = computed(() =>
   props.charCount === null ? UNKNOWN : props.charCount.toLocaleString()
@@ -113,16 +105,6 @@ const folderLabel = computed(() => folderPathLabel(getFolderPath(props.book)));
 
 const addedLabel = computed(() => formatDateLabel(props.book.created_at));
 
-watch(
-  () => props.book.cover_url,
-  () => {
-    hasCoverLoadError.value = false;
-  }
-);
-
-function onCoverError(): void {
-  hasCoverLoadError.value = true;
-}
 </script>
 
 <style scoped>

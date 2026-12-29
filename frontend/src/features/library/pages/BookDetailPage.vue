@@ -100,6 +100,7 @@
             :title="book.title"
             :authors="book.authors"
             :cover-url="book.cover_url"
+            :series-index="book.series?.index"
             :read-only="readOnly"
             :page-source-id="currentSource?.page_list ? currentSource.id : ''"
             :pages="currentSource?.page_list?.pages"
@@ -118,27 +119,37 @@
           @remove-import-note="requestRemoveImportNote"
         >
           <template #reading>
-            <section class="reading-card" :aria-label="t('bookDetail.progress.sectionLabel')">
-              <div class="progress-copy">
-                <div>
-                  <p class="progress-eyebrow">{{ t('bookDetail.progress.eyebrow') }}</p>
-                  <p class="progress-status">{{ readingStatusLabel }}</p>
-                </div>
-                <strong class="progress-percent">{{ readingPercent }}%</strong>
+            <section
+              class="reading-card"
+              :aria-label="fileOnly ? t('bookDetail.fileOnly.sectionLabel') : t('bookDetail.progress.sectionLabel')"
+            >
+              <div v-if="fileOnly" class="file-only-note" data-testid="file-only-note">
+                <p class="progress-status">{{ t('bookDetail.fileOnly.title') }}</p>
+                <p class="progress-device-note">{{ t('bookDetail.fileOnly.hint') }}</p>
               </div>
-              <ProgressBar
-                :value="readingPercent"
-                :label="t('bookDetail.progress.label', { percent: readingPercent })"
-              />
-              <p class="progress-device-note" data-testid="progress-device-note">
-                {{ t('bookDetail.progress.deviceOnly') }}
-              </p>
+              <template v-else>
+                <div class="progress-copy">
+                  <div>
+                    <p class="progress-eyebrow">{{ t('bookDetail.progress.eyebrow') }}</p>
+                    <p class="progress-status">{{ readingStatusLabel }}</p>
+                  </div>
+                  <strong class="progress-percent">{{ readingPercent }}%</strong>
+                </div>
+                <ProgressBar
+                  :value="readingPercent"
+                  :label="t('bookDetail.progress.label', { percent: readingPercent })"
+                />
+                <p class="progress-device-note" data-testid="progress-device-note">
+                  {{ t('bookDetail.progress.deviceOnly') }}
+                </p>
+              </template>
               <p v-if="externalOpenNote" class="progress-device-note" data-testid="external-open-note">
                 {{ externalOpenNote }}
               </p>
 
               <div class="primary-actions">
                 <button
+                  v-if="!fileOnly"
                   class="button primary read-button"
                   type="button"
                   :disabled="restartingRead"
@@ -169,6 +180,7 @@
                   :sources="sources"
                   :current-source-id="currentSource?.id ?? book.current_source ?? ''"
                   :downloading="downloading"
+                  :primary="fileOnly"
                   @download-current="downloadBook(book)"
                   @download-source="downloadSource(id, $event)"
                   @download-package="downloadBookPackage(id)"
@@ -332,6 +344,8 @@ import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { booksRouteForFolderPath, getFolderPath } from '@/utils/folders';
 import { useI18n } from '@/i18n';
 import { isBookNsfw, type Book } from '@/types/book';
+import { isReadableFormat } from '@/types/source';
+import { resolveReadingFormat } from '@/utils/bookFormat';
 
 const route = useRoute();
 const router = useRouter();
@@ -481,6 +495,9 @@ function viewEpubOriginal(sourceId: string): void {
   void router.push({ name: 'epub-original', params: { bookId: id.value, sourceId } });
 }
 
+const fileOnly = computed(
+  () => !isReadableFormat(resolveReadingFormat(currentSource.value?.format, book.value?.format))
+);
 const readsExternally = computed(() => opensPdfExternally.value && book.value?.format === 'pdf');
 const externalOpenNote = computed(() => {
   if (!epubOriginal.value && !readsExternally.value) return '';
@@ -571,7 +588,11 @@ function onOfflineDownloadClick(): void {
 }
 
 const downloadPromptRequested = computed(
-  () => route.query.downloadRequired === '1' && offlineDownloadSupported.value && offlineDownloadChecked.value
+  () =>
+    route.query.downloadRequired === '1' &&
+    !fileOnly.value &&
+    offlineDownloadSupported.value &&
+    offlineDownloadChecked.value
 );
 const downloadPromptOpen = ref(false);
 watch(
@@ -831,6 +852,11 @@ if (!readOnly.value) {
   font-size: 16px;
   font-weight: 720;
   margin-top: 2px;
+}
+
+.file-only-note {
+  display: grid;
+  gap: 4px;
 }
 
 .progress-device-note {
