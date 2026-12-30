@@ -1,5 +1,5 @@
 <template>
-  <section v-if="books.length > 0" class="recently-added panel">
+  <section v-if="books.length > 0" class="recently-added">
     <div class="recently-added-header">
       <h3 class="recently-added-title">{{ t('dashboard.recentlyAdded.title') }}</h3>
       <RouterLink class="recently-added-all" :to="viewAllTo">
@@ -18,6 +18,7 @@
             class="recently-added-cover"
           />
           <p class="recently-added-book-title" :title="book.title">{{ book.title }}</p>
+          <p v-if="book.authors.length > 0" class="recently-added-authors">{{ book.authors.join(', ') }}</p>
         </RouterLink>
       </li>
     </ul>
@@ -46,8 +47,7 @@ const viewAllTo: RouteLocationRaw = {
 .recently-added {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
+  gap: 16px;
 }
 
 .recently-added-header {
@@ -58,26 +58,24 @@ const viewAllTo: RouteLocationRaw = {
 
 .recently-added-title {
   color: var(--text);
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-size: 22px;
   font-weight: 700;
   margin: 0;
 }
 
 .recently-added-all {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--accent-text);
+  font-size: 14px;
 }
 
 .recently-added-list {
   display: grid;
-  gap: 14px;
-  grid-auto-columns: minmax(120px, 160px);
-  grid-auto-flow: column;
-  justify-content: start;
+  gap: 20px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   list-style: none;
   margin: 0;
-  overflow-x: auto;
-  padding: 0 0 4px;
+  padding: 0;
 }
 
 .recently-added-item {
@@ -97,6 +95,9 @@ const viewAllTo: RouteLocationRaw = {
   aspect-ratio: 2 / 3;
   background: var(--surface-sunken);
   border-radius: 6px;
+  box-shadow:
+    0 4px 9px rgb(var(--shadow-rgb) / 0.125),
+    0 1px 2px rgb(var(--shadow-rgb) / 0.145);
   object-fit: contain;
   width: 100%;
 }
@@ -104,9 +105,18 @@ const viewAllTo: RouteLocationRaw = {
 .recently-added-book-title {
   font-family: var(--font-display);
   color: var(--text);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
-  margin: 0;
+  margin: 4px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recently-added-authors {
+  color: var(--muted);
+  font-size: 13px;
+  margin: -2px 0 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -114,8 +124,12 @@ const viewAllTo: RouteLocationRaw = {
 
 @media (max-width: 768px) {
   .recently-added-list {
-    gap: 12px;
-    grid-auto-columns: 112px;
+    gap: 18px 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .recently-added-book-title {
+    font-size: 14px;
   }
 }
 </style>

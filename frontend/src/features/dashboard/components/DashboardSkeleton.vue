@@ -1,6 +1,7 @@
 <template>
   <div class="dashboard-skeleton dashboard-grid" aria-hidden="true">
     <div class="skeleton-cell skeleton-recent dashboard-cell-recent"></div>
+    <div class="skeleton-cell skeleton-added dashboard-cell-recently-added"></div>
     <div class="skeleton-cell skeleton-stats dashboard-cell-stats"></div>
     <div class="skeleton-cell skeleton-tags"></div>
     <div class="skeleton-cell skeleton-random"></div>
@@ -18,6 +19,7 @@
 }
 
 .dashboard-cell-recent,
+.dashboard-cell-recently-added,
 .dashboard-cell-stats,
 .dashboard-cell-heatmap {
   grid-column: 1 / -1;
@@ -46,7 +48,11 @@
 }
 
 .skeleton-recent {
-  min-height: 148px;
+  min-height: 280px;
+}
+
+.skeleton-added {
+  min-height: 300px;
 }
 
 .skeleton-stats {
