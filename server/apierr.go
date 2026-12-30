@@ -343,6 +343,8 @@ type apiErrorDetail struct {
 	Incident string `json:"incident,omitempty"`
 
 	Entries []string `json:"entries,omitzero"`
+
+	Params map[string]string `json:"params,omitzero"`
 }
 
 func apiErrorFor(err error) (apiError, bool) {

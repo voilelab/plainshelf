@@ -3,6 +3,7 @@ package epub
 import (
 	"archive/zip"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"path"
@@ -39,6 +40,8 @@ type comicDocument struct {
 
 var ErrNotComic = util.NewError("epub is not made of page images")
 
+var ErrPageImageType = errors.New("is not a .jpg, .jpeg, .png, .webp or .gif file")
+
 type notComicError string
 
 func (e notComicError) Error() string        { return string(e) }
@@ -64,7 +67,7 @@ func ParseComic(r io.ReaderAt, size int64) (*Comic, error) {
 		return nil, notComicError("epub contains no page images")
 	}
 	if len(entries) > maxComicPages {
-		return nil, util.Errorf("epub exceeds %d page limit", maxComicPages)
+		return nil, util.Errorf("%w", util.LimitError(fmt.Sprintf("epub exceeds %d page limit", maxComicPages)))
 	}
 
 	comic := &Comic{
@@ -84,11 +87,11 @@ func ParseComic(r io.ReaderAt, size int64) (*Comic, error) {
 	for _, entry := range entries {
 		ext := strings.ToLower(path.Ext(entry.Name))
 		if !imageExtensions[ext] {
-			return nil, util.Errorf("epub page image %q is not a .jpg, .jpeg, .png, .webp or .gif file", entry.Name)
+			return nil, util.Errorf("epub page image %q %w", entry.Name, ErrPageImageType)
 		}
 		total += entry.UncompressedSize64
 		if total > maxComicImageBytes {
-			return nil, util.NewError("epub page images exceed 2 GiB total uncompressed size limit")
+			return nil, util.Errorf("%w", util.LimitError("epub page images exceed 2 GiB total uncompressed size limit"))
 		}
 		comic.Pages = append(comic.Pages, cbz.NewPage(entry))
 	}
@@ -119,7 +122,7 @@ func readComicDocuments(opened *epubPackage) ([]comicDocument, error) {
 		}
 		total += int64(len(data))
 		if total > maxTotalBytes {
-			return nil, util.NewError("epub content exceeds the maximum supported size")
+			return nil, util.Errorf("%w", util.LimitError("epub content exceeds the maximum supported size"))
 		}
 
 		doc, err := html.Parse(bytes.NewReader(data))

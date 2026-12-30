@@ -33,6 +33,7 @@ vi.mock('@/components/BaseDialog.vue', async () => {
   };
 });
 
+const { ApiError, NetworkError } = await import('@/api/client');
 const { setLocale } = await import('@/i18n');
 const { default: ImportBookModal } = await import('./ImportBookModal.vue');
 
@@ -299,5 +300,53 @@ describe('ImportBookModal start reading', () => {
     const host = await mount(names.map(file));
     await submitForm(host);
     expect(actionLabels(host)).toEqual(['Done']);
+  });
+});
+
+describe('ImportBookModal failure reasons', () => {
+  const raw = 'failed to import epub: github.com/voilelab/plainshelf/internal/epub.openPackage: not a valid zip file';
+
+  async function failureText(name: string, err: unknown): Promise<string> {
+    mocks.importBook.mockRejectedValue(err);
+    const host = await mount([file(name)]);
+    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
+    await flush();
+    expect(host.textContent).not.toContain('github.com');
+    return host.querySelector('.file-error')?.textContent ?? '';
+  }
+
+  it.each([
+    ['en', 'a.epub', 'IMPORT_FILE_DAMAGED', {}, 'damaged or is not a valid EPUB file. Download'],
+    ['zh-Hant', 'a.epub', 'IMPORT_FILE_DAMAGED', {}, '檔案損壞或不是有效的 EPUB。請重新下載'],
+    ['en', 'a.cbz', 'IMPORT_FILE_DAMAGED', {}, 'valid CBZ'],
+    ['zh-Hant', 'a.pdf', 'IMPORT_FILE_DAMAGED', {}, '有效的 PDF'],
+    ['en', 'a.txt', 'IMPORT_FILE_TOO_LARGE', { limit_mb: '100' }, 'over the 100 MB'],
+    ['zh-Hant', 'a.txt', 'IMPORT_FILE_TOO_LARGE', { limit_mb: '100' }, '超過 100 MB'],
+    ['en', 'a.txt', 'IMPORT_UNSUPPORTED_ENCODING', { encoding: 'SHIFT_JIS' }, '(SHIFT_JIS)'],
+    ['zh-Hant', 'a.txt', 'IMPORT_UNSUPPORTED_ENCODING', { encoding: 'SHIFT_JIS' }, '（SHIFT_JIS）'],
+    ['en', 'a.cbz', 'IMPORT_CONTENT_TOO_LARGE', {}, 'more pages or data'],
+    ['zh-Hant', 'a.epub', 'IMPORT_NOT_COMIC', {}, '無法轉成漫畫頁面'],
+    ['zh-Hant', 'a.epub', 'IMPORT_UNSUPPORTED_TYPE', {}, '支援的類型：.epub']
+  ] as const)('says in %s why %s failed with %s', async (locale, name, code, params, want) => {
+    setLocale(locale);
+    expect(await failureText(name, new ApiError(raw, { status: 400, code, params }))).toContain(want);
+  });
+
+  it.each([
+    ['en', 'This file could not be imported. Please try again.'],
+    ['zh-Hant', '無法匯入這個檔案，請再試一次。']
+  ] as const)('hides an unrecognised error in %s', async (locale, want) => {
+    setLocale(locale);
+    expect(await failureText('a.epub', new ApiError(raw, { status: 500 }))).toBe(want);
+  });
+
+  it('says the shelf cannot be reached when the request never arrived', async () => {
+    expect(await failureText('a.epub', new NetworkError(new Error('Failed to fetch')))).toContain('Cannot reach');
+  });
+
+  it('explains a desktop failure by its code', async () => {
+    mocks.importBookFromLocalPath.mockResolvedValue({ error: raw, code: 'IMPORT_FILE_DAMAGED' });
+    const host = await mount([], ['/books/a.epub']);
+    expect(host.querySelector('.file-error')?.textContent).toContain('not a valid EPUB file');
   });
 });

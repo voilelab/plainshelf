@@ -310,7 +310,11 @@ func (app *App) Handler() http.Handler {
 }
 
 func (app *App) ImportFromLocalPath(shelfID string, localPath string, folderParts shelf.FolderPath, strategy string) (*shelf.Book, error) {
-	return app.handlers.imports.fromLocalPath(shelfID, localPath, folderParts, strategy)
+	book, err := app.handlers.imports.fromLocalPath(shelfID, localPath, folderParts, strategy)
+	if err != nil {
+		app.Error("failed to import a local file", "path", localPath, "error", err)
+	}
+	return book, err
 }
 
 func (app *App) GetBookFolderPath(shelfID, bookID string) (string, error) {

@@ -196,7 +196,7 @@ describe('useImportBook', () => {
     expect(result?.cancelled).toBe(false);
     expect(result?.firstImportedId).toBe('id-a');
     expect(book.files.value[1].status).toBe('failed');
-    expect(book.files.value[1].error).toBe('boom');
+    expect(book.files.value[1].error).toBe('libraryForms.importBook.errors.unknown');
     expect(book.success.value).toBe('libraryForms.importBook.results.partial');
     expect(book.error.value).toBe('libraryForms.importBook.errors.someFailed');
   });
@@ -411,7 +411,7 @@ describe('useImportBook', () => {
     expect(result?.successCount).toBe(1);
     expect(result?.failedCount).toBe(1);
     expect(book.files.value[1].status).toBe('failed');
-    expect(book.files.value[1].error).toBe('unsupported file');
+    expect(book.files.value[1].error).toBe('libraryForms.importBook.errors.unknown');
     expect(book.success.value).toBe('libraryForms.importBook.results.partial');
     expect(book.error.value).toBe('libraryForms.importBook.errors.someFailed');
   });

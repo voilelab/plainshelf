@@ -8,6 +8,8 @@ interface DesktopImportBookResult {
   id?: string;
   format?: string;
   error?: string;
+  code?: string;
+  params?: Record<string, string>;
 }
 
 interface DesktopExternalOpenResult {

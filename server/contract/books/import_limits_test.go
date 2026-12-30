@@ -8,7 +8,6 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
-	"strings"
 	"testing"
 
 	"github.com/voilelab/plainshelf/internal/testutil"
@@ -20,9 +19,10 @@ func TestAPIImportCBZBodyLimit(t *testing.T) {
 		name string
 		body int64
 		want int
+		code string
 	}{
-		{"at limit", apitest.MaxCBZUploadSize, http.StatusBadRequest},
-		{"over limit", apitest.MaxCBZUploadSize + 1, http.StatusRequestEntityTooLarge},
+		{"at limit", apitest.MaxCBZUploadSize, http.StatusBadRequest, "IMPORT_FILE_DAMAGED"},
+		{"over limit", apitest.MaxCBZUploadSize + 1, http.StatusRequestEntityTooLarge, "IMPORT_FILE_TOO_LARGE"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("TMPDIR", t.TempDir())
@@ -30,6 +30,9 @@ func TestAPIImportCBZBodyLimit(t *testing.T) {
 			body, contentType := streamedUpload(t, "big.cbz", "application/zip", tc.body, zeroReader{})
 			rec := env.RequestTyped(http.MethodPost, apitest.ShelfURL("books", "import"), contentType, body)
 			apitest.AssertStatus(t, rec, tc.want)
+			if got := apitest.DecodeJSON[apitest.ErrorEnvelope](t, rec).Error.Code; got != tc.code {
+				t.Fatalf("code = %q, want %q", got, tc.code)
+			}
 			if ids := apitest.ListedBookIDs(t, env); len(ids) != 0 {
 				t.Fatalf("refused import left books: %v", ids)
 			}
@@ -62,8 +65,9 @@ func TestAPIImportTextOverTextLimit(t *testing.T) {
 	body, contentType := streamedUpload(t, "big.txt", apitest.PlainTextContentType, 0, io.LimitReader(repeatByte('x'), apitest.MaxTextUploadSize+1))
 	rec := env.RequestTyped(http.MethodPost, apitest.ShelfURL("books", "import"), contentType, body)
 	apitest.AssertStatus(t, rec, http.StatusRequestEntityTooLarge)
-	if !strings.Contains(rec.Body.String(), "max 100 MB") {
-		t.Fatalf("body = %q, want the text limit", rec.Body.String())
+	apitest.AssertErrorEnvelope(t, rec, http.StatusRequestEntityTooLarge, "IMPORT_FILE_TOO_LARGE", "request body too large (max 100 MB)")
+	if got := apitest.DecodeJSON[apitest.ErrorEnvelope](t, rec).Error.Params["limit_mb"]; got != "100" {
+		t.Fatalf("limit_mb = %q, want the text limit", got)
 	}
 	if ids := apitest.ListedBookIDs(t, env); len(ids) != 0 {
 		t.Fatalf("refused import left books: %v", ids)

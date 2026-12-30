@@ -1,3 +1,5 @@
+import { ApiError } from '@/api/client';
+import { describeImportFailure } from '@/features/library/importFailure';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { t } from '@/i18n';
 import { computed, ref } from 'vue';
@@ -174,13 +176,6 @@ export function useImportBook() {
     notice.value = '';
   }
 
-  function getSafeErrorMessage(err: unknown): string {
-    if (err instanceof Error && err.message.trim().length > 0) {
-      return err.message;
-    }
-    return 'Import failed';
-  }
-
   function normalizeImportFolderPath(currentFolderPath?: string): string {
     const normalized = normalizeFolderPath(currentFolderPath ?? '');
     return normalized.length > 0 ? normalized : '/';
@@ -228,7 +223,7 @@ export function useImportBook() {
         ? await importFromPath?.(unit.localPath, folder, JSON.stringify(strategy))
         : await importFromPath?.(unit.localPath, folder);
       if (result?.error) {
-        throw new Error(result.error);
+        throw new ApiError(result.error, { code: result.code, params: result.params });
       }
       if (!result?.id) {
         throw new Error('Import failed');
@@ -364,7 +359,7 @@ export function useImportBook() {
             files.value[index] = {
               ...files.value[index],
               status: 'failed',
-              error: getSafeErrorMessage(err)
+              error: describeImportFailure(err, units[index].filename)
             };
             failedCount += 1;
           }
