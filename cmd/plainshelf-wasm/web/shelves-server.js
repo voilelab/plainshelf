@@ -6,8 +6,6 @@
   const { savedShelves, saveShelf, forgetShelf, takePick } = self.plainshelfShelvesDB;
 
   const pathOf = (id) => `${ROOT}/${id}`;
-  const BROWSER_STORAGE = 'This browser’s storage';
-  const describe = (entry) => (entry.kind === 'folder' ? `"${entry.handle.name}" on this computer` : BROWSER_STORAGE);
 
   function slug(name) {
     const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -51,10 +49,10 @@
 
   function details() {
     const demo = {
-      id: DEMO_ID, name: 'Demo Shelf', path: BROWSER_STORAGE, read_only: false, open_error: '', fixed: true,
+      id: DEMO_ID, name: 'Demo Shelf', folder: '', read_only: false, open_error: '', fixed: true,
     };
     const rest = [...open.values()].map(({ entry, error }) => ({
-      id: entry.id, name: entry.name, path: describe(entry), read_only: entry.readOnly, open_error: error,
+      id: entry.id, name: entry.name, folder: entry.kind === 'folder' ? entry.handle.name : '', read_only: entry.readOnly, open_error: error,
     }));
     return [demo, ...rest].map((d) => ({
       scan_interval: '', book_check_interval: '', source: '', url: '', username: '', ...d,
