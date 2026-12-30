@@ -150,12 +150,10 @@ function close(): void {
 .backdrop-hint,
 .backdrop-limit {
   color: var(--text-secondary);
-  margin: 0 0 12px;
 }
 
 .backdrop-limit {
   font-size: 12px;
-  margin: 12px 0 0;
 }
 
 .backdrop-swatches {
@@ -208,10 +206,6 @@ function close(): void {
   background: var(--shelf-backdrop-slate);
 }
 
-.backdrop-hint {
-  margin-bottom: 16px;
-}
-
 .backdrop-heading {
   display: flex;
   font-size: 14px;
@@ -219,6 +213,14 @@ function close(): void {
   justify-content: space-between;
   margin: 0 0 8px;
   padding: 0;
+}
+
+.backdrop-hint + .backdrop-heading {
+  margin-top: 16px;
+}
+
+.backdrop-tiles {
+  margin-bottom: 8px;
 }
 
 .backdrop-tiles,
