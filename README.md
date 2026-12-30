@@ -111,6 +111,16 @@ in the [development guide](docs/development/setup.md).
 - [Data model](docs/concepts/data-model.md)
 - [Known issues](docs/known-issue.md)
 
+## AI-Generated Assets
+
+The following visual asset was generated using OpenAI's image generation tools
+for the PlainShelf project.
+
+- `frontend/src/assets/backdrops/twilight-study.webp` — reading room background,
+  converted from the original `room.png`
+
+It was generated from text prompts without third-party reference images.
+
 ## License
 
 [BSD 3-Clause](LICENSE)

@@ -200,6 +200,21 @@ describe('useShelfBackdrop', () => {
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   });
 
+  it('shows the built-in scene like an image and stores only its name', async () => {
+    const { setScene, setPlacement, layoutClass, layoutStyle } = await setup();
+
+    await setScene('twilight-study');
+    await setPlacement('both');
+
+    expect(stored.get('shelf-a')).toEqual({ kind: 'scene', scene: 'twilight-study', placement: 'both', strength: 90 });
+    expect(layoutClass.value).toBe('shelf-backdrop-image');
+    expect(layoutStyle.value).toMatchObject({
+      '--shelf-backdrop-image': expect.stringContaining('twilight-study.webp'),
+      '--content-backdrop-opacity': 'calc(0.9 * var(--content-backdrop-image-max))'
+    });
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
   it('previews a strength without storing it', async () => {
     const { setColor, previewStrength, current } = await setup();
     await setColor('sage');
