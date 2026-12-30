@@ -200,6 +200,14 @@ func TestMoveBookToOwnFolderKeepsName(t *testing.T) {
 		t.Fatalf("err = %v, want ErrInvalidLanguageTag", err)
 	}
 	f.assertUnmoved(t, before)
+
+	edited, err := f.shelf.MoveBookAndEditMeta(f.book.ID(), FolderPath{"origin"}, nil, setTitle("Mine"))
+	if err != nil {
+		t.Fatalf("MoveBookAndEditMeta: %v", err)
+	}
+	if edited.PackagePath() != f.book.PackagePath() || edited.Title() != "Mine" {
+		t.Fatalf("book = %s %q, want %s \"Mine\"", edited.PackagePath(), edited.Title(), f.book.PackagePath())
+	}
 }
 
 func TestMoveEditRefusedNameTaken(t *testing.T) {
