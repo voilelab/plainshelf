@@ -214,7 +214,7 @@ book into `books/` from outside it, so within `scan_interval` the book is not
 there yet — and on an SMB, NAS, or cloud-mounted shelf there is no change
 notification that could tell it sooner.
 
-**Update book list** on the library toolbar is the answer. It walks the shelf
+**Update book list** in the library's **⋯** menu is the answer. It walks the shelf
 immediately and reports what it found, and it is the same action in every setup:
 local disk, SMB, rclone or another cloud mount, and the Android client's pCloud
 shelf alike. If something you changed outside PlainShelf has not appeared, this

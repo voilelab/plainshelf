@@ -49,7 +49,7 @@ The implemented migration from the optional methods formerly on `BookshelfProvid
 | `previewDesktopShelfID`, `addDesktopShelf`, `getDesktopShelfDetails`, `modifyDesktopShelf`, `removeDesktopShelf` | desktop | Platform interface as `previewShelfID`, `addShelf`, `getShelfDetails`, `modifyShelf`, `removeShelf` |
 | *(new)* `openSourceExternally` | desktop, mobile | Platform interface: opens an EPUB or PDF source in the system's default program: on desktop the shelf's own file on a writable local shelf, otherwise a read-only copy; on Android always a read-only copy |
 | *(new)* `externalOpenUsesCopy` | mobile | Platform boolean: `openSourceExternally` opens a copy even of a writable shelf |
-| *(new)* `openExternalUrl` | — | Platform interface: opens the system browser for pCloud authorization |
+| *(new)* `openExternalUrl` | — | Platform interface: opens a link in the system browser |
 
 No method is left unassigned. "Mobile" here is `MobileBookshelfProvider`, the
 wrapper that adds offline downloads to remote PlainShelf server connections.

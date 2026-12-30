@@ -193,7 +193,8 @@ more and it can be deleted.
 ### `shelf.json`
 
 This shelf's own settings. Optional: a shelf without one is read exactly as
-PlainShelf has always read it, and no build creates the file for you.
+PlainShelf has always read it, and PlainShelf creates the file only when you save
+a list of skipped directories in **Settings**.
 
 It sits at the shelf root rather than under `app/` because `app/` is disposable
 and a setting that vanishes with the cache would be worse than no setting. It

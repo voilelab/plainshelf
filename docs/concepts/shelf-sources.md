@@ -8,10 +8,10 @@
     `webdav` sources; the desktop and Android hosts add them from their
     settings and resolve `host:`. The `1.0.0-rc1` freeze does not cover the
     `source` block or credential references: it covers the shelf's on-disk
-    user data only (see [What the freeze
-    covers](compatibility-policy.md#what-the-freeze-covers)). The separate
-    [platform interface](../development/design/platform-capabilities.md#the-platform-interface)
-    remains planned.
+    files only (see [What the freeze
+    covers](compatibility-policy.md#what-the-freeze-covers)). Device
+    operations go through the separate
+    [platform interface](../development/design/platform-capabilities.md#the-platform-interface).
 
 A shelf is opened from a **source**: where its files are and how PlainShelf
 reaches them. A local shelf uses `lib_root` or an explicit local source;
@@ -304,8 +304,7 @@ API response.
 
 pCloud's `poll_token` flow needs no redirect URI and no app secret. Its only
 platform-specific step is opening the authorization URL in the system browser,
-which the host currently provides through its browser binding; the planned
-[platform interface](../development/design/platform-capabilities.md#the-platform-interface) will take it over. Generating the
+which the Android app's shelf form does with Capacitor's `Browser`. Generating the
 `request_id`, polling both regional hosts and recording `host` and `user_id`
 still run in TypeScript; the resulting token is written to the platform's
 secret store through the host, and the shelf entry stores only `host:<entryID>`.
@@ -334,7 +333,7 @@ host may add one around that handler only when it has no listener reachable
 from the network, as the wasm demo does today for `/_demo/shelf.zip`.
 
 The source configuration and its credential references are never written into
-the shelf directory. `shelf.json` inside a shelf holds scan settings for the
+the shelf directory. `shelf.json` inside a shelf holds settings for the
 shelf itself and does not gain source fields; the shelf's on-disk format does
 not change.
 

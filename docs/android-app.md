@@ -1,9 +1,9 @@
 # Android app
 
 The Android client is experimental. It wraps the Vue frontend with Capacitor and
-reads a library from one of three places: a separately running PlainShelf
-server, a shelf folder held on pCloud, or a [local shelf](#local-shelves) kept
-inside the app. Downloaded books, covers, illustrations,
+reads a library from a separately running PlainShelf server, a shelf folder held
+on pCloud, [another device](#read-a-shelf-from-another-device) or WebDAV server,
+or a [local shelf](#local-shelves) kept inside the app. Downloaded books, covers, illustrations,
 reading progress, read history, and reading time are stored locally in the app's
 private storage
 (`Directory.Data`, no runtime permission required) and never leave the device.
@@ -212,48 +212,42 @@ is not a shelf. Save once the check passes. The picker and the check run in the
 app's built-in shelf engine, so they work only in the Android app, not in the
 browser preview.
 
-### The book list is updated by hand
+### Keeping the book list current
 
-Reading the shelf means listing the whole folder tree and downloading every
-book's `book.json` — one recursive listing plus a request per book. That is far
-too expensive to repeat on a phone every time the app opens, so the app does not
-repeat it.
+Reading a shelf book by book means listing its folders and downloading every
+`book.json`, which is slow over a phone connection. The app avoids that where it
+can. How it lists the shelf depends on whether a PlainShelf server or desktop
+app also opens it; see
+[below](#if-a-server-or-the-desktop-app-also-uses-the-shelf).
 
-The listing is scanned **once**, right after you save the connection, and then
-kept on the device in full: every book's metadata and the file references needed
-to open it. From then on the library opens from that copy with no network access
-at all. Use **Update book list** on the library toolbar after adding, removing,
-or renaming books on pCloud. The button shows when the list was last updated.
+When neither does, the app reads the whole shelf **once**, the first time it
+opens it, and keeps the list on the device. Later starts use that list. A book
+added, removed, or renamed on pCloud appears only after **Update book list** in
+the library's **⋯** menu, which also shows when the list was last updated.
 
-An update is cheaper than the first scan: a book whose `book.json` has not
-changed size or modification time is not downloaded again, so a typical update
-costs one folder listing plus only the books that actually changed.
+**Update book list** always reads the shelf itself: it lists the folders and
+downloads every `book.json` again, changed or not. On a large shelf that takes
+about as long as the first time.
+
+When pCloud cannot be reached, the app shows the last saved list and opens the
+books you have downloaded.
 
 ### If a server or the desktop app also uses the shelf
 
-The per-book downloads above are the expensive part, and they can be skipped
-entirely. A PlainShelf server or desktop app that opens the same shelf writes a
-copy of its book listing to `app/book-cache-{writer-id}.json`, and the Android
-client reads that instead: one download for the whole shelf rather than two
-requests per book. Nothing needs to be configured on the phone — the file is
-used when it is there.
+A PlainShelf server or desktop app that opens the same shelf writes a copy of
+its book listing to `app/book-cache-{writer-id}.json`. The Android app reads
+that one file instead of every book, and while the app is open it checks for a
+newer copy about once a minute. Nothing needs to be configured on the phone.
 
-The first scan is where this matters most, but **Update book list** uses it too,
-for the books the update actually has to read — a newly added book comes from
-the file rather than from a download of its own. An update with nothing to read
-does not fetch the file at all, so it stays as cheap as it was before.
-
-Books changed since the file was written are still read individually, so a cache
-that has fallen behind costs a few requests rather than showing stale metadata.
-
-The file is refreshed automatically, but on the machine that owns the shelf, not
-on the phone. If books were just added and the phone should see them now, use
-**Settings → Shelves → Advanced settings → Mobile book cache → Update now**
-there first. See
-[Shelf cache and disk I/O](concepts/exported-book-cache.md).
+The list is as recent as that file, which the server or desktop app refreshes
+about once an hour while it is in use. If the phone should see a change now,
+either press **Settings → Shelves → Advanced settings → Mobile book cache →
+Update now** on that machine, or use **Update book list** on the phone, which skips the file and
+reads the shelf itself. See
+[The exported book cache](concepts/exported-book-cache.md).
 
 A shelf kept on pCloud with no PlainShelf server anywhere has no such file, and
-the app scans as described above.
+the app reads the shelf as described above.
 
 Book *contents* are unaffected — opening a book always reads it from pCloud
 unless the book has been downloaded for offline reading.

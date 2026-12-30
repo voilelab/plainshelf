@@ -421,9 +421,11 @@ re-run CI, which is the opposite of what a cap is for. The floor of 5 minutes
 does the same job for the short jobs, where `npm ci` on a cold cache is a larger
 share of the total than anything the tests do.
 
-Every value is still 25× to 70× tighter than GitHub's 360-minute default, and
-tight enough to fail on a real regression: the frontend job has to grow 3.3×
-before it hits 5 minutes, E2E 2.0× before it hits 13.
+The footnotes to the table say which caps do not follow this rule yet.
+
+Every value is still far tighter than GitHub's 360-minute default, and tight
+enough to fail on a real regression: the frontend job has to grow 3.3× before it
+hits 5 minutes.
 
 **A job that hits its cap is a regression to explain, not a number to raise.**
 Re-measure, update this table with the date, and change the cap only when the
