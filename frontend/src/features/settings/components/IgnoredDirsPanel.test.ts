@@ -33,6 +33,9 @@ vi.mock('@/composables/useShelvesStore', async () => {
   };
 });
 
+const skipped = vi.hoisted(() => ({ getSkippedDirs: vi.fn() }));
+vi.mock('@/api/skippedDirs', () => skipped);
+
 import IgnoredDirsPanel from './IgnoredDirsPanel.vue';
 import { ApiError } from '@/api/client';
 import { mount } from '#testing/mount';
@@ -110,6 +113,41 @@ describe('IgnoredDirsPanel', () => {
     expect(warning).not.toContain('#recycle');
     expect(warning).toContain('will be listed as folders');
     expect(warning).toContain('appear in the library');
+  });
+
+  it('reports every problem to the parent, and an empty list without one', async () => {
+    const onNotices = vi.fn();
+    api.getIgnoredDirs.mockResolvedValueOnce(state());
+    const { host } = mount(IgnoredDirsPanel, { props: { onNotices } });
+    await flush();
+    expect(onNotices).toHaveBeenLastCalledWith([]);
+
+    button(host, 'ignored-dir-remove')?.click();
+    skipped.getSkippedDirs.mockResolvedValueOnce({
+      available: true,
+      scannedAt: 1,
+      dirs: [{ folder: ['@Snapshot'], rule: 'default', reason: '', books: 3 }]
+    });
+    button(host, 'skipped-dirs-check')?.click();
+    await flush();
+    expect(onNotices).toHaveBeenLastCalledWith([
+      expect.stringContaining('@eaDir'),
+      expect.stringContaining('1 skipped directory holds books')
+    ]);
+
+    api.saveIgnoredDirs.mockResolvedValueOnce(state({ version: 'v2' }));
+    button(host, 'ignored-dirs-save')?.click();
+    await flush();
+    expect(onNotices).toHaveBeenLastCalledWith([]);
+  });
+
+  it('reports a failed load to the parent', async () => {
+    const onNotices = vi.fn();
+    api.getIgnoredDirs.mockRejectedValueOnce(new Error('shelf unreachable'));
+    mount(IgnoredDirsPanel, { props: { onNotices } });
+    await flush();
+
+    expect(onNotices).toHaveBeenLastCalledWith(['shelf unreachable']);
   });
 
   it('saves the edited list with the version it was read at, then reloads the library', async () => {

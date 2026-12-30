@@ -20,7 +20,7 @@
       <button type="button" class="button duplicate-open" :disabled="deleting" @click="openBook">{{ t('maintenance.duplicates.open') }}</button>
       <button
         type="button"
-        class="button danger duplicate-delete"
+        class="button danger-quiet duplicate-delete"
         :disabled="deleting"
         :aria-label="t('maintenance.duplicates.deleteLabel', { title: book.title || t('maintenance.duplicates.untitledBook') })"
         @click="showDeleteModal = true"
@@ -89,12 +89,11 @@ async function confirmDelete(): Promise<void> {
 <style scoped>
 .duplicate-book-row {
   align-items: center;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border-top: 1px solid var(--border);
   display: grid;
   gap: 12px;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  padding: 10px 12px;
+  padding: 12px 16px;
 }
 
 .duplicate-cover {

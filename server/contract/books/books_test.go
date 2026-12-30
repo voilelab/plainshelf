@@ -182,6 +182,46 @@ func TestAPIUpdateBookContract(t *testing.T) {
 	}
 }
 
+func TestAPIMoveBookNameTakenContract(t *testing.T) {
+	env := apitest.New(t)
+	occupant := apitest.ImportTextBook(t, env, "Same", "target", "a.txt", "occupant body")
+	incoming := apitest.ImportTextBook(t, env, "Same", "source", "b.txt", "incoming body")
+
+	updated := patchBookOK(t, env, incoming.Meta.ID, `{"folder":["target"]}`)
+	if updated.Meta.ID != incoming.Meta.ID || updated.Meta.Title != "Same" || !slices.Equal(updated.Folder, []string{"target"}) {
+		t.Fatalf("moved book = %+v, want the same ID and title in target", updated)
+	}
+
+	for _, id := range []string{occupant.Meta.ID, incoming.Meta.ID} {
+		if got := apitest.GetJSON[server.Book](t, env, apitest.BookURL(id)); got.Meta.Title != "Same" || !slices.Equal(got.Folder, []string{"target"}) {
+			t.Errorf("book %s = %+v, want Same in target", id, got)
+		}
+	}
+}
+
+func TestAPIBatchMoveSameNamesContract(t *testing.T) {
+	env := apitest.New(t)
+	ids := []string{
+		apitest.ImportTextBook(t, env, "Same", "one", "a.txt", "one").Meta.ID,
+		apitest.ImportTextBook(t, env, "Same", "two", "b.txt", "two").Meta.ID,
+		apitest.ImportTextBook(t, env, "Same", "three", "c.txt", "three").Meta.ID,
+	}
+
+	result := waitBookBatch(t, env, map[string]any{
+		"operation":     "move",
+		"book_ids":      ids,
+		"target_folder": []string{"target"},
+	}, "completed")
+	if failures, ok := result["failures"].([]any); !ok || len(failures) != 0 {
+		t.Fatalf("failures = %#v, want none", result["failures"])
+	}
+	for _, id := range ids {
+		if got := apitest.GetJSON[server.Book](t, env, apitest.BookURL(id)); got.Meta.Title != "Same" || !slices.Equal(got.Folder, []string{"target"}) {
+			t.Errorf("book %s = %+v, want Same in target", id, got)
+		}
+	}
+}
+
 func TestAPIUnknownFieldsStayInFile(t *testing.T) {
 	env := apitest.New(t)
 	bookID := apitest.ImportTextBook(t, env, "Annotated", "old", "annotated.txt", "body").Meta.ID

@@ -78,7 +78,7 @@ test('should import an EPUB and name its sections after the table of contents', 
     const dialog = await openImportWithEpub(page);
 
     const epubGroup = dialog.locator('[data-format="epub"]');
-    await expect(epubGroup.getByTestId('reading-outcome')).toHaveText('Markdown (chapter headings)');
+    await expect(epubGroup.getByTestId('reading-outcome')).toHaveText('Text with its chapters (Markdown)');
     await expect(dialog.getByTestId('epub-advanced')).not.toHaveAttribute('open', '');
 
     await runImport(dialog);
@@ -89,20 +89,20 @@ test('should import an EPUB and name its sections after the table of contents', 
     await showReaderControls(readerPage);
     const reader = readerPage.locator('.reader-stage');
 
-    await expect(reader.getByText('1 / 3')).toBeVisible();
+    await expect(reader.getByText('Chapter 1 / 3', { exact: true })).toBeVisible();
     await expect(reader.getByText(epubFixtureDescription)).toBeVisible();
 
     const sectionTitle = reader.locator('.reader-nav-title');
 
-    await reader.getByRole('button', { name: 'Next' }).click();
-    await expect(reader.getByText('2 / 3')).toBeVisible();
+    await reader.getByRole('button', { name: 'Next chapter', exact: true }).click();
+    await expect(reader.getByText('Chapter 2 / 3', { exact: true })).toBeVisible();
     await expect(sectionTitle).toHaveText(epubFixtureChapters[0]);
     await expect(reader.getByRole('heading', { name: epubFixtureChapters[0] })).toBeVisible();
     await expect(reader.locator('.reader-chapter-title')).toHaveCount(0);
     await expect(reader.getByText('This text came from a real uploaded EPUB file.')).toBeVisible();
 
-    await reader.getByRole('button', { name: 'Next' }).click();
-    await expect(reader.getByText('3 / 3')).toBeVisible();
+    await reader.getByRole('button', { name: 'Next chapter', exact: true }).click();
+    await expect(reader.getByText('Chapter 3 / 3', { exact: true })).toBeVisible();
     await expect(sectionTitle).toHaveText(epubFixtureChapters[1]);
   } finally {
     await server.dispose();
@@ -126,7 +126,7 @@ test('reopens an illustrated EPUB after its figure, then downloads its kept orig
 
     const paragraph = reader.locator('.reader-text-block', { hasText: 'After the figure.' });
     await showReaderControls(reader);
-    await reader.getByRole('button', { name: 'Next' }).click();
+    await reader.getByRole('button', { name: 'Next chapter', exact: true }).click();
     await expect(reader.locator('img.reader-md-image')).toBeVisible();
     await paragraph.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 

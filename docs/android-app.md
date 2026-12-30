@@ -241,8 +241,8 @@ newer copy about once a minute. Nothing needs to be configured on the phone.
 
 The list is as recent as that file, which the server or desktop app refreshes
 about once an hour while it is in use. If the phone should see a change now,
-either press **Settings → Shelves → Mobile book cache → Update now** on that
-machine, or use **Update book list** on the phone, which skips the file and
+either press **Settings → Shelves → Advanced settings → Mobile book cache →
+Update now** on that machine, or use **Update book list** on the phone, which skips the file and
 reads the shelf itself. See
 [The exported book cache](concepts/exported-book-cache.md).
 

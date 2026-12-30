@@ -82,7 +82,7 @@ defineEmits<{
   overflow-y: auto;
   overflow-x: hidden;
   border-right: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--sidebar-bg);
 }
 
 .source-list-header {
@@ -109,20 +109,20 @@ defineEmits<{
 }
 
 .source-item {
-  border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface);
   display: grid;
 }
 
 .source-item:hover {
-  background: var(--surface);
+  background: var(--sidebar-hover-bg);
 }
 
 .source-item.active {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
-  background: var(--accent-soft);
+  background: var(--sidebar-active-bg);
+}
+
+.source-item.active .source-id {
+  color: var(--sidebar-active-text);
 }
 
 .source-item-content {
@@ -137,14 +137,9 @@ defineEmits<{
   width: 100%;
 }
 
-.source-item-content:hover {
-  background: rgb(var(--shadow-rgb) / 0.03);
-}
-
 .source-delete-btn {
   background: transparent;
   border: none;
-  border-top: 1px solid var(--border);
   border-radius: 0 0 10px 10px;
   color: var(--danger-text);
   cursor: pointer;

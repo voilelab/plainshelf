@@ -49,7 +49,7 @@
           <p class="import-progress-text">{{ progressText }}</p>
         </section>
 
-        <section v-if="groups.length > 0" class="selected-files" aria-live="polite">
+        <section v-if="groups.length > 0 || skippedFiles.length > 0" class="selected-files" aria-live="polite">
           <h3 class="selected-files-title">{{ t('libraryForms.importBook.selectedFiles') }}</h3>
           <div v-for="group in groups" :key="group.format" class="format-group" :data-format="group.format">
             <div class="format-group-header">
@@ -74,6 +74,18 @@
                   <span class="file-status" :class="`status-${item.status}`">{{ statusLabel(item.status) }}</span>
                 </p>
                 <p v-if="item.status === 'failed' && item.error" class="file-error">{{ item.error }}</p>
+              </li>
+            </ul>
+          </div>
+          <div v-if="skippedFiles.length > 0" class="format-group" data-format="other">
+            <div class="format-group-header">
+              <span class="format-badge">{{ t('libraryForms.importBook.skipped.title') }}</span>
+              <span class="file-meta">{{ t('libraryForms.importBook.groups.count', { count: skippedFiles.length }) }}</span>
+            </div>
+            <p class="skipped-hint">{{ t('libraryForms.importBook.skipped.supported', { extensions: importExtensionList }) }}</p>
+            <ul class="file-list">
+              <li v-for="(filename, index) in skippedFiles" :key="`${filename}-${index}`" class="file-item">
+                <p class="file-name">{{ filename }}</p>
               </li>
             </ul>
           </div>
@@ -114,9 +126,14 @@
           >
             {{ cancelRequested ? t('libraryForms.importBook.aborting') : t('libraryForms.importBook.abort') }}
           </button>
-          <button v-if="completed || nothingToRetry" class="button primary" type="button" @click="onClose">
-            {{ t('libraryForms.importBook.done') }}
-          </button>
+          <template v-if="completed || nothingToRetry">
+            <button class="button" :class="{ primary: !readableId }" type="button" @click="onClose">
+              {{ t('libraryForms.importBook.done') }}
+            </button>
+            <button v-if="readableId" class="button primary" type="button" @click="emit('read', readableId)">
+              {{ t('libraryForms.importBook.startReading') }}
+            </button>
+          </template>
           <template v-else>
             <button class="button" type="button" :disabled="submitting" @click="onClose">{{ t('common.cancel') }}</button>
             <button class="button primary" type="submit" :disabled="submitting || files.length === 0">
@@ -134,7 +151,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useImportBook, type ImportSubmitResult } from '@/features/library/composables/useImportBook';
-import { importAccept, importFormatOf, importFormatOrder, type ImportFormat } from '@/features/library/importFormats';
+import { canImport, importAccept, importExtensionList, importFormatOf, importFormatOrder, type ImportFormat } from '@/features/library/importFormats';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
@@ -169,6 +186,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: [];
+  read: [id: string];
   imported: [{
     total: number;
     successCount: number;
@@ -181,6 +199,7 @@ const emit = defineEmits<{
 
 const {
   files,
+  skippedFiles,
   submitting,
   cancelRequested,
   success,
@@ -208,6 +227,7 @@ const { selectedShelf } = useShelvesStore();
 
 const bookInput = ref<HTMLInputElement | null>(null);
 const isDropTarget = ref(false);
+const readableId = ref('');
 const selectedFiles = ref<File[]>([]);
 const stagedLocalPaths = ref<string[]>([]);
 
@@ -226,7 +246,7 @@ function textReading(): string {
     : t('libraryForms.importBook.groups.toMarkdown');
 }
 
-function outcome(format: ImportFormat): { original: string; reading: string } {
+function outcome(format: Exclude<ImportFormat, 'other'>): { original: string; reading: string } {
   switch (format) {
     case 'txt':
     case 'md':
@@ -241,14 +261,11 @@ function outcome(format: ImportFormat): { original: string; reading: string } {
       return { original: t('libraryForms.importBook.groups.kept'), reading: textReading() };
     case 'file':
       return { original: t('libraryForms.importBook.groups.kept'), reading: t('libraryForms.importBook.groups.notReadable') };
-    default:
-      return { original: t('libraryForms.importBook.groups.unsupported'), reading: '—' };
   }
 }
 
 function groupLabel(format: ImportFormat): string {
-  if (format === 'file') return t('libraryForms.importBook.groups.originalOnly');
-  return format === 'other' ? t('libraryForms.importBook.groups.other') : format.toUpperCase();
+  return format === 'file' ? t('libraryForms.importBook.groups.originalOnly') : format.toUpperCase();
 }
 
 const groups = computed(() =>
@@ -372,6 +389,8 @@ async function finishImport(result: ImportSubmitResult | null): Promise<void> {
     return;
   }
 
+  readableId.value = result.soleReadableId ?? '';
+
   if (result.successCount > 0) {
     await Promise.all([fetchBooks(), fetchFolders()]);
   }
@@ -410,7 +429,7 @@ async function runLocalPathsImport(): Promise<void> {
   if (paths.length === 0 || submitting.value) {
     return;
   }
-  if (paths.some((path) => importFormatOf(path) === 'file')) {
+  if (paths.some((path) => importFormatOf(path) === 'file' || !canImport(path))) {
     stagedLocalPaths.value = paths;
     setLocalPaths(paths);
     return;
@@ -528,6 +547,7 @@ watch(
   margin: 0;
   overflow-wrap: anywhere;
   padding: 10px 14px;
+  white-space: pre-line;
 }
 
 .import-header {
@@ -621,6 +641,11 @@ watch(
 .format-badge {
   font-size: 12px;
   font-weight: 700;
+}
+
+.skipped-hint {
+  font-size: 13px;
+  margin: 0;
 }
 
 .format-outcome {

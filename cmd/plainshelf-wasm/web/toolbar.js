@@ -2,10 +2,61 @@
   const ZIP_URL = '/_demo/shelf.zip';
   const MAX_IMPORT_BYTES = 512 << 20;
 
-  function button(label, onClick) {
+  const MESSAGES = {
+    en: {
+      barLabel: 'Demo shelf',
+      toggle: 'Demo',
+      exportShelf: 'Export shelf',
+      importShelf: 'Import shelf…',
+      exportFailed: (reason) => `Export failed: ${reason}`,
+      importFailed: (reason) => `Import failed: ${reason}`,
+      importNoStorage: 'This browser cannot keep the demo shelf (no OPFS), so an imported shelf would be lost on reload.',
+      importTooLarge: 'Import failed: the zip is larger than 512 MiB.',
+      importConfirm: (name) => `Replace every book in this demo with "${name}"?`,
+      noteUnsaved: 'Not saved: this browser has no storage for the demo, so a reload starts over.',
+      noteKept: 'Kept in this browser, which has agreed not to clear it. Export to keep a copy elsewhere.',
+      noteClearable: 'Kept only in this browser, which may clear it. Export to keep a copy.',
+      persistOffer: 'Ask the browser to keep this shelf, so it is not cleared when space runs low?',
+      persistDeclined: 'The browser declined. Some browsers agree only for a bookmarked, installed or often visited site. You can ask again in Settings.',
+      persistKeep: 'Keep this shelf',
+      persistLater: 'Not now',
+      persistOK: 'OK',
+    },
+    'zh-Hant': {
+      barLabel: 'Demo 書架',
+      toggle: 'Demo 工具',
+      exportShelf: '匯出書架',
+      importShelf: '匯入書架…',
+      exportFailed: (reason) => `匯出失敗：${reason}`,
+      importFailed: (reason) => `匯入失敗：${reason}`,
+      importNoStorage: '這個瀏覽器無法保存 demo 書架（不支援 OPFS），匯入的書架重新整理後就會消失。',
+      importTooLarge: '匯入失敗：zip 檔超過 512 MiB。',
+      importConfirm: (name) => `要用「${name}」取代這個 demo 裡的所有書嗎？`,
+      noteUnsaved: '未儲存：這個瀏覽器沒有可供 demo 使用的儲存空間，重新整理就會清空。',
+      noteKept: '書架存在這個瀏覽器裡，瀏覽器已同意不會自行清除。要在別處留一份，請匯出。',
+      noteClearable: '書架只存在這個瀏覽器裡，而且可能被瀏覽器清除。要留一份，請匯出。',
+      persistOffer: '要請瀏覽器保留這個書架，避免空間不足時被清除嗎？',
+      persistDeclined: '瀏覽器拒絕了。有些瀏覽器只對加入書籤、已安裝或常造訪的網站同意。你可以到「設定」再申請一次。',
+      persistKeep: '保留這個書架',
+      persistLater: '暫時不要',
+      persistOK: '知道了',
+    },
+  };
+
+  const messages = () => MESSAGES[document.documentElement.lang] ?? MESSAGES.en;
+
+  const translations = new Map();
+
+  function setText(el, key) {
+    translations.set(el, key);
+    el.textContent = messages()[key];
+  }
+
+  function button(id, key, onClick) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = label;
+    b.id = id;
+    setText(b, key);
     b.style.cssText = 'font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #9aa4b2;background:#fff;color:#1f2937;cursor:pointer';
     b.addEventListener('click', onClick);
     return b;
@@ -14,7 +65,7 @@
   async function exportShelf() {
     const res = await window.plainshelfRequest({ method: 'GET', url: ZIP_URL, headers: {} });
     if (res.status !== 200) {
-      alert(`Export failed: ${new TextDecoder().decode(res.body)}`);
+      alert(messages().exportFailed(new TextDecoder().decode(res.body)));
       return;
     }
     const url = URL.createObjectURL(new Blob([res.body], { type: 'application/zip' }));
@@ -37,20 +88,20 @@
       if (!file) return;
 
       if (!(await window.plainshelfDemo.hasStorage())) {
-        alert('This browser cannot keep the demo shelf (no OPFS), so an imported shelf would be lost on reload.');
+        alert(messages().importNoStorage);
         return;
       }
       if (file.size > MAX_IMPORT_BYTES) {
-        alert('Import failed: the zip is larger than 512 MiB.');
+        alert(messages().importTooLarge);
         return;
       }
-      if (!confirm(`Replace every book in this demo with "${file.name}"?`)) return;
+      if (!confirm(messages().importConfirm(file.name))) return;
       const body = new Uint8Array(await file.arrayBuffer());
       const res = await window.plainshelfRequest({
         method: 'PUT', url: ZIP_URL, headers: { 'Content-Type': 'application/zip' }, body,
       });
       if (res.status !== 204) {
-        alert(`Import failed: ${new TextDecoder().decode(res.body)}`);
+        alert(messages().importFailed(new TextDecoder().decode(res.body)));
         return;
       }
       await window.plainshelfReloadAll();
@@ -73,9 +124,14 @@
     el.style.display = visible ? 'flex' : 'none';
   }
 
+  function setNote(note, state, key) {
+    note.dataset.state = state;
+    setText(note, key);
+  }
+
   async function refresh(note, prompt, setAlert) {
     if (!(await demo.hasStorage())) {
-      note.textContent = 'Not saved: this browser has no storage for the demo, so a reload starts over.';
+      setNote(note, 'unsaved', 'noteUnsaved');
       note.style.color = '#92400e';
       note.style.fontWeight = '600';
       setShown(prompt, false);
@@ -83,9 +139,8 @@
       return;
     }
     const kept = await demo.persisted();
-    note.textContent = kept
-      ? 'Kept in this browser, which has agreed not to clear it. Export to keep a copy elsewhere.'
-      : 'Kept only in this browser, which may clear it. Export to keep a copy.';
+    if (kept) setNote(note, 'kept', 'noteKept');
+    else setNote(note, 'clearable', 'noteClearable');
     const showsDeclineMessage = !kept && prompt.dataset.declined === '1';
     if (!showsDeclineMessage) setShown(prompt, !kept && demo.canPersist() && !dismissed());
     setAlert(prompt.style.display !== 'none');
@@ -97,19 +152,19 @@
     prompt.style.cssText = 'flex-basis:100%;display:none;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px';
     const text = document.createElement('span');
     text.style.flexBasis = '100%';
-    text.textContent = 'Ask the browser to keep this shelf, so it is not cleared when space runs low?';
-    const keep = button('Keep this shelf', async () => {
+    setText(text, 'persistOffer');
+    const keep = button('plainshelf-demo-persist-keep', 'persistKeep', async () => {
       keep.disabled = true;
       const granted = await demo.persist().catch(() => false);
       keep.disabled = false;
       if (granted) return onDone();
       prompt.dataset.declined = '1';
-      text.textContent = 'The browser declined. Some browsers agree only for a bookmarked, installed or often visited site. You can ask again in Settings.';
+      setText(text, 'persistDeclined');
       dismiss();
       keep.remove();
-      later.textContent = 'OK';
+      setText(later, 'persistOK');
     });
-    const later = button('Not now', () => {
+    const later = button('plainshelf-demo-persist-later', 'persistLater', () => {
       dismiss();
       setShown(prompt, false);
       onDone();
@@ -126,7 +181,7 @@
     toggle.style.cssText = 'font:inherit;font-weight:600;display:flex;align-items:center;gap:6px;padding:4px 8px;' +
       'border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer';
     const label = document.createElement('span');
-    label.textContent = 'Demo';
+    setText(label, 'toggle');
     const dot = document.createElement('span');
     dot.id = 'plainshelf-demo-alert';
     dot.setAttribute('aria-hidden', 'true');
@@ -142,7 +197,6 @@
     const bar = document.createElement('div');
     bar.id = 'plainshelf-demo-bar';
     bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', 'Demo shelf');
     bar.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;display:flex;flex-wrap:wrap;gap:6px;align-items:center;' +
       'max-width:min(360px,calc(100vw - 24px));box-sizing:border-box;' +
       'padding:4px;border-radius:8px;background:rgba(243,244,246,.95);box-shadow:0 1px 4px rgba(0,0,0,.2);font:13px system-ui,sans-serif;color:#1f2937';
@@ -152,7 +206,7 @@
     panel.style.cssText = 'flex-basis:100%;flex-wrap:wrap;gap:6px;align-items:center;padding:0 4px 4px';
     const note = document.createElement('span');
     note.id = 'plainshelf-demo-note';
-    note.textContent = 'Kept only in this browser, which may clear it. Export to keep a copy.';
+    setNote(note, 'clearable', 'noteClearable');
     note.style.cssText = 'flex-basis:100%;font-size:12px;color:#4b5563';
     const setOpen = (open) => {
       setShown(panel, open);
@@ -163,9 +217,20 @@
     const setAlert = (on) => { dot.style.display = on ? 'inline-block' : 'none'; };
     const update = () => refresh(note, prompt, setAlert).catch(() => {});
     const prompt = persistPrompt(update);
-    panel.append(button('Export shelf', exportShelf), button('Import shelf…', importShelf), note, prompt);
+    panel.append(
+      button('plainshelf-demo-export', 'exportShelf', exportShelf),
+      button('plainshelf-demo-import', 'importShelf', importShelf),
+      note,
+      prompt,
+    );
     bar.append(toggle, panel);
     setOpen(!matchMedia('(max-width: 600px)').matches);
+    const translate = () => {
+      bar.setAttribute('aria-label', messages().barLabel);
+      for (const [el, key] of translations) setText(el, key);
+    };
+    translate();
+    new MutationObserver(translate).observe(document.documentElement, { attributeFilter: ['lang'] });
     document.body.append(bar);
     addEventListener(demo.persistEvent, update);
     update();

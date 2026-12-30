@@ -248,6 +248,7 @@
       :dropped-files="droppedFiles"
       :local-paths="desktopImportPaths"
       @close="closeImportModal"
+      @read="readImported"
       @imported="onImported"
     />
     <ShelfBackdropModal :open="backdropModalOpen" @close="backdropModalOpen = false" />
@@ -493,6 +494,11 @@ const {
   closeImportModalQuery,
   reloadAfterImport: reloadBooksAfterImport
 });
+
+async function readImported(id: string): Promise<void> {
+  await closeImportModal();
+  goRead(id);
+}
 
 const {
   isRootFolderSelected,

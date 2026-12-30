@@ -17,6 +17,17 @@ vi.mock('@/composables/useWriteAccess', async () => {
 const shelvesApi = vi.hoisted(() => ({ exportShelfBookCache: vi.fn() }));
 vi.mock('@/api/shelves', () => shelvesApi);
 
+const ignoredDirs = vi.hoisted(() => ({ notices: [] as string[] }));
+vi.mock('@/features/settings/components/IgnoredDirsPanel.vue', () => ({
+  default: defineComponent({
+    emits: ['notices'],
+    setup(_props, { emit }) {
+      emit('notices', ignoredDirs.notices);
+      return () => h('div', { 'data-testid': 'ignored-dirs-panel' });
+    }
+  })
+}));
+
 const accessApi = vi.hoisted(() => ({ getServerAccess: vi.fn() }));
 vi.mock('@/api/serverAccess', () => accessApi);
 
@@ -146,6 +157,7 @@ beforeEach(() => {
   state.desktop = false;
   state.mobile = false;
   state.demo = undefined;
+  ignoredDirs.notices = [];
   nav.route = { query: {} };
   mgmt.value = buildManagement();
   accessApi.getServerAccess.mockResolvedValue(loopbackAccess());
@@ -183,7 +195,7 @@ describe('ShelvesPanel', () => {
     expect(actionCell).not.toBeNull();
     expect(actionCell?.textContent).toContain('Open folder');
     expect(hasButton(host, 'Add a shelf')).toBe(true);
-    expect(host.textContent).not.toContain('managed by the server');
+    expect(host.querySelector('[data-testid="shelves-server-managed"]')).toBeNull();
 
     app.unmount();
   });
@@ -194,7 +206,9 @@ describe('ShelvesPanel', () => {
 
     expect(host.querySelector('.shelf-action-cell')).toBeNull();
     expect(hasButton(host, 'Add a shelf')).toBe(false);
-    expect(host.textContent).toContain('managed by the server');
+    const hint = host.querySelector('[data-testid="shelves-server-managed"]');
+    expect(hint?.textContent).toContain("edit the server's config file, then restart the server");
+    expect(hint?.querySelector('a')?.href).toContain('docs/configuring-local-shelf.md');
 
     app.unmount();
   });
@@ -581,6 +595,66 @@ describe('ShelvesPanel', () => {
   });
 });
 
+describe('ShelvesPanel advanced section', () => {
+  const advanced = (host: HTMLElement) =>
+    host.querySelector<HTMLDetailsElement>('[data-testid="shelves-advanced"] details')!;
+  const notices = (host: HTMLElement) => host.querySelector('[data-testid="shelves-advanced-notices"]');
+
+  async function toggle(host: HTMLElement): Promise<void> {
+    advanced(host).querySelector('summary')!.click();
+    await new Promise((done) => setTimeout(done, 0));
+    await nextTick();
+  }
+
+  it.each([
+    ['desktop', true],
+    ['web', false]
+  ])('starts collapsed around the cache and skipped directories on %s', async (_name, desktop) => {
+    state.desktop = desktop;
+    const { host, app } = mount();
+
+    const details = advanced(host);
+    expect(details.open).toBe(false);
+    expect(hasButton(details, 'Update now')).toBe(true);
+    expect(details.querySelector('[data-testid="ignored-dirs-panel"]')).not.toBeNull();
+    expect(details.querySelector('.shelves-table')).toBeNull();
+    expect(details.querySelector('[data-testid="server-access"]')).toBeNull();
+    expect(notices(host)).toBeNull();
+
+    await toggle(host);
+    expect(details.open).toBe(true);
+
+    app.unmount();
+  });
+
+  it('shows skipped-directory problems while collapsed', async () => {
+    ignoredDirs.notices = ['This list leaves out @eaDir'];
+    const { host, app } = mount();
+    await nextTick();
+
+    expect(advanced(host).open).toBe(false);
+    expect(notices(host)?.textContent).toContain('This list leaves out @eaDir');
+    expect(advanced(host).contains(notices(host))).toBe(false);
+
+    await toggle(host);
+    expect(notices(host)).toBeNull();
+    await toggle(host);
+    expect(notices(host)).not.toBeNull();
+
+    app.unmount();
+  });
+
+  it('leaves the server hint and skipped directories out on Android', () => {
+    state.mobile = true;
+    const { host, app } = mount();
+
+    expect(host.querySelector('[data-testid="shelves-server-managed"]')).toBeNull();
+    expect(host.querySelector('[data-testid="ignored-dirs-panel"]')).toBeNull();
+
+    app.unmount();
+  });
+});
+
 vi.mock('@/providers/platformCapabilities', () => ({
   getPlatformCapabilities: () =>
     state.demo ??
@@ -799,6 +873,16 @@ describe('ShelvesPanel in the browser demo', () => {
     expect(tiles(host)).toEqual(['shelf-location-new', 'shelf-location-existing']);
     expect(host.textContent).toContain('In this browser');
     expect(host.textContent).toContain('Folder on this computer');
+
+    app.unmount();
+  });
+
+  it('leaves out the server hint', () => {
+    demo(true);
+    const { host, app } = mount();
+
+    expect(host.querySelector('[data-testid="shelves-server-managed"]')).toBeNull();
+    expect(hasButton(host, 'Add a shelf')).toBe(true);
 
     app.unmount();
   });

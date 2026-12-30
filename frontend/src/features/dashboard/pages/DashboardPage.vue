@@ -1,7 +1,7 @@
 <template>
   <section class="dashboard-page">
     <header class="dashboard-header" :class="{ 'sr-only': !error && (loading || books.length > 0) }">
-      <h2>{{ t('dashboard.title') }}</h2>
+      <h2 class="page-title">{{ t('dashboard.title') }}</h2>
     </header>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -98,17 +98,13 @@ onBeforeUnmount(() => {
   gap: 16px;
   margin: 0 auto;
   max-width: 1500px;
-  padding: 10px 12px 40px;
+  padding-bottom: 40px;
 }
 
 .dashboard-header {
   align-items: center;
   display: flex;
   gap: 12px;
-}
-
-.dashboard-header h2 {
-  font-family: var(--font-display);
 }
 
 .loading-status {
@@ -151,7 +147,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 768px) {
   .dashboard-page {
-    padding: 6px 0 24px;
+    padding-bottom: 24px;
   }
 
   .dashboard-grid {

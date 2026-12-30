@@ -102,6 +102,20 @@ describe('TrashPage', () => {
     expect(host.textContent).not.toContain(BOOK_ID);
   });
 
+  it('keeps the solid danger button for the confirming step', async () => {
+    const { host } = mount(TrashPage);
+    await settle();
+
+    const [emptyAll, deleteRow] = [...host.querySelectorAll<HTMLButtonElement>('.button.danger-quiet')];
+    expect(emptyAll?.textContent?.trim()).toBe('Empty trash');
+    expect(host.querySelector('.button.danger')).toBeNull();
+
+    deleteRow?.click();
+    await settle();
+
+    expect(document.querySelector('.button.danger')?.textContent?.trim()).toBe('Delete permanently');
+  });
+
   it('says which folder a restored book went back to', async () => {
     const { host } = mount(TrashPage);
     await settle();

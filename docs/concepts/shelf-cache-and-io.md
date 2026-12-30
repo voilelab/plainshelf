@@ -38,8 +38,10 @@ For each discovered book package, the important disk operations are roughly:
 - a stat of the book package folder when it is opened (the tree walk itself
   takes entry types from the directory listing and only stats an entry that is a
   symlink);
-- an open/read/decode of `{book}.bookpkg/book.json`;
-- a stat of `book.json` to remember its `mtime` and size;
+- a stat of `{book}.bookpkg/book.json` to remember its `mtime` and size, taken
+  before the read so that an edit landing in between is picked up by the next
+  freshness check;
+- an open/read/decode of that `book.json`;
 - an open/read/decode of the current source's `sources/{source}/meta.json`,
   which is where a book's character count is stored.
 

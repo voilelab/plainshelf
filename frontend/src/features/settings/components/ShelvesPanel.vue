@@ -54,11 +54,11 @@
         v-model="modifyShelfReadOnly"
         :disabled="modifyingShelf || modifyShelfIsVirtual"
       />
-      <details class="shelf-advanced">
-        <summary class="shelf-advanced-summary">
+      <details class="shelf-advanced settings-advanced">
+        <summary class="settings-advanced-summary">
           {{ t('settings.shelves.advancedSettings') }}
         </summary>
-        <div class="shelf-advanced-body">
+        <div class="settings-advanced-body">
           <BookCheckIntervalField
             v-model="modifyShelfBookCheckInterval"
             :disabled="modifyingShelf"
@@ -244,8 +244,11 @@
       {{ shelfOpError || shelvesError }}
     </p>
 
-    <p v-if="!isDesktopEnv" class="setting-description">
+    <p v-if="!isDesktopEnv" class="setting-description" data-testid="shelves-server-managed">
       {{ t('settings.shelves.serverManaged') }}
+      <a class="setting-link" :href="ADD_SHELF_DOCS_URL" target="_blank" rel="noopener noreferrer">
+        {{ t('settings.shelves.serverManagedLink') }}
+      </a>
     </p>
 
     <div v-if="shelvesLoading" class="setting-description">{{ t('layout.shelf.loading') }}</div>
@@ -371,28 +374,9 @@
 
   <ServerAccessSection v-if="showServerAccess" />
 
-  <section v-if="serverSettingsEditable" class="panel settings-group">
-    <h3>{{ t('settings.bookCache.title') }}</h3>
-    <p class="setting-description">{{ t('settings.bookCache.description') }}</p>
+  <slot />
 
-    <p v-if="bookCacheError" class="settings-message settings-message-error" role="alert">
-      {{ bookCacheError }}
-    </p>
-    <p v-else-if="bookCacheExported" class="settings-message" role="status">
-      {{ t('settings.bookCache.success') }}
-    </p>
-
-    <div class="shelf-add-row">
-      <button
-        type="button"
-        class="shelf-add-toggle"
-        :disabled="bookCacheExporting || exportableShelves.length === 0"
-        @click="onExportBookCache"
-      >
-        {{ bookCacheExporting ? t('settings.bookCache.exporting') : t('settings.bookCache.export') }}
-      </button>
-    </div>
-  </section>
+  <ShelvesAdvancedSection v-if="serverSettingsEditable" :shelves="shelves" />
 </template>
 
 <script setup lang="ts">
@@ -411,8 +395,8 @@ import ShelfReconnectModal from '@/features/settings/components/ShelfReconnectMo
 import { isReconnectable, type ReconnectableShelf } from '@/features/settings/utils/reconnectableShelf';
 import ShelfReadOnlyField from '@/features/settings/components/ShelfReadOnlyField.vue';
 import ServerAccessSection from '@/features/settings/components/ServerAccessSection.vue';
+import ShelvesAdvancedSection from '@/features/settings/components/ShelvesAdvancedSection.vue';
 import { isMockApiMode } from '@/api/client';
-import { exportShelfBookCache } from '@/api/shelves';
 import { useI18n } from '@/i18n';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
@@ -422,6 +406,9 @@ import { useShelfManagement } from '@/features/settings/composables/useShelfMana
 const MobileShelvesPanel = defineAsyncComponent(
   () => import('@/features/mobile/components/MobileShelvesPanel.vue')
 );
+
+const ADD_SHELF_DOCS_URL =
+  'https://github.com/voilelab/plainshelf/blob/main/docs/configuring-local-shelf.md#on-the-server';
 
 const { t } = useI18n();
 const { serverSettingsEditable } = useWriteAccess();
@@ -436,10 +423,6 @@ const addShelfQRId = `shelf-add-qr-${useId()}`;
 const addShelfNameId = `shelf-add-name-${useId()}`;
 const addShelfDirectoryId = `shelf-add-directory-${useId()}`;
 const modifyShelfNameId = `shelf-modify-name-${useId()}`;
-
-const bookCacheExporting = ref(false);
-const bookCacheExported = ref(false);
-const bookCacheError = ref('');
 
 const {
   shelves,
@@ -638,27 +621,6 @@ watch(addShelfStep, async (step) => {
   document.querySelector<HTMLElement>(`#${addShelfNameId}, #${addShelfQRId}`)?.focus();
 });
 
-const exportableShelves = computed(() => 
-  shelves.value.filter((shelf) => !shelf.readOnly && !shelf.open_error)
-);
-
-async function onExportBookCache(): Promise<void> {
-  bookCacheError.value = '';
-  bookCacheExported.value = false;
-  bookCacheExporting.value = true;
-
-  try {
-    for (const shelf of exportableShelves.value) {
-      await exportShelfBookCache(shelf.id);
-    }
-    bookCacheExported.value = true;
-  } catch (err) {
-    bookCacheError.value = err instanceof Error ? err.message : t('settings.bookCache.failed');
-  } finally {
-    bookCacheExporting.value = false;
-  }
-}
-
 onMounted(() => {
   void ensureShelvesLoaded();
 });
@@ -672,26 +634,9 @@ onMounted(() => {
   text-decoration: none;
 }
 
-/* Collapsed by default so the two esoteric per-shelf knobs (only book_check_interval
-   for now) stay out of the way of the common name/directory/scan-interval fields, and
-   a first-time user does not trip over them. */
 .shelf-advanced {
   border-top: 1px solid var(--border);
   padding-top: 8px;
-}
-
-.shelf-advanced-summary {
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  list-style: revert;
-  user-select: none;
-}
-
-.shelf-advanced-body {
-  padding-top: 10px;
 }
 
 .shelves-table {
