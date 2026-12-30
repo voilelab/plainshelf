@@ -209,7 +209,17 @@ func (s *Shelf) MoveBookAndEditMeta(bookID string, newFolders FolderPath, baseRe
 		}
 	}
 
+	oldBookPath := book.PackagePath()
 	newFolderPath := path.Join(booksFolder, path.Join(newFolders...))
+	if newFolderPath == path.Dir(oldBookPath) {
+		if edit != nil {
+			if err := setEditedMeta(book, baseRevision, edit); err != nil {
+				return nil, util.Errorf("%w", err)
+			}
+		}
+		return book, nil
+	}
+
 	err = root.MkdirAll(newFolderPath)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
@@ -217,8 +227,10 @@ func (s *Shelf) MoveBookAndEditMeta(bookID string, newFolders FolderPath, baseRe
 
 	s.addFolderToBookCache(newFolders)
 
-	oldBookPath := book.PackagePath()
-	newBookPath := path.Join(newFolderPath, path.Base(oldBookPath))
+	newBookPath, err := s.resolveBookPathCollision(newFolderPath, path.Base(oldBookPath))
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
 	err = root.Rename(oldBookPath, newBookPath)
 	if err != nil {
 		return nil, util.Errorf("%w", err)

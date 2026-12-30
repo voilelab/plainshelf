@@ -50,6 +50,9 @@ appears after the next shelf scan. See
   directory.
 - Moving a book between folders does not change its ID, so reading progress and
   bookmarks follow it.
+- When the destination already holds a book directory of the same name, the moved
+  book's directory gets a number, such as `dune-1.bookpkg`. Its title does not
+  change.
 
 ## Folder metadata
 
