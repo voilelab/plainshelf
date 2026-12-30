@@ -398,6 +398,18 @@ any WebDAV server holding a shelf directory, such as a NAS.
   **Reconnect** to enter it again. Virtual shelves have no **Open folder** action
   or read-only toggle.
 
+### Download books for offline reading
+
+On a remote shelf, a book's page has **Download to device**. A downloaded book
+opens while the other device is off or on another network, also after a restart
+of the app, and **Remove download** on the same page deletes the copy. A book
+that is not downloaded stays in the list, but opening it then says that the
+shelf cannot be reached. Local shelves have no such button.
+
+Deleting a remote shelf in **Settings → Shelves** also deletes its downloaded
+books and saved book list from this device, unless another shelf in the list
+has the same address and account. Nothing changes on the other device.
+
 ### Reconnect a remote shelf
 
 When the other device replaces its token or gets a new address, choose

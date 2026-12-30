@@ -3,7 +3,7 @@
     :open="pendingRemoveShelf !== null"
     :title="t('settings.shelves.removeShelfTitle')"
     :item-name="pendingRemoveShelf?.name ?? ''"
-    :description="pendingRemoveShelf ? t('settings.shelves.removeConfirmDescription') : ''"
+    :description="removeDescription"
     :confirm-text="t('settings.shelves.removeConfirmYes')"
     :cancel-text="t('common.cancel')"
     :busy-text="t('settings.shelves.removing')"
@@ -500,6 +500,12 @@ const {
   closeModifyShelfModal,
   onSubmitModifyShelf
 } = useShelfManagement();
+
+const removeDescription = computed(() =>
+  pendingRemoveShelf.value?.source
+    ? t('settings.shelves.removeRemoteConfirmDescription')
+    : t('settings.shelves.removeConfirmDescription')
+);
 
 const qrImported = computed(() =>
   qrResults.value.some((result) => ['added', 'updated', 'exists'].includes(result.status))

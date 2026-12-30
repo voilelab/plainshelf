@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"log"
+	"maps"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -760,5 +761,174 @@ func TestReconnectUndoReopensWithSecret(t *testing.T) {
 	}
 	if _, open := a.app.ShelfManager().GetShelf(loungeID); !open {
 		t.Fatal("the old shelf was not opened again")
+	}
+}
+
+func offlineDirs(t *testing.T, a *DesktopApp) []string {
+	t.Helper()
+	dirs, err := filepath.Glob(filepath.Join(filepath.Dir(a.shelvesConfigPath), "store", "offline", "*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dirs
+}
+
+func downloadAll(t *testing.T, a *DesktopApp, shelfID string) string {
+	t.Helper()
+	open := mustShelf(t, a, shelfID)
+	if err := open.WaitReady(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	books, err := open.ListBooks()
+	if err != nil || len(books) == 0 {
+		t.Fatalf("books = %v, %v; want some to download", books, err)
+	}
+	for _, book := range books {
+		if _, err := open.DownloadBook(book.ID()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return books[0].ID()
+}
+
+func addRemote(t *testing.T, a *DesktopApp, name, url, token string) {
+	t.Helper()
+	err := a.AddShelf(AddShelfParams{
+		Name:   name,
+		Remote: ShelfSourceParams{Source: shelf.SourcePlainShelf, URL: url, Secret: token},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRemoveShelfDeletesOfflineCopies(t *testing.T) {
+	share, other := newTestShare(t, "Emma"), newTestShare(t, "Dracula")
+	a, _ := desktopAppReading(t, share, share.serve(t))
+	addRemote(t, a, "Other", other.serve(t), other.token(t))
+	downloadAll(t, a, loungeID)
+	kept := downloadAll(t, a, "other")
+	if dirs := offlineDirs(t, a); len(dirs) != 2 {
+		t.Fatalf("offline directories = %v, want one per remote shelf", dirs)
+	}
+
+	if err := a.RemoveShelf(loungeID); err != nil {
+		t.Fatal(err)
+	}
+	if dirs := offlineDirs(t, a); len(dirs) != 1 {
+		t.Fatalf("offline directories = %v, want only the other shelf's", dirs)
+	}
+	if state, _ := mustShelf(t, a, "other").DownloadStatus(kept); state != shelf.DownloadDownloaded {
+		t.Fatalf("the other shelf's book is %q, want it kept", state)
+	}
+}
+
+func TestRemoveClosedShelfOfflineCopies(t *testing.T) {
+	share := newTestShare(t, "Emma")
+	a, _ := desktopAppReading(t, share, share.serve(t))
+	downloadAll(t, a, loungeID)
+	if err := a.app.RemoveShelf(loungeID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := a.RemoveShelf(loungeID); err != nil {
+		t.Fatal(err)
+	}
+	if dirs := offlineDirs(t, a); len(dirs) != 0 {
+		t.Fatalf("offline directories = %v, want none", dirs)
+	}
+}
+
+func TestRemoveShelfKeepsSharedCopies(t *testing.T) {
+	share := newTestShare(t, "Emma")
+	url := share.serve(t)
+	a, _ := desktopAppReading(t, share, url)
+	addRemote(t, a, "Twin", url, share.token(t))
+	downloadAll(t, a, loungeID)
+
+	for _, tc := range []struct {
+		id   string
+		dirs int
+	}{{loungeID, 1}, {"twin", 0}} {
+		if err := a.RemoveShelf(tc.id); err != nil {
+			t.Fatal(err)
+		}
+		if dirs := offlineDirs(t, a); len(dirs) != tc.dirs {
+			t.Fatalf("after removing %s: offline directories = %v, want %d", tc.id, dirs, tc.dirs)
+		}
+	}
+}
+
+func TestDownloadedBookAfterRestart(t *testing.T) {
+	share := newTestShare(t)
+	exported, _ := share.exporter.ShelfManager().GetShelf("default_shelf")
+	originals := map[string]string{}
+	for _, title := range []string{"Emma", "Dracula"} {
+		book, err := exported.NewBook(nil, title)
+		if err != nil {
+			t.Fatal(err)
+		}
+		originals[book.ID()] = addFileSource(t, book, shelf.BookFormatPDF, []byte("%PDF-1.7 "+title))
+	}
+	if _, err := exported.ExportBookCache(); err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(share.exporter.DAVExportHandler(share.tokenFile))
+	t.Cleanup(srv.Close)
+	a, secrets := desktopAppReading(t, share, srv.URL+"/dav/default_shelf/")
+	ids := slices.Collect(maps.Keys(originals))
+	downloaded, missing := ids[0], ids[1]
+	if _, err := mustShelf(t, a, loungeID).DownloadBook(downloaded); err != nil {
+		t.Fatal(err)
+	}
+
+	srv.Close()
+	a.app.Close()
+	restarted, err := server.NewApp(&server.AppConf{
+		StorePath:   filepath.Join(filepath.Dir(a.shelvesConfigPath), "store"),
+		Security:    &server.SecurityConf{Mode: server.SecurityModeNone},
+		Credentials: desktopCredentialResolver{store: secrets},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.app = restarted
+	conf, err := loadDesktopShelves(a.shelvesConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if failures := openVirtualShelves(a.app, conf.VirtualShelves); len(failures) != 0 {
+		t.Fatalf("opening with the share off = %v", failures)
+	}
+	if err := mustShelf(t, a, loungeID).WaitReady(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	a.openedCopiesDir = filepath.Join(t.TempDir(), "opened")
+	native := &savingNative{path: filepath.Join(t.TempDir(), "saved")}
+	a.native = native
+	stubDefaultApp(t, func(string) error { return nil })
+
+	if got := shelfOriginal(t, a, loungeID, downloaded, originals[downloaded]); !strings.HasPrefix(got, "%PDF-1.7 ") {
+		t.Fatalf("downloaded book = %q", got)
+	}
+	if result, err := a.OpenSourceExternally(loungeID, downloaded, originals[downloaded]); err != nil || result.Code != "" {
+		t.Fatalf("opening the downloaded book = %+v, %v", result, err)
+	}
+	if err := a.SaveBookPackage(loungeID, downloaded); err != nil {
+		t.Fatalf("saving the downloaded book: %v", err)
+	}
+
+	result, err := a.OpenSourceExternally(loungeID, missing, originals[missing])
+	if err != nil || result.Code != ExternalOpenNeedsConnection {
+		t.Fatalf("opening a book that is not downloaded = %+v, %v; want %s", result, err, ExternalOpenNeedsConnection)
+	}
+	for name, err := range map[string]error{
+		"original": a.SaveSourceDownload(loungeID, missing, originals[missing]),
+		"package":  a.SaveBookPackage(loungeID, missing),
+	} {
+		if err == nil || err.Error() != bookNotDownloadedCode {
+			t.Errorf("saving the %s of a book that is not downloaded = %v, want %s", name, err, bookNotDownloadedCode)
+		}
 	}
 }

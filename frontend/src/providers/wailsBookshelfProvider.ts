@@ -31,13 +31,41 @@ import type {
   DesktopShelfIDPreview,
   DesktopShelfSourceParams
 } from '@/api/desktop';
+import { downloadOfflineBook, removeOfflineBook } from '@/api/books';
 import { getActiveShelfID } from '@/api/client';
+import type { DownloadState } from '@/types/book';
+import { BookNotDownloadedError } from './serverUnreachableError';
 import { ServerBookshelfProvider } from './serverBookshelfProvider';
 import type { DesktopImportBookResult } from './platformCapabilities';
 import type { PlatformCapabilities } from './platformCapabilities';
 import type { ShelfSourceCheck } from '@/utils/shelfSourceCheck';
 
-export class WailsBookshelfProvider extends ServerBookshelfProvider {}
+export class WailsBookshelfProvider extends ServerBookshelfProvider {
+  downloadBook(bookId: string): Promise<void> {
+    return downloadOfflineBook(bookId);
+  }
+
+  removeDownload(bookId: string): Promise<void> {
+    return removeOfflineBook(bookId);
+  }
+
+  async getDownloadState(bookId: string): Promise<DownloadState> {
+    return (await this.getBook(bookId)).download_state ?? 'not_downloaded';
+  }
+}
+
+const BOOK_NOT_DOWNLOADED = 'BOOK_NOT_DOWNLOADED';
+
+async function namingMissingDownload(save: Promise<void>): Promise<void> {
+  try {
+    await save;
+  } catch (err) {
+    if (err instanceof Error && err.message.includes(BOOK_NOT_DOWNLOADED)) {
+      throw new BookNotDownloadedError();
+    }
+    throw err;
+  }
+}
 
 class WailsPlatform {
   openLocalBookFiles(): Promise<string[] | null> {
@@ -97,7 +125,7 @@ class WailsPlatform {
   }
 
   saveSourceToFile(bookId: string, sourceId: string): Promise<void> {
-    return saveDesktopSource(getActiveShelfID(), bookId, sourceId);
+    return namingMissingDownload(saveDesktopSource(getActiveShelfID(), bookId, sourceId));
   }
 }
 
@@ -130,7 +158,7 @@ export function createWailsPlatform(): PlatformCapabilities {
     chooseShelfDirectory: host.openDesktopShelfDirectory.bind(host),
     openShelfFolder: host.openDesktopShelfFolder.bind(host),
     saveSourceToFile: host.saveSourceToFile.bind(host),
-    saveBookPackageToFile: saveDesktopBookPackage,
+    saveBookPackageToFile: (bookId) => namingMissingDownload(saveDesktopBookPackage(bookId)),
     openSourceExternally: openDesktopSourceExternally,
     openExternalUrl: openDesktopExternalURL
   };

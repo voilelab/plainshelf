@@ -671,6 +671,8 @@ const en = {
       removeFailed: 'Failed to remove shelf',
       removeShelfTitle: 'Delete shelf',
       removeConfirmDescription: 'This only removes the shelf from PlainShelf; the directory will not be deleted.',
+      removeRemoteConfirmDescription:
+        'This only removes the shelf from PlainShelf; the books on the other device stay. Books downloaded from it to this device are deleted.',
       addShelf: 'Add a shelf',
       addShelfTitle: 'Add a shelf',
       addShelfCloseLabel: 'Close create shelf dialog',
