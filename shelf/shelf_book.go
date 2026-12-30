@@ -3,7 +3,6 @@ package shelf
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"path"
 	"strings"
@@ -112,7 +111,7 @@ func (s *Shelf) NewBookWith(folders FolderPath, title string, init func(*Book) e
 
 	s.addFolderToBookCache(folders)
 
-	folderName := titleToFolderName(title)
+	folderName := titleToFolderName(title, 0)
 	for i := 1; ; i++ {
 		finalBookPath := path.Join(folderPath, folderName)
 		if _, err := s.dbRoot.Stat(finalBookPath); err != nil {
@@ -121,7 +120,7 @@ func (s *Shelf) NewBookWith(folders FolderPath, title string, init func(*Book) e
 			}
 			return nil, util.Errorf("%w", err)
 		} else {
-			folderName = titleToFolderName(fmt.Sprintf("%s-%d", title, i))
+			folderName = titleToFolderName(title, i)
 		}
 	}
 
