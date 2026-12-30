@@ -63,7 +63,7 @@
                 {{ t('reader.previousChapter') }}
               </button>
               <div class="reader-nav-center">
-                <strong>{{ currentSectionIndex + 1 }} / {{ sections.length }}</strong>
+                <strong>{{ t('reader.chapterPosition', { current: currentSectionIndex + 1, total: sections.length }) }}</strong>
                 <span class="reader-nav-title">{{ currentSection?.title }}</span>
               </div>
               <button

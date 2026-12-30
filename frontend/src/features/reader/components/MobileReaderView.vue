@@ -54,7 +54,7 @@
         <span v-else aria-hidden="true"></span>
         <div class="mobile-reader-chapter">
           <strong>{{ currentSection?.title || title || bookId }}</strong>
-          <span>{{ currentSectionIndex + 1 }} / {{ sections.length }}</span>
+          <span>{{ t('reader.chapterPosition', { current: currentSectionIndex + 1, total: sections.length }) }}</span>
         </div>
         <div class="mobile-reader-meta">
           <span class="mobile-reader-progress">{{ progressPercent }}%</span>
