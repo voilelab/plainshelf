@@ -356,7 +356,8 @@
   }
 }
 
-:root[data-palette='lavender'] {
+:root[data-palette='lavender'],
+:root[data-palette='lavender'] .source-editor-page {
   --bg: #f7f6fb;
   --bg-gradient: linear-gradient(180deg, #f4f2fa 0%, #fbfafd 100%);
   --surface: #ffffff;

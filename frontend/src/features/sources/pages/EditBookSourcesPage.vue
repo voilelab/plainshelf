@@ -710,7 +710,7 @@ watch(
   box-sizing: border-box;
   padding: 0 16px;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-subtle);
+  background: var(--surface);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -725,8 +725,10 @@ watch(
 }
 
 .topbar-title {
+  font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .topbar-sep {
@@ -822,7 +824,7 @@ watch(
   flex-wrap: wrap;
   gap: 8px;
   border-bottom: 1px solid var(--border);
-  background: var(--paper);
+  background: var(--surface);
 }
 
 .source-editor-toolbar p {
