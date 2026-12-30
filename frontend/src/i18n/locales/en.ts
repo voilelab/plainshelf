@@ -1934,6 +1934,7 @@ const en = {
     importBook: {
       title: 'Import Book',
       done: 'Done',
+      startReading: 'Start reading',
       closeLabel: 'Close import dialog',
       description:
         'Upload a TXT, Markdown, EPUB, FB2, CBZ or PDF file to create a new book entry, or drag-and-drop files here. Kindle, KEPUB, CBR, CB7, CBT, DJVU and DOCX files are only kept: you can download them again, but not read them in PlainShelf.',
@@ -1949,16 +1950,18 @@ const en = {
         original: 'Original',
         reading: 'Read as',
         kept: 'Kept unchanged',
-        asText: 'Saved as UTF-8 text',
-        unsupported: 'Not supported',
-        other: 'Other',
+        asText: 'Saved as text',
         originalOnly: 'Kept only',
         notReadable: 'Cannot be read in PlainShelf, only downloaded',
         readDirectly: 'Read directly',
         toPages: 'Comic pages',
         toPagesOrMarkdown: 'Comic pages, or Markdown when it has none',
-        toMarkdown: 'Markdown (chapter headings)',
+        toMarkdown: 'Text with its chapters (Markdown)',
         toPlain: 'Plain text'
+      },
+      skipped: {
+        title: 'Not supported, will not be imported',
+        supported: 'Supported types: {extensions}'
       },
       convertTo: 'Convert to',
       presetMarkdown: 'Markdown (chapter headings)',
@@ -1987,7 +1990,6 @@ const en = {
       },
       errors: {
         noFiles: 'Please choose at least one book file.',
-        unsupportedExtension: 'This file type cannot be imported. Supported types: {extensions}.',
         allFailed: 'Import failed.',
         someFailed: {
           one: '{count} file failed.',
@@ -1997,6 +1999,10 @@ const en = {
       },
       results: {
         one: 'Imported 1 book.',
+        skipped: {
+          one: 'Skipped {count} unsupported file: {files}',
+          other: 'Skipped {count} unsupported files: {files}'
+        },
         notConverted: {
           one: '{count} file could not be converted, so only the original was kept: {files}. The book page says why.',
           other: '{count} files could not be converted, so only the originals were kept: {files}. Each book page says why.'
