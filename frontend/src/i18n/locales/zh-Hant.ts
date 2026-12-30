@@ -317,7 +317,7 @@ const zhHant = {
       description: '匯入第一本書就能開始使用。PlainShelf 會把書存進你的書架資料夾。',
       readOnlyDescription: '這個書架還沒有書。',
       import: '匯入書籍',
-      docs: '閱讀新手指南',
+      docs: '閱讀新手指南（英文）',
       pathLabel: '書架資料夾：',
       openFolderLabel: '開啟書架資料夾'
     },
