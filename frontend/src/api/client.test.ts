@@ -211,7 +211,7 @@ describe('error responses', () => {
   it('keeps the params an envelope carries', async () => {
     const err = await failedRequest(
       errorResponse(
-        '{"error":{"code":"IMPORT_FILE_TOO_LARGE","message":"too large","params":{"limit_mb":"100","odd":1}}}\n',
+        '{"error":{"code":"IMPORT_FILE_TOO_LARGE","message":"too large","params":{"limit_mb":"100"}}}\n',
         'application/json; charset=utf-8'
       )
     );

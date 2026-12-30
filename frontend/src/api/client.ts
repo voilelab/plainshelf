@@ -213,7 +213,7 @@ const FETCH_TIMEOUT_MS = 30_000;
 const FETCH_STREAM_TIMEOUT_MS = 300_000;
 
 interface ApiErrorEnvelope {
-  error: { code?: unknown; message?: unknown; incident?: unknown; entries?: unknown; params?: unknown };
+  error: { code?: unknown; message?: unknown; incident?: unknown; entries?: unknown; params?: Record<string, string> };
 }
 
 function parseErrorEnvelope(raw: string): {
@@ -246,14 +246,7 @@ function parseErrorEnvelope(raw: string): {
       ? (envelope.entries as string[])
       : undefined;
 
-  const params =
-    typeof envelope.params === 'object' && envelope.params !== null
-      ? Object.fromEntries(
-          Object.entries(envelope.params).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
-        )
-      : undefined;
-
-  return { code, message, incident, entries, params };
+  return { code, message, incident, entries, params: envelope.params };
 }
 
 const REQUEST_ID_HEADER = 'X-Request-Id';
