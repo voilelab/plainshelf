@@ -1011,8 +1011,7 @@ const zhHant = {
     seriesValue: '{name} 第 {index} 集',
     emptyDetails: '這本書目前沒有其他詳細資料。',
     sections: {
-      publication: '出版資訊',
-      content: '內容資訊',
+      info: '書籍資訊',
       notes: '備註',
       chapters: '章節'
     },

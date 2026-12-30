@@ -29,10 +29,10 @@ are excluded. Images sources show their listed page count instead of line and
 character counts. Size is measured when opening the detail page, including on
 read-only shelves; if it cannot be measured, the size row is hidden.
 
-A Markdown book's detail page also lists the chapters its source splits into,
-the same H2 headings the reader navigates by. Selecting one opens the reader at
-that chapter instead of your last position. Plain text has no chapters, so the
-list is absent there.
+A Markdown book's detail page also lists, right under the reading buttons, the
+chapters its source splits into, the same H2 headings the reader navigates by.
+Selecting one opens the reader at that chapter instead of your last position.
+Plain text has no chapters, so the list is absent there.
 
 The reading progress on the detail page is this device's own. A note under the
 progress bar says so: progress is not stored in the shelf, so a phone opening a

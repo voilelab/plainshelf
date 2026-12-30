@@ -123,11 +123,11 @@
               class="reading-card"
               :aria-label="fileOnly ? t('bookDetail.fileOnly.sectionLabel') : t('bookDetail.progress.sectionLabel')"
             >
-              <div v-if="fileOnly" class="file-only-note" data-testid="file-only-note">
+              <div v-if="fileOnly" class="reading-status" data-testid="file-only-note">
                 <p class="progress-status">{{ t('bookDetail.fileOnly.title') }}</p>
                 <p class="progress-device-note">{{ t('bookDetail.fileOnly.hint') }}</p>
               </div>
-              <template v-else>
+              <div v-else class="reading-status">
                 <div class="progress-copy">
                   <div>
                     <p class="progress-eyebrow">{{ t('bookDetail.progress.eyebrow') }}</p>
@@ -142,7 +142,7 @@
                 <p class="progress-device-note" data-testid="progress-device-note">
                   {{ t('bookDetail.progress.deviceOnly') }}
                 </p>
-              </template>
+              </div>
               <p v-if="externalOpenNote" class="progress-device-note" data-testid="external-open-note">
                 {{ externalOpenNote }}
               </p>
@@ -746,23 +746,32 @@ if (!readOnly.value) {
 
 .detail-container {
   margin: 0 auto;
-  max-width: 1120px;
+  max-width: 1050px;
   width: 100%;
 }
 
 .detail-panel {
   align-items: start;
   display: grid;
-  gap: clamp(28px, 4vw, 48px);
-  grid-template-columns: minmax(210px, 238px) minmax(0, 1fr);
+  gap: 0 7%;
+  grid-template-areas:
+    'cover summary'
+    'cover reading'
+    'details details';
+  grid-template-columns: minmax(175px, 28%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   width: 100%;
 }
 
 .detail-cover-col {
-  grid-area: auto;
+  grid-area: cover;
   min-width: 0;
-  position: sticky;
-  top: 92px;
+}
+
+.detail-cover-col :deep(.detail-cover) {
+  box-shadow:
+    0 15px 28px -9px rgb(var(--shadow-rgb) / 0.25),
+    0 2px 4px rgb(var(--shadow-rgb) / 0.15);
 }
 
 .detail-error {
@@ -818,13 +827,18 @@ if (!readOnly.value) {
 }
 
 .reading-card {
-  background: rgb(var(--surface-rgb) / 0.76);
-  border: 1px solid var(--paper-border);
-  border-radius: 16px;
-  box-shadow: 0 10px 30px rgb(var(--paper-ink-rgb) / 0.055);
   display: grid;
-  gap: 12px;
-  padding: 17px 18px 18px;
+  gap: 20px;
+}
+
+.reading-status {
+  background: rgb(var(--surface-rgb) / 0.8);
+  border: 1px solid var(--paper-border);
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  max-width: 460px;
+  padding: 16px 20px;
 }
 
 .progress-copy {
@@ -852,11 +866,6 @@ if (!readOnly.value) {
   font-size: 16px;
   font-weight: 720;
   margin-top: 2px;
-}
-
-.file-only-note {
-  display: grid;
-  gap: 4px;
 }
 
 .progress-device-note {
@@ -927,27 +936,34 @@ if (!readOnly.value) {
 @media (max-width: 768px) {
   .detail-shell {
     min-height: calc(100vh - 54px + 16px + env(safe-area-inset-bottom, 0px));
-    padding: 38px calc(40px + env(safe-area-inset-right, 0px)) calc(52px + env(safe-area-inset-bottom, 0px))
-      calc(40px + env(safe-area-inset-left, 0px));
+    padding: 22px calc(24px + env(safe-area-inset-right, 0px)) calc(60px + env(safe-area-inset-bottom, 0px))
+      calc(24px + env(safe-area-inset-left, 0px));
   }
 
   .detail-panel {
-    display: grid;
-    gap: 18px 16px;
+    gap: 14px;
     grid-template-areas:
-      'cover summary'
-      'reading reading'
-      'details details';
-    grid-template-columns: 112px minmax(0, 1fr);
+      'cover'
+      'summary'
+      'reading'
+      'details';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
   }
 
   .detail-cover-col {
-    grid-area: cover;
-    position: static;
+    justify-self: center;
+    width: 135px;
   }
 
   .reading-card {
-    padding: 14px;
+    gap: 12px;
+  }
+
+  .reading-status {
+    gap: 6px;
+    max-width: none;
+    padding: 12px 16px;
   }
 
   .primary-actions {
@@ -966,20 +982,6 @@ if (!readOnly.value) {
 }
 
 @media (max-width: 360px) {
-  .detail-panel {
-    grid-template-areas:
-      'summary'
-      'cover'
-      'reading'
-      'details';
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .detail-cover-col {
-    justify-self: center;
-    width: 144px;
-  }
-
   .primary-actions {
     grid-template-columns: 1fr;
   }
