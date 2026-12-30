@@ -41,12 +41,12 @@
     </ConfirmModal>
 
     <header class="trash-header">
-      <h2>{{ t('trash.title') }}</h2>
+      <h2 class="page-title">{{ t('trash.title') }}</h2>
       <div class="header-actions">
         <button
           v-if="!readOnly"
           type="button"
-          class="button danger"
+          class="button danger-quiet"
           :disabled="loading || emptying"
           @click="requestEmptyTrash"
         >
@@ -70,7 +70,7 @@
     />
 
     <template v-else>
-      <table class="trash-table">
+      <table class="trash-table panel">
         <thead>
           <tr>
             <th>{{ t('trash.columns.title') }}</th>
@@ -100,7 +100,7 @@
                 </button>
                 <button
                   type="button"
-                  class="button danger"
+                  class="button danger-quiet"
                   :disabled="Boolean(busyMap[book.id])"
                   @click="requestPermanentDelete(book)"
                 >
@@ -359,7 +359,7 @@ onMounted(() => {
 
 <style scoped>
 .trash-page {
-  padding: 24px 28px 32px;
+  padding-bottom: 24px;
 }
 
 .trash-header {
@@ -369,22 +369,43 @@ onMounted(() => {
   justify-content: space-between;
 }
 
-.trash-header h2 {
-  font-family: var(--font-display);
-}
-
 .trash-table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
   margin-top: 16px;
   width: 100%;
 }
 
 .trash-table th,
 .trash-table td {
-  border-bottom: 1px solid var(--border);
-  padding: 10px 8px;
+  padding: 12px 16px;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
+}
+
+.trash-table th {
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.trash-table th:first-child {
+  border-top-left-radius: 11px;
+}
+
+.trash-table th:last-child {
+  border-top-right-radius: 11px;
+}
+
+.trash-table td {
+  border-top: 1px solid var(--border);
+}
+
+.trash-title {
+  font-weight: 600;
 }
 
 .restore-notice {
@@ -397,8 +418,11 @@ onMounted(() => {
 }
 
 .actions {
-  display: flex;
-  gap: 8px;
+  white-space: nowrap;
+}
+
+.actions .button + .button {
+  margin-left: 8px;
 }
 
 .progress-value {
@@ -413,15 +437,9 @@ onMounted(() => {
   padding: 6px 10px;
 }
 
-.button.danger {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: var(--on-accent);
-}
-
 @media (max-width: 760px) {
   .trash-page {
-    padding: 0 0 16px;
+    padding-bottom: 16px;
   }
 
   .trash-table,
@@ -435,8 +453,11 @@ onMounted(() => {
   }
 
   .trash-table tr {
-    border-bottom: 1px solid var(--border);
-    padding: 12px 0;
+    padding: 12px 16px;
+  }
+
+  .trash-table tr + tr {
+    border-top: 1px solid var(--border);
   }
 
   .trash-table td {
@@ -455,10 +476,6 @@ onMounted(() => {
     color: var(--muted);
     content: attr(data-label);
     flex: 0 0 96px;
-  }
-
-  .trash-table .trash-title {
-    font-weight: 600;
   }
 
   .trash-table .actions {

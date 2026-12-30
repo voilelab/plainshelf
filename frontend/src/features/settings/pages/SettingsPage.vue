@@ -2,8 +2,8 @@
   <section class="settings-page">
     <header class="settings-header">
       <div>
-        <h2>{{ t('settings.title') }}</h2>
-        <p>{{ t('settings.description') }}</p>
+        <h2 class="page-title">{{ t('settings.title') }}</h2>
+        <p class="page-description">{{ t('settings.description') }}</p>
       </div>
       <button v-if="loadFailed" class="button" type="button" :disabled="loading || saving" @click="loadSettings">
         {{ t('common.retry') }}
@@ -176,16 +176,6 @@ onMounted(() => {
   display: flex;
   gap: 16px;
   justify-content: space-between;
-}
-
-.settings-header h2 {
-  font-family: var(--font-display);
-  margin: 0;
-}
-
-.settings-header p {
-  color: var(--text-secondary);
-  margin: 6px 0 0;
 }
 
 .settings-tabs {

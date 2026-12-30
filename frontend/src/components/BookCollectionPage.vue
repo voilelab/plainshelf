@@ -13,7 +13,7 @@
     <div v-else class="bookshelf-content">
       <header class="bookshelf-header">
         <div class="bookshelf-heading">
-          <h2 class="bookshelf-title">{{ title }}</h2>
+          <h2 class="bookshelf-title page-title">{{ title }}</h2>
           <p v-if="hasMetaLine" class="bookshelf-meta">
             <slot name="title-meta" />
           </p>
@@ -387,14 +387,6 @@ onMounted(() => {
   justify-content: flex-end;
 }
 
-.bookshelf-title {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  margin: 0;
-}
-
 .bookshelf-meta {
   align-items: center;
   color: var(--muted);
@@ -438,7 +430,7 @@ onMounted(() => {
   }
 
   .bookshelf-count {
-    line-height: 24px;
+    line-height: 30px;
     position: absolute;
     right: 0;
     top: 0;
