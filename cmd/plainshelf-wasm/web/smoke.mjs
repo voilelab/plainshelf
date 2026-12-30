@@ -298,8 +298,8 @@ check('cover renders in a tab that forwards', !(await runsServer(tabC)) && /^[1-
 
 check('the demo bar is shown', await tabC.locator('#plainshelf-demo-bar').isVisible());
 
-const noteWanted = persistent ? 'may clear it' : 'a reload starts over';
-const note = await tabC.locator('#plainshelf-demo-note').filter({ hasText: noteWanted })
+const noteState = persistent ? 'clearable' : 'unsaved';
+const note = await tabC.locator(`#plainshelf-demo-note[data-state="${noteState}"]`)
   .waitFor({ timeout: 5000 }).then(() => true, () => false);
 check('the demo bar warns where the shelf is kept', note,
   await tabC.locator('#plainshelf-demo-note').innerText().catch(() => 'missing'));
@@ -309,10 +309,10 @@ const offered = await persistPrompt.isVisible();
 check(persistent ? 'the demo bar offers to keep the shelf' : 'without OPFS it offers nothing to keep', offered === persistent);
 let kept = false;
 if (persistent && engine === 'chromium') {
-  await tabC.getByRole('button', { name: 'Keep this shelf' }).click();
+  await tabC.locator('#plainshelf-demo-persist-keep').click();
   kept = await tabC.evaluate(() => navigator.storage.persisted());
-  const answer = kept ? 'has agreed not to clear it' : 'The browser declined';
-  const shown = await tabC.locator('#plainshelf-demo-bar').filter({ hasText: answer })
+  const answer = kept ? '#plainshelf-demo-note[data-state="kept"]' : '#plainshelf-demo-persist[data-declined="1"]';
+  const shown = await tabC.locator(answer)
     .waitFor({ timeout: 5000 }).then(() => true, () => false);
   check('the demo bar shows the browser\'s answer', shown, `persisted=${kept}`);
 }
@@ -329,6 +329,35 @@ check('settings offer to ask only while the shelf is not kept',
 if (engine === 'chromium') {
   check('an answered prompt does not return in another tab', !(await settingsTab.locator('#plainshelf-demo-persist').isVisible()));
 }
+
+const barTexts = () => settingsTab.locator('#plainshelf-demo-bar').evaluate((bar) => ({
+  label: bar.getAttribute('aria-label'),
+  toggle: bar.querySelector('#plainshelf-demo-toggle span').textContent,
+  parts: [...bar.querySelectorAll('#plainshelf-demo-panel button, #plainshelf-demo-panel span')].map((el) => el.textContent),
+}));
+const allTexts = ({ label, toggle, parts }) => [label, toggle, ...parts];
+const waitForBarLanguage = (exportLabel) => settingsTab.locator('#plainshelf-demo-export')
+  .filter({ hasText: exportLabel }).waitFor({ timeout: 30000 }).then(() => true, () => false);
+const chooseLanguage = async (current, next) => {
+  await settingsTab.getByRole('tab', { name: current.general }).click();
+  await settingsTab.getByRole('combobox', { name: current.language }).click();
+  await settingsTab.getByRole('option', { name: next }).click();
+};
+const englishBar = await barTexts();
+await chooseLanguage({ general: 'General', language: 'Display language' }, '繁體中文');
+const switched = await waitForBarLanguage('匯出書架');
+const chineseBar = await barTexts();
+check('the demo bar follows the language setting at once', switched && allTexts(chineseBar).every((text) => /\p{Script=Han}/u.test(text)),
+  allTexts(chineseBar).join(' | '));
+await settingsTab.reload();
+check('and keeps it after a reload', await waitForBarLanguage('匯出書架'));
+await settingsTab.evaluate(() => { document.documentElement.lang = ''; });
+check('without a known language the demo bar is in English', await waitForBarLanguage('Export shelf') &&
+  allTexts(await barTexts()).every((text) => text && !/\p{Script=Han}/u.test(text)));
+await settingsTab.evaluate(() => { document.documentElement.lang = 'zh-Hant'; });
+await chooseLanguage({ general: '一般', language: '介面語言' }, 'English');
+check('switching back restores the English demo bar', await waitForBarLanguage('Export shelf') &&
+  (await barTexts()).toggle === englishBar.toggle);
 await settingsTab.close();
 
 const phoneTab = await context.newPage();
@@ -339,13 +368,13 @@ await phoneToggle.waitFor({ timeout: 30000 });
 await phoneTab.waitForTimeout(500);
 const collapsedWidth = (await phoneTab.locator('#plainshelf-demo-bar').boundingBox())?.width ?? 0;
 check('on a phone the demo bar starts collapsed',
-  !(await phoneTab.getByRole('button', { name: 'Export shelf' }).isVisible()) &&
+  !(await phoneTab.locator('#plainshelf-demo-export').isVisible()) &&
   await phoneToggle.getAttribute('aria-expanded') === 'false' && collapsedWidth < 120, `width ${collapsedWidth}`);
 await phoneToggle.click();
-check('tapping it shows the demo tools', await phoneTab.getByRole('button', { name: 'Export shelf' }).isVisible() &&
+check('tapping it shows the demo tools', await phoneTab.locator('#plainshelf-demo-export').isVisible() &&
   await phoneToggle.getAttribute('aria-expanded') === 'true');
 const needsAttention = await phoneTab.locator('#plainshelf-demo-persist').isVisible() ||
-  (await phoneTab.locator('#plainshelf-demo-note').innerText()).startsWith('Not saved');
+  await phoneTab.locator('#plainshelf-demo-note').getAttribute('data-state') === 'unsaved';
 check('the collapsed bar marks what needs attention',
   await phoneTab.locator('#plainshelf-demo-alert').isVisible() === needsAttention, `needs attention: ${needsAttention}`);
 if (persistent && !kept) {
@@ -359,7 +388,7 @@ if (persistent && !kept) {
 await phoneTab.close();
 const [download] = await Promise.all([
   tabC.waitForEvent('download'),
-  tabC.getByRole('button', { name: 'Export shelf' }).click(),
+  tabC.locator('#plainshelf-demo-export').click(),
 ]);
 const zipBytes = await fs.readFile(await download.path());
 const exportedTitles = await titles(tabB);
@@ -371,12 +400,12 @@ check('export is a shelf zip', zipNames.length > 0 && zipNames.every((n) => /^(b
 const extra = await callIn(tabB, 'POST', '/api/shelves/demo/books', { title: '匯入後應消失的書', folder: [] });
 const dialogs = [];
 tabC.on('dialog', (d) => {
-  dialogs.push(d.message());
+  dialogs.push(`${d.type()}: ${d.message()}`);
   d.accept();
 });
 const [chooser] = await Promise.all([
   tabC.waitForEvent('filechooser'),
-  tabC.getByRole('button', { name: 'Import shelf…' }).click(),
+  tabC.locator('#plainshelf-demo-import').click(),
 ]);
 if (persistent) {
   const reloaded = tabC.waitForEvent('load');
@@ -390,7 +419,7 @@ if (persistent) {
   await chooser.setFiles({ name: 'shelf.zip', mimeType: 'application/zip', buffer: zipBytes });
   await waitForImportRefusal(tabC);
   const after = await titles(tabC);
-  check('without OPFS an import is refused, not lost', dialogs.some((m) => m.includes('cannot keep')) &&
+  check('without OPFS an import is refused, not lost', dialogs.length === 1 && dialogs[0].startsWith('alert:') &&
     after.includes('匯入後應消失的書'), dialogs.join(' | '));
 }
 const badImport = await tabC.evaluate(async () => (await window.plainshelfRequest({

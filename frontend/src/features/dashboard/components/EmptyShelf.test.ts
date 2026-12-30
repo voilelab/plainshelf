@@ -73,6 +73,13 @@ describe('EmptyShelf', () => {
     );
   });
 
+  it('marks the getting started guide as English in the zh-Hant interface', () => {
+    setLocale('zh-Hant');
+    const { host } = mountShelf();
+
+    expect(host.querySelector('.empty-shelf-docs')?.textContent).toContain('英文');
+  });
+
   it('shows the active shelf folder path on the desktop and reveals it on click', async () => {
     const openDesktopShelfFolder = vi.fn(() => Promise.resolve());
     state.selectedShelfID!.value = 'my-books';
