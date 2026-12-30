@@ -2,8 +2,8 @@
   <section class="admin-logs-page">
     <header class="page-header">
       <div>
-        <h2>{{ t('adminLogs.title') }}</h2>
-        <p>{{ t('adminLogs.description') }}</p>
+        <h2 class="page-title">{{ t('adminLogs.title') }}</h2>
+        <p class="page-description">{{ t('adminLogs.description') }}</p>
       </div>
       <button class="button" type="button" :disabled="loadingLogs" @click="loadLogs">
         {{ error ? t('common.retry') : t('adminLogs.refresh') }}
@@ -311,16 +311,6 @@ onMounted(() => {
   justify-content: space-between;
 }
 
-.page-header h2 {
-  font-family: var(--font-display);
-  margin: 0;
-}
-
-.page-header p {
-  color: var(--text-secondary);
-  margin: 6px 0 0;
-}
-
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -375,21 +365,25 @@ onMounted(() => {
 }
 
 .log-meta {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 8px 24px;
   margin: 0;
 }
 
 .log-meta div {
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+}
+
+.log-meta dt {
+  flex: none;
 }
 
 .log-meta dd {
-  margin: 6px 0 0;
+  margin: 0;
   word-break: break-word;
 }
 
@@ -411,9 +405,9 @@ onMounted(() => {
 }
 
 .log-content {
-  background: var(--text);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  color: var(--surface-strong);
   font-family: ui-monospace, SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace;
   font-size: 13px;
   line-height: 1.5;

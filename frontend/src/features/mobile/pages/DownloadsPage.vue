@@ -15,8 +15,8 @@
 
     <header class="downloads-header">
       <div>
-        <h2>{{ t('downloads.title') }}</h2>
-        <p>{{ t('downloads.description') }}</p>
+        <h2 class="page-title">{{ t('downloads.title') }}</h2>
+        <p class="page-description">{{ t('downloads.description') }}</p>
       </div>
       <button v-if="error" type="button" class="button" @click="loadEntries">
         {{ t('common.retry') }}
@@ -204,15 +204,6 @@ onMounted(() => {
   display: flex;
   gap: 16px;
   justify-content: space-between;
-}
-
-.downloads-header h2 {
-  margin: 0;
-}
-
-.downloads-header p {
-  color: var(--muted);
-  margin: 6px 0 0;
 }
 
 .downloads-overview {

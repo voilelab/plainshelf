@@ -1,8 +1,8 @@
 <template>
   <section class="duplicate-page">
     <header class="duplicate-page-header">
-      <h2 class="duplicate-page-title">{{ t('maintenance.duplicateContent') }}</h2>
-      <p class="duplicate-page-subtitle">{{ t('maintenance.duplicates.description') }}</p>
+      <h2 class="page-title">{{ t('maintenance.duplicateContent') }}</h2>
+      <p class="page-description">{{ t('maintenance.duplicates.description') }}</p>
     </header>
 
     <div v-if="comicTotal > 0" class="toolbar-bar duplicate-comic-bar">
@@ -30,11 +30,13 @@
       <button type="button" class="button" @click="loadDuplicates">{{ t('common.retry') }}</button>
     </div>
 
-    <div v-else-if="groups.length === 0 && overlaps.length === 0" class="duplicate-empty">
-      <div class="duplicate-empty-icon" aria-hidden="true">✨</div>
-      <p class="duplicate-empty-title">{{ t('maintenance.duplicates.empty') }}</p>
-      <p class="duplicate-empty-subtitle">{{ t('maintenance.duplicates.emptyHint') }}</p>
-    </div>
+    <EmptyState
+      v-else-if="groups.length === 0 && overlaps.length === 0"
+      class="duplicate-empty"
+      icon="duplicate-content"
+      :title="t('maintenance.duplicates.empty')"
+      :description="t('maintenance.duplicates.emptyHint')"
+    />
 
     <div v-else class="duplicate-groups">
       <DuplicateGroupCard
@@ -60,6 +62,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
+import EmptyState from '@/components/EmptyState.vue';
 import DuplicateGroupCard from '@/features/maintenance/components/DuplicateGroupCard.vue';
 import type { ComicOverlapReport } from '@/api/books';
 import type { Book } from '@/types/book';
@@ -192,30 +195,13 @@ onMounted(() => {
 
 <style scoped>
 .duplicate-page {
-  margin: 0 auto;
   max-width: 900px;
-  padding: 8px 0 24px;
+  padding-bottom: 24px;
   width: 100%;
 }
 
 .duplicate-page-header {
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-}
-
-.duplicate-page-title {
-  font-family: var(--font-display);
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.duplicate-page-subtitle {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 13px;
+  margin-bottom: 16px;
 }
 
 .duplicate-comic-bar {
@@ -247,36 +233,6 @@ onMounted(() => {
 .duplicate-groups {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-.duplicate-empty {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  justify-content: center;
-  margin: 28px auto 8px;
-  max-width: 360px;
-  min-height: 150px;
-  padding: 6px 0;
-  text-align: center;
-}
-
-.duplicate-empty-icon {
-  font-size: 30px;
-  line-height: 1;
-}
-
-.duplicate-empty-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.duplicate-empty-subtitle {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
+  gap: 16px;
 }
 </style>

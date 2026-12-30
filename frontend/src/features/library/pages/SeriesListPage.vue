@@ -9,7 +9,7 @@
     </div>
     <template v-else>
       <header class="series-header">
-        <h2 class="series-title">{{ t('series.title') }}</h2>
+        <h2 class="page-title">{{ t('series.title') }}</h2>
         <p v-if="series.length > 0" class="series-count">{{ t('series.count', { count: series.length }) }}</p>
       </header>
 
@@ -74,11 +74,6 @@ function seriesRoute(name: string) {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
-}
-
-.series-title {
-  font-family: var(--font-display);
-  margin: 0;
 }
 
 .series-count {
