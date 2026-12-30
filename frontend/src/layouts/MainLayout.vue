@@ -1,5 +1,5 @@
 <template>
-  <div class="layout-root" :class="shelfBackdropClass" :style="shelfBackdropStyle">
+  <div class="layout-root" :class="[shelfBackdropClass, pageBackdropClass]" :style="shelfBackdropStyle">
     <FolderDialogs :folder-management="folderManagement" />
     <BookBatchProgressModal />
 
@@ -70,6 +70,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
+import { useRoute } from 'vue-router';
 import BookBatchProgressModal from '@/components/BookBatchProgressModal.vue';
 import MobileTabBar from '@/components/MobileTabBar.vue';
 import { useBookStore } from '@/composables/useBookStore';
@@ -107,7 +108,9 @@ const folderManagement = useFolderManagement();
 const { currentFolder } = folderManagement;
 const { loaded: shelvesLoaded, selectedShelfID, ensureShelvesLoaded } = useShelvesStore();
 const { fetchServerMode } = useServerMode();
-const { layoutClass: shelfBackdropClass, layoutStyle: shelfBackdropStyle } = useShelfBackdrop();
+const route = useRoute();
+const { layoutClass: shelfBackdropClass, contentClass, layoutStyle: shelfBackdropStyle } = useShelfBackdrop();
+const pageBackdropClass = computed(() => (route.meta.shelfBackdrop ? contentClass.value : ''));
 const booting = ref(true);
 const hasActiveShelf = computed(() => shelvesLoaded.value && selectedShelfID.value.length > 0);
 
@@ -182,6 +185,31 @@ onMounted(async () => {
   max-width: none;
   background: var(--surface);
   min-width: 0;
+}
+
+.shelf-backdrop-content {
+  --content-ink-soft: var(--text-secondary);
+  --content-link: color-mix(in srgb, var(--accent-text) 70%, var(--text));
+}
+
+.shelf-backdrop-content .main-content {
+  --accent-text: var(--content-link);
+  --muted: var(--text-secondary);
+  --muted-soft: var(--text-secondary);
+  --paper-gradient: none;
+  --text-subtle: var(--text-secondary);
+  isolation: isolate;
+  position: relative;
+}
+
+.shelf-backdrop-content .main-content::before {
+  background: var(--content-backdrop-fill);
+  content: '';
+  inset: 0;
+  opacity: var(--content-backdrop-opacity);
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
 }
 
 /* ── Narrow viewport (mobile): sidebar becomes an off-canvas drawer ── */

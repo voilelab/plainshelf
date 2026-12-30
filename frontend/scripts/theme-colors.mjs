@@ -77,7 +77,7 @@ function cardTintPairs(tokens) {
 function shelfBackdropPairs(tokens) {
   return [...tokens.keys()]
     .filter((name) => name.startsWith('--shelf-backdrop-') && name !== '--shelf-backdrop-scrim')
-    .flatMap((bg) => ['--text', '--sidebar-text', '--sidebar-muted'].map((fg) => ({ fg, bg, min: AA_TEXT })));
+    .flatMap((bg) => ['--text', '--text-secondary', '--sidebar-text', '--sidebar-muted'].map((fg) => ({ fg, bg, min: AA_TEXT })));
 }
 
 const READER_CONTRAST_PAIRS = ['--reader-ink', '--reader-heading', '--reader-ink-soft', '--reader-muted'].map(
@@ -182,7 +182,26 @@ function contrastViolations(theme, tokens, pairs = CONTRAST_PAIRS) {
       violations.push(`${theme}: ${fg} ${a} on ${bg} ${b} is ${ratio.toFixed(2)}:1, want at least ${min}:1`);
     }
   }
-  return violations;
+  return [...violations, ...imageBackdropViolations(theme, tokens)];
+}
+
+function mixHex(top, bottom, opacity) {
+  const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const under = channels(bottom);
+  const mixed = channels(top).map((channel, i) => Math.round(channel * opacity + under[i] * (1 - opacity)));
+  return `#${mixed.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function imageBackdropViolations(theme, tokens) {
+  const strongest = tokens.get('--content-backdrop-image-max');
+  if (strongest === undefined) return [];
+  const [ink, surface] = [tokens.get('--text-secondary'), tokens.get('--surface')];
+  return ['#000000', '#ffffff'].flatMap((image) => {
+    const ratio = contrastRatio(ink, mixHex(image, surface, Number(strongest)));
+    return ratio < AA_TEXT
+      ? [`${theme}: --text-secondary over a ${image} image at ${strongest} is ${ratio.toFixed(2)}:1, want ${AA_TEXT}:1`]
+      : [];
+  });
 }
 
 export async function findThemeViolations(base = '.') {
@@ -199,7 +218,7 @@ export async function findThemeViolations(base = '.') {
     if (!light.has(name)) violations.push(`${DARK_SELECTOR} defines ${name}, which :root does not`);
   }
   for (const name of light.keys()) {
-    if (/^--(z-|mobile-|font-|shadow$)/.test(name)) continue;
+    if (/^--(z-|mobile-|font-|shadow$|content-backdrop-image-max$)/.test(name)) continue;
     if (!dark.has(name)) violations.push(`:root defines ${name} with no dark value`);
   }
   const pairs = [...CONTRAST_PAIRS, ...shelfBackdropPairs(light), ...cardTintPairs(light), ...jacketPairs(light)];

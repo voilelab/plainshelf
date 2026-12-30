@@ -879,8 +879,16 @@ const zhHant = {
     backdrop: {
       button: '書架背景',
       title: '書架背景',
-      hint: '只在這台裝置的側欄後方顯示，切換書架時一眼就能分辨。不會寫入書架。',
-      colors: '背景顏色',
+      hint: '每個書架各自設定，只存在這台裝置，不會寫入書架。',
+      fill: '背景',
+      none: '無',
+      placement: '顯示在',
+      placements: {
+        sidebar: '側欄',
+        content: '書庫內容',
+        both: '兩者'
+      },
+      strength: '內容區濃度',
       swatch: {
         sage: '鼠尾草綠',
         sky: '天空藍',

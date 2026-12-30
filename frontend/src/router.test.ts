@@ -17,3 +17,16 @@ describe('the removed metadata editor route', () => {
     expect(detail.params).toEqual({ id: 'book-1' });
   });
 });
+
+describe('pages the shelf backdrop reaches', () => {
+  it.each(['/home', '/books', '/books/book-1', '/series', '/series/Dune'])('includes %s', (path) => {
+    expect(router.resolve(path).meta.shelfBackdrop).toBe(true);
+  });
+
+  it.each(['/settings', '/admin/logs', '/duplicates', '/similar', '/reader/book-1', '/books/book-1/sources'])(
+    'leaves out %s',
+    (path) => {
+      expect(router.resolve(path).meta.shelfBackdrop).toBeUndefined();
+    }
+  );
+});

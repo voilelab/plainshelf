@@ -8,54 +8,105 @@
     @cancel="close"
   >
     <p class="backdrop-hint">{{ t('library.backdrop.hint') }}</p>
-    <div class="backdrop-swatches" role="radiogroup" :aria-label="t('library.backdrop.colors')">
-      <button
-        v-for="swatch in SHELF_BACKDROP_SWATCHES"
-        :key="swatch"
-        type="button"
-        role="radio"
-        class="backdrop-swatch"
-        :class="`backdrop-swatch-${swatch}`"
-        :aria-checked="current?.kind === 'color' && current.swatch === swatch"
-        :aria-label="t(`library.backdrop.swatch.${swatch}`)"
-        :title="t(`library.backdrop.swatch.${swatch}`)"
-        :disabled="busy"
-        @click="run(() => setColor(swatch))"
-      ></button>
-    </div>
-    <div class="backdrop-actions">
-      <label class="button backdrop-image-button" :class="{ disabled: busy }">
-        {{ current?.kind === 'image' ? t('library.backdrop.replaceImage') : t('library.backdrop.chooseImage') }}
-        <input
-          class="backdrop-file-input"
-          type="file"
-          accept="image/*"
+    <h3 class="backdrop-heading">{{ t('library.backdrop.fill') }}</h3>
+    <div role="radiogroup" :aria-label="t('library.backdrop.fill')">
+      <div class="backdrop-swatches">
+        <button
+          v-for="swatch in SHELF_BACKDROP_SWATCHES"
+          :key="swatch"
+          type="button"
+          role="radio"
+          class="backdrop-swatch"
+          :class="`backdrop-swatch-${swatch}`"
+          :aria-checked="current?.kind === 'color' && current.swatch === swatch"
+          :aria-label="t(`library.backdrop.swatch.${swatch}`)"
+          :title="t(`library.backdrop.swatch.${swatch}`)"
           :disabled="busy"
-          data-testid="backdrop-file"
-          @change="onFileChange"
-        />
-      </label>
-      <button type="button" class="button" :disabled="busy || !current" @click="run(clear)">
-        {{ t('library.backdrop.reset') }}
-      </button>
+          @click="run(() => setColor(swatch))"
+        ></button>
+      </div>
+      <div class="backdrop-tiles">
+        <button
+          type="button"
+          role="radio"
+          class="backdrop-tile"
+          :aria-checked="!current"
+          :disabled="busy"
+          @click="run(clear)"
+        >
+          {{ t('library.backdrop.none') }}
+        </button>
+        <label
+          class="backdrop-tile"
+          :class="{ disabled: busy, 'backdrop-tile-image': ownImage }"
+          :style="ownImage && { backgroundImage: `url(&quot;${ownImage}&quot;)` }"
+        >
+          <span>{{ t(ownImage ? 'library.backdrop.replaceImage' : 'library.backdrop.chooseImage') }}</span>
+          <input
+            class="backdrop-file-input"
+            type="file"
+            accept="image/*"
+            :disabled="busy"
+            data-testid="backdrop-file"
+            @change="onFileChange"
+          />
+        </label>
+      </div>
     </div>
     <p class="backdrop-limit">{{ t('library.backdrop.limit', { max: maxImageMB }) }}</p>
+    <fieldset class="backdrop-placement" :disabled="busy || !current">
+      <legend class="backdrop-heading">{{ t('library.backdrop.placement') }}</legend>
+      <label v-for="option in SHELF_BACKDROP_PLACEMENTS" :key="option" class="backdrop-placement-option">
+        <input
+          type="radio"
+          name="shelf-backdrop-placement"
+          :value="option"
+          :checked="placement === option"
+          @change="run(() => setPlacement(option))"
+        />
+        {{ t(`library.backdrop.placements.${option}`) }}
+      </label>
+    </fieldset>
+    <label class="backdrop-strength">
+      <span class="backdrop-heading">
+        {{ t('library.backdrop.strength') }} <output>{{ strength }}%</output>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        :value="strength"
+        :disabled="placement === 'sidebar'"
+        @input="previewStrength(sliderValue($event))"
+        @change="run(() => setStrength(sliderValue($event)))"
+      />
+    </label>
+    <button type="button" class="button" :disabled="busy || !current" @click="run(clear)">
+      {{ t('library.backdrop.reset') }}
+    </button>
     <p v-if="error" class="backdrop-error" role="alert">{{ error }}</p>
   </ConfirmModal>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { SHELF_BACKDROP_MAX_IMAGE_BYTES, useShelfBackdrop } from '@/composables/useShelfBackdrop';
-import { SHELF_BACKDROP_SWATCHES } from '@/storage/shelfBackdrops';
+import {
+  DEFAULT_SHELF_BACKDROP_DISPLAY,
+  SHELF_BACKDROP_PLACEMENTS,
+  SHELF_BACKDROP_SWATCHES
+} from '@/storage/shelfBackdrops';
 import { useI18n } from '@/i18n';
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
-const { current, setColor, setImage, clear } = useShelfBackdrop();
+const { current, setColor, setImage, setPlacement, setStrength, previewStrength, clear } = useShelfBackdrop();
+const ownImage = computed(() => (current.value?.kind === 'image' ? current.value.url : undefined));
+const placement = computed(() => (current.value ?? DEFAULT_SHELF_BACKDROP_DISPLAY).placement);
+const strength = computed(() => (current.value ?? DEFAULT_SHELF_BACKDROP_DISPLAY).strength);
 const busy = ref(false);
 const error = ref('');
 const maxImageMB = SHELF_BACKDROP_MAX_IMAGE_BYTES / 1024 / 1024;
@@ -84,6 +135,10 @@ function onFileChange(event: Event): void {
   const file = input.files?.[0];
   input.value = '';
   if (file) void run(() => setImage(file));
+}
+
+function sliderValue(event: Event): number {
+  return (event.target as HTMLInputElement).valueAsNumber;
 }
 
 function close(): void {
@@ -153,19 +208,101 @@ function close(): void {
   background: var(--shelf-backdrop-slate);
 }
 
-.backdrop-actions {
+.backdrop-hint {
+  margin-bottom: 16px;
+}
+
+.backdrop-heading {
   display: flex;
-  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 700;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.backdrop-tiles,
+.backdrop-placement {
+  display: grid;
   gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
 }
 
-.backdrop-image-button {
+.backdrop-tile {
+  align-items: center;
+  background: var(--surface-subtle) center / cover no-repeat;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-weight: 600;
+  justify-content: center;
+  min-height: 72px;
+  padding: 8px;
   position: relative;
+  text-align: center;
 }
 
-.backdrop-image-button.disabled {
+.backdrop-tile-image span {
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.backdrop-tile[aria-checked='true'],
+.backdrop-tile-image,
+.backdrop-tile:focus-visible,
+.backdrop-tile:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.backdrop-tile.disabled {
   opacity: 0.6;
   pointer-events: none;
+}
+
+.backdrop-placement {
+  border: 0;
+  margin: 16px 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.backdrop-placement-option {
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 10px;
+}
+
+.backdrop-placement-option:has(:checked) {
+  border-color: var(--accent);
+}
+
+.backdrop-placement:disabled .backdrop-placement-option {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.backdrop-placement-option input,
+.backdrop-strength input {
+  accent-color: var(--accent);
+}
+
+.backdrop-strength {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.backdrop-strength input {
+  width: 100%;
 }
 
 .backdrop-file-input {

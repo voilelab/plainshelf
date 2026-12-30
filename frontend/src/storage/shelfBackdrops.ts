@@ -2,7 +2,20 @@ export const SHELF_BACKDROP_SWATCHES = ['sage', 'sky', 'lavender', 'rose', 'sand
 
 export type ShelfBackdropSwatch = (typeof SHELF_BACKDROP_SWATCHES)[number];
 
-export type ShelfBackdrop = { kind: 'color'; swatch: ShelfBackdropSwatch } | { kind: 'image'; image: Blob };
+export const SHELF_BACKDROP_PLACEMENTS = ['sidebar', 'content', 'both'] as const;
+
+export type ShelfBackdropPlacement = (typeof SHELF_BACKDROP_PLACEMENTS)[number];
+
+export interface ShelfBackdropDisplay {
+  placement: ShelfBackdropPlacement;
+  strength: number;
+}
+
+export const DEFAULT_SHELF_BACKDROP_DISPLAY: Readonly<ShelfBackdropDisplay> = { placement: 'sidebar', strength: 90 };
+
+export type ShelfBackdropFill = { kind: 'color'; swatch: ShelfBackdropSwatch } | { kind: 'image'; image: Blob };
+
+export type ShelfBackdrop = ShelfBackdropFill & ShelfBackdropDisplay;
 
 interface ShelfBackdropStorage {
   get(shelfID: string): Promise<ShelfBackdrop | null>;
@@ -10,14 +23,27 @@ interface ShelfBackdropStorage {
   delete(shelfID: string): Promise<void>;
 }
 
+function parseDisplay(record: Record<string, unknown>): ShelfBackdropDisplay {
+  const { placement, strength } = record;
+  return {
+    placement: (SHELF_BACKDROP_PLACEMENTS as readonly unknown[]).includes(placement)
+      ? (placement as ShelfBackdropPlacement)
+      : DEFAULT_SHELF_BACKDROP_DISPLAY.placement,
+    strength:
+      typeof strength === 'number' && strength >= 0 && strength <= 100
+        ? strength
+        : DEFAULT_SHELF_BACKDROP_DISPLAY.strength
+  };
+}
+
 function parseShelfBackdrop(value: unknown): ShelfBackdrop | null {
   if (typeof value !== 'object' || value === null) return null;
   const record = value as Record<string, unknown>;
   if (record.kind === 'color' && (SHELF_BACKDROP_SWATCHES as readonly unknown[]).includes(record.swatch)) {
-    return { kind: 'color', swatch: record.swatch as ShelfBackdropSwatch };
+    return { kind: 'color', swatch: record.swatch as ShelfBackdropSwatch, ...parseDisplay(record) };
   }
   if (record.kind === 'image' && record.image instanceof Blob) {
-    return { kind: 'image', image: record.image };
+    return { kind: 'image', image: record.image, ...parseDisplay(record) };
   }
   return null;
 }

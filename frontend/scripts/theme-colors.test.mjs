@@ -353,6 +353,22 @@ describe('contrastRatio', () => {
   });
 });
 
+describe('shelf backdrop image strength', () => {
+  function withStrongest(value) {
+    return tokens().replace('  --z-modal: 80;\n', `  --content-backdrop-image-max: ${value};\n  --z-modal: 80;\n`);
+  }
+
+  it('accepts a strength text stays readable at over any image', async () => {
+    expect(await findThemeViolations(await tree({ 'src/styles.css': withStrongest('0.1') }))).toEqual([]);
+  });
+
+  it('reports a strength that hides text on a black or white image', async () => {
+    const found = await findThemeViolations(await tree({ 'src/styles.css': withStrongest('0.5') }));
+    expect(found).toContainEqual(expect.stringContaining('light: --text-secondary over a #000000 image at 0.5'));
+    expect(found).toContainEqual(expect.stringContaining('dark: --text-secondary over a #ffffff image at 0.5'));
+  });
+});
+
 describe('shelf backdrop swatches', () => {
   function withSwatch(light, dark) {
     const darkBlock = DARK + dark;
