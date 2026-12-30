@@ -5,8 +5,10 @@ import (
 	"io"
 	"io/fs"
 	"path"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 	"uuid"
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
@@ -134,15 +136,33 @@ func validateBookID(bookID string) error {
 
 const untitledFolderName = "untitled"
 
+const maxFolderNameBytes = 255
+
 func titleToFolderName(title string, collision int) string {
-	base := title
-	if slugifyTitle(base) == "" {
-		base = untitledFolderName
+	stem := slugifyTitle(title)
+	if stem == "" {
+		stem = untitledFolderName
 	}
+	return bookFolderName(stem, collision)
+}
+
+func bookFolderName(stem string, collision int) string {
+	suffix := bookExtension
 	if collision > 0 {
-		base = fmt.Sprintf("%s-%d", base, collision)
+		suffix = "-" + strconv.Itoa(collision) + suffix
 	}
-	return slugifyTitle(base) + bookExtension
+	return truncateStem(stem, maxFolderNameBytes-len(suffix)) + suffix
+}
+
+func truncateStem(stem string, maxBytes int) string {
+	if len(stem) <= maxBytes {
+		return stem
+	}
+	end := maxBytes
+	for end > 0 && !utf8.RuneStart(stem[end]) {
+		end--
+	}
+	return strings.TrimRight(stem[:end], "-")
 }
 
 func slugifyTitle(title string) string {
