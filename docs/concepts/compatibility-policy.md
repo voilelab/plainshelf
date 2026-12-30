@@ -71,9 +71,8 @@ exclusions are deliberate:
   about them is frozen. See [What is versioned today](data-format-versioning.md#what-is-versioned-today).
 - **Per-device reading state**, which is not shelf data at all: the desktop and
   standalone reader's `reading_progress.json`, `read_history.json` and
-  `reading_stats.json` in the application store, the
-  browser's `localStorage`, and the Android client's WebView storage and
-  app-private files.
+  `reading_stats.json` in the app data directory, the
+  browser's `localStorage`, and the Android client's app-private files.
   [Backup and restore](../backup-and-restore.md#reading-progress-history-and-time)
   says where each one lives.
 

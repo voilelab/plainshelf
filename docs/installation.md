@@ -254,8 +254,8 @@ For custom configuration and the bundled defaults, see the
 
 ## Option 4 — Android APK (experimental)
 
-The Android client is experimental; see [Android](development/android.md) for
-what it does. It needs **Android 7.0 or later on a 64-bit ARM (`arm64-v8a`)
+The Android client is experimental; see [Android app](android-app.md) for what
+it does. It needs **Android 7.0 or later on a 64-bit ARM (`arm64-v8a`)
 device**, which covers current phones. x86_64 emulators, most Chromebooks and
 32-bit phones are not supported.
 

@@ -40,7 +40,7 @@ deployment does and does not protect.
 - Keeps stable book IDs when titles or folders change
 - Supports covers, metadata, bookmarks, reading history, and reading stats
 - Runs as a local server, a macOS desktop app, or an experimental Android client
-  that reads from a server or straight from a shelf folder on pCloud
+  that reads from a server, pCloud, another device, or a shelf kept on the phone
 
 PlainShelf is not a Calibre replacement. Original EPUB, FB2 and CBZ files are kept
 unchanged, but the reader reads the converted copy, and a PDF is never converted

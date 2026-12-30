@@ -141,7 +141,7 @@ reference](reference/configuration.md).
 Start PlainShelf with the config file that points to your local shelf:
 
 ```bash
-go run ../cmd/plainshelf-srv/main.go -conf config.yaml
+./plainshelf-srv -conf config.yaml
 ```
 
 Then open the web UI and import or create books as usual.
@@ -157,7 +157,7 @@ docker run --rm \
   --name plainshelf \
   -p 127.0.0.1:20000:20000 \
   -v plainshelf-data:/data \
-  plainshelf
+  ghcr.io/voilelab/plainshelf:latest
 ```
 
 If you mount a custom config file, make sure its `lib_root` and `store_path`

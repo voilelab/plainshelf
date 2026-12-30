@@ -211,8 +211,8 @@ progress and closes only that book; closing the last window quits the reader.
 ## Android app
 
 The Android client is experimental and reuses the Vue frontend through
-Capacitor. It reads from a PlainShelf server or straight from a shelf folder on
-pCloud. See [Android Development](android.md) to build and run it, and
+Capacitor. It reads from a PlainShelf server, a shelf folder on pCloud, another
+device or WebDAV server, or a local shelf inside the app. See [Android Development](android.md) to build and run it, and
 [Android app](../android-app.md) for its shelf sources and setup.
 
 ## Docker image

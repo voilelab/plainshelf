@@ -354,8 +354,8 @@ titles on the other one. Only a book's own `nsfw` travels with it, because that
 is written in its `book.json`; `shelf.json` stays behind, so whether the target
 shelf happens to mark the same path is not this shelf's answer to give.
 
-Nothing here rewrites the mark. `shelf.json` is yours and PlainShelf only reads
-it, so after a confirmed move the folder really is unmarked — the confirmation is
+Nothing here rewrites the mark. PlainShelf never changes `content.nsfw_folders`,
+so after a confirmed move the folder really is unmarked — the confirmation is
 all this adds. With `show_nsfw` on there is nothing to reveal, and all three
 routes behave exactly as they did before this existed.
 
