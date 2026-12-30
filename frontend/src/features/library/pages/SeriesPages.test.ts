@@ -76,24 +76,52 @@ describe('SeriesListPage', () => {
   it('lists each series with its book count, linking to its page', async () => {
     const host = await mountAt('/series', SHELF);
 
-    const rows = Array.from(host.querySelectorAll<HTMLAnchorElement>('.series-row'));
+    const rows = Array.from(host.querySelectorAll<HTMLAnchorElement>('.series-card'));
     expect(
       rows.map((row) => `${row.querySelector('.series-name')?.textContent}|${row.querySelector('.series-books')?.textContent}`)
     ).toEqual(['Atlas|1 book', 'Saga|3 books']);
     expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/series/Atlas', '/series/Saga']);
   });
 
-  it('shows a cover thumbnail on every series row', async () => {
+  it('shows a cover on every series card', async () => {
     const host = await mountAt('/series', SHELF);
 
-    const covers = Array.from(host.querySelectorAll('.series-row .series-cover'));
+    const covers = Array.from(host.querySelectorAll('.series-card .series-cover'));
     expect(covers).toHaveLength(2);
+  });
+
+  it('prints the series name on the jacket when no volume has a cover', async () => {
+    const host = await mountAt('/series', SHELF);
+
+    const jacket = host.querySelector('.series-card[href="/series/Saga"] .book-jacket');
+    expect(jacket?.querySelector('.book-jacket-title')?.textContent).toBe('Saga');
+    expect(jacket?.querySelector('.book-jacket-volume')).toBeNull();
+    expect(jacket?.textContent).not.toContain('Vol 1');
+  });
+
+  it('shows the first cover any volume has', async () => {
+    const covered = { ...book('Vol 3', { name: 'Saga', index: 3 }), cover_url: '/covers/vol-3.jpg' };
+    const host = await mountAt('/series', [...SHELF, covered]);
+
+    const card = host.querySelector('.series-card[href="/series/Saga"]');
+    expect(card?.querySelector('img')?.getAttribute('src')).toContain('/covers/vol-3.jpg');
+    expect(card?.querySelector('.book-jacket')).toBeNull();
+  });
+
+  it('exposes a long series name once, in full', async () => {
+    const name = 'A very long series name '.repeat(10).trim();
+    const host = await mountAt('/series', [book('Vol 1', { name, index: 1 })]);
+
+    const label = host.querySelector('.series-name');
+    expect(label?.textContent).toBe(name);
+    expect(label?.getAttribute('title')).toBe(name);
+    expect(host.querySelector('.series-cover')?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
   it('explains how to start a series on a shelf without one', async () => {
     const host = await mountAt('/series', [book('Loose')]);
 
-    expect(host.querySelector('.series-row')).toBeNull();
+    expect(host.querySelector('.series-card')).toBeNull();
     expect(host.querySelector('.empty-state-title')?.textContent).toBe('No series yet');
     expect(host.querySelector('.empty-state-description')?.textContent).toContain('set a series name and number');
     expect(host.querySelector('.empty-state-actions a')?.getAttribute('href')).toBe('/books');
