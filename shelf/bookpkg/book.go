@@ -779,6 +779,11 @@ func Open(rt fsutil.ReadFS, logger logutil.Logger, bookPath string) (*Book, erro
 
 	metaPath := path.Join(bookPath, BookMetaFile)
 
+	statBeforeRead, err := getFileStat(rt, metaPath)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+
 	meta, err := readBookMeta(rt, bookPath)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
@@ -786,18 +791,13 @@ func Open(rt fsutil.ReadFS, logger logutil.Logger, bookPath string) (*Book, erro
 
 	normalizeMetaVersion(logger, metaPath, meta)
 
-	metaStat, err := getFileStat(rt, metaPath)
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-
 	return &Book{
 		root:       rt,
 		folderPath: bookPath,
 		meta:       meta,
 		logger:     logger,
 
-		metaStat: metaStat,
+		metaStat: statBeforeRead,
 	}, nil
 }
 
