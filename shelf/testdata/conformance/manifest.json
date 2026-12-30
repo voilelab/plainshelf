@@ -100,6 +100,10 @@
     {
       "name": "symbol-only-titles",
       "covers": "Books whose titles hold no letters or digits, in the untitled.bookpkg and untitled-1.bookpkg folders the shelf gives them: both are listed and keep their own titles."
+    },
+    {
+      "name": "long-titles",
+      "covers": "Books whose titles do not fit in a 255-byte folder name, in the cut folder and the cut -1 folder the shelf gives them: both are listed and keep their full titles."
     }
   ]
 }
