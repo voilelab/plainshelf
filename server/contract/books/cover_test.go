@@ -5,9 +5,12 @@ import (
 	"encoding/binary"
 	"hash/crc32"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/server/contract/apitest"
 )
 
@@ -42,6 +45,32 @@ func TestAPICoverContract(t *testing.T) {
 
 	rec = env.Delete(url)
 	apitest.AssertStatus(t, rec, http.StatusNoContent)
+	rec = env.Get(url)
+	apitest.AssertStatus(t, rec, http.StatusNotFound)
+}
+
+func TestAPIDeleteCoverMissingFile(t *testing.T) {
+	env := apitest.New(t)
+	created := apitest.ImportTextBook(t, env, "Lost Cover", "", "lost.txt", "body")
+	url := apitest.BookURL(created.Meta.ID, "cover")
+
+	rec := env.PutContent(url, "image/png", strings.NewReader("fake png bytes"))
+	apitest.AssertStatus(t, rec, http.StatusNoContent)
+
+	bookDir := filepath.Dir(env.BookMetaPath(t, created.Meta.ID))
+	if err := os.Remove(filepath.Join(bookDir, "cover.png")); err != nil {
+		t.Fatalf("Remove cover.png: %v", err)
+	}
+
+	for range 2 {
+		rec = env.Delete(url)
+		apitest.AssertStatus(t, rec, http.StatusNoContent)
+
+		book := apitest.GetJSON[server.Book](t, env, apitest.BookURL(created.Meta.ID))
+		if book.Meta.Cover != "" {
+			t.Errorf("cover = %q, want empty", book.Meta.Cover)
+		}
+	}
 	rec = env.Get(url)
 	apitest.AssertStatus(t, rec, http.StatusNotFound)
 }
