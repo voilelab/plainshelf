@@ -61,6 +61,11 @@ Source of truth. This directory contains all user-owned data: book metadata,
 text files, cover images, and other long-lived files. Books can be nested under
 [folders](folders.md) by placing them inside sub-directories.
 
+A book's folder is named after the title it was added with. A title with no
+letters or digits, such as `!!!` or an emoji, gives `untitled.bookpkg`. A name
+already taken in that folder gets a `-1`, `-2`, … suffix. The title in
+`book.json` is never changed by this.
+
 A folder directory may hold a `folder.json` with that folder's own settings,
 such as its icon and optional `sort_key` for
 [custom sibling order](folders.md#custom-sibling-order). It is user data like

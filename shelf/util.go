@@ -132,7 +132,19 @@ func validateBookID(bookID string) error {
 	return nil
 }
 
-func titleToFolderName(title string) string {
-	folderName := strings.ReplaceAll(title, " ", "-")
-	return slugify.Slugify(folderName) + bookExtension
+const untitledFolderName = "untitled"
+
+func titleToFolderName(title string, collision int) string {
+	base := title
+	if slugifyTitle(base) == "" {
+		base = untitledFolderName
+	}
+	if collision > 0 {
+		base = fmt.Sprintf("%s-%d", base, collision)
+	}
+	return slugifyTitle(base) + bookExtension
+}
+
+func slugifyTitle(title string) string {
+	return slugify.Slugify(strings.ReplaceAll(title, " ", "-"))
 }
