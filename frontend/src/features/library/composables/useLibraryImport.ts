@@ -91,14 +91,14 @@ export function useLibraryImport(options: LibraryImportOptions) {
     }
   }
 
-  function closeImportModal(): void {
+  async function closeImportModal(): Promise<void> {
     if (!isImportModalOpen.value) {
       return;
     }
 
     droppedFiles.value = [];
     desktopImportPaths.value = [];
-    void closeImportModalQuery();
+    await closeImportModalQuery();
   }
 
   async function onImported(result: { successCount: number }): Promise<void> {

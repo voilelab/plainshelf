@@ -1855,6 +1855,7 @@ const zhHant = {
     importBook: {
       title: '匯入書籍',
       done: '完成',
+      startReading: '開始閱讀',
       closeLabel: '關閉匯入對話框',
       description: '上傳 TXT、Markdown、EPUB、FB2、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
       descriptionMobile: '選擇 TXT、Markdown、EPUB、FB2、CBZ 或 PDF 檔案來建立新書。Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
@@ -1865,16 +1866,18 @@ const zhHant = {
         original: '原檔',
         reading: '閱讀版',
         kept: '原封不動保留',
-        asText: '存成 UTF-8 文字',
-        unsupported: '不支援',
-        other: '其他',
+        asText: '存成文字',
         originalOnly: '只保存',
         notReadable: '不能在 PlainShelf 閱讀，只能下載',
         readDirectly: '直接閱讀',
         toPages: '漫畫頁面',
         toPagesOrMarkdown: '漫畫頁面；沒有頁面圖片時改用 Markdown',
-        toMarkdown: 'Markdown（章節標題）',
+        toMarkdown: '保留章節的文字（Markdown）',
         toPlain: '純文字'
+      },
+      skipped: {
+        title: '不支援，不會匯入',
+        supported: '支援的格式：{extensions}'
       },
       convertTo: '轉換成',
       presetMarkdown: 'Markdown（章節標題）',
@@ -1909,6 +1912,7 @@ const zhHant = {
       },
       results: {
         one: '已匯入 1 本書。',
+        skipped: '略過 {count} 個不支援的檔案：{files}',
         notConverted: '有 {count} 個檔案無法轉換，只保存了原檔：{files}。原因寫在書籍頁面。',
         many: '已匯入 {count} 本書。',
         partial: '已匯入 {count} 本書，共 {total} 本。'
