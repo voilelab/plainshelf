@@ -883,6 +883,9 @@ const zhHant = {
       fill: '背景',
       none: '無',
       placement: '顯示在',
+      scene: {
+        'twilight-study': '暮光書房'
+      },
       placements: {
         sidebar: '側欄',
         content: '書庫內容',

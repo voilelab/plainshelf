@@ -2,6 +2,10 @@ export const SHELF_BACKDROP_SWATCHES = ['sage', 'sky', 'lavender', 'rose', 'sand
 
 export type ShelfBackdropSwatch = (typeof SHELF_BACKDROP_SWATCHES)[number];
 
+export const SHELF_BACKDROP_SCENES = ['twilight-study'] as const;
+
+export type ShelfBackdropScene = (typeof SHELF_BACKDROP_SCENES)[number];
+
 export const SHELF_BACKDROP_PLACEMENTS = ['sidebar', 'content', 'both'] as const;
 
 export type ShelfBackdropPlacement = (typeof SHELF_BACKDROP_PLACEMENTS)[number];
@@ -13,7 +17,10 @@ export interface ShelfBackdropDisplay {
 
 export const DEFAULT_SHELF_BACKDROP_DISPLAY: Readonly<ShelfBackdropDisplay> = { placement: 'sidebar', strength: 90 };
 
-export type ShelfBackdropFill = { kind: 'color'; swatch: ShelfBackdropSwatch } | { kind: 'image'; image: Blob };
+export type ShelfBackdropFill =
+  | { kind: 'color'; swatch: ShelfBackdropSwatch }
+  | { kind: 'scene'; scene: ShelfBackdropScene }
+  | { kind: 'image'; image: Blob };
 
 export type ShelfBackdrop = ShelfBackdropFill & ShelfBackdropDisplay;
 
@@ -41,6 +48,9 @@ function parseShelfBackdrop(value: unknown): ShelfBackdrop | null {
   const record = value as Record<string, unknown>;
   if (record.kind === 'color' && (SHELF_BACKDROP_SWATCHES as readonly unknown[]).includes(record.swatch)) {
     return { kind: 'color', swatch: record.swatch as ShelfBackdropSwatch, ...parseDisplay(record) };
+  }
+  if (record.kind === 'scene' && (SHELF_BACKDROP_SCENES as readonly unknown[]).includes(record.scene)) {
+    return { kind: 'scene', scene: record.scene as ShelfBackdropScene, ...parseDisplay(record) };
   }
   if (record.kind === 'image' && record.image instanceof Blob) {
     return { kind: 'image', image: record.image, ...parseDisplay(record) };

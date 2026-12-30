@@ -36,9 +36,22 @@
         >
           {{ t('library.backdrop.none') }}
         </button>
+        <button
+          v-for="scene in SHELF_BACKDROP_SCENES"
+          :key="scene"
+          type="button"
+          role="radio"
+          class="backdrop-tile backdrop-tile-image"
+          :style="{ backgroundImage: `url(&quot;${SHELF_BACKDROP_SCENE_URLS[scene]}&quot;)` }"
+          :aria-checked="current?.kind === 'scene' && current.scene === scene"
+          :disabled="busy"
+          @click="run(() => setScene(scene))"
+        >
+          <span>{{ t(`library.backdrop.scene.${scene}`) }}</span>
+        </button>
         <label
           class="backdrop-tile"
-          :class="{ disabled: busy, 'backdrop-tile-image': ownImage }"
+          :class="{ disabled: busy, 'backdrop-tile-image backdrop-tile-chosen': ownImage }"
           :style="ownImage && { backgroundImage: `url(&quot;${ownImage}&quot;)` }"
         >
           <span>{{ t(ownImage ? 'library.backdrop.replaceImage' : 'library.backdrop.chooseImage') }}</span>
@@ -91,10 +104,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
-import { SHELF_BACKDROP_MAX_IMAGE_BYTES, useShelfBackdrop } from '@/composables/useShelfBackdrop';
+import { SHELF_BACKDROP_MAX_IMAGE_BYTES, SHELF_BACKDROP_SCENE_URLS, useShelfBackdrop } from '@/composables/useShelfBackdrop';
 import {
   DEFAULT_SHELF_BACKDROP_DISPLAY,
   SHELF_BACKDROP_PLACEMENTS,
+  SHELF_BACKDROP_SCENES,
   SHELF_BACKDROP_SWATCHES
 } from '@/storage/shelfBackdrops';
 import { useI18n } from '@/i18n';
@@ -103,7 +117,7 @@ const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
-const { current, setColor, setImage, setPlacement, setStrength, previewStrength, clear } = useShelfBackdrop();
+const { current, setColor, setScene, setImage, setPlacement, setStrength, previewStrength, clear } = useShelfBackdrop();
 const ownImage = computed(() => (current.value?.kind === 'image' ? current.value.url : undefined));
 const placement = computed(() => (current.value ?? DEFAULT_SHELF_BACKDROP_DISPLAY).placement);
 const strength = computed(() => (current.value ?? DEFAULT_SHELF_BACKDROP_DISPLAY).strength);
@@ -254,7 +268,7 @@ function close(): void {
 }
 
 .backdrop-tile[aria-checked='true'],
-.backdrop-tile-image,
+.backdrop-tile-chosen,
 .backdrop-tile:focus-visible,
 .backdrop-tile:focus-within {
   outline: 2px solid var(--accent);

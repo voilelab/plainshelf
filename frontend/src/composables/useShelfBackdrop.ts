@@ -7,11 +7,15 @@ import {
   type ShelfBackdropDisplay,
   type ShelfBackdropFill,
   type ShelfBackdropPlacement,
+  type ShelfBackdropScene,
   type ShelfBackdropSwatch
 } from '@/storage/shelfBackdrops';
 import { t } from '@/i18n';
+import twilightStudy from '@/assets/backdrops/twilight-study.webp';
 
 export const SHELF_BACKDROP_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+export const SHELF_BACKDROP_SCENE_URLS: Record<ShelfBackdropScene, string> = { 'twilight-study': twilightStudy };
 
 type ShownBackdrop = ShelfBackdrop & { url?: string };
 
@@ -20,15 +24,19 @@ const shown = shallowRef<ShownBackdrop | null>(null);
 let loadSeq = 0;
 let started = false;
 
+function imageURL(backdrop: ShelfBackdrop): string | undefined {
+  if (backdrop.kind === 'image') return URL.createObjectURL(backdrop.image);
+  return backdrop.kind === 'scene' ? SHELF_BACKDROP_SCENE_URLS[backdrop.scene] : undefined;
+}
+
 function show(backdrop: ShelfBackdrop | null): void {
   const previous = shown.value;
   if (previous?.kind === 'image' && backdrop?.kind === 'image' && previous.image === backdrop.image) {
     shown.value = { ...backdrop, url: previous.url };
     return;
   }
-  if (previous?.url) URL.revokeObjectURL(previous.url);
-  shown.value =
-    backdrop?.kind === 'image' ? { ...backdrop, url: URL.createObjectURL(backdrop.image) } : backdrop;
+  if (previous?.kind === 'image' && previous.url) URL.revokeObjectURL(previous.url);
+  shown.value = backdrop && { ...backdrop, url: imageURL(backdrop) };
 }
 
 async function load(shelfID: string): Promise<void> {
@@ -99,9 +107,10 @@ async function saveDisplay(display: Partial<ShelfBackdropDisplay>): Promise<void
 
 const inContent = computed(() => shown.value !== null && shown.value.placement !== 'sidebar');
 
-const layoutClass = computed(() =>
-  shown.value && shown.value.placement !== 'content' ? `shelf-backdrop-${shown.value.kind}` : ''
-);
+const layoutClass = computed(() => {
+  if (!shown.value || shown.value.placement === 'content') return '';
+  return shown.value.kind === 'color' ? 'shelf-backdrop-color' : 'shelf-backdrop-image';
+});
 
 const contentClass = computed(() => (inContent.value ? 'shelf-backdrop-content' : ''));
 
@@ -134,6 +143,7 @@ export function useShelfBackdrop() {
     contentClass,
     layoutStyle,
     setColor: (swatch: ShelfBackdropSwatch) => saveFill({ kind: 'color', swatch }),
+    setScene: (scene: ShelfBackdropScene) => saveFill({ kind: 'scene', scene }),
     setImage: (image: Blob) => saveFill({ kind: 'image', image }),
     setPlacement: (placement: ShelfBackdropPlacement) => saveDisplay({ placement }),
     setStrength: (strength: number) => saveDisplay({ strength }),

@@ -926,6 +926,9 @@ const en = {
       fill: 'Background',
       none: 'None',
       placement: 'Show in',
+      scene: {
+        'twilight-study': 'Twilight study'
+      },
       placements: {
         sidebar: 'Sidebar',
         content: 'Library',

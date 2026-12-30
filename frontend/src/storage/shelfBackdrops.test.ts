@@ -70,6 +70,15 @@ describe('shelf backdrop storage', () => {
     expect(await storage.get('display')).toEqual(backdrop);
   });
 
+  it('keeps the built-in scene and reads an unknown one as no backdrop', async () => {
+    const storage = createShelfBackdropStorage();
+    await storage.set('scene', { kind: 'scene', scene: 'twilight-study', ...SIDEBAR });
+    await putRaw('bad-scene', { kind: 'scene', scene: 'moon-base' });
+
+    expect(await storage.get('scene')).toEqual({ kind: 'scene', scene: 'twilight-study', ...SIDEBAR });
+    expect(await storage.get('bad-scene')).toBeNull();
+  });
+
   it('reads a record from before placements as sidebar only', async () => {
     const storage = createShelfBackdropStorage();
     await storage.get('warm-up');
