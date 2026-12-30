@@ -77,8 +77,9 @@ creates the structure of an empty shelf folder.
 ### On the server
 
 The server, Docker included, takes its shelves from the config file: its
-**Settings → Shelves** page lists them but has no **Add a shelf** button. To add
-one, append an entry to `app_conf.shelves` and keep the existing ones:
+**Settings → Shelves** page lists them and links here, but has no **Add a shelf**
+button. To add one, append an entry to `app_conf.shelves` and keep the existing
+ones:
 
 ```yaml
 app_conf:

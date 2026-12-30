@@ -64,6 +64,8 @@ import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useI18n } from '@/i18n';
 import { skippedDirPath, splitSkippedDirs } from '@/features/settings/utils/skippedDirs';
 
+const emit = defineEmits<{ holdBooks: [count: number] }>();
+
 const { t } = useI18n();
 const { selectedShelfID } = useShelvesStore();
 
@@ -72,6 +74,8 @@ const loading = ref(false);
 const error = ref('');
 
 const split = computed(() => splitSkippedDirs(report.value?.dirs ?? []));
+
+watch(() => split.value.withBooks.length, (count) => emit('holdBooks', count), { immediate: true });
 
 function ruleLabel(dir: SkippedDir): string {
   switch (dir.rule) {

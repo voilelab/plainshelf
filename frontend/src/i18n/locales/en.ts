@@ -663,7 +663,9 @@ const en = {
       title: 'Shelves',
       loadFailed: 'Failed to load shelves',
       empty: 'No shelves configured.',
-      serverManaged: 'Shelves are managed by the server configuration.',
+      serverManaged:
+        "Shelves are managed by the server configuration. To add one, edit the server's config file, then restart the server.",
+      serverManagedLink: 'How to add a shelf',
       name: 'Name',
       idColumn: 'ID',
       remove: 'Delete',
