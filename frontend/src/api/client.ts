@@ -11,6 +11,7 @@ export class ApiError extends Error {
   code?: string;
   incident?: string;
   entries?: string[];
+  params?: Record<string, string>;
 
   constructor(
     message: string,
@@ -23,6 +24,7 @@ export class ApiError extends Error {
       code?: string;
       incident?: string;
       entries?: string[];
+      params?: Record<string, string>;
     }
   ) {
     super(message);
@@ -34,6 +36,7 @@ export class ApiError extends Error {
     this.code = options?.code;
     this.incident = options?.incident;
     this.entries = options?.entries;
+    this.params = options?.params;
 
     if (options?.cause !== undefined) {
       (this as Error & { cause?: unknown }).cause = options.cause;
@@ -210,7 +213,7 @@ const FETCH_TIMEOUT_MS = 30_000;
 const FETCH_STREAM_TIMEOUT_MS = 300_000;
 
 interface ApiErrorEnvelope {
-  error: { code?: unknown; message?: unknown; incident?: unknown; entries?: unknown };
+  error: { code?: unknown; message?: unknown; incident?: unknown; entries?: unknown; params?: unknown };
 }
 
 function parseErrorEnvelope(raw: string): {
@@ -218,6 +221,7 @@ function parseErrorEnvelope(raw: string): {
   message?: string;
   incident?: string;
   entries?: string[];
+  params?: Record<string, string>;
 } | null {
   if (!raw.startsWith('{')) return null;
 
@@ -242,7 +246,14 @@ function parseErrorEnvelope(raw: string): {
       ? (envelope.entries as string[])
       : undefined;
 
-  return { code, message, incident, entries };
+  const params =
+    typeof envelope.params === 'object' && envelope.params !== null
+      ? Object.fromEntries(
+          Object.entries(envelope.params).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+        )
+      : undefined;
+
+  return { code, message, incident, entries, params };
 }
 
 const REQUEST_ID_HEADER = 'X-Request-Id';
@@ -277,7 +288,8 @@ function apiErrorFrom(res: Response, raw: string): ApiError {
     url: res.url,
     code: envelope?.code,
     incident,
-    entries: envelope?.entries
+    entries: envelope?.entries,
+    params: envelope?.params
   });
 }
 

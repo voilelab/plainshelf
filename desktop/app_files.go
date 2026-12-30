@@ -22,6 +22,9 @@ type DesktopImportBookResult struct {
 	ID     string `json:"id,omitempty"`
 	Format string `json:"format,omitempty"`
 	Error  string `json:"error,omitempty"`
+
+	Code   string            `json:"code,omitempty"`
+	Params map[string]string `json:"params,omitempty"`
 }
 
 func (a *DesktopApp) OpenBookFiles() ([]string, error) {
@@ -148,6 +151,9 @@ func (a *DesktopApp) ImportBookFromLocalPath(shelfID string, localPath string, f
 	book, err := a.app.ImportFromLocalPath(shelfID, localPath, normalizeFolderParts(folderParts), strategy)
 	if err != nil {
 		result.Error = err.Error()
+		if failure, ok := server.ImportFailureOf(err); ok {
+			result.Code, result.Params = failure.Code, failure.Params
+		}
 		return result, nil
 	}
 	result.ID = book.ID()

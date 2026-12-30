@@ -1,3 +1,5 @@
+import { ApiError } from '@/api/client';
+import { describeImportFailure, UNSUPPORTED_IMPORT_TYPE } from '@/features/library/importFailure';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { t } from '@/i18n';
 import { computed, ref } from 'vue';
@@ -5,7 +7,7 @@ import { bookshelfWriter } from '@/providers';
 import { basenameFromPath, deriveTitleFromFilename } from '@/utils/file';
 import { normalizeFolderPath } from '@/utils/folders';
 import { notifyImportFinished } from '@/utils/importNotification';
-import { importExtensionList, importFormatOf, type ImportFormat } from '@/features/library/importFormats';
+import { importFormatOf, type ImportFormat } from '@/features/library/importFormats';
 import { DEFAULT_EPUB_IMPORT_STRATEGY, type EpubImportStrategy } from '@/types/book';
 
 type ImportStatus = 'pending' | 'importing' | 'success' | 'failed' | 'cancelled';
@@ -165,13 +167,6 @@ export function useImportBook() {
     notice.value = '';
   }
 
-  function getSafeErrorMessage(err: unknown): string {
-    if (err instanceof Error && err.message.trim().length > 0) {
-      return err.message;
-    }
-    return 'Import failed';
-  }
-
   function normalizeImportFolderPath(currentFolderPath?: string): string {
     const normalized = normalizeFolderPath(currentFolderPath ?? '');
     return normalized.length > 0 ? normalized : '/';
@@ -190,7 +185,7 @@ export function useImportBook() {
     return async (unit) => {
       const format = importFormatOf(unit.filename);
       if (format === 'other') {
-        throw new Error(t('libraryForms.importBook.errors.unsupportedExtension', { extensions: importExtensionList }));
+        throw new ApiError('Unsupported file type', { code: UNSUPPORTED_IMPORT_TYPE });
       }
 
       const created = await bookshelfWriter().importBook({
@@ -223,7 +218,7 @@ export function useImportBook() {
         ? await importFromPath?.(unit.localPath, folder, JSON.stringify(strategy))
         : await importFromPath?.(unit.localPath, folder);
       if (result?.error) {
-        throw new Error(result.error);
+        throw new ApiError(result.error, { code: result.code, params: result.params });
       }
       if (!result?.id) {
         throw new Error('Import failed');
@@ -343,7 +338,7 @@ export function useImportBook() {
             files.value[index] = {
               ...files.value[index],
               status: 'failed',
-              error: getSafeErrorMessage(err)
+              error: describeImportFailure(err, units[index].filename)
             };
             failedCount += 1;
           }

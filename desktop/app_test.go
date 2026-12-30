@@ -617,6 +617,24 @@ func TestImportLocalPathReportsFailure(t *testing.T) {
 	}
 }
 
+func TestImportLocalPathFailureCodes(t *testing.T) {
+	const shelfID = "default_shelf"
+	desktopApp := startedDesktopAppWithShelf(t, shelfID)
+	for name, code := range map[string]string{
+		"broken.epub": "IMPORT_FILE_DAMAGED",
+		"book.zip":    "IMPORT_UNSUPPORTED_TYPE",
+	} {
+		path := filepath.Join(t.TempDir(), name)
+		if err := os.WriteFile(path, []byte("not a book"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		result, err := desktopApp.ImportBookFromLocalPath(shelfID, path, nil, "")
+		if err != nil || result.Code != code {
+			t.Errorf("%s: result = %+v, err = %v, want code %s", name, result, err, code)
+		}
+	}
+}
+
 func TestSaveAndLoadDesktopShelves(t *testing.T) {
 	configPath := filepath.Join(t.TempDir(), "shelves.json")
 

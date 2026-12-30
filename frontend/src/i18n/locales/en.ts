@@ -1988,6 +1988,12 @@ const en = {
       errors: {
         noFiles: 'Please choose at least one book file.',
         unsupportedExtension: 'This file type cannot be imported. Supported types: {extensions}.',
+        damaged: 'This file is damaged or is not a valid {format} file. Download or copy it again, then import the new copy.',
+        tooLarge: 'This file is over the {limit_mb} MB import limit. Split it or use a smaller version.',
+        contentTooLarge: 'This file holds more pages or data than PlainShelf can import. Split it into smaller files.',
+        notComic: 'This EPUB cannot be turned into comic pages. Convert it to Markdown or plain text instead.',
+        encoding: 'PlainShelf cannot read the text encoding of this file ({encoding}). Save it as UTF-8, then import it again.',
+        unknown: 'This file could not be imported. Please try again.',
         allFailed: 'Import failed.',
         someFailed: {
           one: '{count} file failed.',

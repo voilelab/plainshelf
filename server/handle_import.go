@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/shelf"
 )
@@ -73,7 +74,7 @@ func validateImportFileHeader(header *multipart.FileHeader) (string, error) {
 	}
 	format, ok := importFormatOf(header.Filename)
 	if !ok {
-		return reject(unsupportedImportMessage)
+		return unsupportedImportMessage, util.Errorf("%w", errUnsupportedImport)
 	}
 	if !format.acceptsContentType(header.Header.Get("Content-Type")) {
 		return reject("book file content type must be " + format.mediaTypeHint)
@@ -87,7 +88,7 @@ func validateLocalImportPath(localPath string) (string, error) {
 		return "", util.NewError("book file path is required")
 	}
 	if _, ok := importFormatOf(cleanPath); !ok {
-		return "", util.NewError(unsupportedImportMessage)
+		return "", util.Errorf("%w", errUnsupportedImport)
 	}
 
 	info, err := os.Stat(cleanPath)
@@ -147,7 +148,7 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 	h.restartWriteTimeout(w, r)
 	if err != nil {
 		if isRequestBodyTooLarge(err) {
-			http.Error(w, bodyTooLargeMessage(maxFileImportSize), http.StatusRequestEntityTooLarge)
+			h.refuseTooLarge(w, r, maxFileImportSize, err)
 			return
 		}
 		http.Error(w, "invalid multipart form: "+err.Error(), http.StatusBadRequest)
@@ -164,13 +165,17 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 
 	if message, err := validateImportFileHeader(header); err != nil {
 		h.Warn("rejected import upload", "error", err)
+		if failure, ok := ImportFailureOf(err); ok {
+			h.writeImportFailure(w, r, http.StatusBadRequest, failure, message)
+			return
+		}
 		http.Error(w, message, http.StatusBadRequest)
 		return
 	}
 
 	format, _ := importFormatOf(header.Filename)
 	if header.Size > format.maxSize {
-		http.Error(w, bodyTooLargeMessage(format.maxSize), http.StatusRequestEntityTooLarge)
+		h.refuseTooLarge(w, r, format.maxSize, util.Errorf("%q is %d bytes", header.Filename, header.Size))
 		return
 	}
 
@@ -192,15 +197,27 @@ func (h *importHandlers) importBook(w http.ResponseWriter, r *http.Request) {
 	h.writeJSON(w, http.StatusCreated, newBookResponse(shelfData, book.GetMeta(), folderParts))
 }
 
+func (h *importHandlers) refuseTooLarge(w http.ResponseWriter, r *http.Request, limit int64, err error) {
+	h.Warn("rejected import upload: too large", "error", err)
+	h.writeImportFailure(w, r, http.StatusRequestEntityTooLarge, importTooLarge(limit), bodyTooLargeMessage(limit))
+}
+
+func (h *importHandlers) writeImportFailure(w http.ResponseWriter, r *http.Request, status int, failure ImportFailure, message string) {
+	h.writeJSON(w, status, apiErrorBody{Error: apiErrorDetail{
+		Code: failure.Code, Message: message, Incident: logutil.RequestIDFrom(r.Context()), Params: failure.Params,
+	}})
+}
+
 func (h *importHandlers) writeImportError(w http.ResponseWriter, r *http.Request, err error, label string) {
 	if refused, ok := errors.AsType[*importStrategyError](err); ok {
 		h.Warn("rejected import strategy", "error", err)
 		http.Error(w, refused.message, http.StatusBadRequest)
 		return
 	}
+	failure, _ := ImportFailureOf(err)
 	if unsupported, ok := errors.AsType[*util.UnsupportedEncodingError](err); ok {
 		h.Warn("rejected import upload: unsupported encoding", "error", err)
-		http.Error(w, "unsupported text encoding: "+unsupported.Encoding, http.StatusBadRequest)
+		h.writeImportFailure(w, r, http.StatusBadRequest, failure, "unsupported text encoding: "+unsupported.Encoding)
 		return
 	}
 	if errors.Is(err, errReEncodeImport) {
@@ -210,7 +227,7 @@ func (h *importHandlers) writeImportError(w http.ResponseWriter, r *http.Request
 	}
 	if _, ok := errors.AsType[*importInputError](err); ok {
 		h.Error("failed to import "+label, "error", err)
-		http.Error(w, "failed to import "+label+": "+err.Error(), http.StatusBadRequest)
+		h.writeImportFailure(w, r, http.StatusBadRequest, failure, "failed to import "+label+": "+err.Error())
 		return
 	}
 	h.writeErr(w, r, err, "failed to import "+label)

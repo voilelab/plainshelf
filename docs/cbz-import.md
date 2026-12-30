@@ -168,7 +168,8 @@ The importer rejects absolute paths, Windows drive paths, `..` path components,
 and symbolic links. No archive entry is extracted to its original path.
 
 If a limit, image check, or write fails, the import fails without publishing a
-partial book. The error identifies the failed check. Images are checked one at
+partial book. The import dialog says whether the file is damaged or over a limit,
+and the server log identifies the failed check. Images are checked one at
 a time in temporary storage before the book is published; temporary files are
 removed on success or failure.
 

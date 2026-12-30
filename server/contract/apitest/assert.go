@@ -131,6 +131,8 @@ type ErrorEnvelope struct {
 		Message  string   `json:"message"`
 		Incident string   `json:"incident"`
 		Entries  []string `json:"entries"`
+
+		Params map[string]string `json:"params"`
 	} `json:"error"`
 }
 

@@ -21,7 +21,7 @@ const (
 	MaxTotalImageBytes = 64 << 20
 )
 
-var errZipEntryTooLarge = errors.New("zip entry exceeds the maximum supported size")
+const errZipEntryTooLarge = util.LimitError("zip entry exceeds the maximum supported size")
 
 const ImageFolder = "assets"
 
@@ -161,7 +161,7 @@ func Parse(r io.ReaderAt, size int64, opts Options) (*Book, error) {
 
 		total += int64(len(data))
 		if total > maxTotalBytes {
-			return nil, util.NewError("epub content exceeds the maximum supported size")
+			return nil, util.Errorf("%w", util.LimitError("epub content exceeds the maximum supported size"))
 		}
 
 		docDir := path.Dir(docPath)

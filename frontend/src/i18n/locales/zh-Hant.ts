@@ -1896,6 +1896,12 @@ const zhHant = {
       errors: {
         noFiles: '請至少選擇一個書籍檔案。',
         unsupportedExtension: '無法匯入這種檔案。支援的類型：{extensions}。',
+        damaged: '檔案損壞或不是有效的 {format}。請重新下載或複製一份，再匯入新的檔案。',
+        tooLarge: '檔案超過 {limit_mb} MB 的匯入上限。請分割檔案，或改用較小的版本。',
+        contentTooLarge: '檔案的頁數或內容超過 PlainShelf 能匯入的上限。請分割成較小的檔案。',
+        notComic: '這個 EPUB 無法轉成漫畫頁面。請改成轉換為 Markdown 或純文字。',
+        encoding: 'PlainShelf 無法讀取這個檔案的文字編碼（{encoding}）。請另存成 UTF-8，再重新匯入。',
+        unknown: '無法匯入這個檔案，請再試一次。',
         allFailed: '匯入失敗。',
         someFailed: '有 {count} 個檔案失敗。',
         cancelled: '匯入已取消。'
