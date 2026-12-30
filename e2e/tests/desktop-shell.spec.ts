@@ -40,7 +40,7 @@ test('desktop shell stays engaged across in-app navigation, and its reader fills
       const content = page.locator('.reader-content');
       const position = page.locator('.reader-nav-center strong');
       await expect(content).toBeVisible();
-      await expect(position).toHaveText('1 / 4');
+      await expect(position).toHaveText('Chapter 1 / 4');
 
       const { innerHeight, contentBox, documentBox, textBottom } = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON() as DOMRect;
@@ -57,7 +57,7 @@ test('desktop shell stays engaged across in-app navigation, and its reader fills
       expect(blankY, 'the click must land below the text').toBeGreaterThan(textBottom);
 
       await page.mouse.click(contentBox.right - contentBox.width / 8, blankY);
-      await expect(position).toHaveText('2 / 4');
+      await expect(position).toHaveText('Chapter 2 / 4');
 
       const controls = page.locator('.reader-topbar');
       const toggle = page.getByRole('button', { name: 'Reading controls' });
@@ -82,9 +82,9 @@ test('desktop shell stays engaged across in-app navigation, and its reader fills
       await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(toggle).toBeFocused();
-      await expect(position).toHaveText('2 / 4');
+      await expect(position).toHaveText('Chapter 2 / 4');
       await page.mouse.click(contentBox.left + contentBox.width / 8, blankY);
-      await expect(position).toHaveText('1 / 4');
+      await expect(position).toHaveText('Chapter 1 / 4');
     });
   }
 });

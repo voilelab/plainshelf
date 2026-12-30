@@ -1484,6 +1484,7 @@ const zhHant = {
     chapterNavigation: '章節導覽',
     previousChapter: '上一章',
     nextChapter: '下一章',
+    chapterPosition: '第 {current} / {total} 章',
     actionsLabel: '閱讀器操作',
     decreaseFontSize: '縮小字體',
     increaseFontSize: '放大字體',
