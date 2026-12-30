@@ -280,6 +280,13 @@ describe('MobileReaderView chrome', () => {
 });
 
 describe('MobileReaderView chapter boundaries', () => {
+  it('shows the position as a chapter count', async () => {
+    const root = mount(1);
+    await openChrome(root);
+
+    expect(root.querySelector('.mobile-reader-chapter span')!.textContent).toBe('Chapter 2 / 2');
+  });
+
   it('turns the page when there is a page to turn to', async () => {
     window.localStorage.setItem(HINT_KEY, '1');
     const root = mount();

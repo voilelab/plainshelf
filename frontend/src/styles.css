@@ -356,7 +356,8 @@
   }
 }
 
-:root[data-palette='lavender'] {
+:root[data-palette='lavender'],
+:root[data-palette='lavender'] .source-editor-page {
   --bg: #f7f6fb;
   --bg-gradient: linear-gradient(180deg, #f4f2fa 0%, #fbfafd 100%);
   --surface: #ffffff;
@@ -519,6 +520,7 @@
     radial-gradient(circle at top, rgb(255 250 240 / 0.92), rgb(245 241 232 / 0.96) 42%),
     linear-gradient(180deg, #f7f2e7 0%, #efe7d7 100%);
   --reader-page: linear-gradient(180deg, #fffaf0 0%, #fdf8ed 100%);
+  --reader-margin-veil: rgb(255 250 240 / 0.42);
   --reader-paper-gradient: linear-gradient(180deg, rgb(255 251 242 / 0.98), rgb(253 248 237 / 0.94));
   --reader-paper: #fffdf7;
   --reader-surface-rgb: 255 251 242;
@@ -545,6 +547,7 @@
     radial-gradient(circle at top, rgb(244 233 208 / 0.92), rgb(236 222 192 / 0.96) 42%),
     linear-gradient(180deg, #eadcbe 0%, #e2d1ae 100%);
   --reader-page: linear-gradient(180deg, #f5e9cf 0%, #f1e3c5 100%);
+  --reader-margin-veil: rgb(245 233 207 / 0.46);
   --reader-paper-gradient: linear-gradient(180deg, rgb(246 236 213 / 0.98), rgb(243 231 205 / 0.94));
   --reader-paper: #f6ecd5;
   --reader-surface-rgb: 246 236 213;
@@ -566,6 +569,7 @@
 .reading-surface[data-reader-theme='dark'] {
   --reader-backdrop: linear-gradient(180deg, #121417 0%, #17191d 100%);
   --reader-page: linear-gradient(180deg, #1b1d21 0%, #181a1e 100%);
+  --reader-margin-veil: rgb(18 19 22 / 0.62);
   --reader-paper-gradient: linear-gradient(180deg, rgb(30 32 36 / 0.98), rgb(27 29 33 / 0.94));
   --reader-paper: #1e2024;
   --reader-surface-rgb: 40 43 48;
@@ -692,6 +696,31 @@ a {
   background: var(--danger);
   border-color: var(--danger);
   color: var(--on-accent);
+}
+
+.button.danger-quiet {
+  background: transparent;
+  color: var(--danger-text);
+}
+
+.button.danger-quiet:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.page-description {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0 0;
 }
 
 .input {

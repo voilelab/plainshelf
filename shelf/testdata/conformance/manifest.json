@@ -96,6 +96,10 @@
     {
       "name": "copied-source-folder",
       "covers": "A source folder copied by hand, so both meta.json files carry the ID of the first: each source is identified by its folder name, and current_source names the copy."
+    },
+    {
+      "name": "symbol-only-titles",
+      "covers": "Books whose titles hold no letters or digits, in the untitled.bookpkg and untitled-1.bookpkg folders the shelf gives them: both are listed and keep their own titles."
     }
   ]
 }

@@ -75,6 +75,38 @@
   flex: none;
 }
 
+.reader-page--margin-backdrop {
+  container-type: inline-size;
+}
+
+@container (min-width: 1000px) {
+  .reader-page--margin-backdrop .reader-stage {
+    background: var(--reader-margin-fill);
+  }
+
+  .reader-page--margin-backdrop .reader-main {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .reader-page--margin-backdrop .reader-main::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 886px;
+    margin-inline: auto;
+    background: var(--reader-page);
+    box-shadow: 0 0 40px rgb(var(--reader-shadow-rgb) / 0.4);
+  }
+
+  .reader-page--margin-backdrop .reader-corner {
+    box-sizing: border-box;
+    width: 886px;
+    margin-inline: auto;
+  }
+}
+
 .reader-toggle {
   position: absolute;
   z-index: 50;

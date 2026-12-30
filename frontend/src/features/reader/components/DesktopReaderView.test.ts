@@ -152,6 +152,18 @@ describe('DesktopReaderView controls', () => {
     await expectExpanded(toggle, true);
   });
 
+  it('names the chapter buttons and position', async () => {
+    const { host, props } = mountReader();
+    const labels = () => [...host.querySelectorAll('.reader-nav-button')].map((button) => button.textContent!.trim());
+
+    expect(labels()).toEqual(['Previous chapter', 'Next chapter']);
+    expect(host.querySelector('.reader-nav-center strong')!.textContent).toBe('Chapter 2 / 3');
+
+    Object.assign(props, { hasNextBook: true, currentSectionIndex: 2, currentSection: sections[2] });
+    await nextTick();
+    expect(labels()).toEqual(['Previous chapter', 'Next book']);
+  });
+
   it('keeps the progress bar with the controls', () => {
     const { host, controls, onJumpBack } = mountReader();
     expect(controls.contains(host.querySelector('[role="slider"]'))).toBe(true);

@@ -51,8 +51,8 @@ it did before the field existed.
 - once `book_cache_interval` (default one hour) has elapsed since the last
   export, the next time the shelf is read or written;
 - when the shelf is closed;
-- on demand, from **Settings → Shelves → Mobile book cache**, or `POST
-  /api/shelves/{shelf_id}/book-cache-exports`.
+- on demand, from **Settings → Shelves → Advanced settings → Mobile
+  book cache**, or `POST /api/shelves/{shelf_id}/book-cache-exports`.
 
 That manual export also forces a rescan, but it is not the way to ask for one:
 it exists to publish the file a phone reads, and it writes to the shelf. To make

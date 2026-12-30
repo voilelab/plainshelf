@@ -10,8 +10,8 @@
     />
 
     <header class="similar-page-header">
-      <h2 class="similar-page-title">{{ t('maintenance.similarContent') }}</h2>
-      <p class="similar-page-subtitle">{{ t('maintenance.similar.description') }}</p>
+      <h2 class="page-title">{{ t('maintenance.similarContent') }}</h2>
+      <p class="page-description">{{ t('maintenance.similar.description') }}</p>
     </header>
 
     <div v-if="showFingerprintBar" class="toolbar-bar similar-fingerprint-bar">
@@ -86,11 +86,13 @@
       <button type="button" class="button" @click="load">{{ t('common.retry') }}</button>
     </div>
 
-    <div v-else-if="visiblePairs.length === 0" class="similar-empty">
-      <div class="similar-empty-icon" aria-hidden="true">✨</div>
-      <p class="similar-empty-title">{{ t('maintenance.similar.empty') }}</p>
-      <p class="similar-empty-subtitle">{{ t('maintenance.similar.emptyHint') }}</p>
-    </div>
+    <EmptyState
+      v-else-if="visiblePairs.length === 0"
+      class="similar-empty"
+      icon="similar-content"
+      :title="t('maintenance.similar.empty')"
+      :description="t('maintenance.similar.emptyHint')"
+    />
 
     <div v-else class="similar-results">
       <p class="similar-result-count">{{ t('maintenance.similar.resultCount', { count: visiblePairs.length }) }}</p>
@@ -130,6 +132,7 @@ import { useI18n } from '@/i18n';
 import SimilarityFilterBar from '@/features/maintenance/components/SimilarityFilterBar.vue';
 import SimilarPairCard from '@/features/maintenance/components/SimilarPairCard.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import {
   DEFAULT_SIMILARITY_TIER,
   filterSimilarPairs,
@@ -347,30 +350,13 @@ onMounted(() => {
 
 <style scoped>
 .similar-page {
-  margin: 0 auto;
   max-width: 900px;
-  padding: 8px 0 24px;
+  padding-bottom: 24px;
   width: 100%;
 }
 
 .similar-page-header {
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-}
-
-.similar-page-title {
-  font-family: var(--font-display);
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.similar-page-subtitle {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 13px;
+  margin-bottom: 16px;
 }
 
 .similar-fingerprint-bar {
@@ -435,8 +421,9 @@ onMounted(() => {
   justify-self: start;
 }
 
+.similar-page > .loading,
 .similar-results {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 .similar-result-count {
@@ -448,36 +435,6 @@ onMounted(() => {
 .similar-pair-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.similar-empty {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  justify-content: center;
-  margin: 28px auto 8px;
-  max-width: 360px;
-  min-height: 150px;
-  padding: 6px 0;
-  text-align: center;
-}
-
-.similar-empty-icon {
-  font-size: 30px;
-  line-height: 1;
-}
-
-.similar-empty-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.similar-empty-subtitle {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
+  gap: 16px;
 }
 </style>

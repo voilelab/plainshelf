@@ -3,15 +3,13 @@ import { t } from '@/i18n';
 import { importExtensionList, importFormatOf } from '@/features/library/importFormats';
 import { connectionErrorKey } from '@/utils/connectionError';
 
-export const UNSUPPORTED_IMPORT_TYPE = 'IMPORT_UNSUPPORTED_TYPE';
-
 const REASON_KEYS: Record<string, string> = {
   IMPORT_FILE_DAMAGED: 'damaged',
   IMPORT_FILE_TOO_LARGE: 'tooLarge',
   IMPORT_CONTENT_TOO_LARGE: 'contentTooLarge',
   IMPORT_NOT_COMIC: 'notComic',
   IMPORT_UNSUPPORTED_ENCODING: 'encoding',
-  [UNSUPPORTED_IMPORT_TYPE]: 'unsupportedExtension'
+  IMPORT_UNSUPPORTED_TYPE: 'unsupportedExtension'
 };
 
 export function describeImportFailure(err: unknown, filename: string): string {

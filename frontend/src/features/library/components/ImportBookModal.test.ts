@@ -38,6 +38,7 @@ const { setLocale } = await import('@/i18n');
 const { default: ImportBookModal } = await import('./ImportBookModal.vue');
 
 let app: App | null = null;
+const onRead = vi.fn();
 
 async function flush(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve));
@@ -48,7 +49,7 @@ async function mount(droppedFiles: File[], localPaths: string[] = []): Promise<H
   const host = document.createElement('div');
   document.body.append(host);
   const state = reactive({ open: false });
-  app = createApp({ setup: () => () => h(ImportBookModal, { open: state.open, droppedFiles, localPaths }) });
+  app = createApp({ setup: () => () => h(ImportBookModal, { open: state.open, droppedFiles, localPaths, onRead }) });
   app.mount(host);
   state.open = true;
   await flush();
@@ -59,6 +60,19 @@ function file(name: string): File {
   return new File(['x'], name);
 }
 
+function submitButton(host: HTMLElement): HTMLButtonElement | null {
+  return host.querySelector<HTMLButtonElement>('button[type="submit"]');
+}
+
+async function submitForm(host: HTMLElement): Promise<void> {
+  host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
+  await flush();
+}
+
+function actionLabels(host: HTMLElement): (string | undefined)[] {
+  return [...host.querySelectorAll('.actions button')].map((button) => button.textContent?.trim());
+}
+
 function readingOf(host: HTMLElement, format: string): string {
   return host.querySelector(`[data-format="${format}"] [data-testid="reading-outcome"]`)?.textContent?.trim() ?? '';
 }
@@ -67,6 +81,7 @@ beforeEach(() => {
   mocks.filePickerMatchesByMime = false;
   mocks.mobileRuntime = false;
   setLocale('en');
+  onRead.mockReset();
   mocks.importBook.mockReset().mockResolvedValue({ id: 'book' });
   mocks.importBookFromLocalPath.mockReset().mockResolvedValue({ id: 'book' });
   mocks.getEpubImportStrategySetting.mockReset().mockResolvedValue({ preset: 'images', include_description: true });
@@ -133,15 +148,6 @@ describe('ImportBookModal format groups', () => {
     mocks.filePickerMatchesByMime = byMime;
     const accept = (await mount([])).querySelector('input')?.accept.split(',');
     expect(accept?.includes('application/octet-stream')).toBe(byMime);
-  });
-
-  it('refuses an unknown file with the supported types and creates no book', async () => {
-    const host = await mount([file('photo.bin')]);
-    expect(host.querySelector('[data-format="other"]')?.textContent).toContain('Not supported');
-    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
-    await flush();
-    expect(host.querySelector('.file-error')?.textContent).toMatch(/cannot be imported.*\.azw3/);
-    expect(mocks.importBook).not.toHaveBeenCalled();
   });
 
   it('shows no EPUB choice without an EPUB', async () => {
@@ -235,20 +241,65 @@ describe('ImportBookModal submit', () => {
     await flush();
     expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['a.txt', 'b.txt', 'b.txt']);
   });
+});
 
-  it.each([[['a.txt', 'b.zip']], [['b.zip']]])('offers only Done once %j leaves unsupported files', async (names) => {
+describe('ImportBookModal unsupported files', () => {
+  it.each([
+    ['en', 'Not supported, will not be imported', 'Supported types: .epub'],
+    ['zh-Hant', '不支援，不會匯入', '支援的格式：.epub']
+  ] as const)('marks them in %s and cannot send them alone', async (locale, title, supported) => {
+    setLocale(locale);
+    const host = await mount([file('photo.bin')]);
+    const group = host.querySelector('[data-format="other"]');
+    expect(group?.querySelector('.format-badge')?.textContent).toBe(title);
+    expect(group?.textContent).toContain(supported);
+    expect(submitButton(host)?.disabled).toBe(true);
+
+    await submitForm(host);
+    expect(mocks.importBook).not.toHaveBeenCalled();
+  });
+
+  it('imports only the supported files and names the skipped ones', async () => {
+    const host = await mount([file('a.txt'), file('b.zip'), file('c.bin')]);
+    expect(submitButton(host)?.disabled).toBe(false);
+
+    await submitForm(host);
+    expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['a.txt']);
+    expect(host.querySelector('.success')?.textContent).toBe('Imported 1 book.');
+    expect(host.querySelector('[data-testid="import-notice"]')?.textContent).toBe('Skipped 2 unsupported files: b.zip, c.bin');
+    expect(actionLabels(host)).toEqual(['Done', 'Start reading']);
+  });
+
+  it('waits for Import when a desktop path is unsupported', async () => {
+    const host = await mount([], ['/books/a.txt', '/books/b.zip']);
+    expect(mocks.importBookFromLocalPath).not.toHaveBeenCalled();
+
+    submitButton(host)?.click();
+    await flush();
+    expect(mocks.importBookFromLocalPath.mock.calls.map(([path]) => path)).toEqual(['/books/a.txt']);
+  });
+});
+
+describe('ImportBookModal start reading', () => {
+  it('opens the only imported book', async () => {
+    mocks.importBook.mockResolvedValue({ id: 'solo', format: 'txt' });
+    const host = await mount([file('a.txt')]);
+    await submitForm(host);
+    expect(actionLabels(host)).toEqual(['Done', 'Start reading']);
+
+    host.querySelector<HTMLButtonElement>('.actions .primary')?.click();
+    expect(onRead).toHaveBeenCalledExactlyOnceWith('solo');
+  });
+
+  it.each([
+    [['a.txt', 'b.txt'], 'txt'],
+    [['a.mobi'], undefined],
+    [['a.fb2'], 'file']
+  ])('offers only Done after %j imported as %s', async (names, format) => {
+    mocks.importBook.mockResolvedValue({ id: 'book', format });
     const host = await mount(names.map(file));
-    const form = host.querySelector<HTMLFormElement>('form.import-form');
-    form?.requestSubmit();
-    await flush();
-
-    expect(host.querySelector('button[type="submit"]')).toBeNull();
-    expect(host.querySelector('.actions')?.textContent?.trim()).toBe('Done');
-    expect(host.querySelector('.file-error')).not.toBeNull();
-
-    form?.requestSubmit();
-    await flush();
-    expect(mocks.importBook).toHaveBeenCalledTimes(names.length - 1);
+    await submitForm(host);
+    expect(actionLabels(host)).toEqual(['Done']);
   });
 });
 

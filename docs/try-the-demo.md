@@ -22,6 +22,8 @@ have:
 - **Export shelf** downloads the whole shelf as a zip.
 - **Import shelf…** replaces the whole shelf with a zip.
 
+The bar uses the interface language chosen in **Settings → General**.
+
 The bar also reminds you that the shelf is kept only in this browser, and warns
 when the browser cannot keep it at all. On a first visit it offers to ask the
 browser to keep the shelf ([below](#ask-the-browser-to-keep-it)).

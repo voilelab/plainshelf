@@ -88,9 +88,31 @@ describe('useImportBook', () => {
   it.each(['a.zip', 'a.doc', 'a.docm', 'a.html'])('never sends %s', async (name) => {
     const book = useImportBook();
     book.setBookFiles([bookFile(name)]);
-    const result = await book.submitFiles('/');
-    expect(result?.failedCount).toBe(1);
+    expect(book.files.value).toEqual([]);
+    expect(book.skippedFiles.value).toEqual([name]);
+    await expect(book.submitFiles('/')).resolves.toBeNull();
     expect(mocks.importBook).not.toHaveBeenCalled();
+  });
+
+  it('never sends an unsupported desktop path', async () => {
+    mocks.importBookFromLocalPath.mockResolvedValue({ id: 'a' });
+    const book = useImportBook();
+    const result = await book.submitLocalPaths(['/books/a.zip', '/books/b.txt'], '/');
+    expect(mocks.importBookFromLocalPath.mock.calls.map(([path]) => path)).toEqual(['/books/b.txt']);
+    expect(result).toMatchObject({ total: 1, successCount: 1, failedCount: 0 });
+    expect(book.notice.value).toBe('libraryForms.importBook.results.skipped a.zip');
+  });
+
+  it('keeps the running batch when submitted again', async () => {
+    let finish!: (value: { id: string }) => void;
+    mocks.importBook.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const book = useImportBook();
+    book.setBookFiles([bookFile('a.txt')]);
+    const done = book.submitFiles('/');
+    await expect(book.submitFiles('/')).resolves.toBeNull();
+    expect(book.files.value[0].status).toBe('importing');
+    finish({ id: 'a' });
+    expect((await done)?.successCount).toBe(1);
   });
 
   it('advances the N / M progress as each file finishes', async () => {

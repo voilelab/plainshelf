@@ -77,6 +77,32 @@ func TestCreateTempDir(t *testing.T) {
 	}
 }
 
+func TestTitleToFolderName(t *testing.T) {
+	tests := []struct {
+		title     string
+		collision int
+		want      string
+	}{
+		{"", 0, "untitled.bookpkg"},
+		{"!!!", 0, "untitled.bookpkg"},
+		{"……", 0, "untitled.bookpkg"},
+		{"🔥", 0, "untitled.bookpkg"},
+		{"!!!", 1, "untitled-1.bookpkg"},
+		{"🔥", 2, "untitled-2.bookpkg"},
+		{"Same Title", 0, "same-title.bookpkg"},
+		{"Same Title", 1, "same-title-1.bookpkg"},
+		{"哈囉 世界", 0, "哈囉-世界.bookpkg"},
+		{"Vol. 1!!!", 0, "vol-1.bookpkg"},
+		{"Vol. 1!!!", 2, "vol-1-2.bookpkg"},
+		{"...hidden", 0, "hidden.bookpkg"},
+	}
+	for _, tt := range tests {
+		if got := titleToFolderName(tt.title, tt.collision); got != tt.want {
+			t.Errorf("titleToFolderName(%q, %d) = %q, want %q", tt.title, tt.collision, got, tt.want)
+		}
+	}
+}
+
 func testdataFS(t *testing.T) fsutil.FS {
 	t.Helper()
 

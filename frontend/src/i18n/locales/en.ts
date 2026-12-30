@@ -663,7 +663,9 @@ const en = {
       title: 'Shelves',
       loadFailed: 'Failed to load shelves',
       empty: 'No shelves configured.',
-      serverManaged: 'Shelves are managed by the server configuration.',
+      serverManaged:
+        "Shelves are managed by the server configuration. To add one, edit the server's config file, then restart the server.",
+      serverManagedLink: 'How to add a shelf',
       name: 'Name',
       idColumn: 'ID',
       remove: 'Delete',
@@ -1550,8 +1552,9 @@ const en = {
     controlsHint: 'Click the center for controls, or press Tab, then Enter',
     pagedControlsHint: 'Click the center for controls, or press Tab, then Enter · Click the sides to turn pages',
     chapterNavigation: 'Chapter navigation',
-    previousChapter: 'Prev',
-    nextChapter: 'Next',
+    previousChapter: 'Previous chapter',
+    nextChapter: 'Next chapter',
+    chapterPosition: 'Chapter {current} / {total}',
     actionsLabel: 'Reader actions',
     decreaseFontSize: 'Decrease font size',
     increaseFontSize: 'Increase font size',
@@ -1610,6 +1613,11 @@ const en = {
           label: 'Alignment',
           options: { start: 'Left', justify: 'Justified' }
         }
+      },
+      marginBackdrop: {
+        label: 'Show the shelf background beside the page',
+        wideOnly: 'Shows when the window is wide enough to leave room beside the page.',
+        chooseFirst: 'First choose a shelf background from the ⋯ menu of the library page.'
       },
       pageTurnHeading: 'Page turns',
       pageTurnLabel: 'Animate page turns',
@@ -1934,6 +1942,7 @@ const en = {
     importBook: {
       title: 'Import Book',
       done: 'Done',
+      startReading: 'Start reading',
       closeLabel: 'Close import dialog',
       description:
         'Upload a TXT, Markdown, EPUB, FB2, CBZ or PDF file to create a new book entry, or drag-and-drop files here. Kindle, KEPUB, CBR, CB7, CBT, DJVU and DOCX files are only kept: you can download them again, but not read them in PlainShelf.',
@@ -1949,16 +1958,18 @@ const en = {
         original: 'Original',
         reading: 'Read as',
         kept: 'Kept unchanged',
-        asText: 'Saved as UTF-8 text',
-        unsupported: 'Not supported',
-        other: 'Other',
+        asText: 'Saved as text',
         originalOnly: 'Kept only',
         notReadable: 'Cannot be read in PlainShelf, only downloaded',
         readDirectly: 'Read directly',
         toPages: 'Comic pages',
         toPagesOrMarkdown: 'Comic pages, or Markdown when it has none',
-        toMarkdown: 'Markdown (chapter headings)',
+        toMarkdown: 'Text with its chapters (Markdown)',
         toPlain: 'Plain text'
+      },
+      skipped: {
+        title: 'Not supported, will not be imported',
+        supported: 'Supported types: {extensions}'
       },
       convertTo: 'Convert to',
       presetMarkdown: 'Markdown (chapter headings)',
@@ -2003,6 +2014,10 @@ const en = {
       },
       results: {
         one: 'Imported 1 book.',
+        skipped: {
+          one: 'Skipped {count} unsupported file: {files}',
+          other: 'Skipped {count} unsupported files: {files}'
+        },
         notConverted: {
           one: '{count} file could not be converted, so only the original was kept: {files}. The book page says why.',
           other: '{count} files could not be converted, so only the originals were kept: {files}. Each book page says why.'

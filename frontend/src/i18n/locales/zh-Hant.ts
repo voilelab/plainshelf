@@ -317,7 +317,7 @@ const zhHant = {
       description: '匯入第一本書就能開始使用。PlainShelf 會把書存進你的書架資料夾。',
       readOnlyDescription: '這個書架還沒有書。',
       import: '匯入書籍',
-      docs: '閱讀新手指南',
+      docs: '閱讀新手指南（英文）',
       pathLabel: '書架資料夾：',
       openFolderLabel: '開啟書架資料夾'
     },
@@ -631,7 +631,8 @@ const zhHant = {
       title: '書架',
       loadFailed: '載入書架失敗',
       empty: '尚未設定書架。',
-      serverManaged: '書架由伺服器設定管理。',
+      serverManaged: '書架由伺服器設定管理。要新增書架，請修改伺服器的設定檔，再重新啟動伺服器。',
+      serverManagedLink: '如何新增書架',
       name: '名稱',
       idColumn: 'ID',
       remove: '刪除',
@@ -1484,6 +1485,7 @@ const zhHant = {
     chapterNavigation: '章節導覽',
     previousChapter: '上一章',
     nextChapter: '下一章',
+    chapterPosition: '第 {current} / {total} 章',
     actionsLabel: '閱讀器操作',
     decreaseFontSize: '縮小字體',
     increaseFontSize: '放大字體',
@@ -1542,6 +1544,11 @@ const zhHant = {
           label: '對齊',
           options: { start: '靠左', justify: '左右對齊' }
         }
+      },
+      marginBackdrop: {
+        label: '頁邊顯示書架背景',
+        wideOnly: '視窗夠寬、紙張兩側有空間時才會顯示。',
+        chooseFirst: '請先到書庫頁的「⋯」選單設定書架背景。'
       },
       pageTurnHeading: '翻頁',
       pageTurnLabel: '翻頁動畫',
@@ -1848,6 +1855,7 @@ const zhHant = {
     importBook: {
       title: '匯入書籍',
       done: '完成',
+      startReading: '開始閱讀',
       closeLabel: '關閉匯入對話框',
       description: '上傳 TXT、Markdown、EPUB、FB2、CBZ 或 PDF 檔案來建立新書，也可以把檔案拖曳到這裡。Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
       descriptionMobile: '選擇 TXT、Markdown、EPUB、FB2、CBZ 或 PDF 檔案來建立新書。Kindle、KEPUB、CBR、CB7、CBT、DJVU 與 DOCX 檔案只保存原檔：可以再下載，但不能在 PlainShelf 閱讀。',
@@ -1858,16 +1866,18 @@ const zhHant = {
         original: '原檔',
         reading: '閱讀版',
         kept: '原封不動保留',
-        asText: '存成 UTF-8 文字',
-        unsupported: '不支援',
-        other: '其他',
+        asText: '存成文字',
         originalOnly: '只保存',
         notReadable: '不能在 PlainShelf 閱讀，只能下載',
         readDirectly: '直接閱讀',
         toPages: '漫畫頁面',
         toPagesOrMarkdown: '漫畫頁面；沒有頁面圖片時改用 Markdown',
-        toMarkdown: 'Markdown（章節標題）',
+        toMarkdown: '保留章節的文字（Markdown）',
         toPlain: '純文字'
+      },
+      skipped: {
+        title: '不支援，不會匯入',
+        supported: '支援的格式：{extensions}'
       },
       convertTo: '轉換成',
       presetMarkdown: 'Markdown（章節標題）',
@@ -1908,6 +1918,7 @@ const zhHant = {
       },
       results: {
         one: '已匯入 1 本書。',
+        skipped: '略過 {count} 個不支援的檔案：{files}',
         notConverted: '有 {count} 個檔案無法轉換，只保存了原檔：{files}。原因寫在書籍頁面。',
         many: '已匯入 {count} 本書。',
         partial: '已匯入 {count} 本書，共 {total} 本。'

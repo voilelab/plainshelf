@@ -1,3 +1,4 @@
+import { promises as fs } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { useServer } from './support/server';
 import { importBookAs, helloFixturePath, helloMarkdownFixturePath, safeHtmlMarkdownFixturePath } from './support/books';
@@ -5,7 +6,7 @@ import { openReaderTab } from './support/reader';
 
 const getServer = useServer();
 
-test('should import text and markdown books and render each format', { tag: '@smoke' }, async ({ page }) => {
+test('should import text and markdown books, render each format, and start reading straight from the import dialog', { tag: '@smoke' }, async ({ page }) => {
   const { baseUrl } = getServer();
   for (const item of [
     { path: helloFixturePath, title: 'import-txt-render', markdown: false },
@@ -27,6 +28,23 @@ test('should import text and markdown books and render each format', { tag: '@sm
     }
     await reader.close();
   }
+
+  await page.evaluate(() => localStorage.setItem('reader-launch-mode', 'in-window'));
+  await page.goto(`${baseUrl}/books?import=1`);
+  const dialog = page.getByRole('dialog', { name: 'Import Book' });
+  await dialog.locator('input[type="file"]').setInputFiles([
+    { name: 'hello.txt', mimeType: 'text/plain', buffer: await fs.readFile(helloFixturePath) },
+    { name: 'photo.bin', mimeType: 'application/octet-stream', buffer: Buffer.from('x') }
+  ]);
+  await expect(dialog.getByText('Not supported, will not be imported')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(dialog.getByText('Skipped 1 unsupported file: photo.bin')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Start reading' }).click();
+  await expect(page).toHaveURL(/\/reader\/[^/]+$/);
+  await expect(page.getByText('Hello from PlainShelf E2E.')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/books(?!.*import=1)/);
+  await expect(dialog).not.toBeVisible();
 });
 
 test('should render allow-listed HTML without executing or loading active content', { tag: '@smoke' }, async ({ page }) => {

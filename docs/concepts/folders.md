@@ -50,6 +50,9 @@ appears after the next shelf scan. See
   directory.
 - Moving a book between folders does not change its ID, so reading progress and
   bookmarks follow it.
+- When the destination already holds a book directory of the same name, the moved
+  book's directory gets a number, such as `dune-1.bookpkg`. Its title does not
+  change.
 
 ## Folder metadata
 
@@ -206,9 +209,10 @@ applies it, the Android client reading it from pCloud included. A hand edit is
 read when the shelf is opened, so restart the server after making one.
 
 You can also edit the list without touching the file: **Settings → Shelves →
-Skipped directories**, in the web app and the desktop app, shows the list in
-effect for the selected shelf. A save there applies at once, with no restart.
-The page warns when your list leaves out a default, and **Use the defaults**
+Advanced settings → Skipped directories**, in the web app and the desktop app,
+shows the list in effect for the selected shelf. A save there applies at once, with no restart.
+The page warns when your list leaves out a default, even while **Advanced
+settings** is collapsed, and **Use the defaults**
 removes the shelf's own list rather than writing the default names into it, so
 the shelf keeps following the defaults a later version may add. A read-only
 shelf shows its list without a way to change it. See

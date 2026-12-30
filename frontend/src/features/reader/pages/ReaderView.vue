@@ -188,6 +188,7 @@
     :open="isFontModalOpen"
     :font-family="fontFamily"
     :theme="theme"
+    :offer-margin-backdrop="!isMobileReader && !isReaderRuntime()"
     @close="closeFontModal"
     @select="setFontFamily"
     @select-theme="setTheme"

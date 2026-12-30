@@ -144,7 +144,7 @@ test('drives the mobile reader with real touch gestures and layout settings', as
 
   await dispatchTouchGesture(mobileReader, [center, center]);
   await expect(mobileReader.locator('.mobile-reader-toolbar')).toBeVisible();
-  await expect(mobileReader.getByText('1 / 3')).toBeVisible();
+  await expect(mobileReader.getByText('Chapter 1 / 3', { exact: true })).toBeVisible();
   await expect(mobileReader.getByText(epubFixtureDescription)).toBeVisible();
 
   await dispatchTouchGesture(mobileReader, [
@@ -152,7 +152,7 @@ test('drives the mobile reader with real touch gestures and layout settings', as
     { x: box!.x + box!.width * 0.5, y: center.y + 4 },
     { x: box!.x + box!.width * 0.2, y: center.y + 6 }
   ], 2);
-  await expect(mobileReader.getByText('2 / 3')).toBeVisible();
+  await expect(mobileReader.getByText('Chapter 2 / 3', { exact: true })).toBeVisible();
   await expect(mobileReader.getByRole('heading', { name: epubFixtureChapters[0] })).toBeVisible();
 
   await dispatchTouchGesture(mobileReader, [
@@ -160,7 +160,7 @@ test('drives the mobile reader with real touch gestures and layout settings', as
     { x: box!.x + box!.width * 0.5, y: center.y },
     { x: box!.x + box!.width * 0.8, y: center.y }
   ], 3);
-  await expect(mobileReader.getByText('1 / 3')).toBeVisible();
+  await expect(mobileReader.getByText('Chapter 1 / 3', { exact: true })).toBeVisible();
   await expect(mobileReader.getByText(epubFixtureDescription)).toBeVisible();
 
   await reader.close();

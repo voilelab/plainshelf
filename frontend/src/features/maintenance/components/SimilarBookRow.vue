@@ -41,7 +41,7 @@
       <button
         v-if="canDelete"
         type="button"
-        class="button danger similar-delete"
+        class="button danger-quiet similar-delete"
         :disabled="disabled || deleting"
         :aria-label="t('maintenance.duplicates.deleteLabel', { title: book.title || t('maintenance.duplicates.untitledBook') })"
         @click="emit('requestDelete')"
@@ -110,16 +110,14 @@ const addedLabel = computed(() => formatDateLabel(props.book.created_at));
 <style scoped>
 .similar-book-row {
   align-items: start;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border-top: 1px solid var(--border);
   display: grid;
   gap: 12px;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  padding: 10px 12px;
+  padding: 12px 16px;
 }
 
 .similar-book-row.is-more-complete {
-  border-color: var(--accent);
   background: var(--accent-soft);
 }
 
@@ -195,8 +193,8 @@ const addedLabel = computed(() => formatDateLabel(props.book.created_at));
 }
 
 .similar-actions {
+  align-self: center;
   display: flex;
-  flex-direction: column;
   gap: 8px;
 }
 
@@ -213,7 +211,6 @@ const addedLabel = computed(() => formatDateLabel(props.book.created_at));
 
   .similar-actions {
     grid-column: 1 / -1;
-    flex-direction: row;
     justify-self: end;
   }
 }

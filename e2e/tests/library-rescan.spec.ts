@@ -2,8 +2,9 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { startServer } from './support/server';
-import { importHelloBook } from './support/books';
+import { importBookAs, importHelloBook } from './support/books';
 import { failNextScan } from './support/incident';
+import { openReaderTab, showReaderControls } from './support/reader';
 
 async function writeBookIntoShelf(
   shelfDir: string,
@@ -48,7 +49,62 @@ async function expectLibraryHeaderFits1024(page: Page): Promise<void> {
   await page.getByRole('searchbox').fill('');
 }
 
-test('library toolbar menu rescans the shelf and opens the background picker', async ({ page }) => {
+async function openLongBook(page: Page, dir: string): Promise<Page> {
+  const longBook = path.join(dir, 'long.txt');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(longBook, Array.from({ length: 200 }, (_, i) => `Paragraph ${i + 1}.`).join('\n\n'));
+  await importBookAs(page, longBook, 'margin-book');
+  await page.locator('.book-card-view').getByRole('heading', { name: 'margin-book', exact: true }).click();
+  const reader = await openReaderTab(page, () => page.getByRole('button', { name: 'Start reading' }).click());
+  await reader.setViewportSize({ width: 1440, height: 900 });
+  await expect(reader.getByText('Paragraph 1.', { exact: true })).toBeVisible();
+  return reader;
+}
+
+async function expectBackdropBesidePage(reader: Page): Promise<void> {
+  const margin = { x: 60, y: 450 };
+  const none = 'rgba(0, 0, 0, 0)';
+  const sage = 'rgb(223, 233, 223)';
+  const fill = () => reader.locator('.reader-stage').evaluate((stage) => getComputedStyle(stage).backgroundColor);
+  const scrollTop = () => reader.locator('.reader-content').evaluate((content) => content.scrollTop);
+
+  await reader.mouse.move(margin.x, margin.y);
+  await reader.mouse.wheel(0, 600);
+  await expect.poll(scrollTop).toBeGreaterThan(300);
+  const before = await scrollTop();
+
+  await showReaderControls(reader);
+  await reader.getByRole('button', { name: 'Choose reading font, theme and layout' }).click();
+  const toggle = reader.getByRole('switch', { name: 'Show the shelf background beside the page' });
+  await expect(toggle).not.toBeChecked();
+  expect(await fill()).toBe(none);
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  expect(await fill()).toBe(sage);
+  await reader.getByRole('button', { name: 'Done' }).click();
+  expect(await scrollTop(), 'switching keeps the reading position').toBe(before);
+
+  await reader.mouse.move(margin.x, margin.y);
+  await reader.mouse.wheel(0, 600);
+  await expect.poll(scrollTop, 'the wheel works over the margin').toBeGreaterThan(before + 300);
+
+  await reader.evaluate(() => {
+    localStorage.setItem('reader-reading-mode', 'pages');
+    localStorage.setItem('reader-desktop-controls-hint-seen', '1');
+  });
+  await reader.reload();
+  await expect(reader.locator('.reader-content--paged')).toBeVisible();
+  expect(await fill()).toBe(sage);
+  await expect.poll(scrollTop).toBeGreaterThan(300);
+  const paged = await scrollTop();
+  await reader.mouse.click(margin.x, margin.y);
+  await expect.poll(scrollTop, 'a click on the margin turns the page').toBeLessThan(paged);
+
+  await reader.setViewportSize({ width: 960, height: 900 });
+  expect(await fill()).toBe(none);
+}
+
+test('library toolbar menu rescans the shelf and picks a background the reader shows beside the page', async ({ page }, testInfo) => {
   const server = await startServer();
 
   try {
@@ -125,7 +181,13 @@ test('library toolbar menu rescans the shelf and opens the background picker', a
     await expect(menu.getByRole('menuitem')).toHaveText(['Update book list', 'Shelf background']);
 
     await menu.getByRole('menuitem', { name: 'Shelf background' }).click();
-    await expect(page.getByRole('dialog', { name: 'Shelf background' })).toBeVisible();
+    const picker = page.getByRole('dialog', { name: 'Shelf background' });
+    await picker.getByRole('radio', { name: 'Sage' }).click();
+    await expect(picker.getByRole('radio', { name: 'Sage' })).toBeChecked();
+    await picker.getByRole('button', { name: 'Done' }).click();
+    await expect(picker).toHaveCount(0);
+
+    await expectBackdropBesidePage(await openLongBook(page, testInfo.outputDir));
   } finally {
     await server.dispose();
   }
