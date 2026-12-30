@@ -90,7 +90,7 @@ const entries = computed(() => {
 }
 
 .tag-chip {
-  color: var(--accent);
+  color: var(--content-link, var(--accent));
   cursor: pointer;
   font-weight: 600;
   line-height: 1.2;

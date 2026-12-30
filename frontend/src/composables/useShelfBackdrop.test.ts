@@ -4,6 +4,7 @@ import type { ShelfBackdrop, createShelfBackdropStorage } from '@/storage/shelfB
 
 const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
+const SIDEBAR = { placement: 'sidebar', strength: 90 } as const;
 const stored = new Map<string, ShelfBackdrop>();
 const failNextSet = { error: null as unknown };
 
@@ -67,13 +68,13 @@ describe('useShelfBackdrop', () => {
 
     await setColor('sage');
 
-    expect(stored.get('shelf-a')).toEqual({ kind: 'color', swatch: 'sage' });
+    expect(stored.get('shelf-a')).toEqual({ kind: 'color', swatch: 'sage', ...SIDEBAR });
     expect(layoutClass.value).toBe('shelf-backdrop-color');
     expect(layoutStyle.value).toEqual({ '--shelf-backdrop-color': 'var(--shelf-backdrop-sage)' });
   });
 
   it('applies the other shelf backdrop as soon as the shelf changes', async () => {
-    stored.set('shelf-b', { kind: 'color', swatch: 'rose' });
+    stored.set('shelf-b', { kind: 'color', swatch: 'rose', ...SIDEBAR });
     const { setColor, selectedShelfID, layoutStyle, layoutClass } = await setup();
     await setColor('sky');
 
@@ -87,7 +88,7 @@ describe('useShelfBackdrop', () => {
   });
 
   it('reads the stored backdrop back after a reload', async () => {
-    stored.set('shelf-a', { kind: 'color', swatch: 'slate' });
+    stored.set('shelf-a', { kind: 'color', swatch: 'slate', ...SIDEBAR });
 
     const { layoutStyle } = await setup();
 
@@ -131,12 +132,12 @@ describe('useShelfBackdrop', () => {
 
     await expect(setImage(png())).rejects.toThrow('no room left');
 
-    expect(stored.get('shelf-a')).toEqual({ kind: 'color', swatch: 'sky' });
+    expect(stored.get('shelf-a')).toEqual({ kind: 'color', swatch: 'sky', ...SIDEBAR });
     expect(layoutStyle.value).toEqual({ '--shelf-backdrop-color': 'var(--shelf-backdrop-sky)' });
   });
 
   it('keeps following the shelf after the first component using it unmounts', async () => {
-    stored.set('shelf-b', { kind: 'color', swatch: 'rose' });
+    stored.set('shelf-b', { kind: 'color', swatch: 'rose', ...SIDEBAR });
     vi.resetModules();
     const { createApp, defineComponent, h } = await import('vue');
     const { useShelvesStore } = await import('@/composables/useShelvesStore');
@@ -151,6 +152,92 @@ describe('useShelfBackdrop', () => {
     await flushPromises();
 
     expect(useShelfBackdrop().layoutStyle.value).toEqual({ '--shelf-backdrop-color': 'var(--shelf-backdrop-rose)' });
+  });
+
+  it('leaves the pages alone while the backdrop is only in the sidebar', async () => {
+    const { setColor, contentClass } = await setup();
+
+    await setColor('sage');
+
+    expect(contentClass.value).toBe('');
+  });
+
+  it('moves the backdrop from the sidebar to the pages', async () => {
+    const { setColor, setPlacement, layoutClass, contentClass, layoutStyle } = await setup();
+    await setColor('sage');
+
+    await setPlacement('content');
+
+    expect(stored.get('shelf-a')).toEqual({ kind: 'color', swatch: 'sage', placement: 'content', strength: 90 });
+    expect(layoutClass.value).toBe('');
+    expect(contentClass.value).toBe('shelf-backdrop-content');
+    expect(layoutStyle.value).toMatchObject({
+      '--content-backdrop-fill': 'var(--shelf-backdrop-sage)',
+      '--content-backdrop-opacity': '0.9'
+    });
+  });
+
+  it('shows the backdrop in both places', async () => {
+    stored.set('shelf-a', { kind: 'color', swatch: 'sky', placement: 'both', strength: 50 });
+
+    const { layoutClass, contentClass } = await setup();
+
+    expect(layoutClass.value).toBe('shelf-backdrop-color');
+    expect(contentClass.value).toBe('shelf-backdrop-content');
+  });
+
+  it('limits an image to the strength text stays readable at', async () => {
+    const { setImage, setPlacement, setStrength, layoutStyle } = await setup();
+    await setImage(png());
+    await setPlacement('content');
+
+    await setStrength(100);
+
+    expect(layoutStyle.value).toMatchObject({
+      '--content-backdrop-fill': 'url("blob:backdrop-1") center / cover no-repeat',
+      '--content-backdrop-opacity': 'calc(1 * var(--content-backdrop-image-max))'
+    });
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('previews a strength without storing it', async () => {
+    const { setColor, previewStrength, current } = await setup();
+    await setColor('sage');
+
+    previewStrength(20);
+
+    expect(current.value?.strength).toBe(20);
+    expect(stored.get('shelf-a')?.strength).toBe(90);
+  });
+
+  it('keeps placement and strength when another background is picked', async () => {
+    stored.set('shelf-a', { kind: 'color', swatch: 'sky', placement: 'both', strength: 30 });
+    const { setColor } = await setup();
+
+    await setColor('rose');
+
+    expect(stored.get('shelf-a')).toEqual({ kind: 'color', swatch: 'rose', placement: 'both', strength: 30 });
+  });
+
+  it('returns to the stored placement when saving a new one fails', async () => {
+    const { setColor, setPlacement, current } = await setup();
+    await setColor('sky');
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    failNextSet.error = new Error('disk');
+
+    await expect(setPlacement('both')).rejects.toThrow('Could not save');
+
+    expect(current.value?.placement).toBe('sidebar');
+  });
+
+  it('forgets placement and strength when cleared', async () => {
+    stored.set('shelf-a', { kind: 'color', swatch: 'sky', placement: 'both', strength: 30 });
+    const { clear, setColor } = await setup();
+
+    await clear();
+    await setColor('sky');
+
+    expect(stored.get('shelf-a')).toEqual({ kind: 'color', swatch: 'sky', ...SIDEBAR });
   });
 
   it('clears back to the default look', async () => {

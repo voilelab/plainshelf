@@ -1,26 +1,34 @@
-import { computed, effectScope, ref, watch, type CSSProperties } from 'vue';
+import { computed, effectScope, shallowRef, watch, type CSSProperties } from 'vue';
 import { useShelvesStore } from '@/composables/useShelvesStore';
-import { createShelfBackdropStorage, type ShelfBackdrop, type ShelfBackdropSwatch } from '@/storage/shelfBackdrops';
+import {
+  DEFAULT_SHELF_BACKDROP_DISPLAY,
+  createShelfBackdropStorage,
+  type ShelfBackdrop,
+  type ShelfBackdropDisplay,
+  type ShelfBackdropFill,
+  type ShelfBackdropPlacement,
+  type ShelfBackdropSwatch
+} from '@/storage/shelfBackdrops';
 import { t } from '@/i18n';
 
 export const SHELF_BACKDROP_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
-type ShownBackdrop = { kind: 'color'; swatch: ShelfBackdropSwatch } | { kind: 'image'; url: string };
+type ShownBackdrop = ShelfBackdrop & { url?: string };
 
 const storage = createShelfBackdropStorage();
-const shown = ref<ShownBackdrop | null>(null);
+const shown = shallowRef<ShownBackdrop | null>(null);
 let loadSeq = 0;
 let started = false;
 
 function show(backdrop: ShelfBackdrop | null): void {
-  if (shown.value?.kind === 'image') URL.revokeObjectURL(shown.value.url);
-  if (!backdrop) {
-    shown.value = null;
-  } else if (backdrop.kind === 'color') {
-    shown.value = backdrop;
-  } else {
-    shown.value = { kind: 'image', url: URL.createObjectURL(backdrop.image) };
+  const previous = shown.value;
+  if (previous?.kind === 'image' && backdrop?.kind === 'image' && previous.image === backdrop.image) {
+    shown.value = { ...backdrop, url: previous.url };
+    return;
   }
+  if (previous?.url) URL.revokeObjectURL(previous.url);
+  shown.value =
+    backdrop?.kind === 'image' ? { ...backdrop, url: URL.createObjectURL(backdrop.image) } : backdrop;
 }
 
 async function load(shelfID: string): Promise<void> {
@@ -59,24 +67,63 @@ async function save(backdrop: ShelfBackdrop | null): Promise<void> {
       throw new Error(t('library.backdrop.tooLarge', { max: SHELF_BACKDROP_MAX_IMAGE_BYTES / 1024 / 1024 }));
     }
   }
+  const seq = ++loadSeq;
   try {
     if (backdrop) await storage.set(shelfID, backdrop);
     else await storage.delete(shelfID);
   } catch (err) {
     console.error('Failed to save shelf backdrop:', err);
+    if (seq === loadSeq) await load(shelfID);
     throw new Error(isQuotaError(err) ? t('library.backdrop.quotaExceeded') : t('library.backdrop.saveFailed'));
   }
-  loadSeq++;
-  if (selectedShelfID.value === shelfID) show(backdrop);
+  if (seq === loadSeq) show(backdrop);
 }
 
-const layoutClass = computed(() => (shown.value ? `shelf-backdrop-${shown.value.kind}` : ''));
+function toRecord({ url: _url, ...backdrop }: ShownBackdrop): ShelfBackdrop {
+  return backdrop;
+}
+
+function saveFill(fill: ShelfBackdropFill): Promise<void> {
+  const { placement, strength } = shown.value ?? DEFAULT_SHELF_BACKDROP_DISPLAY;
+  return save({ ...fill, placement, strength });
+}
+
+function previewDisplay(display: Partial<ShelfBackdropDisplay>): void {
+  if (shown.value) shown.value = { ...shown.value, ...display };
+}
+
+async function saveDisplay(display: Partial<ShelfBackdropDisplay>): Promise<void> {
+  previewDisplay(display);
+  if (shown.value) await save(toRecord(shown.value));
+}
+
+const inContent = computed(() => shown.value !== null && shown.value.placement !== 'sidebar');
+
+const layoutClass = computed(() =>
+  shown.value && shown.value.placement !== 'content' ? `shelf-backdrop-${shown.value.kind}` : ''
+);
+
+const contentClass = computed(() => (inContent.value ? 'shelf-backdrop-content' : ''));
 
 const layoutStyle = computed<CSSProperties>(() => {
   const value = shown.value;
   if (!value) return {};
-  if (value.kind === 'color') return { '--shelf-backdrop-color': `var(--shelf-backdrop-${value.swatch})` };
-  return { '--shelf-backdrop-image': `url("${value.url}")` };
+  const strength = value.strength / 100;
+  if (value.kind === 'color') {
+    const color = `var(--shelf-backdrop-${value.swatch})`;
+    return {
+      '--shelf-backdrop-color': color,
+      ...(inContent.value && { '--content-backdrop-fill': color, '--content-backdrop-opacity': `${strength}` })
+    };
+  }
+  const image = `url("${value.url}")`;
+  return {
+    '--shelf-backdrop-image': image,
+    ...(inContent.value && {
+      '--content-backdrop-fill': `${image} center / cover no-repeat`,
+      '--content-backdrop-opacity': `calc(${strength} * var(--content-backdrop-image-max))`
+    })
+  };
 });
 
 export function useShelfBackdrop() {
@@ -84,9 +131,13 @@ export function useShelfBackdrop() {
   return {
     current: computed(() => shown.value),
     layoutClass,
+    contentClass,
     layoutStyle,
-    setColor: (swatch: ShelfBackdropSwatch) => save({ kind: 'color', swatch }),
-    setImage: (image: Blob) => save({ kind: 'image', image }),
+    setColor: (swatch: ShelfBackdropSwatch) => saveFill({ kind: 'color', swatch }),
+    setImage: (image: Blob) => saveFill({ kind: 'image', image }),
+    setPlacement: (placement: ShelfBackdropPlacement) => saveDisplay({ placement }),
+    setStrength: (strength: number) => saveDisplay({ strength }),
+    previewStrength: (strength: number) => previewDisplay({ strength }),
     clear: () => save(null)
   };
 }

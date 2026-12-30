@@ -922,8 +922,16 @@ const en = {
     backdrop: {
       button: 'Shelf background',
       title: 'Shelf background',
-      hint: 'Shown behind the sidebar on this device only, so you can tell shelves apart at a glance. Nothing is written to the shelf.',
-      colors: 'Background colors',
+      hint: 'Set per shelf and kept on this device only. Nothing is written to the shelf.',
+      fill: 'Background',
+      none: 'None',
+      placement: 'Show in',
+      placements: {
+        sidebar: 'Sidebar',
+        content: 'Library',
+        both: 'Both'
+      },
+      strength: 'Library strength',
       swatch: {
         sage: 'Sage',
         sky: 'Sky',

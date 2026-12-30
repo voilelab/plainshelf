@@ -64,7 +64,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   gap: 6px;
   font-size: 13px;
   line-height: 1.5;
-  color: color-mix(in srgb, var(--text) 58%, var(--surface));
+  color: var(--content-ink-soft, color-mix(in srgb, var(--text) 58%, var(--surface)));
 }
 
 .breadcrumb-item {

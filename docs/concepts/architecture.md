@@ -326,7 +326,9 @@ A shelf's background (a swatch or an image, chosen from the library page) is
 not a preference either: an image does not fit the 4 KB value limit of
 `preferences.json`. It is kept in the WebView's IndexedDB under the shelf ID, on
 the desktop too, by `frontend/src/storage/shelfBackdrops.ts`, and images are
-capped at 8 MB. Nothing is written to the shelf, so it does not follow the shelf
+capped at 8 MB. The same record holds where it shows (the sidebar by default, the
+library pages, or both) and how strong it is there; a page opts in with the
+`shelfBackdrop` route meta. Nothing is written to the shelf, so it does not follow the shelf
 to another device; the Android shell offers no control for it.
 
 The one-time gesture hints of the mobile text and comic readers
