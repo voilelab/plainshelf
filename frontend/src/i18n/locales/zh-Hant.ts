@@ -1543,6 +1543,11 @@ const zhHant = {
           options: { start: '靠左', justify: '左右對齊' }
         }
       },
+      marginBackdrop: {
+        label: '頁邊顯示書架背景',
+        wideOnly: '視窗夠寬、紙張兩側有空間時才會顯示。',
+        chooseFirst: '請先到書庫頁的「⋯」選單設定書架背景。'
+      },
       pageTurnHeading: '翻頁',
       pageTurnLabel: '翻頁動畫',
       pagedLabel: '以翻頁取代捲動',

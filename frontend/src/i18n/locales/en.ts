@@ -1611,6 +1611,11 @@ const en = {
           options: { start: 'Left', justify: 'Justified' }
         }
       },
+      marginBackdrop: {
+        label: 'Show the shelf background beside the page',
+        wideOnly: 'Shows when the window is wide enough to leave room beside the page.',
+        chooseFirst: 'First choose a shelf background from the ⋯ menu of the library page.'
+      },
       pageTurnHeading: 'Page turns',
       pageTurnLabel: 'Animate page turns',
       pagedLabel: 'Turn pages instead of scrolling',

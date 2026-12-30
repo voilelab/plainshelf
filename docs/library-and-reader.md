@@ -199,6 +199,19 @@ the original look and leaves the font, font size and theme alone.
 The choices are saved on the device, and the PlainShelf desktop app and the
 standalone reader share them. Comics and PDFs are unaffected.
 
+## Shelf background beside the page
+
+If the shelf has a background (**Shelf background** in the library page's **⋯**
+menu), a text or Markdown book can show it to the left and right of the page.
+Turn on **Show the shelf background beside the page** under the reader's **Aa**
+button. It is off by default and saved on the device.
+
+The text, chapter title and progress stay on plain paper in the reader theme's
+color. The background shows only when the window is wider than the page, even if
+the shelf background is set to show only in the sidebar or the library. Phones,
+comics, PDFs and the view of an original EPUB never show it, and the standalone
+reader does not offer it.
+
 ## Reading on a computer
 
 A text or Markdown book fills the window, with the chapter title and your
