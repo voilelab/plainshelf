@@ -1898,6 +1898,7 @@ const zhHant = {
       },
       errors: {
         noFiles: '請至少選擇一個書籍檔案。',
+        unsupportedExtension: '無法匯入這種檔案。支援的類型：{extensions}。',
         allFailed: '匯入失敗。',
         someFailed: '有 {count} 個檔案失敗。',
         cancelled: '匯入已取消。'

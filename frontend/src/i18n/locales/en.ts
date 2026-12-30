@@ -1990,6 +1990,7 @@ const en = {
       },
       errors: {
         noFiles: 'Please choose at least one book file.',
+        unsupportedExtension: 'This file type cannot be imported. Supported types: {extensions}.',
         allFailed: 'Import failed.',
         someFailed: {
           one: '{count} file failed.',
