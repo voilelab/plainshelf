@@ -26,15 +26,19 @@
 
       <ul v-else class="series-list">
         <li v-for="entry in series" :key="entry.name">
-          <RouterLink class="series-row" :to="seriesRoute(entry.name)">
-            <BookCoverImg
-              class="series-cover"
-              :book-id="entry.coverBook.id"
-              :cover-url="entry.coverBook.cover_url"
-              alt=""
-            />
-            <span class="series-name">{{ entry.name }}</span>
-            <span class="series-books">{{ entry.count === 1 ? t('series.bookCountOne') : t('series.bookCountMany', { count: entry.count }) }}</span>
+          <RouterLink class="series-card panel" :to="seriesRoute(entry.name)">
+            <div aria-hidden="true">
+              <BookCoverImg
+                class="series-cover"
+                :book-id="entry.coverBook.id"
+                :cover-url="entry.coverBook.cover_url"
+                :alt="entry.name"
+              />
+            </div>
+            <span class="series-body">
+              <span class="series-name" :title="entry.name">{{ entry.name }}</span>
+              <span class="series-books">{{ entry.count === 1 ? t('series.bookCountOne') : t('series.bookCountMany', { count: entry.count }) }}</span>
+            </span>
           </RouterLink>
         </li>
       </ul>
@@ -85,50 +89,73 @@ function seriesRoute(name: string) {
 
 .series-list {
   display: grid;
-  gap: 8px;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  list-style: none;
   margin: 0;
   padding: 0;
-  list-style: none;
 }
 
-.series-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
+.series-card {
   color: var(--text);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
   text-decoration: none;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
-.series-row:hover,
-.series-row:focus-visible {
-  border-color: var(--accent);
+.series-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 10px 26px rgb(var(--shadow-rgb) / 0.08);
+  transform: translateY(-2px);
+}
+
+.series-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .series-cover {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 64px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  object-fit: cover;
+  aspect-ratio: 2 / 3;
   background: var(--surface-sunken);
+  display: block;
+  object-fit: contain;
+  width: 100%;
+}
+
+.series-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
 }
 
 .series-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  display: -webkit-box;
+  font-family: var(--font-display);
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .series-books {
-  flex: 0 0 auto;
   color: var(--muted);
   font-size: 13px;
+  margin-top: auto;
+}
+
+@media (max-width: 560px) {
+  .series-list {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
 }
 </style>
