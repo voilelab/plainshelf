@@ -17,6 +17,14 @@ vi.mock('@/components/BaseDialog.vue', async () => {
   };
 });
 
+const shelf = vi.hoisted(() => ({ current: { value: null as { kind: 'color'; swatch: 'sage' } | null } }));
+
+vi.mock('@/composables/useShelfBackdrop', async () => {
+  const { ref } = await import('vue');
+  shelf.current = ref(null);
+  return { useShelfBackdrop: () => ({ current: shelf.current }) };
+});
+
 import { useReaderTypography } from '@/features/reader/composables/useReaderTypography';
 import FontSelectionModal from './FontSelectionModal.vue';
 
@@ -30,7 +38,11 @@ interface Mounted {
 
 const mounted: Mounted[] = [];
 
-function mountModal(fontFamily: ReaderFont = 'system', theme: ReaderTheme = 'light'): Mounted {
+function mountModal(
+  fontFamily: ReaderFont = 'system',
+  theme: ReaderTheme = 'light',
+  offerMarginBackdrop = true
+): Mounted {
   const host = document.createElement('div');
   document.body.append(host);
   const props = reactive({ open: true, fontFamily, theme });
@@ -42,6 +54,7 @@ function mountModal(fontFamily: ReaderFont = 'system', theme: ReaderTheme = 'lig
       open: props.open,
       fontFamily: props.fontFamily,
       theme: props.theme,
+      offerMarginBackdrop,
       onClose: () => {},
       onSelect: (font: ReaderFont) => selected.push(font),
       onSelectTheme: (value: ReaderTheme) => selectedThemes.push(value)
@@ -225,6 +238,34 @@ describe('FontSelectionModal', () => {
     toggle.click();
     await nextTick();
     expect(usePageTurnPreference().readingMode.value).toBe('scroll');
+  });
+
+  it('offers the shelf background beside the page once the shelf has one', async () => {
+    shelf.current.value = null;
+    const { host } = mountModal();
+    await nextTick();
+    const toggle = host.querySelector<HTMLButtonElement>('[role="switch"][aria-labelledby^="margin-backdrop"]')!;
+    const hint = () => host.querySelector(`#${toggle.getAttribute('aria-describedby')}`)!.textContent;
+    expect(toggle.disabled).toBe(true);
+    expect(hint()).toContain('First choose a shelf background');
+
+    shelf.current.value = { kind: 'color', swatch: 'sage' };
+    await nextTick();
+    expect(toggle.disabled).toBe(false);
+    expect(hint()).toContain('wide enough');
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+
+    toggle.click();
+    await nextTick();
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    toggle.click();
+  });
+
+  it('leaves the shelf background out where the reader has no margins for it', async () => {
+    const { host } = mountModal('system', 'light', false);
+    await nextTick();
+
+    expect(host.querySelector('[aria-labelledby^="margin-backdrop"]')).toBeNull();
   });
 
   it('offers fixed layout choices with the current look preselected', async () => {

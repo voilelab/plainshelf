@@ -50,6 +50,22 @@
         </RadioGroupItem>
       </RadioGroupRoot>
 
+      <template v-if="offerMarginBackdrop">
+        <div class="reader-page-turn-option">
+          <span :id="marginLabelId">{{ t('reader.fontDialog.marginBackdrop.label') }}</span>
+          <BaseSwitch
+            :model-value="marginBackdrop"
+            :disabled="!hasShelfBackdrop"
+            :aria-labelledby="marginLabelId"
+            :aria-describedby="marginHintId"
+            @update:model-value="setMarginBackdrop"
+          />
+        </div>
+        <p :id="marginHintId" class="reader-option-hint">
+          {{ t(`reader.fontDialog.marginBackdrop.${hasShelfBackdrop ? 'wideOnly' : 'chooseFirst'}`) }}
+        </p>
+      </template>
+
       <div class="reader-typography-header">
         <h4 class="reader-theme-heading">{{ t('reader.fontDialog.typography.heading') }}</h4>
         <button
@@ -123,6 +139,7 @@ import {
   type ReaderFont,
   type ReaderTheme
 } from '@/features/reader/composables/useReaderSettings';
+import { useMarginBackdrop } from '@/features/reader/composables/useMarginBackdrop';
 import {
   READER_TYPOGRAPHY_FIELDS,
   READER_TYPOGRAPHY_OPTIONS,
@@ -135,6 +152,7 @@ const props = defineProps<{
   open: boolean;
   fontFamily: ReaderFont;
   theme: ReaderTheme;
+  offerMarginBackdrop?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -146,6 +164,13 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { animatePageTurns, setAnimatePageTurns, readingMode, setReadingMode } = usePageTurnPreference();
 const { typography, isDefaultTypography, setTypography, resetTypography } = useReaderTypography();
+const {
+  available: hasShelfBackdrop,
+  enabled: marginBackdrop,
+  setEnabled: setMarginBackdrop
+} = useMarginBackdrop();
+const marginLabelId = `margin-backdrop-label-${useId()}`;
+const marginHintId = `margin-backdrop-hint-${useId()}`;
 const typographyId = useId();
 const typographyFields = READER_TYPOGRAPHY_FIELDS.map((id) => ({
   id,

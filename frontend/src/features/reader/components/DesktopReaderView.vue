@@ -1,5 +1,10 @@
 <template>
-  <section class="reader-page" data-reader-variant="desktop">
+  <section
+    class="reader-page"
+    :class="{ 'reader-page--margin-backdrop': marginBackdrop }"
+    :style="marginStyle"
+    data-reader-variant="desktop"
+  >
     <p v-if="saveError" class="reader-save-warning" role="status">{{ t('reader.autosaveFailed') }}</p>
 
     <div class="reader-stage">
@@ -129,6 +134,7 @@ import { readerTapZone, isReaderInteractiveTarget } from '@/features/reader/util
 import { turnScreenPage, type ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
 import { useGestureHint } from '@/features/reader/composables/useGestureHint';
+import { useMarginBackdrop } from '@/features/reader/composables/useMarginBackdrop';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import type { ReaderSection } from '@/types/book';
 import { useI18n } from '@/i18n';
@@ -180,6 +186,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { readingMode } = usePageTurnPreference();
 const paged = computed(() => readingMode.value === 'pages');
+const { enabled: marginBackdrop, marginStyle } = useMarginBackdrop();
 const contentRef = ref<HTMLDivElement | null>(null);
 const pageRef = ref<HTMLElement | null>(null);
 const controlsRef = ref<HTMLElement | null>(null);
