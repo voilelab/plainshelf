@@ -51,14 +51,15 @@ rest of the 1.x line. From that tag on, for any shelf whose books are at
 
 ### What the freeze covers
 
-Four files, the shelf's user data:
+The files that hold the shelf's user data and settings:
 
 - `books/**/book.json`
 - `books/**/sources/{id}/meta.json`
 - `trash/**/trash.json`
 - `books/**/folder.json`
+- `shelf.json`, the shelf's own settings
 
-It covers the **on-disk format of those four files** and nothing else. Three
+It covers the **on-disk format of those files** and nothing else. These
 exclusions are deliberate:
 
 - **The HTTP API and the user interface**, which may still change. The freeze is
@@ -81,7 +82,7 @@ in a documented breaking change is not data the freeze undertakes to migrate.
 
 ### What backward compatible means
 
-Every later change to those four files is backward compatible, which here is a
+Every later change to those files is backward compatible, which here is a
 narrow and checkable statement rather than a general intention:
 
 - **A new field is always an optional addition.** It may be absent, and a build
@@ -94,8 +95,8 @@ narrow and checkable statement rather than a general intention:
 - **`schema_version` is not raised again.** Raising it is exactly what a
   breaking change would need, and there is no longer such a change to make, so
   `book.json` stays at schema v1, source `meta.json` at schema v1,
-  `trash.json` at schema v2, and `folder.json` at schema v1 for the life of the
-  promise. A build that meets a higher version on disk is meeting a file
+  `trash.json` at schema v2, and `folder.json` and `shelf.json` at schema v1 for
+  the life of the promise. A build that meets a higher version on disk is meeting a file
   PlainShelf did not write.
 
 Both halves point one way: a **newer build reads an older shelf**. That is the
@@ -115,6 +116,9 @@ What happens to it when PlainShelf writes the file differs per file:
   key in `series`, are not kept.
 - **`folder.json` keeps it** too, and is described [on its
   own](data-format-versioning.md#folderjson-schema-v1).
+- **`shelf.json` keeps it** when you save the skipped-directory list, both at the
+  top level and inside `scan` and `content`. The list itself is replaced, so an
+  extra key inside one of its entries is not kept.
 - **Source `meta.json` keeps it** the same way, on any change to that source:
   editing its comment, replacing its content, or a background hash repair.
   [`split_config`](data-format-versioning.md#giving-a-legacy-source-chapters-again)
@@ -142,6 +146,10 @@ would then read yours as its own.
   cannot read correctly would raise it (a field changing meaning or type, a
   field being removed, or a new field becoming required), and the freeze rules
   all three out. Additive changes never raised it in the first place.
+- The settings in `shelf.json` keep their meaning: a list in `scan.ignored_dirs`
+  still replaces the defaults, and `content.nsfw_folders` still marks each folder
+  and everything below it. The built-in default list is not part of the format
+  and may grow, which affects only a shelf without a list of its own.
 - Upgrades are lazy and per-book. Opening a library never rewrites a book; a
   book is written in the new format only when you next change something about
   that book. Source `meta.json` is the one exception to the *upgrade* half: it
@@ -184,7 +192,10 @@ would then read yours as its own.
   To go back to an older release, restore from a backup taken before the
   upgrade — see [Rolling back to an older
   release](../backup-and-restore.md#rolling-back-to-an-older-release).
-- Nothing outside the four files listed in
+- A `shelf.json` with a higher `schema_version` is not refused the way a
+  `book.json` is. PlainShelf applies the settings it knows, and saving the
+  skipped-directory list still writes the file, keeping its `schema_version`.
+- Nothing outside the files listed in
   [What the freeze covers](#what-the-freeze-covers) is promised — not the caches
   under `app/`, and not per-device reading state. A file that gains user-data
   versioning later gets these promises from then on, not retroactively.

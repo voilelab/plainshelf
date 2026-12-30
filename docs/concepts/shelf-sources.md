@@ -8,7 +8,7 @@
     `webdav` sources; the desktop and Android hosts add them from their
     settings and resolve `host:`. The `1.0.0-rc1` freeze does not cover the
     `source` block or credential references: it covers the shelf's on-disk
-    user data only (see [What the freeze
+    files only (see [What the freeze
     covers](compatibility-policy.md#what-the-freeze-covers)). Device
     operations go through the separate
     [platform interface](../development/design/platform-capabilities.md#the-platform-interface).
@@ -333,7 +333,7 @@ host may add one around that handler only when it has no listener reachable
 from the network, as the wasm demo does today for `/_demo/shelf.zip`.
 
 The source configuration and its credential references are never written into
-the shelf directory. `shelf.json` inside a shelf holds scan settings for the
+the shelf directory. `shelf.json` inside a shelf holds settings for the
 shelf itself and does not gain source fields; the shelf's on-disk format does
 not change.
 

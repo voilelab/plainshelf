@@ -471,12 +471,15 @@ is the only kind there is.
 
 Book, source, trash, and folder metadata carry independent schema versions, and so do
 the caches under `app/`. What differs is what a version is *for*, which sorts the
-versioned files into three kinds:
+versioned files into these kinds:
 
 - **User data** — `book.json`, source `meta.json`, `trash.json`,
   `folder.json`. Losing them loses your library, so the version is a guard: a
   build that meets a newer version refuses to overwrite it, and upgrades are
   lazy and per-book. This is the versioning the rest of this page describes.
+- **User settings:** `shelf.json`. Its format is
+  [frozen](compatibility-policy.md#what-the-freeze-covers) like the user data,
+  but a higher version is not refused: the settings this build knows still apply.
 - **Local disposable cache:** `app/scan-cache.json`,
   `app/fingerprint-cache.json` and `app/page-hash-cache.json`. They are rebuildable from the shelf and read
   only by the same Go implementation that writes them. They are shared across
