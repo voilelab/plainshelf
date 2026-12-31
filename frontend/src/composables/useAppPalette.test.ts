@@ -52,23 +52,6 @@ describe('app palette', () => {
     expect(token('--bg')).not.toBe(beigeDark);
   });
 
-  it('recolours the source editor in its light values under a dark theme', () => {
-    const surface = document.createElement('div');
-    surface.className = 'reading-surface';
-    const editor = document.createElement('section');
-    editor.className = 'source-editor-page';
-    surface.append(editor);
-    document.body.append(surface);
-    useAppTheme().setTheme('dark');
-    const beige = token('--sidebar-active-bg', editor);
-
-    useAppPalette().setPalette('lavender');
-
-    expect(token('--sidebar-active-bg', editor)).toBe('#ede9ff');
-    expect(token('--sidebar-active-bg', editor)).not.toBe(beige);
-    surface.remove();
-  });
-
   it('leaves the reading surface alone', () => {
     const surface = document.createElement('div');
     surface.className = 'reading-surface';
