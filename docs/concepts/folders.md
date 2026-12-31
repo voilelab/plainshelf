@@ -308,6 +308,14 @@ same as an ID that was never issued. The folder rule still applies there: the
 trash remembers where each book was deleted from, so a book deleted out of a
 marked folder stays marked while it sits in the trash.
 
+Nor does an [offline copy](shelf-sources.md#offline-copies). With `show_nsfw`
+off, a marked book cannot be downloaded (**404**), and a copy taken earlier is
+left out of the download list and its total size. The copy is kept and is listed
+again when the setting is turned on. The source's current marks decide; for a
+book the source no longer lists, the marks saved with the copy do. Removing a
+copy answers **204** for every ID, whether or not there is one, so it reveals
+nothing.
+
 ### Moving a marked folder
 
 A folder rule marks a *path*, so moving or renaming the folder out from under
