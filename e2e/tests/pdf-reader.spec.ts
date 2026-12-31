@@ -60,7 +60,29 @@ async function inkedPixels(page: Page, label: string): Promise<number> {
   });
 }
 
-test('reads imported PDFs page by page, scanned pages included, and reopens on the page it left', async ({ page }) => {
+async function coverInk(page: Page): Promise<{ height: number; inked: number }> {
+  const image = page.locator('img.detail-cover');
+  await expect(image).toBeVisible();
+  const response = await page.request.get(await image.evaluate((element: HTMLImageElement) => element.src));
+  expect(response.headers()['content-type']).toBe('image/jpeg');
+  const base64 = (await response.body()).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/jpeg;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let inked = 0;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i] < 128) inked += 1;
+    return { height: canvas.height, inked };
+  }, base64);
+}
+
+test('reads imported PDFs page by page, scanned pages included, reopens on the page it left, and draws pages into the cover', async ({ page }) => {
   const decoderRequests = watchDecoderRequests(page);
   const reader = await importPdf(page, writePdfFixture(fixtureDir), 'field-notes');
   const violations = watchCspViolations(reader);
@@ -90,9 +112,24 @@ test('reads imported PDFs page by page, scanned pages included, and reopens on t
   expect(violations, violations.join('\n')).toEqual([]);
   expect(decoderRequests).toEqual([]);
 
+  await reader.getByRole('button', { name: 'Set as cover', exact: true }).click();
+  await expect(reader.getByText('Page 2 is now the cover.')).toBeVisible();
+
   await reader.close();
   await page.reload();
   await expect(page.locator('.progress-percent')).toHaveText('67%');
+  const secondPage = await coverInk(page);
+  expect(secondPage.height).toBe(1600);
+  expect(secondPage.inked).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Cover options' }).click();
+  const coverWrite = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith('/cover'));
+  await page.getByRole('button', { name: 'Use first page', exact: true }).click();
+  expect((await coverWrite).status()).toBe(204);
+  const firstPage = await coverInk(page);
+  expect(firstPage.height).toBe(1600);
+  expect(firstPage.inked).toBeGreaterThan(0);
+  expect(firstPage.inked).not.toBe(secondPage.inked);
 
   const scanned = await importPdf(page, writeScannedPdfFixture(fixtureDir), 'scanned');
   const scannedViolations = watchCspViolations(scanned);

@@ -1164,6 +1164,7 @@ const zhHant = {
       confirm: '更新封面',
       fromPage: {
         open: '從頁面選擇',
+        first: '使用第一頁',
         title: '選擇一頁作為封面',
         missing: '遺失'
       },

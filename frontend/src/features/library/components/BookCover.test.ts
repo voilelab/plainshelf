@@ -2,6 +2,9 @@
 import { createApp, defineComponent, h, nextTick, type App } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const { setCoverFromPdfSource } = vi.hoisted(() => ({ setCoverFromPdfSource: vi.fn() }));
+vi.mock('@/composables/setCoverFromPdf', () => ({ setCoverFromPdfSource }));
+
 vi.mock('@/providers', () => ({
   bookshelfWriter: () => ({ uploadBookCover: vi.fn(), deleteBookCover: vi.fn() })
 }));
@@ -93,5 +96,34 @@ describe('BookCover page picker button', () => {
     const host = mount({ pageSourceId: 'pages', pages: [] });
     const buttons = host.querySelectorAll<HTMLButtonElement>('.cover-btn');
     expect(buttons[3].disabled).toBe(true);
+  });
+});
+
+describe('BookCover first PDF page button', () => {
+  async function clickFirstPage(onCoverChanged = vi.fn()) {
+    const host = mount({ pdfSourceId: 'original', onCoverChanged });
+    const button = [...host.querySelectorAll<HTMLButtonElement>('.cover-btn')]
+      .find((candidate) => candidate.textContent?.trim() === 'Use first page')!;
+    button.click();
+    await nextTick();
+    expect(button.disabled).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(button.disabled).toBe(false);
+    return { host, onCoverChanged };
+  }
+
+  it('sets the cover from the PDF source', async () => {
+    setCoverFromPdfSource.mockResolvedValue(undefined);
+    const { host, onCoverChanged } = await clickFirstPage();
+    expect(setCoverFromPdfSource).toHaveBeenCalledWith('book-1', 'original');
+    expect(onCoverChanged).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('.cover-status.error')).toBeNull();
+  });
+
+  it('shows why a PDF could not be used', async () => {
+    setCoverFromPdfSource.mockRejectedValue(new Error('password-protected'));
+    const { host, onCoverChanged } = await clickFirstPage();
+    expect(host.querySelector('.cover-status.error')?.textContent).toContain('password-protected');
+    expect(onCoverChanged).not.toHaveBeenCalled();
   });
 });

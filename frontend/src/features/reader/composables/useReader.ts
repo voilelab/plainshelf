@@ -10,7 +10,7 @@ import { comicReadingPercent } from '@/utils/comicProgress';
 import { rememberPdfPageCount } from '@/utils/pdfPageCounts';
 import { useReadingJumps } from '@/features/reader/composables/useReadingJumps';
 import { findSectionIndexByOffset } from '@/features/reader/utils/readerSections';
-import { openPdfDocument, type PDFDocumentProxy } from '@/features/reader/utils/pdfDocument';
+import { openPdfDocument, type PDFDocumentProxy } from '@/utils/pdfDocument';
 import {
   measureReadingBlocks,
   offsetAtScroll,

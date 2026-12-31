@@ -20,7 +20,7 @@ vi.mock('@/providers', () => ({
   bookshelfWriter: vi.fn()
 }));
 
-vi.mock('@/features/reader/utils/pdfDocument', () => ({
+vi.mock('@/utils/pdfDocument', () => ({
   openPdfDocument: mocks.openPdfDocument
 }));
 
