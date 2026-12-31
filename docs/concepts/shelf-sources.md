@@ -86,7 +86,7 @@ the copy is replaced only when the user downloads it again.
 |---|---|
 | `PUT /api/shelves/{shelf_id}/books/{book_id}/download` | Copy one book, replacing an earlier copy. Synchronous. |
 | `DELETE /api/shelves/{shelf_id}/books/{book_id}/download` | Delete the copy only. |
-| `GET /api/shelves/{shelf_id}/downloads` | Every copy with its size, and the total. |
+| `GET /api/shelves/{shelf_id}/downloads` | Every copy with its size, and the total. Leaves out [hidden adult content](folders.md#whether-a-marked-book-is-shown). |
 
 Book responses on such a shelf carry `download_state` (`not_downloaded`,
 `downloaded`, `update_available`) and `downloaded_at`. A download writes only
