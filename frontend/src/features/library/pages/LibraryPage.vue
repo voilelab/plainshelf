@@ -141,7 +141,7 @@
               <SelectValue>{{ sortLabel }}</SelectValue>
             </SelectTrigger>
             <SelectPortal>
-              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
                 <SelectViewport>
                   <SelectItem class="reka-menu-item" value="updated_at">
                     <SelectItemText>{{ t('library.sortBy.updated') }}</SelectItemText>
@@ -202,7 +202,7 @@
           <DropdownMenuRoot v-if="libraryMenuVisible">
             <DropdownMenuTrigger class="button library-more-trigger" :aria-label="t('library.moreActions')">⋯</DropdownMenuTrigger>
             <DropdownMenuPortal>
-              <DropdownMenuContent class="reka-menu library-more-menu" align="end" :side-offset="6">
+              <DropdownMenuContent class="reka-menu library-more-menu" align="end" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
                 <template v-if="shelfRefresh.supported.value">
                   <DropdownMenuItem
                     class="reka-menu-item shelf-refresh-item"
@@ -222,7 +222,7 @@
           <DropdownMenuRoot v-if="!readOnly">
             <DropdownMenuTrigger class="button">{{ t('library.import') }}</DropdownMenuTrigger>
             <DropdownMenuPortal>
-              <DropdownMenuContent class="reka-menu" align="end" :side-offset="6">
+              <DropdownMenuContent class="reka-menu" align="end" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
                 <DropdownMenuItem class="reka-menu-item" @select="openImportFromFiles">{{ t('library.importFromFiles') }}</DropdownMenuItem>
                 <DropdownMenuItem class="reka-menu-item" @select="openNewEmptyBookModal">{{ t('library.newEmptyBook') }}</DropdownMenuItem>
               </DropdownMenuContent>
@@ -334,6 +334,7 @@ import { isCharCountRangeActive } from '@/utils/charCountFilter';
 import { useI18n } from '@/i18n';
 import { isMobileRuntime } from '@/providers/runtime';
 import '@/styles/toolbar-controls.css';
+import { SAFE_AREA_PADDING, SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const { t } = useI18n();
 const route = useRoute();

@@ -11,7 +11,7 @@
       <span aria-hidden="true">▾</span>
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
-      <DropdownMenuContent class="reka-menu" align="start" :side-offset="6">
+      <DropdownMenuContent class="reka-menu" align="start" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
         <DropdownMenuItem v-if="sources.length === 0" class="reka-menu-item" @select="emit('downloadCurrent')">
           {{ t('fileDownload.currentUnlisted') }}
         </DropdownMenuItem>
@@ -44,6 +44,7 @@ import { useDownloadLabel } from '@/composables/useDownloadLabel';
 import { useI18n } from '@/i18n';
 import { isFileFormat, type SourceMeta } from '@/types/source';
 import { sourceFormatLabel, sourceLabel } from '@/utils/sourceLabel';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const props = defineProps<{
   sources: SourceMeta[];

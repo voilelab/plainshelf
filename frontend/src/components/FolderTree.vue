@@ -65,7 +65,7 @@
           </TreeItem>
         </ContextMenuTrigger>
         <ContextMenuPortal>
-          <ContextMenuContent class="reka-menu">
+          <ContextMenuContent class="reka-menu" :collision-padding="SAFE_AREA_PADDING">
             <ContextMenuItem
               v-if="!readOnly"
               class="reka-menu-item"
@@ -152,6 +152,7 @@ import { setFolderSortKey } from '@/api/folders';
 import { getActiveShelfID } from '@/api/client';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { FOLDER_DRAG_MIME, isDragLeavingElement, readDraggedBookIDs } from '@/utils/sidebarDrop';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 type FolderNode = {
   name: string;

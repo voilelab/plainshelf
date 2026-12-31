@@ -48,7 +48,7 @@
             <SelectValue />
           </SelectTrigger>
           <SelectPortal>
-            <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6">
+            <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
               <SelectViewport>
                 <SelectItem v-for="lang in supportedLocales" :key="lang" class="reka-menu-item" :value="lang">
                   <SelectItemText>{{ t(localeLabelKeyMap[lang]) }}</SelectItemText>
@@ -80,6 +80,7 @@ import AppBrand from '@/components/AppBrand.vue';
 import Icon from '@/components/Icon.vue';
 import { isWailsRuntime } from '@/providers';
 import { useI18n } from '@/i18n';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 defineProps<{
   narrow: boolean;
