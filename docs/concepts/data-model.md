@@ -540,10 +540,11 @@ sources/
    └─ assets/            pages
 ```
 
-An archive source never becomes the current source. When `book.json` names no usable current source, the reader falls back to the
-newest source that is not an archive, and deleting the current source hands over
-to the newest such source the same way. It cannot be edited, like a PDF source,
-but it can be converted again, which adds the result as a new source.
+An archive source never becomes the current source. When `book.json` names no
+usable current source, the reader falls back to the newest source that is not an
+archive, and deleting the current source hands over to the newest such source
+the same way. It cannot be edited, like a PDF source, but it can be converted
+again, which adds the result as a new source.
 
 ### Other original files
 
@@ -568,18 +569,17 @@ PlainShelf can convert. Import creates such a source for an
 
 A `file` source can be the current source only in a book with no readable one,
 meaning nothing but `file`, `epub` and `cbz` sources. The reader then says the
-book can only be downloaded. Otherwise it cannot be
-made current. The rule is checked when the pointer
-changes: adding a readable source to such a book leaves the `file` source current
-until you switch.
+book can only be downloaded. Otherwise it cannot be made current. The rule is
+checked when the pointer changes: adding a readable source to such a book leaves
+the `file` source current until you switch.
 
 When `book.json` names no usable current source, or the current one is deleted,
 the newest readable source is used, then the newest `file` source. Deleting the
 last readable source of a book with a `file` source therefore leaves no blank
 text source behind.
 
-It cannot be edited. The source has no text, so character counts, fingerprints, Similar Books and duplicate
-detection leave it out.
+It cannot be edited. The source has no text, so character counts, fingerprints,
+Similar Books and duplicate detection leave it out.
 
 ### Book IDs
 
