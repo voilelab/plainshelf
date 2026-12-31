@@ -140,19 +140,24 @@ the same JSON files as the desktop app, through the same operations and lock.
 That is what lets a book read in the reader reach the desktop library's progress,
 "recent reading" and reading time (below).
 
-The frontend autosaves reading progress every 10 seconds. To narrow what closing
-a Wails window between two saves can lose, the frontend also stages its latest
-position in Go memory, and the app's single close function waits for it to be
-written (`internal/readingclose`); a flush request over an async event proved
-unreliable during window teardown. The window-close hook (`OnBeforeClose` on the
-desktop, the main window's `WindowClosing` hook in the reader) and `OnShutdown`
-both call that function, which runs once whichever fires first: it writes the staged
-position, then stops LAN sharing (desktop), then closes the server or the open
-book package. The wait is bounded (`readingclose.DefaultTimeout`, 1.5
-seconds) and best-effort: if the cross-process file lock is held longer, or the
-write fails, the window closes anyway and that position can still be lost. The
-staged write merges newest-wins, so it never overwrites a newer entry from the
-other process.
+The frontend autosaves reading progress every 10 seconds, and when its window
+loses focus. The book detail page rereads the progress when its window gains
+focus, and once more a second later, because the reader may still be writing the
+position it saved on losing focus.
+
+To narrow what closing a Wails window between two saves can lose, the frontend
+also stages its latest position in Go memory. An async event can arrive too late
+during window teardown.
+The desktop app checks for unsaved edits before it allows a window close or app
+quit. Once Wails calls `OnShutdown`, the app writes the staged position, stops
+LAN sharing, then closes the server. The standalone reader saves reading
+progress and closes the book package for each window on `WindowClosing`. Its
+`OnShutdown` hook does the same for any windows still open when the app quits.
+
+Both apps wait up to 1.5 seconds for each write (`readingclose.DefaultTimeout`).
+If the other process holds the file lock longer or the write fails, the app
+continues closing and may lose that position. The staged write never overwrites
+a newer entry from the other process.
 
 On Android, all three documents use the Capacitor backend for every shelf, as
 `plainshelf-cache/reading-progress.json`, `plainshelf-cache/read-history.json`
@@ -203,7 +208,8 @@ reach the desktop library.
 
 Only the desktop shells out to the standalone reader — web and mobile keep the
 in-app reader, which is the same shared code and stays the desktop's fallback if
-the reader will not launch. A chapter jump shells out the same way, passing its
+the reader will not launch. A virtual shelf has no local `.bookpkg` folder to hand
+over, so the desktop always reads it in-app. A chapter jump shells out the same way, passing its
 section so the standalone window opens on that chapter; the in-app reader at that
 section remains the fallback when the reader will not launch.
 
@@ -291,6 +297,12 @@ every other key is under `shared`. Go decides which keys are per app
 cross-process file lock the reading documents use, so the two apps writing
 different keys at once keep both.
 
+Go also reads `plainshelf.locale`, for the text the web page does not draw: the
+desktop and reader menus, file dialogs, warnings, and the macOS LAN sharing menu
+(`internal/nativetext`). They stay in English until a language has been chosen.
+The menu bar takes a new language at the next start, dialogs at once. The
+operating system words its own buttons and lists inside a file dialog.
+
 Go alone reads and writes `plainshelf.window` (`internal/windowstate`). A new
 window takes the last saved size and position; one that would open off every
 screen, or larger than the screens, is moved and shrunk to fit. All reader
@@ -310,11 +322,14 @@ Like the reading documents, a Wails window without the binding does not fall
 back to WebView storage: preferences then last only until the window closes. The
 `?desktop-shell-preview=1` browser preview keeps `localStorage`.
 
-A shelf's background (a swatch or an image, chosen from the library page) is
+A shelf's background (a swatch, the built-in scene, or an image, chosen from the library page) is
 not a preference either: an image does not fit the 4 KB value limit of
 `preferences.json`. It is kept in the WebView's IndexedDB under the shelf ID, on
 the desktop too, by `frontend/src/storage/shelfBackdrops.ts`, and images are
-capped at 8 MB. Nothing is written to the shelf, so it does not follow the shelf
+capped at 8 MB. The same record holds where it shows (the sidebar by default, the
+library pages, or both) and how strong it is there; a page opts in with the
+`shelfBackdrop` route meta. The desktop text reader shows it beside the page when the
+`reader-margin-backdrop` preference is on. Nothing is written to the shelf, so it does not follow the shelf
 to another device; the Android shell offers no control for it.
 
 The one-time gesture hints of the mobile text and comic readers

@@ -1,5 +1,5 @@
 <template>
-  <section class="recent-reading panel">
+  <section class="recent-reading">
     <div class="recent-reading-header">
       <h3 class="recent-reading-title">{{ t('dashboard.recentReading.title') }}</h3>
       <RouterLink v-if="items.length > 0" class="recent-reading-all" to="/read-history">
@@ -22,27 +22,33 @@
               :book-id="item.book.id"
               :cover-url="item.book.cover_url"
               :alt="item.book.title"
+              :series-index="item.book.series?.index"
               class="recent-reading-cover"
             />
-            <p class="recent-reading-book-title" :title="item.book.title">{{ item.book.title }}</p>
+            <div class="recent-reading-info">
+              <p class="recent-reading-book-title" :title="item.book.title">{{ item.book.title }}</p>
+              <p v-if="item.book.authors.length > 0" class="recent-reading-authors">
+                {{ item.book.authors.join(', ') }}
+              </p>
 
-            <div
-              v-if="item.percent !== null"
-              class="recent-reading-progress"
-              role="progressbar"
-              :aria-valuenow="item.percent"
-              aria-valuemin="0"
-              aria-valuemax="100"
-            >
-              <div class="recent-reading-progress-track">
-                <div class="recent-reading-progress-fill" :style="{ width: `${item.percent}%` }" />
+              <div
+                v-if="item.percent !== null"
+                class="recent-reading-progress"
+                role="progressbar"
+                :aria-valuenow="item.percent"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <div class="recent-reading-progress-track">
+                  <div class="recent-reading-progress-fill" :style="{ width: `${item.percent}%` }" />
+                </div>
+                <span class="recent-reading-progress-value">{{ item.percent }}%</span>
               </div>
-              <span class="recent-reading-progress-value">{{ item.percent }}%</span>
-            </div>
 
-            <p v-if="item.lastReadAt !== null" class="recent-reading-time">
-              {{ formatRelativeTime(item.lastReadAt, locale, now) }}
-            </p>
+              <p v-if="item.lastReadAt !== null" class="recent-reading-time">
+                {{ formatRelativeTime(item.lastReadAt, locale, now) }}
+              </p>
+            </div>
           </a>
         </RouterLink>
       </li>
@@ -72,8 +78,7 @@ const now = Date.now();
 .recent-reading {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
+  gap: 16px;
 }
 
 .recent-reading-header {
@@ -84,14 +89,15 @@ const now = Date.now();
 
 .recent-reading-title {
   color: var(--text);
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-size: 22px;
   font-weight: 700;
   margin: 0;
 }
 
 .recent-reading-all {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--accent-text);
+  font-size: 14px;
 }
 
 .recent-reading-empty {
@@ -109,14 +115,11 @@ const now = Date.now();
 
 .recent-reading-list {
   display: grid;
-  gap: 14px;
-  grid-auto-columns: minmax(120px, 160px);
-  grid-auto-flow: column;
-  justify-content: start;
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   list-style: none;
   margin: 0;
-  overflow-x: auto;
-  padding: 0 0 4px;
+  padding: 0;
 }
 
 .recent-reading-item {
@@ -124,27 +127,69 @@ const now = Date.now();
 }
 
 .recent-reading-card {
+  align-items: center;
+  background: var(--card-tint-1);
+  border-radius: 14px;
+  box-sizing: border-box;
   color: inherit;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+  gap: 18px;
+  height: 100%;
+  padding: 14px 16px;
   text-decoration: none;
+}
+
+.recent-reading-item:nth-child(3n + 2) .recent-reading-card {
+  background: var(--card-tint-2);
+}
+
+.recent-reading-item:nth-child(3n) .recent-reading-card {
+  background: var(--card-tint-3);
+}
+
+.recent-reading-card:hover {
+  box-shadow: inset 0 0 0 1px var(--accent-outline);
+}
+
+.recent-reading-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .recent-reading-cover {
   aspect-ratio: 2 / 3;
   background: var(--surface-sunken);
   border-radius: 6px;
-  object-fit: cover;
-  width: 100%;
+  flex: none;
+  font-size: 9px;
+  object-fit: contain;
+  width: 72px;
+}
+
+.recent-reading-info {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
 }
 
 .recent-reading-book-title {
-  font-family: var(--font-display);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text);
-  font-size: 13px;
+  display: -webkit-box;
+  font-family: var(--font-display);
+  font-size: 16px;
   font-weight: 600;
+  line-height: 1.35;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.recent-reading-authors {
+  color: var(--text-secondary);
+  font-size: 13px;
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -154,39 +199,53 @@ const now = Date.now();
 .recent-reading-progress {
   align-items: center;
   display: flex;
-  gap: 6px;
+  gap: 10px;
+  margin-top: 8px;
 }
 
 .recent-reading-progress-track {
   background: var(--border);
   border-radius: 999px;
   flex: 1 1 auto;
-  height: 4px;
+  height: 5px;
   overflow: hidden;
 }
 
 .recent-reading-progress-fill {
-  background: var(--progress-fill);
+  background: var(--accent);
   height: 100%;
 }
 
 .recent-reading-progress-value {
-  color: var(--muted);
+  color: var(--text-secondary);
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 .recent-reading-time {
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--text-secondary);
+  font-size: 12px;
   margin: 0;
+}
+
+@media (max-width: 1000px) {
+  .recent-reading-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 768px) {
   .recent-reading-list {
+    display: flex;
     gap: 12px;
-    grid-auto-columns: 112px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+
+  .recent-reading-item {
+    flex: 0 0 min(280px, 82%);
+    scroll-snap-align: start;
   }
 }
 </style>

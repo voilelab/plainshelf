@@ -19,12 +19,13 @@
         </ul>
       </div>
 
-      <dl v-if="quickFacts.length > 0" class="quick-facts">
-        <div v-for="fact in quickFacts" :key="fact.label" class="quick-fact">
-          <dt>{{ fact.label }}</dt>
+      <dl v-if="book.series" class="quick-facts">
+        <div class="quick-fact">
+          <dt>{{ t('bookDetail.fields.series') }}</dt>
           <dd>
-            <RouterLink v-if="fact.to" :to="fact.to" class="quick-fact-link">{{ fact.value }}</RouterLink>
-            <template v-else>{{ fact.value }}</template>
+            <RouterLink :to="{ name: 'series-detail', params: { name: book.series.name } }" class="quick-fact-link">
+              {{ t('bookDetail.seriesValue', { name: book.series.name, index: String(book.series.index) }) }}
+            </RouterLink>
           </dd>
         </div>
       </dl>
@@ -35,22 +36,34 @@
     </div>
 
     <div class="detail-sections">
-      <section v-if="publicationRows.length > 0" class="detail-card">
-        <h3>{{ t('bookDetail.sections.publication') }}</h3>
-        <dl class="detail-definition-list">
-          <div v-for="row in publicationRows" :key="row.label" class="detail-definition-row">
-            <dt>{{ row.label }}</dt>
-            <dd :class="row.className">{{ row.value }}</dd>
-          </div>
-        </dl>
+      <section v-if="chapters.length > 0" class="detail-card detail-card-chapters">
+        <h3>{{ t('bookDetail.sections.chapters') }}</h3>
+        <ul class="chapter-list">
+          <li v-for="chapter in visibleChapters" :key="chapter.index">
+            <button class="chapter-item" type="button" @click="emit('selectChapter', chapter.index)">
+              <span class="chapter-item-index">{{ chapter.index + 1 }}</span>
+              <span class="chapter-item-title">{{ chapter.title }}</span>
+            </button>
+          </li>
+        </ul>
+        <button
+          v-if="chapters.length > CHAPTER_PREVIEW_LIMIT"
+          class="chapter-toggle"
+          type="button"
+          @click="showAllChapters = !showAllChapters"
+        >
+          {{ showAllChapters
+            ? t('bookDetail.chapters.showLess')
+            : t('bookDetail.chapters.showAll', { count: chapters.length }) }}
+        </button>
       </section>
 
-      <section v-if="contentRows.length > 0" class="detail-card">
-        <h3>{{ t('bookDetail.sections.content') }}</h3>
-        <dl class="detail-definition-list">
-          <div v-for="row in contentRows" :key="row.label" class="detail-definition-row">
+      <section v-if="infoRows.length > 0" class="detail-card detail-card-info">
+        <h3>{{ t('bookDetail.sections.info') }}</h3>
+        <dl class="book-info">
+          <div v-for="row in infoRows" :key="row.label" class="book-info-item">
             <dt>{{ row.label }}</dt>
-            <dd>{{ row.value }}</dd>
+            <dd :class="row.className">{{ row.value }}</dd>
           </div>
         </dl>
       </section>
@@ -80,28 +93,6 @@
         </dl>
       </section>
 
-      <section v-if="chapters.length > 0" class="detail-card detail-card-chapters">
-        <h3>{{ t('bookDetail.sections.chapters') }}</h3>
-        <ul class="chapter-list">
-          <li v-for="chapter in visibleChapters" :key="chapter.index">
-            <button class="chapter-item" type="button" @click="emit('selectChapter', chapter.index)">
-              <span class="chapter-item-index">{{ chapter.index + 1 }}</span>
-              <span class="chapter-item-title">{{ chapter.title }}</span>
-            </button>
-          </li>
-        </ul>
-        <button
-          v-if="chapters.length > CHAPTER_PREVIEW_LIMIT"
-          class="chapter-toggle"
-          type="button"
-          @click="showAllChapters = !showAllChapters"
-        >
-          {{ showAllChapters
-            ? t('bookDetail.chapters.showLess')
-            : t('bookDetail.chapters.showAll', { count: chapters.length }) }}
-        </button>
-      </section>
-
       <p v-if="!hasDetailSections" class="detail-empty">{{ t('bookDetail.emptyDetails') }}</p>
     </div>
   </div>
@@ -109,7 +100,6 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
 import FolderBreadcrumb from './FolderBreadcrumb.vue';
 import BookNsfwBadge from '@/components/BookNsfwBadge.vue';
 import SafeHtml from '@/components/SafeHtml.vue';
@@ -163,7 +153,6 @@ interface DetailRow {
   label: string;
   value: string;
   className?: string;
-  to?: RouteLocationRaw;
 }
 
 type NoteRow =
@@ -182,19 +171,11 @@ const normalizedRating = computed(() => Math.min(5, Math.max(0, Math.trunc(props
 const hasRating = computed(() => typeof props.book.star === 'number' && Number.isFinite(props.book.star));
 const formattedRating = computed(() => `${'★'.repeat(normalizedRating.value)}${'☆'.repeat(5 - normalizedRating.value)}`);
 
-const quickFacts = computed<DetailRow[]>(() => {
+const bibliographicRows = computed<DetailRow[]>(() => {
   const rows: DetailRow[] = [];
   const format = props.book.format?.trim();
   const language = props.book.language?.trim();
-  const series = props.book.series;
 
-  if (series) {
-    rows.push({
-      label: t('bookDetail.fields.series'),
-      value: t('bookDetail.seriesValue', { name: series.name, index: String(series.index) }),
-      to: { name: 'series-detail', params: { name: series.name } }
-    });
-  }
   if (format) {
     rows.push({ label: t('bookDetail.fields.format'), value: format.toUpperCase() });
   }
@@ -240,6 +221,8 @@ const contentRows = computed<DetailRow[]>(() => {
   return rows;
 });
 
+const infoRows = computed(() => [...bibliographicRows.value, ...contentRows.value, ...publicationRows.value]);
+
 const noteRows = computed<NoteRow[]>(() => {
   const rows: NoteRow[] = [];
   const description = renderDescription(props.book.comment);
@@ -266,22 +249,23 @@ const noteRows = computed<NoteRow[]>(() => {
 
 const hasDetailSections = computed(() =>
   chapters.value.length > 0 ||
-  publicationRows.value.length > 0 ||
-  contentRows.value.length > 0 ||
+  infoRows.value.length > 0 ||
   noteRows.value.length > 0
 );
 </script>
 
 <style scoped>
 .detail-main {
-  display: grid;
-  gap: 22px;
-  min-width: 0;
+  display: contents;
 }
 
 .detail-heading {
+  align-content: start;
   display: grid;
   gap: 10px;
+  grid-area: summary;
+  margin-bottom: 24px;
+  min-width: 0;
 }
 
 .detail-title {
@@ -381,33 +365,53 @@ const hasDetailSections = computed(() =>
   font-weight: 650;
 }
 
+.reading-slot {
+  grid-area: reading;
+  min-width: 0;
+}
+
 .reading-slot:empty {
   display: none;
 }
 
 .detail-sections {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-area: details;
+  margin-top: 38px;
+  min-width: 0;
 }
 
 .detail-card {
-  background: rgb(var(--surface-rgb) / 0.72);
-  border: 1px solid var(--paper-border);
-  border-radius: 14px;
-  padding: 17px 18px;
+  border-top: 1px solid var(--paper-border);
+  padding: 26px 0 30px;
 }
 
 .detail-card h3 {
   color: var(--text-body);
-  font-size: 14px;
-  letter-spacing: 0.02em;
-  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  margin: 0 0 16px;
 }
 
-.detail-card-notes,
-.detail-card-chapters {
-  grid-column: 1 / -1;
+.book-info {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.book-info-item {
+  min-width: 0;
+}
+
+.book-info-item dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.book-info-item dd {
+  color: var(--text-emphasis);
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
 }
 
 .chapter-list {
@@ -510,6 +514,7 @@ const hasDetailSections = computed(() =>
 
 .note-row {
   grid-template-columns: 1fr;
+  max-width: 760px;
 }
 
 .note-row dd {
@@ -550,28 +555,31 @@ const hasDetailSections = computed(() =>
 .detail-empty {
   border-top: 1px solid var(--paper-border);
   color: var(--muted-soft);
-  grid-column: 1 / -1;
   margin: 0;
   padding-top: 16px;
   font-size: 13px;
 }
 
 @media (max-width: 768px) {
-  .detail-main {
-    display: contents;
+  .detail-heading {
+    gap: 7px;
+    justify-items: center;
+    margin-bottom: 0;
+    text-align: center;
   }
 
-  .detail-heading {
-    align-content: start;
-    gap: 7px;
-    grid-area: summary;
-    min-width: 0;
+  .detail-heading :deep(.folder-breadcrumb),
+  .summary-signals,
+  .tag-list,
+  .quick-facts {
+    justify-content: center;
   }
 
   .detail-title {
     font-size: clamp(24px, 7.2vw, 32px);
     line-height: 1.14;
     max-width: none;
+    overflow-wrap: anywhere;
   }
 
   .detail-authors {
@@ -602,30 +610,12 @@ const hasDetailSections = computed(() =>
     font-size: 11px;
   }
 
-  .reading-slot {
-    grid-area: reading;
-  }
-
   .detail-sections {
-    grid-area: details;
-    grid-template-columns: 1fr;
+    margin-top: 14px;
   }
 
-  .detail-card-notes,
-  .detail-card-chapters {
-    grid-column: auto;
-  }
-}
-
-@media (max-width: 360px) {
-  .detail-heading {
-    text-align: center;
-  }
-
-  .detail-heading :deep(.folder-breadcrumb),
-  .summary-signals,
-  .quick-facts {
-    justify-content: center;
+  .book-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

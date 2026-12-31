@@ -4,6 +4,8 @@ import type { PaginatedBooks } from '@/types/book';
 
 const shelves = vi.hoisted(() => ({ selected: undefined as { credentialRefused?: boolean } | undefined }));
 const capability = vi.hoisted(() => ({ rescan: true, snapshotAt: null as number | null }));
+const offline = vi.hoisted(() => ({ reason: null as string | null }));
+const fetchShelves = vi.fn();
 const refreshShelf = vi.fn();
 
 const listBooks = vi.fn();
@@ -29,6 +31,10 @@ function toastMessages(): string[] {
   return useToasts().toasts.value.map((toast) => toast.message);
 }
 
+function sourceUnavailable(): InstanceType<typeof ApiError> {
+  return new ApiError('the shelf source is unavailable', { status: 503, code: 'SOURCE_UNAVAILABLE' });
+}
+
 function clearToasts(): void {
   const { toasts, dismissToast } = useToasts();
   for (const toast of [...toasts.value]) {
@@ -46,6 +52,8 @@ beforeEach(() => {
   capability.snapshotAt = null;
   shelves.selected = undefined;
   registerShell(null);
+  offline.reason = null;
+  fetchShelves.mockReset().mockResolvedValue(undefined);
   refreshShelf.mockReset().mockResolvedValue(undefined);
   listBooks.mockReset().mockResolvedValue(page(['a']));
   listFolders.mockReset().mockResolvedValue(['/']);
@@ -194,6 +202,20 @@ describe('useShelfRefresh', () => {
     expect(shelf.error.value).toBe(t('downloads.detail.sourceUnavailable'));
   });
 
+  it('leaves an unreachable source to the offline notice when that shows', async () => {
+    refreshShelf.mockRejectedValue(sourceUnavailable());
+    fetchShelves.mockImplementation(async () => {
+      offline.reason = 'sourceUnreachable';
+    });
+    const shelf = useShelfRefresh();
+
+    await shelf.refresh();
+
+    expect(fetchShelves).toHaveBeenCalledTimes(1);
+    expect(shelf.error.value).toBe('');
+    expect(shelf.refreshing.value).toBe(false);
+  });
+
   const refusal = new ApiError('the shelf source refused the credential', { status: 503, code: 'SOURCE_UNAUTHORIZED' });
 
   it('leaves a refused token to the reconnect notice', async () => {
@@ -226,4 +248,7 @@ vi.mock('@/composables/useShelfCapabilities', async () => {
     snapshotAt: computed(() => capability.snapshotAt)
   }) };
 });
-vi.mock('@/composables/useShelvesStore', () => ({ useShelvesStore: () => ({ fetchShelves: async () => {}, selectedShelf: { get value() { return shelves.selected; } } }) }));
+vi.mock('@/composables/useShelvesStore', () => ({ useShelvesStore: () => ({ fetchShelves, selectedShelf: { get value() { return shelves.selected; } } }) }));
+vi.mock('@/features/library/composables/useOfflineReason', () => ({
+  useOfflineReason: () => ({ offlineReason: { get value() { return offline.reason; } } })
+}));

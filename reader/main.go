@@ -62,7 +62,8 @@ func main() {
 			app.Shutdown(context.Background())
 		},
 	})
-	appMenu, err := toWailsMenu(applicationMenu(app))
+	text := app.text()
+	appMenu, err := toWailsMenu(applicationMenu(app, text), text)
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -66,7 +66,7 @@ test('opens the reader from the detail page after resetting a completed bookmark
   await expect(page).toHaveURL(/\/books\/[^/?]+$/);
 
   const chapterCard = page.locator('.detail-card-chapters');
-  await expect(page.locator('.detail-sections > section').last()).toHaveClass(
+  await expect(page.locator('.detail-sections > section').first()).toHaveClass(
     /detail-card-chapters/
   );
   await expect(chapterCard.locator('.chapter-item-title')).toHaveText([

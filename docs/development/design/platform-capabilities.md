@@ -36,7 +36,7 @@ The implemented migration from the optional methods formerly on `BookshelfProvid
 | `refreshShelf` | server, mobile, pCloud | Shelf interface, gated by `rescan` |
 | `supportsCharCountListing` | mobile, pCloud | Shelf capability `char_count` |
 | `getShelfFetchedAt` | mobile, pCloud | Shelf field `offline.snapshot_at` |
-| `downloadBook`, `removeDownload`, `getDownloadState`, `listDownloadedBookEntries` | mobile | Shelf interface, backed by the Go API, gated by `download` |
+| `downloadBook`, `removeDownload`, `getDownloadState`, `listDownloadedBookEntries` | mobile; desktop all but the last | Shelf interface, backed by the Go API, gated by `download` |
 | `getPersistedShelfID` | mobile | Offline wrapper for remote-server entries (see below) |
 | `supportsServerMode` (removed) | — | Every backend now has a Go server to answer `/api/mode` |
 | `filtersNsfwOnDevice`, `localNsfwMarks` | mobile, pCloud | Still used by `EmbeddedPCloudReader` for the device preference and offline filtering |
@@ -49,7 +49,7 @@ The implemented migration from the optional methods formerly on `BookshelfProvid
 | `previewDesktopShelfID`, `addDesktopShelf`, `getDesktopShelfDetails`, `modifyDesktopShelf`, `removeDesktopShelf` | desktop | Platform interface as `previewShelfID`, `addShelf`, `getShelfDetails`, `modifyShelf`, `removeShelf` |
 | *(new)* `openSourceExternally` | desktop, mobile | Platform interface: opens an EPUB or PDF source in the system's default program: on desktop the shelf's own file on a writable local shelf, otherwise a read-only copy; on Android always a read-only copy |
 | *(new)* `externalOpenUsesCopy` | mobile | Platform boolean: `openSourceExternally` opens a copy even of a writable shelf |
-| *(new)* `openExternalUrl` | — | Platform interface: opens the system browser for pCloud authorization |
+| *(new)* `openExternalUrl` | — | Platform interface: opens a link in the system browser |
 
 No method is left unassigned. "Mobile" here is `MobileBookshelfProvider`, the
 wrapper that adds offline downloads to remote PlainShelf server connections.
@@ -91,6 +91,7 @@ Embedded pCloud/WebDAV entries use Go downloads directly; local shelves are not 
 | `capabilities.char_count` | Listings carry character counts, so sorting and filtering by length work. False on a virtual shelf, whose listing comes from the exported book cache and carries none. |
 | `offline.snapshot_at` | When the shelf listing was last fetched from the source. Present only on a virtual shelf that has a snapshot; the UI shows it as "last updated" when the source is unreachable. |
 | `credential_refused` | `true` when the source's most recent answer refused the shelf's token or password. Absent otherwise. The listing can still come from the snapshot; the Android app offers to reconnect. |
+| `source_unreachable` | `true` when the virtual shelf's most recent request found its source unreachable. Absent otherwise, and absent when the source refused the credential. The listing can still come from the snapshot; the Android app says that only downloaded books can be opened. |
 
 `capabilities` is an object rather than a flat set of `can_*` booleans so that a
 capability can grow detail later without a new top-level key, and so that a
@@ -144,6 +145,7 @@ interface PlatformCapabilities {
     checkShelfSource(params: ShelfSourceParams): Promise<ShelfSourceCheck>;
     listShelfDetails?(): Promise<ShelfDetails[]>; // Includes entries that failed to open.
     retryShelf?(shelfID: string): Promise<void>;
+    reconnectShelf?(params: ReconnectShelfParams): Promise<ReconnectShelfResult>;
     getShelfDetails(shelfID: string): Promise<ShelfDetails>;
     modifyShelf(params: ModifyShelfParams): Promise<void>;
     removeShelf(shelfID: string): Promise<void>;

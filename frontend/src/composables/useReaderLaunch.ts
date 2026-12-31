@@ -2,6 +2,7 @@ import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { useRouter } from 'vue-router';
 import { useToasts } from '@/composables/useToasts';
 import { getReaderLaunchMode } from '@/composables/useReaderLaunchPreference';
+import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import { useExternalOpen } from '@/composables/useExternalOpen';
 import { getBookshelfProvider, isWebRuntime } from '@/providers';
 import { t } from '@/i18n';
@@ -13,6 +14,7 @@ export function readerRoutePath(id: string): string {
 export function useReaderLaunch() {
   const router = useRouter();
   const { showToast } = useToasts();
+  const { localFolder } = useShelfCapabilities();
   const { opensPdfExternally, openExternally } = useExternalOpen();
 
   async function launchPdfAwareReader(id: string, sectionIndex?: number): Promise<void> {
@@ -51,7 +53,7 @@ export function useReaderLaunch() {
     }
 
     const platform = getPlatformCapabilities();
-    if (platform.openReader && openInNewReader) {
+    if (platform.openReader && openInNewReader && localFolder.value) {
       platform.openReader(id, hasSection ? Math.trunc(sectionIndex) : undefined).catch(() => {
         void router.push(to);
         showToast(t('bookDetail.messages.readerLaunchFailed'));

@@ -12,8 +12,8 @@
 
     <div v-else class="bookshelf-content">
       <header class="bookshelf-header">
-        <div>
-          <h2 class="bookshelf-title">{{ title }}</h2>
+        <div class="bookshelf-heading">
+          <h2 class="bookshelf-title page-title">{{ title }}</h2>
           <p v-if="hasMetaLine" class="bookshelf-meta">
             <slot name="title-meta" />
           </p>
@@ -27,7 +27,7 @@
               <span class="view-mode-trigger-icon" aria-hidden="true">
                 <Icon :name="VIEW_MODE_ICONS[viewMode]" class="view-mode-svg" />
               </span>
-              <span>{{ currentViewModeLabel }}</span>
+              <span class="view-mode-trigger-label">{{ currentViewModeLabel }}</span>
             </DropdownMenuTrigger>
 
             <DropdownMenuPortal>
@@ -387,14 +387,6 @@ onMounted(() => {
   justify-content: flex-end;
 }
 
-.bookshelf-title {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  margin: 0;
-}
-
 .bookshelf-meta {
   align-items: center;
   color: var(--muted);
@@ -428,6 +420,20 @@ onMounted(() => {
   .bookshelf-header {
     align-items: stretch;
     flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+
+  .bookshelf-heading {
+    overflow-wrap: anywhere;
+    padding-right: 96px;
+  }
+
+  .bookshelf-count {
+    line-height: 30px;
+    position: absolute;
+    right: 0;
+    top: 0;
   }
 
   .bookshelf-toolbar {
@@ -439,7 +445,16 @@ onMounted(() => {
   }
 
   .view-mode-trigger {
-    min-width: 88px;
+    min-width: 0;
+  }
+
+  .view-mode-trigger-label {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
   }
 }
 </style>

@@ -24,6 +24,11 @@ const DARK = `
   --text-emphasis: #cbd3de;
   --focus-border: #5d93e6;
   --accent-text: #8cb6ff;
+  --sidebar-active-bg: #3b3020;
+  --sidebar-active-text: #e6c58a;
+  --sidebar-hover-bg: #26221d;
+  --sidebar-text: #cdc6ba;
+  --sidebar-muted: #a8a195;
   --accent-soft: #1a2a43;
   --accent-tint: #203558;
   --danger-ink: #ffb4ab;
@@ -68,7 +73,22 @@ function readerTokens(readerDark = READER_DARK) {
 `;
 }
 
-function tokens(dark = DARK, systemDark = DARK, readerDark = READER_DARK) {
+const LAVENDER = '  --accent: #6852bc;\n';
+const LAVENDER_DARK = '  --accent: #7860d2;\n';
+
+function paletteTokens(light = LAVENDER, dark = LAVENDER_DARK, systemDark = dark) {
+  return `
+:root[data-palette='lavender'] {${light}}
+
+:root[data-palette='lavender'][data-theme='dark'] {${dark}}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-palette='lavender']:not([data-theme]) {${systemDark}}
+}
+`;
+}
+
+function tokens(dark = DARK, systemDark = DARK, readerDark = READER_DARK, palette = paletteTokens()) {
   return `:root {
   --bg: #f4f6f8;
   --surface: #ffffff;
@@ -88,6 +108,11 @@ function tokens(dark = DARK, systemDark = DARK, readerDark = READER_DARK) {
   --text-emphasis: #334155;
   --focus-border: #2f7ae5;
   --accent-text: #1e3a8a;
+  --sidebar-active-bg: #e3d7bf;
+  --sidebar-active-text: #7a5418;
+  --sidebar-hover-bg: #e9e1d1;
+  --sidebar-text: #4f4a42;
+  --sidebar-muted: #655e53;
   --accent-soft: #eff6ff;
   --accent-tint: #dbeafe;
   --danger-ink: #991b1b;
@@ -108,6 +133,7 @@ function tokens(dark = DARK, systemDark = DARK, readerDark = READER_DARK) {
   :root:not([data-theme]) {${systemDark}}
 }
 
+${palette}
 ${readerTokens(readerDark)}
 body { background: var(--bg); }
 `;
@@ -230,6 +256,16 @@ describe('findThemeViolations', () => {
   });
 });
 
+describe('book jackets', () => {
+  it('reports a jacket its title is unreadable on', async () => {
+    const jacket = (bg) => `  --jacket-1: ${bg};\n  --jacket-ink: #f6ecd9;\n`;
+    const dark = DARK + jacket('#3b3656');
+    const css = tokens(dark, dark).replace('  --z-modal: 80;\n', `${jacket('#c9b8a0')}  --z-modal: 80;\n`);
+    const violations = await findThemeViolations(await tree({ 'src/styles.css': css }));
+    expect(violations.some((line) => line.startsWith('light: --jacket-ink #f6ecd9 on --jacket-1 #c9b8a0'))).toBe(true);
+  });
+});
+
 describe('findUndefinedTokens', () => {
   it('reports a var() naming a token nothing defines', async () => {
     const found = await findUndefinedTokens(
@@ -282,6 +318,34 @@ describe('reader themes', () => {
   });
 });
 
+describe('palettes', () => {
+  const found = async (...palette) =>
+    findThemeViolations(await tree({ 'src/styles.css': tokens(DARK, DARK, READER_DARK, paletteTokens(...palette)) }));
+
+  it('reports a palette color with no dark value', async () => {
+    expect(await found(`${LAVENDER}  --muted: #6c6979;\n`)).toContain(
+      ":root[data-palette='lavender'] defines --muted with no dark value"
+    );
+  });
+
+  it('reports a palette whose system dark block drifts', async () => {
+    expect(await found(LAVENDER, LAVENDER_DARK, '  --accent: #7a63d4;\n')).toEqual([
+      `:root[data-palette='lavender']:not([data-theme]) --accent is "#7a63d4", :root[data-palette='lavender'][data-theme='dark'] has "#7860d2"`
+    ]);
+  });
+
+  it('reports palette text below WCAG AA', async () => {
+    const violations = await found('  --accent: #b3a4ec;\n');
+    expect(violations.some((line) => line.startsWith('lavender light: --on-accent #ffffff on --accent #b3a4ec'))).toBe(true);
+  });
+
+  it('reports a missing palette block', async () => {
+    const css = tokens(DARK, DARK, READER_DARK, '');
+    const violations = await findThemeViolations(await tree({ 'src/styles.css': css }));
+    expect(violations[0]).toContain("needs :root[data-palette='lavender']");
+  });
+});
+
 describe('contrastRatio', () => {
   it('matches the WCAG extremes', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5);
@@ -289,15 +353,28 @@ describe('contrastRatio', () => {
   });
 });
 
-describe('shelf backdrop swatches', () => {
-  const SIDEBAR_TEXT = '  --text-emphasis: #334155;\n  --text-subtle: #556273;\n';
-  const DARK_SIDEBAR_TEXT = '  --text-emphasis: #cbd3de;\n  --text-subtle: #a7b1bf;\n';
+describe('shelf backdrop image strength', () => {
+  function withStrongest(value) {
+    return tokens().replace('  --z-modal: 80;\n', `  --content-backdrop-image-max: ${value};\n  --z-modal: 80;\n`);
+  }
 
+  it('accepts a strength text stays readable at over any image', async () => {
+    expect(await findThemeViolations(await tree({ 'src/styles.css': withStrongest('0.1') }))).toEqual([]);
+  });
+
+  it('reports a strength that hides text on a black or white image', async () => {
+    const found = await findThemeViolations(await tree({ 'src/styles.css': withStrongest('0.5') }));
+    expect(found).toContainEqual(expect.stringContaining('light: --text-secondary over a #000000 image at 0.5'));
+    expect(found).toContainEqual(expect.stringContaining('dark: --text-secondary over a #ffffff image at 0.5'));
+  });
+});
+
+describe('shelf backdrop swatches', () => {
   function withSwatch(light, dark) {
-    const darkBlock = DARK + DARK_SIDEBAR_TEXT + dark;
+    const darkBlock = DARK + dark;
     return tokens(darkBlock, darkBlock).replace(
       '  --z-modal: 80;\n',
-      `${SIDEBAR_TEXT}${light}  --shelf-backdrop-scrim: rgb(233 237 242 / 0.7);\n  --z-modal: 80;\n`
+      `${light}  --shelf-backdrop-scrim: rgb(233 237 242 / 0.7);\n  --z-modal: 80;\n`
     );
   }
 
@@ -315,6 +392,6 @@ describe('shelf backdrop swatches', () => {
       '  --shelf-backdrop-sky: #8a9bb0;\n  --shelf-backdrop-scrim: rgb(13 17 23 / 0.72);\n'
     );
     const found = await findThemeViolations(await tree({ 'src/styles.css': css }));
-    expect(found).toContain('dark: --text-subtle #a7b1bf on --shelf-backdrop-sky #8a9bb0 is 1.31:1, want at least 4.5:1');
+    expect(found).toContainEqual(expect.stringContaining('dark: --sidebar-muted #a8a195 on --shelf-backdrop-sky #8a9bb0'));
   });
 });

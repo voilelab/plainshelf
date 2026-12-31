@@ -2,8 +2,8 @@
 
 ## Shelf cache limitations
 
-**If a change you made outside PlainShelf has not appeared, press Update book
-list on the library toolbar.** It walks the shelf immediately instead of waiting
+**If a change you made outside PlainShelf has not appeared, choose Update book
+list in the library's ⋯ menu.** It walks the shelf immediately instead of waiting
 for the next interval, and it is the same action in every setup below — local
 disk, SMB or NAS, a sync folder, a cloud mount, and the Android client's pCloud
 shelf. Every delay below that comes from an interval is bounded by it. See
@@ -63,7 +63,7 @@ app exports a book cache into the shelf's `app/` directory:
 - **Without an export,** the app lists the shelf from its saved offline snapshot
   if it has one, and walks pCloud only when it has none. The timer does not walk
   the shelf again: a book added, removed, or renamed from another device appears
-  only after **Update book list** on the library toolbar.
+  only after **Update book list** in the library's **⋯** menu.
 - **Update book list** walks pCloud directly in both cases and reopens every
   `book.json`, so it also picks up edits that an export has not caught up with.
   Walking costs one recursive listing plus requests per book.

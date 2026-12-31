@@ -52,6 +52,7 @@ import { useI18n } from '@/i18n';
 import { getBookshelfProvider } from '@/providers';
 import { getEpubPosition, saveEpubPosition } from '@/storage/epubPositions';
 import type { PageDirection } from '@/types/source';
+import { connectionErrorKey } from '@/utils/connectionError';
 
 const props = defineProps<{ bookId: string; sourceId: string }>();
 
@@ -104,7 +105,8 @@ async function open(): Promise<void> {
     if (!isCurrent()) return;
     title.value = book.title;
   } catch (err) {
-    if (isCurrent()) fail(err instanceof Error ? err.message : t('bookDetail.errors.downloadFailed'));
+    const key = connectionErrorKey(err);
+    if (isCurrent()) fail(key ? t(key) : err instanceof Error ? err.message : t('bookDetail.errors.downloadFailed'));
     return;
   }
 

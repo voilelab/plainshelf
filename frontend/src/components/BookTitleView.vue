@@ -4,6 +4,7 @@
       v-for="book in books"
       :key="book.id"
       :book-id="book.id"
+      :format="book.format"
       :selected-ids="selectedIds"
       :can-open-book-folder="canOpenBookFolder"
       :read-only="readOnly"

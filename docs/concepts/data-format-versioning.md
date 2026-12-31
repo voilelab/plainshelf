@@ -311,7 +311,7 @@ how to put it back. Two points matter specifically for an upgrade:
   otherwise keep. What you need is the state the previous release last wrote.
 - **A copy of the shelf directory is not the whole picture.** Reading progress,
   history, and time are per-device and have never been in a server-side backup;
-  the three stored server settings are in the application store, not the shelf.
+  the stored server settings are in the application store, not the shelf.
   See [What a shelf-only backup
   loses](../backup-and-restore.md#what-a-shelf-only-backup-loses).
 
@@ -420,13 +420,14 @@ more than it saves.
 #### `shelf.json` is not that manifest
 
 A shelf may carry a [`shelf.json`](data-model.md#shelfjson) at its root, and it
-does not reverse the decision above. It holds settings the user wrote (currently
-which directories the scanners skip), and nothing else reads it as a statement
-about the shelf's shape:
+does not reverse the decision above. It holds settings the user chose (which
+directories the scanners skip and which folders are adult content), and nothing
+reads it as a statement about the shelf's shape:
 
 - It is optional, and a shelf without one is not an older shelf. Absent means
   "the defaults", not "an earlier layout".
-- No build writes it, so it can never disagree with what is on disk.
+- PlainShelf writes it only when you save the skipped-directory list in
+  **Settings**, never to record or migrate a layout.
 - Its own `schema_version` versions *its own contents*, exactly like
   `book.json`'s — it is a file-format marker for one file, not a layout marker
   for the shelf. Renaming a top-level directory would still be detected by
@@ -470,12 +471,15 @@ is the only kind there is.
 
 Book, source, trash, and folder metadata carry independent schema versions, and so do
 the caches under `app/`. What differs is what a version is *for*, which sorts the
-versioned files into three kinds:
+versioned files into these kinds:
 
 - **User data** — `book.json`, source `meta.json`, `trash.json`,
   `folder.json`. Losing them loses your library, so the version is a guard: a
   build that meets a newer version refuses to overwrite it, and upgrades are
   lazy and per-book. This is the versioning the rest of this page describes.
+- **User settings:** `shelf.json`. Its format is
+  [frozen](compatibility-policy.md#what-the-freeze-covers) like the user data,
+  but a higher version is not refused: the settings this build knows still apply.
 - **Local disposable cache:** `app/scan-cache.json`,
   `app/fingerprint-cache.json` and `app/page-hash-cache.json`. They are rebuildable from the shelf and read
   only by the same Go implementation that writes them. They are shared across
@@ -499,7 +503,7 @@ versioned files into three kinds:
 | `app/fingerprint-cache.json` | Yes — `schema_version` and an `algo` block, but discarded and rebuilt on any mismatch, never migrated (it is a cache) | Local cache |
 | `app/page-hash-cache.json` | Yes — `schema_version` and a `hash` name, discarded and rebuilt on any mismatch, never migrated — see [Page hash cache](similarity-fingerprints.md#page-hash-cache) | Local cache |
 | `app/book-cache-{writer-id}.json` | Yes — `schema_version` (`BookCacheSchemaVersion`); v2 renamed `layers` to `folders`; no migration, discarded and rebuilt on any mismatch, but read across devices — see [The exported book cache](exported-book-cache.md#when-its-version-does-not-match) | Cross-device contract |
-| `shelf.json` | Yes — `schema_version` versions this file's own contents; optional, never written by PlainShelf, and a higher version is still read for the fields this build knows. It carries no statement about the shelf's layout — see [`shelf.json` is not that manifest](#shelfjson-is-not-that-manifest) | User settings |
+| `shelf.json` | Yes — `schema_version` versions this file's own contents; optional, written by PlainShelf only when you save the skipped-directory list, and a higher version is still read for the fields this build knows. It carries no statement about the shelf's layout — see [`shelf.json` is not that manifest](#shelfjson-is-not-that-manifest) | User settings |
 | `books/` directory layout | No — the folder tree and the `.bookpkg` folder naming carry no version marker. An older layout is handled by detecting the old path at startup and moving it (`shelf/trash.go`'s `migrateLegacyTrash`, `.trash/` → `trash/`), not by a layout schema version. This is a decision, not an oversight — see [Shelf layout changes are not versioned](#shelf-layout-changes-are-not-versioned) | — |
 | Application store | No | — |
 

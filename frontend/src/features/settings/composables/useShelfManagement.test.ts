@@ -282,6 +282,30 @@ describe('useShelfManagement default shelf directory', () => {
     expect(form.showAddShelfModal.value).toBe(true);
   });
 
+  it.each([
+    ['SHELF_FOLDER_LISTED:novels', 'This folder is already the shelf “My Novels”. Choose another folder.'],
+    [
+      'SHELF_FOLDER_LOCKED',
+      'This folder is open in another PlainShelf, on this computer or another one. Close it there and try again, or add it as read-only.'
+    ]
+  ])('explains %s and keeps the dialog open', async (code, message) => {
+    provider.value = {
+      listShelfDetails: vi.fn(() => Promise.resolve([{ id: 'novels', name: 'My Novels' }])),
+      addDesktopShelf: vi.fn(() => Promise.reject(new Error(code)))
+    };
+    const form = useShelfForm();
+    await form.fetchShelves();
+    form.openAddShelfModal();
+    form.pickShelfLocation('existing');
+    form.newShelfName.value = 'Again';
+    form.newShelfDirectory.value = '/mnt/novels';
+    await nextTick();
+
+    await form.onSubmitAddShelf();
+    expect(form.addShelfError.value).toBe(message);
+    expect(form.showAddShelfModal.value).toBe(true);
+  });
+
   it('refuses a relative folder before it reaches the backend', async () => {
     const addDesktopShelf = vi.fn(() => Promise.resolve());
     provider.value = {
@@ -645,6 +669,16 @@ describe('LAN QR import', () => {
     expect(form.qrShelves.value).toEqual([]);
     expect(form.canSubmitAddShelf.value).toBe(false);
   });
+  it('explains text that is not a share without the parser wording', async () => {
+    const message = 'github.com/voilelab/plainshelf/internal/lanshare.Parse: invalid QR JSON';
+    provider.value = { previewLANShareQR: vi.fn().mockRejectedValue(new Error(message)) };
+    const form = useShelfForm();
+    form.pickShelfLocation('qr');
+    form.qrText.value = 'hello';
+    await form.previewQR();
+    expect(form.addShelfError.value).toContain('not a complete LAN share');
+    expect(form.addShelfError.value).not.toContain('lanshare');
+  });
   it('surfaces parser rejection and clears pasted secrets when cancelled', async () => {
     provider.value = { previewLANShareQR: vi.fn().mockRejectedValue(new Error('unsupported QR version')) };
     const form = useShelfForm();
@@ -652,7 +686,7 @@ describe('LAN QR import', () => {
     form.pickShelfLocation('qr');
     form.qrText.value = 'secret JSON';
     await form.previewQR();
-    expect(form.addShelfError.value).toBe('unsupported QR version');
+    expect(form.addShelfError.value).toContain('different version of PlainShelf');
     expect(form.canSubmitAddShelf.value).toBe(false);
     form.closeAddShelfModal();
     expect(form.qrText.value).toBe('');

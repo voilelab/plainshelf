@@ -17,6 +17,17 @@ vi.mock('@/composables/useWriteAccess', async () => {
 const shelvesApi = vi.hoisted(() => ({ exportShelfBookCache: vi.fn() }));
 vi.mock('@/api/shelves', () => shelvesApi);
 
+const ignoredDirs = vi.hoisted(() => ({ notices: [] as string[] }));
+vi.mock('@/features/settings/components/IgnoredDirsPanel.vue', () => ({
+  default: defineComponent({
+    emits: ['notices'],
+    setup(_props, { emit }) {
+      emit('notices', ignoredDirs.notices);
+      return () => h('div', { 'data-testid': 'ignored-dirs-panel' });
+    }
+  })
+}));
+
 const accessApi = vi.hoisted(() => ({ getServerAccess: vi.fn() }));
 vi.mock('@/api/serverAccess', () => accessApi);
 
@@ -45,9 +56,13 @@ vi.mock('@/components/ConfirmModal.vue', () => ({
 }));
 vi.mock('@/components/DeleteModal.vue', () => ({
   default: defineComponent({
-    setup: (_props, { slots }) => () => h('div', { class: 'modal-stub' }, slots.default?.())
+    props: { description: { type: String, default: '' } },
+    setup: (props, { slots }) => () => h('div', { class: 'modal-stub' }, [props.description, slots.default?.()])
   })
 }));
+
+const nav = vi.hoisted(() => ({ route: { query: {} as Record<string, unknown> }, replace: vi.fn() }));
+vi.mock('vue-router', () => ({ useRoute: () => nav.route, useRouter: () => ({ replace: nav.replace }) }));
 
 const mgmt = vi.hoisted(() => ({ value: null as Record<string, unknown> | null }));
 vi.mock('@/features/settings/composables/useShelfManagement', () => ({
@@ -70,6 +85,7 @@ function buildManagement(overrides: Record<string, unknown> = {}): Record<string
     shelvesLoading: ref(false),
     shelvesError: ref(''),
     ensureShelvesLoaded: vi.fn(),
+    reloadReconnected: vi.fn(),
     shelfOpError: ref(''),
     removingShelfIDs: ref(new Set<string>()),
     pendingRemoveShelf: ref(null),
@@ -141,6 +157,8 @@ beforeEach(() => {
   state.desktop = false;
   state.mobile = false;
   state.demo = undefined;
+  ignoredDirs.notices = [];
+  nav.route = { query: {} };
   mgmt.value = buildManagement();
   accessApi.getServerAccess.mockResolvedValue(loopbackAccess());
 });
@@ -177,7 +195,7 @@ describe('ShelvesPanel', () => {
     expect(actionCell).not.toBeNull();
     expect(actionCell?.textContent).toContain('Open folder');
     expect(hasButton(host, 'Add a shelf')).toBe(true);
-    expect(host.textContent).not.toContain('managed by the server');
+    expect(host.querySelector('[data-testid="shelves-server-managed"]')).toBeNull();
 
     app.unmount();
   });
@@ -188,7 +206,9 @@ describe('ShelvesPanel', () => {
 
     expect(host.querySelector('.shelf-action-cell')).toBeNull();
     expect(hasButton(host, 'Add a shelf')).toBe(false);
-    expect(host.textContent).toContain('managed by the server');
+    const hint = host.querySelector('[data-testid="shelves-server-managed"]');
+    expect(hint?.textContent).toContain("edit the server's config file, then restart the server");
+    expect(hint?.querySelector('a')?.href).toContain('docs/configuring-local-shelf.md');
 
     app.unmount();
   });
@@ -575,6 +595,66 @@ describe('ShelvesPanel', () => {
   });
 });
 
+describe('ShelvesPanel advanced section', () => {
+  const advanced = (host: HTMLElement) =>
+    host.querySelector<HTMLDetailsElement>('[data-testid="shelves-advanced"] details')!;
+  const notices = (host: HTMLElement) => host.querySelector('[data-testid="shelves-advanced-notices"]');
+
+  async function toggle(host: HTMLElement): Promise<void> {
+    advanced(host).querySelector('summary')!.click();
+    await new Promise((done) => setTimeout(done, 0));
+    await nextTick();
+  }
+
+  it.each([
+    ['desktop', true],
+    ['web', false]
+  ])('starts collapsed around the cache and skipped directories on %s', async (_name, desktop) => {
+    state.desktop = desktop;
+    const { host, app } = mount();
+
+    const details = advanced(host);
+    expect(details.open).toBe(false);
+    expect(hasButton(details, 'Update now')).toBe(true);
+    expect(details.querySelector('[data-testid="ignored-dirs-panel"]')).not.toBeNull();
+    expect(details.querySelector('.shelves-table')).toBeNull();
+    expect(details.querySelector('[data-testid="server-access"]')).toBeNull();
+    expect(notices(host)).toBeNull();
+
+    await toggle(host);
+    expect(details.open).toBe(true);
+
+    app.unmount();
+  });
+
+  it('shows skipped-directory problems while collapsed', async () => {
+    ignoredDirs.notices = ['This list leaves out @eaDir'];
+    const { host, app } = mount();
+    await nextTick();
+
+    expect(advanced(host).open).toBe(false);
+    expect(notices(host)?.textContent).toContain('This list leaves out @eaDir');
+    expect(advanced(host).contains(notices(host))).toBe(false);
+
+    await toggle(host);
+    expect(notices(host)).toBeNull();
+    await toggle(host);
+    expect(notices(host)).not.toBeNull();
+
+    app.unmount();
+  });
+
+  it('leaves the server hint and skipped directories out on Android', () => {
+    state.mobile = true;
+    const { host, app } = mount();
+
+    expect(host.querySelector('[data-testid="shelves-server-managed"]')).toBeNull();
+    expect(host.querySelector('[data-testid="ignored-dirs-panel"]')).toBeNull();
+
+    app.unmount();
+  });
+});
+
 vi.mock('@/providers/platformCapabilities', () => ({
   getPlatformCapabilities: () =>
     state.demo ??
@@ -618,6 +698,17 @@ it('shows source and safe failure state with retry and remove, without local-onl
   expect(retryShelf).toHaveBeenCalledWith('remote');
   expect(rows[2]?.textContent).not.toContain('Open folder');
   expect(rows[2]?.textContent).toContain('Modify');
+  app.unmount();
+});
+
+it.each([
+  ['a local shelf', { id: 'local', name: 'Local' }, false],
+  ['a remote shelf', { id: 'remote', name: 'Remote', source: 'plainshelf' }, true]
+])('removing %s says what happens to its downloads', (_name, shelf, warns) => {
+  state.desktop = true;
+  mgmt.value = buildManagement({ pendingRemoveShelf: ref(shelf) });
+  const { host, app } = mount();
+  expect(host.textContent?.includes('downloaded from it to this device are deleted')).toBe(warns);
   app.unmount();
 });
 
@@ -685,7 +776,10 @@ it('renders the QR preview and per-source results in the add dialog', async () =
     showAddShelfModal: ref(true),
     newShelfLocationMode: ref('qr'),
     qrText: ref('pasted JSON'),
-    qrShelves: ref([{ id: 'one', name: 'One', url: 'http://lan/dav/one/' }]),
+    qrShelves: ref([
+      { id: 'one', name: 'One', url: 'http://lan/dav/one/' },
+      { id: 'old', name: 'Old', url: 'http://lan/dav/old/', exists: true }
+    ]),
     qrResults: ref([{ name: 'Two', url: 'http://lan/dav/two/', status: 'SOURCE_UNAVAILABLE' }]),
     previewQR
   });
@@ -693,7 +787,9 @@ it('renders the QR preview and per-source results in the add dialog', async () =
   await nextTick();
   expect(host.querySelector('.shelf-source-chosen')?.textContent).toContain('Paste QR content');
   expect(host.querySelector('[data-testid="shelf-qr-json"]')).not.toBeNull();
-  expect(host.querySelector('[data-testid="shelf-qr-preview"]')?.textContent).toContain('One — http://lan/dav/one/');
+  expect(host.querySelector('[data-testid="shelf-qr-preview"]')?.textContent).toMatch(
+    /One — http:\/\/lan\/dav\/one\/\s*New.*Old — .*Replaces the token/s
+  );
   expect(host.querySelector('[data-testid="shelf-qr-results"]')?.textContent).toContain('Two — SOURCE_UNAVAILABLE');
   const preview = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Preview shelves');
   preview!.click();
@@ -717,6 +813,35 @@ it.each([
 
   const dialog = host.querySelector('[data-testid="shelf-qr-json"]')?.closest<HTMLElement>('.modal-stub');
   expect(dialog?.dataset.cancelText).toBe(expected);
+});
+
+describe('reconnecting a remote shelf', () => {
+  const remote = { id: 'nas', name: 'NAS', source: 'webdav', url: 'http://nas/', credentialRefused: true };
+  const reconnectButton = (host: HTMLElement) =>
+    [...host.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Reconnect');
+
+  beforeEach(() => {
+    state.demo = { shelves: { reconnectShelf: vi.fn() } };
+    mgmt.value = buildManagement({ shelves: ref([{ id: 'local', name: 'Local', source: '' }, remote]) });
+  });
+
+  it('explains a refused token and offers reconnecting on remote shelves only', async () => {
+    const { host } = mount();
+    const rows = host.querySelectorAll<HTMLElement>('tbody tr');
+    expect(reconnectButton(rows[0])).toHaveLength(0);
+    expect(rows[1].textContent).toContain('refused the saved token');
+    reconnectButton(rows[1])[0].click();
+    await nextTick();
+    expect(host.querySelector<HTMLInputElement>('[data-testid="reconnect-url"]')?.value).toBe('http://nas/');
+  });
+
+  it('opens from the notice link and drops the request from the address', async () => {
+    nav.route = { query: { tab: 'shelves', reconnect: 'nas' } };
+    const { host } = mount();
+    await nextTick();
+    expect(host.querySelector('[data-testid="reconnect-url"]')).not.toBeNull();
+    expect(nav.replace).toHaveBeenCalledWith({ query: { tab: 'shelves' } });
+  });
 });
 
 describe('ShelvesPanel in the browser demo', () => {
@@ -748,6 +873,16 @@ describe('ShelvesPanel in the browser demo', () => {
     expect(tiles(host)).toEqual(['shelf-location-new', 'shelf-location-existing']);
     expect(host.textContent).toContain('In this browser');
     expect(host.textContent).toContain('Folder on this computer');
+
+    app.unmount();
+  });
+
+  it('leaves out the server hint', () => {
+    demo(true);
+    const { host, app } = mount();
+
+    expect(host.querySelector('[data-testid="shelves-server-managed"]')).toBeNull();
+    expect(hasButton(host, 'Add a shelf')).toBe(true);
 
     app.unmount();
   });

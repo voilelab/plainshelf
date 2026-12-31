@@ -1,5 +1,5 @@
 <template>
-  <div class="random-book panel">
+  <div class="random-book">
     <div class="random-book-header">
       <h3 class="random-book-title">{{ t('dashboard.randomBook.title') }}</h3>
       <button
@@ -18,6 +18,7 @@
         :book-id="currentBook.id"
         :cover-url="currentBook.cover_url"
         :alt="currentBook.title"
+        :series-index="currentBook.series?.index"
         class="random-book-cover"
       />
       <div class="random-book-info">
@@ -27,7 +28,7 @@
           <RouterLink class="button" :to="`/books/${currentBook.id}`">
             {{ t('dashboard.randomBook.viewDetail') }}
           </RouterLink>
-          <RouterLink v-slot="{ href }" custom :to="readerRoutePath(currentBook.id)">
+          <RouterLink v-if="isReadableFormat(currentBook.format)" v-slot="{ href }" custom :to="readerRoutePath(currentBook.id)">
             <a class="button primary" :href="href" @click="onReaderLinkClick($event, currentBook.id)">
               {{ t('dashboard.randomBook.readNow') }}
             </a>
@@ -44,6 +45,7 @@ import BookCoverImg from '@/components/BookCoverImg.vue';
 import { useI18n } from '@/i18n';
 import { readerRoutePath, useReaderLaunch } from '@/composables/useReaderLaunch';
 import type { Book } from '@/types/book';
+import { isReadableFormat } from '@/types/source';
 
 const props = withDefaults(
   defineProps<{
@@ -111,7 +113,6 @@ const currentBook = computed<Book | null>(
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px 18px;
 }
 
 .random-book-header {
@@ -122,7 +123,8 @@ const currentBook = computed<Book | null>(
 
 .random-book-title {
   color: var(--text);
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
   margin: 0;
 }
@@ -143,7 +145,7 @@ const currentBook = computed<Book | null>(
   background: var(--surface-sunken);
   flex: 0 0 auto;
   height: 140px;
-  object-fit: cover;
+  object-fit: contain;
   width: 96px;
 }
 

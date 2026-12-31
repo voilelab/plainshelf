@@ -44,6 +44,7 @@
         :book-id="bookId"
         :cover-url="coverUrl"
         :alt="title"
+        :series-index="seriesIndex"
         :cache-key="coverCacheKey"
         class="detail-cover"
       />
@@ -115,6 +116,7 @@ const props = defineProps<{
   title: string;
   authors?: string[];
   coverUrl?: string;
+  seriesIndex?: number;
   readOnly?: boolean;
   pageSourceId?: string;
   pages?: SourcePage[];
@@ -363,8 +365,9 @@ function onGeneratedCoverSaved(): void {
 .detail-cover {
   width: 100%;
   aspect-ratio: 2 / 3;
+  background: var(--surface-sunken);
   height: auto;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 10px;
   border: 1px solid var(--border);
   display: block;

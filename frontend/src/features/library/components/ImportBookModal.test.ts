@@ -5,12 +5,17 @@ import { createApp, h, nextTick, reactive, type App } from 'vue';
 const mocks = vi.hoisted(() => ({
   importBook: vi.fn(),
   importBookFromLocalPath: vi.fn(),
+  mobileRuntime: false,
   filePickerMatchesByMime: false,
   getEpubImportStrategySetting: vi.fn()
 }));
 
 vi.mock('@/providers', () => ({ bookshelfWriter: () => mocks }));
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks }));
+vi.mock('@/providers/runtime', async (load) => ({
+  ...(await load<typeof import('@/providers/runtime')>()),
+  isMobileRuntime: () => mocks.mobileRuntime
+}));
 vi.mock('@/api/settings', () => ({ getEpubImportStrategySetting: mocks.getEpubImportStrategySetting }));
 vi.mock('@/composables/useBookStore', () => ({ useBookStore: () => ({ fetchBooks: vi.fn() }) }));
 vi.mock('@/composables/useFolderStore', () => ({ useFolderStore: () => ({ fetchFolders: vi.fn() }) }));
@@ -28,10 +33,12 @@ vi.mock('@/components/BaseDialog.vue', async () => {
   };
 });
 
+const { ApiError, NetworkError } = await import('@/api/client');
 const { setLocale } = await import('@/i18n');
 const { default: ImportBookModal } = await import('./ImportBookModal.vue');
 
 let app: App | null = null;
+const onRead = vi.fn();
 
 async function flush(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve));
@@ -42,7 +49,7 @@ async function mount(droppedFiles: File[], localPaths: string[] = []): Promise<H
   const host = document.createElement('div');
   document.body.append(host);
   const state = reactive({ open: false });
-  app = createApp({ setup: () => () => h(ImportBookModal, { open: state.open, droppedFiles, localPaths }) });
+  app = createApp({ setup: () => () => h(ImportBookModal, { open: state.open, droppedFiles, localPaths, onRead }) });
   app.mount(host);
   state.open = true;
   await flush();
@@ -53,13 +60,28 @@ function file(name: string): File {
   return new File(['x'], name);
 }
 
+function submitButton(host: HTMLElement): HTMLButtonElement | null {
+  return host.querySelector<HTMLButtonElement>('button[type="submit"]');
+}
+
+async function submitForm(host: HTMLElement): Promise<void> {
+  host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
+  await flush();
+}
+
+function actionLabels(host: HTMLElement): (string | undefined)[] {
+  return [...host.querySelectorAll('.actions button')].map((button) => button.textContent?.trim());
+}
+
 function readingOf(host: HTMLElement, format: string): string {
   return host.querySelector(`[data-format="${format}"] [data-testid="reading-outcome"]`)?.textContent?.trim() ?? '';
 }
 
 beforeEach(() => {
   mocks.filePickerMatchesByMime = false;
+  mocks.mobileRuntime = false;
   setLocale('en');
+  onRead.mockReset();
   mocks.importBook.mockReset().mockResolvedValue({ id: 'book' });
   mocks.importBookFromLocalPath.mockReset().mockResolvedValue({ id: 'book' });
   mocks.getEpubImportStrategySetting.mockReset().mockResolvedValue({ preset: 'images', include_description: true });
@@ -128,15 +150,6 @@ describe('ImportBookModal format groups', () => {
     expect(accept?.includes('application/octet-stream')).toBe(byMime);
   });
 
-  it('refuses an unknown file with the supported types and creates no book', async () => {
-    const host = await mount([file('photo.bin')]);
-    expect(host.querySelector('[data-format="other"]')?.textContent).toContain('Not supported');
-    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
-    await flush();
-    expect(host.querySelector('.file-error')?.textContent).toMatch(/cannot be imported.*\.azw3/);
-    expect(mocks.importBook).not.toHaveBeenCalled();
-  });
-
   it('shows no EPUB choice without an EPUB', async () => {
     const host = await mount([file('a.txt'), file('Paper.pdf')]);
     expect(host.querySelector('[data-testid="epub-advanced"]')).toBeNull();
@@ -200,6 +213,14 @@ describe('ImportBookModal desktop paths', () => {
   });
 });
 
+describe('ImportBookModal description', () => {
+  it.each([[false, true], [true, false]])('on mobile %s mentions drag-and-drop: %s', async (mobile, mentioned) => {
+    mocks.mobileRuntime = mobile;
+    const host = await mount([]);
+    expect(host.querySelector('.meta')?.textContent?.includes('drag-and-drop')).toBe(mentioned);
+  });
+});
+
 describe('ImportBookModal submit', () => {
   it('names the shelf the books go to', async () => {
     const host = await mount([file('a.txt')]);
@@ -220,19 +241,112 @@ describe('ImportBookModal submit', () => {
     await flush();
     expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['a.txt', 'b.txt', 'b.txt']);
   });
+});
 
-  it.each([[['a.txt', 'b.zip']], [['b.zip']]])('offers only Done once %j leaves unsupported files', async (names) => {
+describe('ImportBookModal unsupported files', () => {
+  it.each([
+    ['en', 'Not supported, will not be imported', 'Supported types: .epub'],
+    ['zh-Hant', '不支援，不會匯入', '支援的格式：.epub']
+  ] as const)('marks them in %s and cannot send them alone', async (locale, title, supported) => {
+    setLocale(locale);
+    const host = await mount([file('photo.bin')]);
+    const group = host.querySelector('[data-format="other"]');
+    expect(group?.querySelector('.format-badge')?.textContent).toBe(title);
+    expect(group?.textContent).toContain(supported);
+    expect(submitButton(host)?.disabled).toBe(true);
+
+    await submitForm(host);
+    expect(mocks.importBook).not.toHaveBeenCalled();
+  });
+
+  it('imports only the supported files and names the skipped ones', async () => {
+    const host = await mount([file('a.txt'), file('b.zip'), file('c.bin')]);
+    expect(submitButton(host)?.disabled).toBe(false);
+
+    await submitForm(host);
+    expect(mocks.importBook.mock.calls.map(([payload]) => payload.file.name)).toEqual(['a.txt']);
+    expect(host.querySelector('.success')?.textContent).toBe('Imported 1 book.');
+    expect(host.querySelector('[data-testid="import-notice"]')?.textContent).toBe('Skipped 2 unsupported files: b.zip, c.bin');
+    expect(actionLabels(host)).toEqual(['Done', 'Start reading']);
+  });
+
+  it('waits for Import when a desktop path is unsupported', async () => {
+    const host = await mount([], ['/books/a.txt', '/books/b.zip']);
+    expect(mocks.importBookFromLocalPath).not.toHaveBeenCalled();
+
+    submitButton(host)?.click();
+    await flush();
+    expect(mocks.importBookFromLocalPath.mock.calls.map(([path]) => path)).toEqual(['/books/a.txt']);
+  });
+});
+
+describe('ImportBookModal start reading', () => {
+  it('opens the only imported book', async () => {
+    mocks.importBook.mockResolvedValue({ id: 'solo', format: 'txt' });
+    const host = await mount([file('a.txt')]);
+    await submitForm(host);
+    expect(actionLabels(host)).toEqual(['Done', 'Start reading']);
+
+    host.querySelector<HTMLButtonElement>('.actions .primary')?.click();
+    expect(onRead).toHaveBeenCalledExactlyOnceWith('solo');
+  });
+
+  it.each([
+    [['a.txt', 'b.txt'], 'txt'],
+    [['a.mobi'], undefined],
+    [['a.fb2'], 'file']
+  ])('offers only Done after %j imported as %s', async (names, format) => {
+    mocks.importBook.mockResolvedValue({ id: 'book', format });
     const host = await mount(names.map(file));
-    const form = host.querySelector<HTMLFormElement>('form.import-form');
-    form?.requestSubmit();
-    await flush();
+    await submitForm(host);
+    expect(actionLabels(host)).toEqual(['Done']);
+  });
+});
 
-    expect(host.querySelector('button[type="submit"]')).toBeNull();
-    expect(host.querySelector('.actions')?.textContent?.trim()).toBe('Done');
-    expect(host.querySelector('.file-error')).not.toBeNull();
+describe('ImportBookModal failure reasons', () => {
+  const raw = 'failed to import epub: github.com/voilelab/plainshelf/internal/epub.openPackage: not a valid zip file';
 
-    form?.requestSubmit();
+  async function failureText(name: string, err: unknown): Promise<string> {
+    mocks.importBook.mockRejectedValue(err);
+    const host = await mount([file(name)]);
+    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
     await flush();
-    expect(mocks.importBook).toHaveBeenCalledTimes(names.length - 1);
+    expect(host.textContent).not.toContain('github.com');
+    return host.querySelector('.file-error')?.textContent ?? '';
+  }
+
+  it.each([
+    ['en', 'a.epub', 'IMPORT_FILE_DAMAGED', {}, 'damaged or is not a valid EPUB file. Download'],
+    ['zh-Hant', 'a.epub', 'IMPORT_FILE_DAMAGED', {}, '檔案損壞或不是有效的 EPUB。請重新下載'],
+    ['en', 'a.cbz', 'IMPORT_FILE_DAMAGED', {}, 'valid CBZ'],
+    ['zh-Hant', 'a.pdf', 'IMPORT_FILE_DAMAGED', {}, '有效的 PDF'],
+    ['en', 'a.txt', 'IMPORT_FILE_TOO_LARGE', { limit_mb: '100' }, 'over the 100 MB'],
+    ['zh-Hant', 'a.txt', 'IMPORT_FILE_TOO_LARGE', { limit_mb: '100' }, '超過 100 MB'],
+    ['en', 'a.txt', 'IMPORT_UNSUPPORTED_ENCODING', { encoding: 'SHIFT_JIS' }, '(SHIFT_JIS)'],
+    ['zh-Hant', 'a.txt', 'IMPORT_UNSUPPORTED_ENCODING', { encoding: 'SHIFT_JIS' }, '（SHIFT_JIS）'],
+    ['en', 'a.cbz', 'IMPORT_CONTENT_TOO_LARGE', {}, 'more pages or data'],
+    ['zh-Hant', 'a.epub', 'IMPORT_NOT_COMIC', {}, '無法轉成漫畫頁面'],
+    ['zh-Hant', 'a.epub', 'IMPORT_UNSUPPORTED_TYPE', {}, '支援的類型：.epub']
+  ] as const)('says in %s why %s failed with %s', async (locale, name, code, params, want) => {
+    setLocale(locale);
+    expect(await failureText(name, new ApiError(raw, { status: 400, code, params }))).toContain(want);
+  });
+
+  it.each([
+    ['en', 'This file could not be imported. Please try again.'],
+    ['zh-Hant', '無法匯入這個檔案，請再試一次。']
+  ] as const)('hides an unrecognised error in %s', async (locale, want) => {
+    setLocale(locale);
+    expect(await failureText('a.epub', new ApiError(raw, { status: 500 }))).toBe(want);
+  });
+
+  it('says the shelf cannot be reached when the request never arrived', async () => {
+    expect(await failureText('a.epub', new NetworkError(new Error('Failed to fetch')))).toContain('Cannot reach');
+  });
+
+  it('explains a desktop failure by its code', async () => {
+    mocks.importBookFromLocalPath.mockResolvedValue({ error: raw, code: 'IMPORT_FILE_DAMAGED' });
+    const host = await mount([], ['/books/a.epub']);
+    expect(host.querySelector('.file-error')?.textContent).toContain('not a valid EPUB file');
   });
 });

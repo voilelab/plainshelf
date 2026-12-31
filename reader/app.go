@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/voilelab/plainshelf/internal/logutil"
+	"github.com/voilelab/plainshelf/internal/nativetext"
 	"github.com/voilelab/plainshelf/internal/preferences"
 	"github.com/voilelab/plainshelf/internal/readhistory"
 	"github.com/voilelab/plainshelf/internal/readingclose"
@@ -20,7 +21,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// Wails v3.1.0 sets this header on every asset request (application.webViewAssetRequest).
+// Wails adds this header to asset requests in application.webViewAssetRequest.
 const windowIDHeader = "x-wails-window-id"
 
 const appTitle = "PlainShelf Reader"
@@ -237,7 +238,7 @@ func (a *ReaderApp) OpenBookPackage(ctx context.Context) (string, error) {
 }
 
 func (a *ReaderApp) openBookPackageIn(win uint) (string, error) {
-	dir, err := a.native.openDirectory(win, "Open a book")
+	dir, err := a.native.openDirectory(win, a.text().Label("Open a book"))
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}
@@ -254,8 +255,9 @@ func (a *ReaderApp) openBookPackageIn(win uint) (string, error) {
 }
 
 func (a *ReaderApp) showNotABook(win uint) {
-	err := a.native.showError(win, "Cannot open this folder",
-		"That folder is not a book package: it has no readable book.json.")
+	text := a.text()
+	err := a.native.showError(win, text.Label("Cannot open this folder"),
+		text.Label("That folder is not a book package: it has no readable book.json."))
 	if err != nil {
 		log.Println("failed to show book-open error dialog:", err)
 	}
@@ -371,6 +373,10 @@ func (a *ReaderApp) WriteReadingProgress(doc string) error {
 		return readingprogress.MergeNewest(disk, incoming)
 	})
 	return err
+}
+
+func (a *ReaderApp) text() nativetext.Text {
+	return nativetext.Read(a.preferences)
 }
 
 func (a *ReaderApp) GetPreferences() (map[string]string, error) {

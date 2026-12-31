@@ -1,5 +1,7 @@
 package main
 
+import "github.com/voilelab/plainshelf/internal/nativetext"
+
 type menuRole int
 
 const (
@@ -22,19 +24,19 @@ type menuSpec struct {
 	items []menuItem
 }
 
-func applicationMenu(app *DesktopApp, goos string) []menuSpec {
+func applicationMenu(app *DesktopApp, text nativetext.Text, goos string) []menuSpec {
 	var specs []menuSpec
 	if goos == "darwin" {
 		specs = append(specs, menuSpec{role: appMenuRole})
 	}
 	return append(specs,
 		menuSpec{role: editMenuRole},
-		menuSpec{role: submenuRole, label: "View", items: []menuItem{
-			{label: "Previous Page", accel: historyAccelerator(goos, "Left"), action: app.PreviousPage},
-			{label: "Next Page", accel: historyAccelerator(goos, "Right"), action: app.NextPage},
-			{label: "Zoom In", accel: "CmdOrCtrl+=", action: app.ZoomIn},
-			{label: "Zoom Out", accel: "CmdOrCtrl+-", action: app.ZoomOut},
-			{label: "Reset Zoom", accel: "CmdOrCtrl+0", action: app.ResetZoom},
+		menuSpec{role: submenuRole, label: text.Label("View"), items: []menuItem{
+			{label: text.Label("Previous Page"), accel: historyAccelerator(goos, "Left"), action: app.PreviousPage},
+			{label: text.Label("Next Page"), accel: historyAccelerator(goos, "Right"), action: app.NextPage},
+			{label: text.Label("Zoom In"), accel: "CmdOrCtrl+=", action: app.ZoomIn},
+			{label: text.Label("Zoom Out"), accel: "CmdOrCtrl+-", action: app.ZoomOut},
+			{label: text.Label("Reset Zoom"), accel: "CmdOrCtrl+0", action: app.ResetZoom},
 		}},
 	)
 }

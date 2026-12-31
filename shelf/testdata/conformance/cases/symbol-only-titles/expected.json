@@ -1,0 +1,57 @@
+{
+  "folders": [
+    "/"
+  ],
+  "folder_meta": {},
+  "books": [
+    {
+      "path": "books/untitled-1.bookpkg",
+      "folders": [],
+      "id": "n6v2kq9xw4hb7ptm",
+      "title": "🔥",
+      "format": "",
+      "authors": [],
+      "tags": [],
+      "identifiers": {},
+      "language": "",
+      "comments": "",
+      "star": 0,
+      "created_at": "2026-12-30T10:01:00Z",
+      "updated_at": "",
+      "published_at": "",
+      "cover": "",
+      "cover_present": false,
+      "schema_version_on_disk": 1,
+      "read_only": false,
+      "nsfw": false,
+      "current_source_field": "",
+      "current_source": null,
+      "sources": []
+    },
+    {
+      "path": "books/untitled.bookpkg",
+      "folders": [],
+      "id": "m5u3jd8yr6gc2nsk",
+      "title": "!!!",
+      "format": "",
+      "authors": [],
+      "tags": [],
+      "identifiers": {},
+      "language": "",
+      "comments": "",
+      "star": 0,
+      "created_at": "2026-12-30T10:00:00Z",
+      "updated_at": "",
+      "published_at": "",
+      "cover": "",
+      "cover_present": false,
+      "schema_version_on_disk": 1,
+      "read_only": false,
+      "nsfw": false,
+      "current_source_field": "",
+      "current_source": null,
+      "sources": []
+    }
+  ],
+  "book_caches": []
+}

@@ -20,8 +20,8 @@ sitting directly under it is in no folder.
 
 In the sidebar, **All books** lists every book on the shelf, including those in
 folders, and selecting a folder lists only the books directly inside it, not
-those in its subfolders. Books in no folder are listed under **No folder**, just
-below **All books**; that entry appears only while at least one such book
+those in its subfolders. Books in no folder are listed under **No folder**, at
+the top of the **Folders** section; that entry appears only while at least one such book
 exists. To create a top-level folder, use the **+** beside the **Folders**
 heading, or right-click **All books** and choose **Add folder**; dropping a book
 or a folder on **All books** moves it to the top level. **Move to…** and
@@ -50,6 +50,9 @@ appears after the next shelf scan. See
   directory.
 - Moving a book between folders does not change its ID, so reading progress and
   bookmarks follow it.
+- When the destination already holds a book directory of the same name, the moved
+  book's directory gets a number, such as `dune-1.bookpkg`. Its title does not
+  change.
 
 ## Folder metadata
 
@@ -206,9 +209,10 @@ applies it, the Android client reading it from pCloud included. A hand edit is
 read when the shelf is opened, so restart the server after making one.
 
 You can also edit the list without touching the file: **Settings → Shelves →
-Skipped directories**, in the web app and the desktop app, shows the list in
-effect for the selected shelf. A save there applies at once, with no restart.
-The page warns when your list leaves out a default, and **Use the defaults**
+Advanced settings → Skipped directories**, in the web app and the desktop app,
+shows the list in effect for the selected shelf. A save there applies at once, with no restart.
+The page warns when your list leaves out a default, even while **Advanced
+settings** is collapsed, and **Use the defaults**
 removes the shelf's own list rather than writing the default names into it, so
 the shelf keeps following the defaults a later version may add. A read-only
 shelf shows its list without a way to change it. See
@@ -354,8 +358,8 @@ titles on the other one. Only a book's own `nsfw` travels with it, because that
 is written in its `book.json`; `shelf.json` stays behind, so whether the target
 shelf happens to mark the same path is not this shelf's answer to give.
 
-Nothing here rewrites the mark. `shelf.json` is yours and PlainShelf only reads
-it, so after a confirmed move the folder really is unmarked — the confirmation is
+Nothing here rewrites the mark. PlainShelf never changes `content.nsfw_folders`,
+so after a confirmed move the folder really is unmarked — the confirmation is
 all this adds. With `show_nsfw` on there is nothing to reveal, and all three
 routes behave exactly as they did before this existed.
 

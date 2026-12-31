@@ -208,6 +208,17 @@ describe('error responses', () => {
     expect(err.entries).toEqual(['.DS_Store', 'child/']);
   });
 
+  it('keeps the params an envelope carries', async () => {
+    const err = await failedRequest(
+      errorResponse(
+        '{"error":{"code":"IMPORT_FILE_TOO_LARGE","message":"too large","params":{"limit_mb":"100"}}}\n',
+        'application/json; charset=utf-8'
+      )
+    );
+
+    expect(err.params).toEqual({ limit_mb: '100' });
+  });
+
   it('names the rejected origin and allowed_origins for a forbidden origin', async () => {
     const message =
       'origin http://192.168.1.50:20000 is not in app_conf.security.allowed_origins; add it there and restart the server';

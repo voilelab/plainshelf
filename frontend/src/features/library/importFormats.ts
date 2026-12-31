@@ -4,7 +4,7 @@ const readableFormats = ['epub', 'pdf', 'cbz', 'txt', 'md'] as const;
 
 export type ImportFormat = (typeof readableFormats)[number] | 'fb2' | 'file' | 'other';
 
-export const importFormatOrder: readonly ImportFormat[] = [...readableFormats, 'fb2', 'file', 'other'];
+export const importFormatOrder: readonly Exclude<ImportFormat, 'other'>[] = [...readableFormats, 'fb2', 'file'];
 
 const originalExtensions = [
   '.mobi', '.prc', '.azw', '.azw3', '.azw4', '.kfx',
@@ -30,6 +30,10 @@ const importAcceptTypes = [
 
 export function importAccept(filePickerMatchesByMime = false): string {
   return [...importAcceptTypes, ...(filePickerMatchesByMime ? ['application/octet-stream'] : [])].join(',');
+}
+
+export function canImport(filename: string): boolean {
+  return importFormatOf(filename) !== 'other';
 }
 
 export function importFormatOf(filename: string): ImportFormat {

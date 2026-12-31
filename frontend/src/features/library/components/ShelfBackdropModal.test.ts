@@ -59,6 +59,41 @@ describe('ShelfBackdropModal', () => {
     expect(radio('Sky').getAttribute('aria-checked')).toBe('false');
   });
 
+  it('switches between a color and the built-in scene', async () => {
+    await open();
+    radio('Sky').click();
+    await settle();
+
+    button('Twilight study').click();
+    await settle();
+
+    expect(button('Twilight study').getAttribute('aria-checked')).toBe('true');
+    expect(radio('Sky').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('offers placement only once a background is picked, and strength only for the pages', async () => {
+    await open();
+    const placements = document.body.querySelector<HTMLFieldSetElement>('fieldset')!;
+    const slider = document.body.querySelector<HTMLInputElement>('input[type="range"]')!;
+    expect(placements.disabled).toBe(true);
+    expect(slider.disabled).toBe(true);
+
+    radio('Sky').click();
+    await settle();
+    expect(placements.disabled).toBe(false);
+    expect(slider.disabled).toBe(true);
+
+    placements.querySelector<HTMLInputElement>('input[value="content"]')!.click();
+    await settle();
+    expect(slider.disabled).toBe(false);
+
+    slider.value = '40';
+    slider.dispatchEvent(new Event('input'));
+    slider.dispatchEvent(new Event('change'));
+    await settle();
+    expect(document.body.querySelector('output')?.textContent).toBe('40%');
+  });
+
   it('shows the size limit error for an oversized image', async () => {
     await open();
 

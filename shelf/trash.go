@@ -7,7 +7,6 @@ import (
 	"os"
 	"path"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -378,7 +377,7 @@ func (s *Shelf) resolveBookPathCollision(folderPath, folderName string) (string,
 	for i := range maxBookPathCollisionAttempts {
 		candidateFolder := folderName
 		if i > 0 {
-			candidateFolder = baseName + "-" + strconv.Itoa(i) + bookExtension
+			candidateFolder = bookFolderName(baseName, i)
 		}
 		candidatePath := path.Join(folderPath, candidateFolder)
 		_, err := s.dbRoot.Stat(candidatePath)

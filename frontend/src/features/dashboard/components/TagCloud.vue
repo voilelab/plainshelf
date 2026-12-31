@@ -1,5 +1,5 @@
 <template>
-  <div class="tag-cloud panel">
+  <div class="tag-cloud">
     <h3 class="tag-cloud-title">{{ t('dashboard.tags.title') }}</h3>
     <p v-if="entries.length === 0" class="tag-cloud-empty">{{ t('dashboard.tags.empty') }}</p>
     <div v-else class="tag-cloud-body">
@@ -66,12 +66,12 @@ const entries = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 18px;
 }
 
 .tag-cloud-title {
   color: var(--text);
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
   margin: 0;
 }
@@ -90,7 +90,7 @@ const entries = computed(() => {
 }
 
 .tag-chip {
-  color: var(--accent);
+  color: var(--content-link, var(--accent));
   cursor: pointer;
   font-weight: 600;
   line-height: 1.2;

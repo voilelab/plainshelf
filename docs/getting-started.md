@@ -72,7 +72,9 @@ deployment, review [Local Shelf File Source](configuring-local-shelf.md).
 
 Open the library, choose **Import**, and select a `.txt`, `.md`, `.epub`, `.fb2`, `.cbz` or `.pdf` file.
 The dialog names the shelf the book goes to. If supported files fail, **Retry
-unfinished files** imports only those again.
+unfinished files** imports only those again. After a single readable book is
+imported, **Start reading** opens it; it follows the same
+**Settings** choice of where the reader opens as the book page.
 
 You can then edit its metadata, add a cover, place it in a folder, and open the
 reader.
@@ -106,18 +108,19 @@ the rest of your books and get them back later:
 
 The import dialog marks these files before you import them. The desktop app,
 which otherwise imports the files you pick at once, waits for you to choose
-**Import** when one of them is in the selection.
+**Import** when one of them, or an unsupported file, is in the selection.
 
 The file is stored unchanged and its content is not checked. The title comes
 from the file name; authors, series and a cover are not read from the file.
-**Download** on the book page returns the same file, named after the book's
-title. A file with DRM is kept as it is: PlainShelf does not decrypt it. The size
+The book page offers **Download** instead of **Start reading**; it returns the
+same file, named after the book's title. A file with DRM is kept as it is: PlainShelf does not decrypt it. The size
 limit is the same as for a PDF.
 
 The file picker also shows ordinary `.zip` files, because `.fb2.zip` ends the
-same way, but importing one is refused. On Android it also shows files whose type
+same way. On Android it also shows files whose type
 Android does not know, because `.azw3`, `.kfx`, `.fb2` and similar books are among
-them; importing any other such file is refused too.
+them. The dialog marks any other file as not supported before you import, lists
+the supported types, and skips it; the summary names the skipped files.
 
 ### After the import
 

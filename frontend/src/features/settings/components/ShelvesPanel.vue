@@ -3,7 +3,7 @@
     :open="pendingRemoveShelf !== null"
     :title="t('settings.shelves.removeShelfTitle')"
     :item-name="pendingRemoveShelf?.name ?? ''"
-    :description="pendingRemoveShelf ? t('settings.shelves.removeConfirmDescription') : ''"
+    :description="removeDescription"
     :confirm-text="t('settings.shelves.removeConfirmYes')"
     :cancel-text="t('common.cancel')"
     :busy-text="t('settings.shelves.removing')"
@@ -54,11 +54,11 @@
         v-model="modifyShelfReadOnly"
         :disabled="modifyingShelf || modifyShelfIsVirtual"
       />
-      <details class="shelf-advanced">
-        <summary class="shelf-advanced-summary">
+      <details class="shelf-advanced settings-advanced">
+        <summary class="settings-advanced-summary">
           {{ t('settings.shelves.advancedSettings') }}
         </summary>
-        <div class="shelf-advanced-body">
+        <div class="settings-advanced-body">
           <BookCheckIntervalField
             v-model="modifyShelfBookCheckInterval"
             :disabled="modifyingShelf"
@@ -137,7 +137,10 @@
         </button>
         <p class="shelf-add-help">{{ t('settings.shelves.qrHelp') }}</p>
         <ul v-if="qrShelves.length" data-testid="shelf-qr-preview">
-          <li v-for="shelf in qrShelves" :key="shelf.id">{{ shelf.name }} — {{ shelf.url }}</li>
+          <li v-for="shelf in qrShelves" :key="shelf.id">
+            {{ shelf.name }} — {{ shelf.url }}
+            <strong>{{ t(shelf.exists ? 'mobileQR.willReplaceToken' : 'mobileQR.willAdd') }}</strong>
+          </li>
         </ul>
         <ul v-if="qrResults.length" role="status" data-testid="shelf-qr-results">
           <li v-for="(result, index) in qrResults" :key="index">{{ result.name }} — {{ qrStatus(result.status) }}</li>
@@ -217,6 +220,13 @@
     </form>
   </ConfirmModal>
 
+  <ShelfReconnectModal
+    v-if="reconnectingShelf"
+    :shelf="reconnectingShelf"
+    @close="reconnectingShelf = null"
+    @reconnected="onReconnected"
+  />
+
   <MobileShelvesPanel v-if="isMobileEnv" />
 
   <section v-if="isMobileEnv" class="panel settings-group">
@@ -234,8 +244,11 @@
       {{ shelfOpError || shelvesError }}
     </p>
 
-    <p v-if="!isDesktopEnv" class="setting-description">
+    <p v-if="!isDesktopEnv" class="setting-description" data-testid="shelves-server-managed">
       {{ t('settings.shelves.serverManaged') }}
+      <a class="setting-link" :href="ADD_SHELF_DOCS_URL" target="_blank" rel="noopener noreferrer">
+        {{ t('settings.shelves.serverManagedLink') }}
+      </a>
     </p>
 
     <div v-if="shelvesLoading" class="setting-description">{{ t('layout.shelf.loading') }}</div>
@@ -284,6 +297,13 @@
                 >
                   {{ t('settings.shelves.virtualOpenFailed') }}
                 </p>
+                <p
+                  v-else-if="shelf.credentialRefused"
+                  class="settings-message settings-message-error"
+                  role="alert"
+                >
+                  {{ t('layout.shelf.credentialRefused') }}
+                </p>
               </template>
             </td>
             <td class="shelf-id-cell">{{ shelf.id }}</td>
@@ -317,6 +337,15 @@
                   {{ t('settings.shelves.modify') }}
                 </button>
                 <button
+                  v-if="canReconnectShelf && isReconnectable(shelf)"
+                  type="button"
+                  class="shelf-modify-btn"
+                  :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
+                  @click="reconnectingShelf = shelf"
+                >
+                  {{ t('layout.shelf.reconnect') }}
+                </button>
+                <button
                   type="button"
                   class="shelf-remove-btn"
                   :disabled="removingShelfIDs.has(shelf.id) || retryingShelfIDs.has(shelf.id)"
@@ -345,32 +374,14 @@
 
   <ServerAccessSection v-if="showServerAccess" />
 
-  <section v-if="serverSettingsEditable" class="panel settings-group">
-    <h3>{{ t('settings.bookCache.title') }}</h3>
-    <p class="setting-description">{{ t('settings.bookCache.description') }}</p>
+  <slot />
 
-    <p v-if="bookCacheError" class="settings-message settings-message-error" role="alert">
-      {{ bookCacheError }}
-    </p>
-    <p v-else-if="bookCacheExported" class="settings-message" role="status">
-      {{ t('settings.bookCache.success') }}
-    </p>
-
-    <div class="shelf-add-row">
-      <button
-        type="button"
-        class="shelf-add-toggle"
-        :disabled="bookCacheExporting || exportableShelves.length === 0"
-        @click="onExportBookCache"
-      >
-        {{ bookCacheExporting ? t('settings.bookCache.exporting') : t('settings.bookCache.export') }}
-      </button>
-    </div>
-  </section>
+  <ShelvesAdvancedSection v-if="serverSettingsEditable" :shelves="shelves" />
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onMounted, ref, useId, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, shallowRef, useId, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import RemoteSourceFields from '@/components/shelfSource/RemoteSourceFields.vue';
 import type { IconName } from '@/components/icons/registry';
@@ -380,10 +391,12 @@ import ShelfSourceStatus from '@/components/shelfSource/ShelfSourceStatus.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import ScanIntervalField from '@/features/settings/components/ScanIntervalField.vue';
 import BookCheckIntervalField from '@/features/settings/components/BookCheckIntervalField.vue';
+import ShelfReconnectModal from '@/features/settings/components/ShelfReconnectModal.vue';
+import { isReconnectable, type ReconnectableShelf } from '@/features/settings/utils/reconnectableShelf';
 import ShelfReadOnlyField from '@/features/settings/components/ShelfReadOnlyField.vue';
 import ServerAccessSection from '@/features/settings/components/ServerAccessSection.vue';
+import ShelvesAdvancedSection from '@/features/settings/components/ShelvesAdvancedSection.vue';
 import { isMockApiMode } from '@/api/client';
-import { exportShelfBookCache } from '@/api/shelves';
 import { useI18n } from '@/i18n';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
@@ -394,10 +407,14 @@ const MobileShelvesPanel = defineAsyncComponent(
   () => import('@/features/mobile/components/MobileShelvesPanel.vue')
 );
 
+const ADD_SHELF_DOCS_URL =
+  'https://github.com/voilelab/plainshelf/blob/main/docs/configuring-local-shelf.md#on-the-server';
+
 const { t } = useI18n();
 const { serverSettingsEditable } = useWriteAccess();
 const isDesktopEnv = computed(() => Boolean(getPlatformCapabilities().shelves));
 const browserStorage = computed(() => getPlatformCapabilities().shelves?.browserStorage === true);
+const canReconnectShelf = computed(() => Boolean(getPlatformCapabilities().shelves?.reconnectShelf));
 const canOpenShelfFolder = computed(() => Boolean(getPlatformCapabilities().openShelfFolder));
 const isMobileEnv = computed(() => isMobileRuntime());
 const showServerAccess = computed(() => !isDesktopEnv.value && !isMobileEnv.value && !isMockApiMode());
@@ -407,10 +424,6 @@ const addShelfNameId = `shelf-add-name-${useId()}`;
 const addShelfDirectoryId = `shelf-add-directory-${useId()}`;
 const modifyShelfNameId = `shelf-modify-name-${useId()}`;
 
-const bookCacheExporting = ref(false);
-const bookCacheExported = ref(false);
-const bookCacheError = ref('');
-
 const {
   shelves,
   retryShelf,
@@ -418,6 +431,7 @@ const {
   shelvesLoading,
   shelvesError,
   ensureShelvesLoaded,
+  reloadReconnected,
   shelfOpError,
   removingShelfIDs,
   pendingRemoveShelf,
@@ -470,9 +484,36 @@ const {
   onSubmitModifyShelf
 } = useShelfManagement();
 
-const qrImported = computed(() =>
-  qrResults.value.some((result) => result.status === 'added' || result.status === 'exists')
+const removeDescription = computed(() =>
+  pendingRemoveShelf.value?.source
+    ? t('settings.shelves.removeRemoteConfirmDescription')
+    : t('settings.shelves.removeConfirmDescription')
 );
+
+const qrImported = computed(() =>
+  qrResults.value.some((result) => ['added', 'updated', 'exists'].includes(result.status))
+);
+
+const route = useRoute();
+const router = useRouter();
+const reconnectingShelf = shallowRef<ReconnectableShelf | null>(null);
+
+watch(
+  [() => route.query.reconnect, shelves],
+  ([id]) => {
+    const shelf = shelves.value.find((candidate) => candidate.id === id);
+    if (!shelf || !isReconnectable(shelf) || !canReconnectShelf.value) return;
+    reconnectingShelf.value = shelf;
+    const { reconnect: _opened, ...query } = route.query;
+    void router.replace({ query });
+  },
+  { immediate: true }
+);
+
+async function onReconnected(id: string): Promise<void> {
+  reconnectingShelf.value = null;
+  await reloadReconnected([id]);
+}
 
 interface LocationOption {
   value: 'new' | 'existing' | 'remote';
@@ -580,27 +621,6 @@ watch(addShelfStep, async (step) => {
   document.querySelector<HTMLElement>(`#${addShelfNameId}, #${addShelfQRId}`)?.focus();
 });
 
-const exportableShelves = computed(() => 
-  shelves.value.filter((shelf) => !shelf.readOnly && !shelf.open_error)
-);
-
-async function onExportBookCache(): Promise<void> {
-  bookCacheError.value = '';
-  bookCacheExported.value = false;
-  bookCacheExporting.value = true;
-
-  try {
-    for (const shelf of exportableShelves.value) {
-      await exportShelfBookCache(shelf.id);
-    }
-    bookCacheExported.value = true;
-  } catch (err) {
-    bookCacheError.value = err instanceof Error ? err.message : t('settings.bookCache.failed');
-  } finally {
-    bookCacheExporting.value = false;
-  }
-}
-
 onMounted(() => {
   void ensureShelvesLoaded();
 });
@@ -614,26 +634,9 @@ onMounted(() => {
   text-decoration: none;
 }
 
-/* Collapsed by default so the two esoteric per-shelf knobs (only book_check_interval
-   for now) stay out of the way of the common name/directory/scan-interval fields, and
-   a first-time user does not trip over them. */
 .shelf-advanced {
   border-top: 1px solid var(--border);
   padding-top: 8px;
-}
-
-.shelf-advanced-summary {
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  list-style: revert;
-  user-select: none;
-}
-
-.shelf-advanced-body {
-  padding-top: 10px;
 }
 
 .shelves-table {

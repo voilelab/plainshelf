@@ -1,6 +1,7 @@
 import type {
   DesktopAddShelfParams, DesktopModifyShelfParams, DesktopShelfDetails,
-  DesktopShelfIDPreview, DesktopShelfSourceParams, DesktopQRShelf, DesktopQRResult
+  DesktopShelfIDPreview, DesktopShelfSourceParams, DesktopQRShelf, DesktopQRResult,
+  DesktopReconnectShelfParams, DesktopReconnectShelfResult
 } from '@/api/desktop';
 import type { ShelfSourceCheck } from '@/utils/shelfSourceCheck';
 import { getShell } from './shell';
@@ -12,6 +13,8 @@ export interface DesktopImportBookResult {
   id?: string;
   format?: string;
   error?: string;
+  code?: string;
+  params?: Record<string, string>;
 }
 
 export interface ExternalOpenResult {
@@ -29,6 +32,7 @@ export interface PlatformCapabilities {
     checkShelfSource(params: DesktopShelfSourceParams): Promise<ShelfSourceCheck>;
     listShelfDetails?(): Promise<DesktopShelfDetails[]>;
     retryShelf?(id: string): Promise<void>;
+    reconnectShelf?(params: DesktopReconnectShelfParams): Promise<DesktopReconnectShelfResult>;
     getShelfDetails(id: string): Promise<DesktopShelfDetails>;
     modifyShelf(params: DesktopModifyShelfParams): Promise<void>;
     removeShelf(id: string): Promise<void>;

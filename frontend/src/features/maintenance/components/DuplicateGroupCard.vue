@@ -1,5 +1,5 @@
 <template>
-  <article class="duplicate-group-section">
+  <article class="duplicate-group-section panel">
     <header class="duplicate-group-header">
       <h3 class="duplicate-group-title">{{ title }}</h3>
       <p class="duplicate-group-subtitle">{{ summary }}</p>
@@ -33,16 +33,12 @@ defineProps<{
 
 <style scoped>
 .duplicate-group-section {
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 14px;
+  overflow: hidden;
 }
 
 .duplicate-group-header {
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 10px;
+  background: var(--surface-subtle);
+  padding: 12px 16px;
 }
 
 .duplicate-group-title {
@@ -56,11 +52,5 @@ defineProps<{
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 13px;
-}
-
-.duplicate-group-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 </style>

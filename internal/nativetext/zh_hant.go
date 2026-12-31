@@ -1,0 +1,73 @@
+package nativetext
+
+var zhHant = map[string]string{
+	"OK": "確定",
+
+	"File":          "檔案",
+	"Open Book…":    "開啟書籍…",
+	"View":          "檢視",
+	"Previous Page": "上一頁",
+	"Next Page":     "下一頁",
+	"Zoom In":       "放大",
+	"Zoom Out":      "縮小",
+	"Reset Zoom":    "重設縮放",
+
+	"Edit":                  "編輯",
+	"Undo":                  "復原",
+	"Redo":                  "重做",
+	"Cut":                   "剪下",
+	"Copy":                  "複製",
+	"Paste":                 "貼上",
+	"Paste and Match Style": "貼上並符合樣式",
+	"Delete":                "刪除",
+	"Select All":            "全選",
+	"Speech":                "語音",
+	"Start Speaking":        "開始朗讀",
+	"Stop Speaking":         "停止朗讀",
+
+	"About PlainShelf":        "關於 PlainShelf",
+	"Hide PlainShelf":         "隱藏 PlainShelf",
+	"Quit PlainShelf":         "結束 PlainShelf",
+	"About PlainShelf Reader": "關於 PlainShelf Reader",
+	"Hide PlainShelf Reader":  "隱藏 PlainShelf Reader",
+	"Quit PlainShelf Reader":  "結束 PlainShelf Reader",
+	"Services":                "服務",
+	"Hide Others":             "隱藏其他",
+	"Show All":                "顯示全部",
+
+	"Sharing on LAN":               "正在分享到區網",
+	"PlainShelf is sharing on LAN": "PlainShelf 正在分享到區網",
+	"No shelves shared":            "沒有分享任何書架",
+	"Copy URL":                     "複製網址",
+	"Stop Sharing":                 "停止分享",
+	"Open PlainShelf":              "開啟 PlainShelf",
+
+	"Select books to import": "選擇要匯入的書籍",
+	"Books":                  "書籍",
+	"Save book":              "儲存書籍",
+	"%s Files (%s)":          "%s 檔案 (%s)",
+	"Select shelf directory": "選擇書架資料夾",
+
+	"Open a book":             "開啟書籍",
+	"Cannot open this folder": "無法開啟這個資料夾",
+	"That folder is not a book package: it has no readable book.json.": "這個資料夾不是書籍資料夾：裡面沒有可讀取的 book.json。",
+
+	"PlainShelf failed to start":                     "PlainShelf 無法啟動",
+	"PlainShelf could not start and will now close.": "PlainShelf 無法啟動，即將關閉。",
+	"The shelf list %s could not be read. Fix or restore that file, then start PlainShelf again.":                  "無法讀取書架清單 %s。請修正或還原這個檔案，再重新啟動 PlainShelf。",
+	"%s could not be used (%v). Check that path, then start PlainShelf again.":                                     "無法使用 %s（%v）。請檢查這個路徑，再重新啟動 PlainShelf。",
+	"Check that the disk has free space and PlainShelf can write to its data folder, then start PlainShelf again.": "請確認磁碟還有空間，而且 PlainShelf 可以寫入自己的資料夾，再重新啟動 PlainShelf。",
+
+	"Some shelves could not be opened":            "有書架無法開啟",
+	"“%s”: %s":                                    "「%s」：%s",
+	"Retry or remove them in Settings → Shelves.": "請到「設定 → 書架」重試或移除。",
+
+	"the folder %s was not found. Reconnect its drive or put the folder back, then retry.": "找不到資料夾 %s。請重新接上磁碟或把資料夾放回原處，再重試。",
+	"the folder %s has no “books” folder. If it is on a drive, the drive may not be connected: connect it, then retry. If you removed “books” yourself, create it again and retry, or remove this shelf and add it again.": "資料夾 %s 裡沒有「books」資料夾。如果它在外接或網路磁碟上，磁碟可能沒有掛上，請接上後再重試。如果是你自己刪掉「books」，請重新建立它再重試，或移除這個書架後重新加入。",
+	"PlainShelf has no permission to use %s. Change its permissions, then retry.": "PlainShelf 沒有權限使用 %s。請調整權限後再重試。",
+	"%s could not be used (%v). Check that path, then retry.":                     "無法使用 %s（%v）。請檢查這個路徑後再重試。",
+	"the shelf could not be opened. Check its folder and settings, then retry.":   "無法開啟這個書架。請檢查它的資料夾與設定後再重試。",
+	"The shelf is not open.": "這個書架尚未開啟。",
+	"its token or password is not in the keychain. Reconnect the shelf to enter it again.":             "鑰匙圈裡沒有它的 token 或密碼。請重新連線這個書架，再輸入一次。",
+	"The virtual shelf could not be opened. Check the connection and unlock the keychain, then retry.": "無法開啟這個虛擬書架。請確認連線並解鎖鑰匙圈後重試。",
+}

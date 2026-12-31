@@ -1,15 +1,12 @@
 package main
 
 import (
-	"errors"
-	"fmt"
-	"io/fs"
 	"log"
 	"sync"
 	"time"
 
+	"github.com/voilelab/plainshelf/internal/nativetext"
 	"github.com/voilelab/plainshelf/server"
-	"github.com/voilelab/plainshelf/shelf"
 )
 
 const (
@@ -20,70 +17,54 @@ const (
 )
 
 type openFailures struct {
-	mu      sync.Mutex
-	reasons map[string]string
+	mu   sync.Mutex
+	errs map[string]error
 }
 
-func (f *openFailures) set(shelfID, reason string) {
+func (f *openFailures) set(shelfID string, err error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.reasons == nil {
-		f.reasons = map[string]string{}
+	if f.errs == nil {
+		f.errs = map[string]error{}
 	}
-	f.reasons[shelfID] = reason
+	f.errs[shelfID] = err
 }
 
 func (f *openFailures) clear(shelfID string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	delete(f.reasons, shelfID)
+	delete(f.errs, shelfID)
 }
 
-func (f *openFailures) reason(shelfID string) string {
+func (f *openFailures) reason(text nativetext.Text, shelfID string) string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if reason, ok := f.reasons[shelfID]; ok {
-		return reason
+	if err, ok := f.errs[shelfID]; ok {
+		return localOpenReason(text, err)
 	}
-	return localShelfNotOpenMsg
+	return text.Label(localShelfNotOpenMsg)
 }
 
-func (a *DesktopApp) openLocalShelves(app *server.App, entries []desktopShelfEntry) []error {
+func (a *DesktopApp) openLocalShelves(app *server.App, entries []desktopShelfEntry) []shelfOpenFailure {
 	deadline := time.Now().Add(localLockWait)
-	var errs []error
+	var failures []shelfOpenFailure
 	for _, entry := range entries {
 		if err := a.openLocalShelf(app, entry, time.Until(deadline)); err != nil {
-			errs = append(errs, fmt.Errorf("shelf %q: %w", entry.Name, err))
+			failures = append(failures, shelfOpenFailure{name: entry.Name, err: err})
 		}
 	}
-	return errs
+	return failures
 }
 
 func (a *DesktopApp) openLocalShelf(app *server.App, entry desktopShelfEntry, lockWait time.Duration) error {
 	conf := toShelfConfWithID(entry)
+	conf.RequireBooksFolder = true
 	conf.LockTimeout = max(lockWait, minLocalLockWait).String()
 	if err := app.AddShelf(conf); err != nil {
 		log.Printf("Failed to open local shelf %q: %v", entry.ID, err)
-		reason := shelfOpenReason(err)
-		a.openFailures.set(entry.ID, reason.Error())
-		return reason
+		a.openFailures.set(entry.ID, err)
+		return err
 	}
 	a.openFailures.clear(entry.ID)
 	return nil
-}
-
-func shelfOpenReason(err error) error {
-	if locked, ok := errors.AsType[*shelf.ShelfLockedError](err); ok {
-		return locked
-	}
-	if unsupported, ok := errors.AsType[*shelf.LockUnsupportedError](err); ok {
-		return unsupported
-	}
-	if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
-		if errors.Is(pathErr, fs.ErrNotExist) {
-			return fmt.Errorf("the folder %s was not found. Reconnect its drive or put the folder back, then retry", pathErr.Path)
-		}
-		return pathErr
-	}
-	return err
 }

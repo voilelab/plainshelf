@@ -111,7 +111,7 @@ describe('folder drop zones', () => {
     expect(row(host, 'a').classList).toContain('drop-before');
     row(host, 'a').dispatchEvent(dragEvent('dragover', 'c', ROW_HEIGHT / 2));
     await settle();
-    expect(row(host, 'a').classList).toContain('drop-target');
+    expect(row(host, 'a').classList).toContain('sidebar-drop-target');
     expect(row(host, 'a').classList).not.toContain('drop-before');
   });
   it('writes nothing for a drop that keeps the order', async () => {

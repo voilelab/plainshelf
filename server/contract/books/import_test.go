@@ -1,7 +1,9 @@
 package books_test
 
 import (
+	"maps"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -253,18 +255,52 @@ func TestAPIImportTextWithoutTitle(t *testing.T) {
 
 func TestAPIImportRejectionMessages(t *testing.T) {
 	env := apitest.New(t)
-	for _, tc := range []struct{ filename, media, strategy, want string }{
-		{"a.epub", "application/epub+zip", "", "failed to import epub: "},
-		{"a.epub", "application/epub+zip", `{"preset":"custom"}`, "unsupported epub import preset: \"custom\"\n"},
-		{"a.epub", "application/epub+zip", `{`, "invalid strategy field\n"},
-		{"a.cbz", "application/zip", "", "failed to import cbz: "},
+	for _, tc := range []struct{ strategy, want string }{
+		{`{"preset":"custom"}`, "unsupported epub import preset: \"custom\"\n"},
+		{`{`, "invalid strategy field\n"},
 	} {
-		t.Run(tc.filename+tc.strategy, func(t *testing.T) {
-			upload := apitest.BookUpload(tc.filename, tc.media, "not a book", [2]string{"strategy", tc.strategy})
+		t.Run(tc.strategy, func(t *testing.T) {
+			upload := apitest.BookUpload("a.epub", "application/epub+zip", "not a book", [2]string{"strategy", tc.strategy})
 			rec := apitest.PostBookImport(t, env, upload)
 			apitest.AssertStatus(t, rec, http.StatusBadRequest)
-			if !strings.HasPrefix(rec.Body.String(), tc.want) {
-				t.Fatalf("body = %q, want prefix %q", rec.Body.String(), tc.want)
+			if rec.Body.String() != tc.want {
+				t.Fatalf("body = %q, want %q", rec.Body.String(), tc.want)
+			}
+		})
+	}
+}
+
+func TestAPIImportFailureCodes(t *testing.T) {
+	shiftJIS, err := japanese.ShiftJIS.NewEncoder().String("これは日本語のテキストです。文字化けのテスト。")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string][]byte{}
+	for i := range 2001 {
+		pages[strconv.Itoa(i)+".png"] = nil
+	}
+	env := apitest.New(t)
+	for _, tc := range []struct {
+		name, filename, media, body, strategy string
+		code, message                         string
+		params                                map[string]string
+	}{
+		{"damaged epub", "a.epub", "application/epub+zip", "not a book", "", "IMPORT_FILE_DAMAGED", "failed to import epub: ", nil},
+		{"damaged cbz", "a.cbz", "application/zip", "not a book", "", "IMPORT_FILE_DAMAGED", "failed to import cbz: ", nil},
+		{"broken cbz page", "a.cbz", "application/zip", string(testutil.BuildCBZ(t, map[string][]byte{"1.jpg": []byte("broken")})), "", "IMPORT_FILE_DAMAGED", "failed to import cbz: ", nil},
+		{"damaged pdf", "a.pdf", "application/pdf", "not a book", "", "IMPORT_FILE_DAMAGED", "failed to import pdf: ", nil},
+		{"too many pages", "a.cbz", "application/zip", string(testutil.BuildCBZ(t, pages)), "", "IMPORT_CONTENT_TOO_LARGE", "failed to import cbz: ", nil},
+		{"prose as comic", "a.epub", "application/epub+zip", string(testutil.BuildTestEPUB(t)), `{"preset":"images"}`, "IMPORT_NOT_COMIC", "failed to import epub: ", nil},
+		{"unsupported type", "a.doc", "text/plain", "text", "", "IMPORT_UNSUPPORTED_TYPE", "book file must be one of: ", nil},
+		{"unsupported encoding", "a.txt", "text/plain", shiftJIS, "", "IMPORT_UNSUPPORTED_ENCODING", "unsupported text encoding: SHIFT_JIS", map[string]string{"encoding": "SHIFT_JIS"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := apitest.PostBookImport(t, env, apitest.BookUpload(tc.filename, tc.media, tc.body, [2]string{"strategy", tc.strategy}))
+			apitest.AssertStatus(t, rec, http.StatusBadRequest)
+			apitest.AssertJSONContentType(t, rec)
+			got := apitest.DecodeJSON[apitest.ErrorEnvelope](t, rec).Error
+			if got.Code != tc.code || !strings.HasPrefix(got.Message, tc.message) || !maps.Equal(got.Params, tc.params) {
+				t.Fatalf("error = %+v, want code %s, message prefix %q, params %v", got, tc.code, tc.message, tc.params)
 			}
 		})
 	}

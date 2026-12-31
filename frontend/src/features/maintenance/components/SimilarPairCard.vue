@@ -1,5 +1,5 @@
 <template>
-  <article class="similar-pair-card">
+  <article class="similar-pair-card panel">
     <DeleteModal
       :open="pendingDeleteId !== null"
       :item-name="pendingBook?.title || t('maintenance.duplicates.untitledBook')"
@@ -224,18 +224,15 @@ async function confirmDelete(): Promise<void> {
 
 <style scoped>
 .similar-pair-card {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  overflow: hidden;
 }
 
 .similar-pair-head {
+  background: var(--surface-subtle);
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 12px 16px;
 }
 
 .similar-pair-heading {
@@ -270,11 +267,5 @@ async function confirmDelete(): Promise<void> {
   font-size: 13px;
   line-height: 1.4;
   margin: 0;
-}
-
-.similar-pair-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 </style>

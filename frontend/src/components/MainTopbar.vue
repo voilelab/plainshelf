@@ -19,9 +19,8 @@
       >
         <Icon name="menu" />
       </button>
-      <h1 class="brand">
-        <img class="brand-icon" :src="appIcon" alt="" aria-hidden="true">
-        <span class="brand-name">{{ t('app.name') }}</span>
+      <h1 class="brand" :class="{ 'brand-in-sidebar': brandInSidebar }">
+        <AppBrand class="brand-lockup" />
       </h1>
       <span
         v-if="narrow && locationLabel"
@@ -77,14 +76,15 @@ import {
   type AcceptableValue
 } from 'reka-ui';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
+import AppBrand from '@/components/AppBrand.vue';
 import Icon from '@/components/Icon.vue';
 import { isWailsRuntime } from '@/providers';
-import appIcon from '@/assets/icon-192.png';
 import { useI18n } from '@/i18n';
 
 defineProps<{
   narrow: boolean;
   drawerOpen: boolean;
+  brandInSidebar: boolean;
   locationLabel: string;
   backTo?: RouteLocationRaw | null;
 }>();
@@ -218,18 +218,27 @@ function onLocaleSelect(value: AcceptableValue): void {
 }
 
 .brand {
-  align-items: center;
   display: inline-flex;
-  gap: 8px;
+  font-size: inherit;
   margin: 0;
-  font-size: 20px;
-  letter-spacing: 0.3px;
 }
 
-.brand-icon {
-  width: 20px;
-  height: 20px;
-  display: block;
+.brand-lockup {
+  font-size: 20px;
+}
+
+.brand-lockup :deep(.app-brand-mark) {
+  height: 26px;
+  width: 26px;
+}
+
+.brand-in-sidebar {
+  clip: rect(0, 0, 0, 0);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .topbar-location {
@@ -255,7 +264,7 @@ function onLocaleSelect(value: AcceptableValue): void {
      icon on a platform where the user already knows the app — but stays in the
      accessibility tree (visually hidden, not display:none) so the <h1> keeps a
      non-empty accessible name for screen readers. */
-  .brand-name {
+  .brand-lockup :deep(.app-brand-name) {
     position: absolute;
     width: 1px;
     height: 1px;

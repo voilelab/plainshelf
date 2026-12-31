@@ -87,10 +87,49 @@ func TestLANImportPartialRetry(t *testing.T) {
 		t.Fatal("token leaked")
 	}
 
-	retry := importText(t, root, "new-token", []lanshare.Shelf{{ID: "default_shelf", Name: "New name", URL: url}})
-	results, err = a.ImportLANShareQR(retry)
-	if err != nil || results[0].Status != "exists" || secrets.m["living-room"] != token {
-		t.Fatal("duplicate replaced entry or secret")
+	results, err = a.ImportLANShareQR(importText(t, root, "wrong", []lanshare.Shelf{{ID: "default_shelf", Name: "New name", URL: url}}))
+	if err != nil || results[0].Status != "SOURCE_UNAUTHORIZED" || secrets.m["living-room"] != token {
+		t.Fatalf("a refused token replaced the saved one: %+v, %v", results, err)
+	}
+}
+
+func TestLANImportUpdatesToken(t *testing.T) {
+	share := newTestShare(t, "Emma")
+	url := share.serve(t)
+	secrets := newFakeSecrets()
+	a := desktopAppWithSecrets(t, secrets)
+	shelves := []lanshare.Shelf{{ID: "default_shelf", Name: "Living room", URL: url}}
+	importStatus := func(token string) string {
+		t.Helper()
+		results, err := a.ImportLANShareQR(importText(t, url, token, shelves))
+		if err != nil || len(results) != 1 {
+			t.Fatalf("import results: %+v, %v", results, err)
+		}
+		return results[0].Status
+	}
+
+	if status := importStatus(share.token(t)); status != "added" {
+		t.Fatalf("first import = %q, want added", status)
+	}
+	if status := importStatus(share.token(t)); status != "exists" {
+		t.Fatalf("import with the same token = %q, want exists", status)
+	}
+
+	share.rotate(t)
+	shelves[0].Name = "New name"
+	preview, err := a.PreviewLANShareQR(importText(t, url, share.token(t), shelves))
+	if err != nil || len(preview) != 1 || !preview[0].Exists {
+		t.Fatalf("preview of a listed shelf = %+v, %v", preview, err)
+	}
+	if status := importStatus(share.token(t)); status != "updated" {
+		t.Fatalf("import with the new token = %q, want updated", status)
+	}
+	if secrets.m["living-room"] != share.token(t) {
+		t.Fatal("the keychain still holds the old token")
+	}
+	conf, _ := loadDesktopShelves(a.shelvesConfigPath)
+	if len(conf.VirtualShelves) != 1 || conf.VirtualShelves[0].Name != "Living room" {
+		t.Fatalf("virtual shelves = %+v, want the one shelf with its own name", conf.VirtualShelves)
 	}
 }
 

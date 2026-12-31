@@ -12,16 +12,15 @@ beforeEach(() => setLocale('en'));
 describe('SidebarFoldableSection', () => {
   it('labels a nav section and its landmark', () => {
     const { host } = mount(SidebarFoldableSection, {
-      props: { section: 'reading', collapsed: false, nav: true },
+      props: { section: 'library', collapsed: false, nav: true },
       slots: { default: content }
     });
     const nav = host.querySelector('nav')!;
 
-    expect(host.querySelector('section')?.getAttribute('aria-label')).toBe('READING');
-    expect(nav.id).toBe('sidebar-section-reading');
-    expect(nav.getAttribute('aria-label')).toBe('READING');
+    expect(host.querySelector('section')?.getAttribute('aria-label')).toBe('Library');
+    expect(nav.id).toBe('sidebar-section-library');
+    expect(nav.getAttribute('aria-label')).toBe('Library');
     expect(nav.classList.contains('sidebar-nav-list')).toBe(true);
-    expect(host.querySelector('.sidebar-header-row')).toBeNull();
   });
 
   it('hides collapsed content without dropping it', () => {

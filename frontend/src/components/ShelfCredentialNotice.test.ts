@@ -13,6 +13,8 @@ vi.mock('@/composables/useBookStore', () => ({ useBookStore: () => ({ loading })
 vi.mock('@/composables/useShelvesStore', () => ({
   useShelvesStore: () => ({ selectedShelf, fetchShelves: h.fetchShelves })
 }));
+const platform = vi.hoisted(() => ({ shelves: undefined as unknown }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => platform }));
 import ShelfCredentialNotice from './ShelfCredentialNotice.vue';
 
 const refused: ShelfInfo = { id: 's', name: 'S', readOnly: true, kind: 'virtual', credentialRefused: true };
@@ -39,6 +41,16 @@ afterEach(() => registerShell(null));
 it('links a refused shelf to reconnecting and keeps the query', async () => {
   const host = await show(refused);
   expect(host.querySelector('a')?.getAttribute('href')).toBe('/fix?mobile-shell-preview=1');
+});
+
+it('links to the reconnect dialog in Settings on the desktop', async () => {
+  registerShell(null);
+  platform.shelves = { reconnectShelf: vi.fn() };
+  const host = await show(refused);
+  platform.shelves = undefined;
+  expect(host.querySelector('a')?.getAttribute('href')).toBe(
+    '/settings?mobile-shell-preview=1&tab=shelves&reconnect=s'
+  );
 });
 
 it('stays hidden while the token is accepted or the shell cannot reconnect', async () => {

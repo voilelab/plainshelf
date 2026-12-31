@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"math"
 	"os"
 	"path"
@@ -18,6 +19,7 @@ import (
 	"unicode"
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
+	"github.com/voilelab/plainshelf/internal/logutil"
 	"github.com/voilelab/plainshelf/internal/testutil"
 	"github.com/voilelab/plainshelf/internal/util"
 )
@@ -352,6 +354,69 @@ func TestDeleteCoverAndETag(t *testing.T) {
 	if err := book.DeleteCover(); err != nil {
 		t.Fatalf("second DeleteCover: %v", err)
 	}
+}
+
+func TestDeleteCoverWithMissingFile(t *testing.T) {
+	book, _, bookDir := newBookForCoverTest(t)
+	var logs bytes.Buffer
+	book.logger = logutil.Logger{Logger: slog.New(slog.NewTextHandler(&logs, nil))}
+
+	if err := book.SetCover([]byte("cover bytes"), ".png"); err != nil {
+		t.Fatalf("SetCover: %v", err)
+	}
+	if err := os.Remove(path.Join(bookDir, "cover.png")); err != nil {
+		t.Fatalf("Remove cover.png: %v", err)
+	}
+
+	for _, attempt := range []string{"first", "second"} {
+		if err := book.DeleteCover(); err != nil {
+			t.Fatalf("%s DeleteCover: %v", attempt, err)
+		}
+		persisted, err := readBookMeta(book.root, book.folderPath)
+		if err != nil {
+			t.Fatalf("readBookMeta: %v", err)
+		}
+		if persisted.Cover != "" {
+			t.Errorf("persisted cover after %s DeleteCover = %q, want empty", attempt, persisted.Cover)
+		}
+	}
+	if logs.Len() != 0 {
+		t.Errorf("DeleteCover logged %q, want nothing for a missing file", logs.String())
+	}
+}
+
+func TestDeleteCoverFailureKeepsCover(t *testing.T) {
+	book, _, bookDir := newBookForCoverTest(t)
+
+	original := []byte("cover bytes")
+	if err := book.SetCover(original, ".png"); err != nil {
+		t.Fatalf("SetCover: %v", err)
+	}
+
+	book.root = &failWriteFS{
+		FS:     writableRoot(t, book.root),
+		failOn: func(name string) bool { return strings.Contains(path.Base(name), BookMetaFile) },
+	}
+
+	if err := book.DeleteCover(); !errors.Is(err, errInjectedWrite) {
+		t.Fatalf("DeleteCover error = %v, want %v", err, errInjectedWrite)
+	}
+
+	data, ext, err := book.OpenCover()
+	if err != nil {
+		t.Fatalf("OpenCover: %v", err)
+	}
+	if !bytes.Equal(data, original) || ext != ".png" {
+		t.Errorf("OpenCover = (%q, %q), want (%q, .png)", data, ext, original)
+	}
+	persisted, err := readBookMeta(book.root, book.folderPath)
+	if err != nil {
+		t.Fatalf("readBookMeta: %v", err)
+	}
+	if persisted.Cover != "cover.png" {
+		t.Errorf("persisted cover = %q, want %q", persisted.Cover, "cover.png")
+	}
+	testutil.AssertNoTempFiles(t, bookDir)
 }
 
 func TestNewSource(t *testing.T) {

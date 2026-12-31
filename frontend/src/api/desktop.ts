@@ -8,6 +8,8 @@ interface DesktopImportBookResult {
   id?: string;
   format?: string;
   error?: string;
+  code?: string;
+  params?: Record<string, string>;
 }
 
 interface DesktopExternalOpenResult {
@@ -44,6 +46,23 @@ export interface DesktopAddShelfParams {
   readOnly: boolean;
   createLibRoot: boolean;
   remote?: DesktopShelfSourceParams;
+}
+
+export interface DesktopReconnectShelfParams {
+  shelfID: string;
+  shareText: string;
+  url: string;
+  username: string;
+  secret: string;
+  confirmed: boolean;
+}
+
+export interface DesktopReconnectShelfResult {
+  status: 'updated' | 'confirm' | 'refused';
+  reason: string;
+  url: string;
+  saved: number;
+  shared: number;
 }
 
 export interface DesktopShelfIDPreview {
@@ -93,6 +112,7 @@ export interface DesktopQRShelf {
   id: string;
   name: string;
   url: string;
+  exists?: boolean;
 }
 export interface DesktopQRResult {
   name: string;
@@ -122,6 +142,7 @@ interface DesktopAppBinding {
   RemoveShelf: (shelfID: string) => Promise<void>;
   ListShelfDetails: () => Promise<DesktopShelfDetails[]>;
   RetryShelf: (shelfID: string) => Promise<void>;
+  ReconnectShelf: (params: DesktopReconnectShelfParams) => Promise<DesktopReconnectShelfResult>;
   GetShelfDetails: (shelfID: string) => Promise<DesktopShelfDetails>;
   ModifyShelf: (params: DesktopModifyShelfParams) => Promise<void>;
   SaveSourceDownload: (shelfID: string, bookID: string, sourceID: string) => Promise<void>;
@@ -430,6 +451,12 @@ export async function listDesktopShelfDetails(): Promise<DesktopShelfDetails[]> 
 
 export async function retryDesktopShelf(id: string): Promise<void> {
   await callDesktop('RetryShelf', id);
+}
+
+export async function reconnectDesktopShelf(
+  params: DesktopReconnectShelfParams
+): Promise<DesktopReconnectShelfResult> {
+  return callDesktop('ReconnectShelf', params);
 }
 
 export function hasDesktopShelfManagementBindings(): boolean {

@@ -42,7 +42,7 @@ guaranteed, whatever you set the intervals to:
   the share by anything other than this PlainShelf (another machine, a file
   manager, a sync client) appears on a timer, not at once, because a network
   mount sends no change notification PlainShelf could wait on. **Update book
-  list** on the library toolbar is what forces a walk now; shortening the
+  list** in the library's **⋯** menu is what forces a walk now; shortening the
   intervals below only narrows the window, it does not close it. See [Rescanning
   on demand](concepts/shelf-cache-and-io.md#rescanning-on-demand).
 - **Automatic detection of an edit that leaves size and modification time
@@ -157,7 +157,7 @@ server_conf:
 Start PlainShelf with the config file that points to the mounted share:
 
 ```bash
-go run ../cmd/plainshelf-srv/main.go -conf config.yaml
+./plainshelf-srv -conf config.yaml
 ```
 
 Then open the web UI and import or browse books as usual.
@@ -173,7 +173,7 @@ docker run --rm \
   -p 127.0.0.1:20000:20000 \
   -v /mnt/plainshelf/default-shelf:/data/shelf \
   -v plainshelf-store:/data/store \
-  plainshelf
+  ghcr.io/voilelab/plainshelf:latest
 ```
 
 Avoid mounting SMB directly from inside the application container unless you
@@ -213,9 +213,9 @@ cache and disk I/O](concepts/shelf-cache-and-io.md#scan_cache).
 Directories such as `@eaDir`, `#recycle`, `$RECYCLE.BIN` and `lost+found` are
 skipped by default, together with anything whose name starts with a dot. If your
 share carries another one, such as a snapshot directory or a thumbnail cache,
-add it under **Settings → Shelves → Skipped directories**, which applies at
-once. That list is saved as `shelf.json` at the shelf root, which you can also
-write by hand and then restart. The list replaces the defaults, so keep the ones
+add it under **Settings → Shelves → Advanced settings → Skipped directories**,
+which applies at once. That list is saved as `shelf.json` at the shelf root,
+which you can also write by hand and then restart. The list replaces the defaults, so keep the ones
 you still need:
 
 ```json

@@ -10,6 +10,7 @@ vi.mock('./FolderBreadcrumb.vue', () => ({
 import BookDetail from './BookDetail.vue';
 import type { Book } from '@/types/book';
 import type { SourceMeta } from '@/types/source';
+import type { MarkdownChapterListItem } from '@/utils/markdownChapters';
 
 function book(comment: string): Book {
   return { id: 'book-1', title: '書名', authors: [], tags: [], folders: [], comment };
@@ -24,6 +25,7 @@ let mounted: { app: App; host: HTMLElement } | null = null;
 interface MountProps {
   book: Book;
   currentSource?: SourceMeta | null;
+  chapters?: MarkdownChapterListItem[];
   readOnly?: boolean;
   onRemoveImportNote?: () => void;
 }
@@ -167,7 +169,7 @@ describe('BookDetail import note removal', () => {
 
 describe('BookDetail source facts', () => {
   function facts(host: HTMLElement) {
-    return Array.from(host.querySelectorAll('.detail-definition-row'))
+    return Array.from(host.querySelectorAll('.book-info-item'))
       .map(row => [row.querySelector('dt')?.textContent, row.querySelector('dd')?.textContent]);
   }
 
@@ -190,7 +192,7 @@ describe('BookDetail source facts', () => {
     const host = mount({ book: { ...book(''), format: 'images' }, readOnly: true,
       currentSource: { ...source(''), char_count: 0, line_count: 2 }
     });
-    expect(facts(host)).toEqual([]);
+    expect(facts(host)).toEqual([['Format', 'IMAGES']]);
   });
 
   it('shows only the size for a pdf source, which has no text to count', () => {
@@ -203,6 +205,42 @@ describe('BookDetail source facts', () => {
   it('shows a known empty size', () => {
     const host = mount({ book: book(''), currentSource: { ...source(''), format: 'txt', size_bytes: 0 } });
     expect(facts(host)).toEqual([['Size', '0 B']]);
+  });
+});
+
+describe('BookDetail layout', () => {
+  const sections = (host: HTMLElement) =>
+    [...host.querySelectorAll('.detail-sections > section h3')].map((heading) => heading.textContent);
+
+  it('puts chapters first and notes last', () => {
+    const host = mount({
+      book: { ...book('note'), format: 'md' },
+      chapters: [{ index: 0, title: 'One' } as MarkdownChapterListItem]
+    });
+
+    expect(sections(host)).toEqual(['Chapters', 'Book information', 'Notes']);
+  });
+
+  it('leaves no chapter section for a book without chapters', () => {
+    expect(sections(mount({ book: { ...book(''), format: 'txt' } }))).toEqual(['Book information']);
+  });
+
+  it('shows no information section when nothing is known', () => {
+    const host = mount({ book: book('') });
+
+    expect(sections(host)).toEqual([]);
+    expect(host.querySelector('.detail-empty')).not.toBeNull();
+  });
+
+  it('merges the bibliographic, source and identifier facts', () => {
+    const host = mount({
+      book: { ...book(''), format: 'txt', language: 'en', published_at: '2020-01-02', identifiers: { isbn: '9781234567897' } },
+      currentSource: { ...source(''), format: 'txt', char_count: 9, line_count: 1, size_bytes: 9 }
+    });
+
+    expect([...host.querySelectorAll('.book-info-item dt')].map((label) => label.textContent)).toEqual([
+      'Format', 'Language', 'Published', 'Lines', 'Characters', 'Size', 'ISBN'
+    ]);
   });
 });
 

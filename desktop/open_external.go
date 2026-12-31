@@ -15,8 +15,9 @@ import (
 const openedCopyMaxAge = 7 * 24 * time.Hour
 
 const (
-	ExternalOpenNoApp        = "NO_APP"
-	ExternalOpenLaunchFailed = "LAUNCH_FAILED"
+	ExternalOpenNoApp           = "NO_APP"
+	ExternalOpenLaunchFailed    = "LAUNCH_FAILED"
+	ExternalOpenNeedsConnection = "NEEDS_CONNECTION"
 )
 
 type ExternalOpenResult struct {
@@ -42,6 +43,9 @@ func (a *DesktopApp) OpenSourceExternally(shelfID, bookID, sourceID string) (Ext
 		return ExternalOpenResult{}, util.NewError("desktop backend app instance is nil")
 	}
 	relPath, editable, err := a.app.EditableOriginalPath(shelfID, bookID, sourceID)
+	if isSourceOffline(err) {
+		return ExternalOpenResult{Code: ExternalOpenNeedsConnection}, nil
+	}
 	if err != nil {
 		return ExternalOpenResult{}, util.Errorf("%w", err)
 	}
@@ -54,6 +58,9 @@ func (a *DesktopApp) OpenSourceExternally(shelfID, bookID, sourceID string) (Ext
 	}
 
 	copyPath, err := a.readOnlyCopy(shelfID, bookID, sourceID)
+	if isSourceOffline(err) {
+		return ExternalOpenResult{Code: ExternalOpenNeedsConnection}, nil
+	}
 	if err != nil {
 		return ExternalOpenResult{}, err
 	}

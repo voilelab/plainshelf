@@ -1,5 +1,7 @@
 export type SidebarNavIconName =
   | 'dashboard'
+  | 'library'
+  | 'no-folder'
   | 'recently-read'
   | 'series'
   | 'duplicate-content'

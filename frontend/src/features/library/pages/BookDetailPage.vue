@@ -86,9 +86,6 @@
       <div v-if="showCopiedMessage" class="loading detail-notice" role="status">
         {{ t('bookDetail.messages.copied') }}
       </div>
-      <div v-if="showDownloadRequiredMessage" class="detail-notice download-required-notice" role="status">
-        {{ t('bookDetail.messages.downloadRequired') }}
-      </div>
       <div v-if="loading" class="loading detail-notice">{{ t('bookDetail.loading') }}</div>
       <div v-else-if="error" class="error detail-error" role="alert">
         <p>{{ error }}</p>
@@ -103,6 +100,7 @@
             :title="book.title"
             :authors="book.authors"
             :cover-url="book.cover_url"
+            :series-index="book.series?.index"
             :read-only="readOnly"
             :page-source-id="currentSource?.page_list ? currentSource.id : ''"
             :pages="currentSource?.page_list?.pages"
@@ -117,31 +115,41 @@
           :chapters="chapters"
           :read-only="readOnly"
           :removing-import-note="removingImportNote"
-          @select-chapter="goRead(id, $event)"
+          @select-chapter="readBook"
           @remove-import-note="requestRemoveImportNote"
         >
           <template #reading>
-            <section class="reading-card" :aria-label="t('bookDetail.progress.sectionLabel')">
-              <div class="progress-copy">
-                <div>
-                  <p class="progress-eyebrow">{{ t('bookDetail.progress.eyebrow') }}</p>
-                  <p class="progress-status">{{ readingStatusLabel }}</p>
-                </div>
-                <strong class="progress-percent">{{ readingPercent }}%</strong>
+            <section
+              class="reading-card"
+              :aria-label="fileOnly ? t('bookDetail.fileOnly.sectionLabel') : t('bookDetail.progress.sectionLabel')"
+            >
+              <div v-if="fileOnly" class="reading-status" data-testid="file-only-note">
+                <p class="progress-status">{{ t('bookDetail.fileOnly.title') }}</p>
+                <p class="progress-device-note">{{ t('bookDetail.fileOnly.hint') }}</p>
               </div>
-              <ProgressBar
-                :value="readingPercent"
-                :label="t('bookDetail.progress.label', { percent: readingPercent })"
-              />
-              <p class="progress-device-note" data-testid="progress-device-note">
-                {{ t('bookDetail.progress.deviceOnly') }}
-              </p>
+              <div v-else class="reading-status">
+                <div class="progress-copy">
+                  <div>
+                    <p class="progress-eyebrow">{{ t('bookDetail.progress.eyebrow') }}</p>
+                    <p class="progress-status">{{ readingStatusLabel }}</p>
+                  </div>
+                  <strong class="progress-percent">{{ readingPercent }}%</strong>
+                </div>
+                <ProgressBar
+                  :value="readingPercent"
+                  :label="t('bookDetail.progress.label', { percent: readingPercent })"
+                />
+                <p class="progress-device-note" data-testid="progress-device-note">
+                  {{ t('bookDetail.progress.deviceOnly') }}
+                </p>
+              </div>
               <p v-if="externalOpenNote" class="progress-device-note" data-testid="external-open-note">
                 {{ externalOpenNote }}
               </p>
 
               <div class="primary-actions">
                 <button
+                  v-if="!fileOnly"
                   class="button primary read-button"
                   type="button"
                   :disabled="restartingRead"
@@ -172,6 +180,7 @@
                   :sources="sources"
                   :current-source-id="currentSource?.id ?? book.current_source ?? ''"
                   :downloading="downloading"
+                  :primary="fileOnly"
                   @download-current="downloadBook(book)"
                   @download-source="downloadSource(id, $event)"
                   @download-package="downloadBookPackage(id)"
@@ -265,7 +274,31 @@
                   {{ t('bookDetail.actions.dismiss') }}
                 </button>
               </div>
-              <p v-if="offlineDownloadError" class="offline-download-error" role="alert">
+              <div v-if="downloadPromptOpen" ref="downloadPrompt" class="download-prompt" role="status">
+                <p>
+                  {{ offlineCopyReadable
+                    ? t('bookDetail.messages.downloadFinished')
+                    : t('bookDetail.messages.downloadRequired') }}
+                </p>
+                <button
+                  v-if="offlineCopyReadable"
+                  class="button primary"
+                  type="button"
+                  @click="readBook(requestedSection)"
+                >
+                  {{ readingActionLabel }}
+                </button>
+                <button
+                  v-else
+                  class="button primary"
+                  type="button"
+                  :disabled="offlineDownloadDisabled"
+                  @click="startOfflineDownload"
+                >
+                  {{ offlineDownloadButtonLabel }}
+                </button>
+              </div>
+              <p v-if="offlineDownloadError" ref="offlineDownloadErrorBox" class="offline-download-error" role="alert">
                 {{ offlineDownloadError }}
               </p>
             </section>
@@ -311,6 +344,8 @@ import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { booksRouteForFolderPath, getFolderPath } from '@/utils/folders';
 import { useI18n } from '@/i18n';
 import { isBookNsfw, type Book } from '@/types/book';
+import { isReadableFormat } from '@/types/source';
+import { resolveReadingFormat } from '@/utils/bookFormat';
 
 const route = useRoute();
 const router = useRouter();
@@ -422,7 +457,21 @@ const {
 });
 
 const actionErrorBox = useTemplateRef<HTMLElement>('actionErrorBox');
-watch(actionErrorBox, (box) => box?.scrollIntoView({ block: 'nearest' }));
+const downloadPrompt = useTemplateRef<HTMLElement>('downloadPrompt');
+const offlineDownloadErrorBox = useTemplateRef<HTMLElement>('offlineDownloadErrorBox');
+
+function reveal(box: HTMLElement | null): void {
+  box?.scrollIntoView({ block: 'nearest' });
+}
+
+watch(actionErrorBox, reveal);
+watch(downloadPrompt, reveal);
+watch(offlineDownloadErrorBox, reveal);
+
+function readBook(...section: [index?: number]): void {
+  goRead(id.value, ...section);
+  reveal(downloadPrompt.value);
+}
 
 const {
   canOpenExternally,
@@ -446,6 +495,9 @@ function viewEpubOriginal(sourceId: string): void {
   void router.push({ name: 'epub-original', params: { bookId: id.value, sourceId } });
 }
 
+const fileOnly = computed(
+  () => !isReadableFormat(resolveReadingFormat(currentSource.value?.format, book.value?.format))
+);
 const readsExternally = computed(() => opensPdfExternally.value && book.value?.format === 'pdf');
 const externalOpenNote = computed(() => {
   if (!epubOriginal.value && !readsExternally.value) return '';
@@ -482,7 +534,7 @@ async function onReadClick(): Promise<void> {
   }
 
   if (readingAction.value !== 'reread' || readsExternally.value) {
-    goRead(id.value);
+    readBook();
     return;
   }
 
@@ -490,7 +542,7 @@ async function onReadClick(): Promise<void> {
   actionError.value = '';
   try {
     await getBookshelfProvider().saveReadProgress(id.value, { char_offset: 0 });
-    goRead(id.value);
+    readBook();
   } catch (err) {
     actionError.value = err instanceof Error ? err.message : t('bookDetail.errors.restartReading');
   } finally {
@@ -501,6 +553,7 @@ async function onReadClick(): Promise<void> {
 const {
   state: offlineDownloadState,
   error: offlineDownloadError,
+  checked: offlineDownloadChecked,
   supported: offlineDownloadSupported,
   refresh: refreshOfflineDownload,
   download: startOfflineDownload,
@@ -508,6 +561,9 @@ const {
 } = useOfflineDownload(() => id.value);
 
 const showOfflineDownloadButton = offlineDownloadSupported;
+const offlineCopyReadable = computed(
+  () => offlineDownloadState.value === 'downloaded' || offlineDownloadState.value === 'update_available'
+);
 const offlineDownloadDisabled = computed(() => offlineDownloadState.value === 'downloading');
 const offlineDownloadButtonLabel = computed(() => {
   switch (offlineDownloadState.value) {
@@ -524,20 +580,32 @@ const offlineDownloadButtonLabel = computed(() => {
 });
 
 function onOfflineDownloadClick(): void {
-  if (offlineDownloadState.value === 'downloaded' || offlineDownloadState.value === 'update_available') {
+  if (offlineCopyReadable.value) {
     void removeOfflineDownload();
     return;
   }
   void startOfflineDownload();
 }
 
-const showDownloadRequiredMessage = computed(
+const downloadPromptRequested = computed(
   () =>
     route.query.downloadRequired === '1' &&
+    !fileOnly.value &&
     offlineDownloadSupported.value &&
-    offlineDownloadState.value !== 'downloaded' &&
-    offlineDownloadState.value !== 'update_available'
+    offlineDownloadChecked.value
 );
+const downloadPromptOpen = ref(false);
+watch(
+  [downloadPromptRequested, offlineCopyReadable],
+  ([requested, readable]) => {
+    downloadPromptOpen.value = requested && (downloadPromptOpen.value || !readable);
+  },
+  { immediate: true }
+);
+const requestedSection = computed(() => {
+  const section = Number(route.query.section ?? NaN);
+  return Number.isInteger(section) ? section : undefined;
+});
 
 const refreshingStats = ref(false);
 const metadataEditorOpen = ref(false);
@@ -649,9 +717,10 @@ watch(id, () => {
   metadataSaved.value = false;
   dismissActionError();
   void fetchDetail();
-  if (offlineDownloadSupported.value) {
-    void refreshOfflineDownload();
-  }
+}, { immediate: true });
+
+watch([id, offlineDownloadSupported], () => {
+  void refreshOfflineDownload();
 }, { immediate: true });
 
 if (!readOnly.value) {
@@ -677,23 +746,32 @@ if (!readOnly.value) {
 
 .detail-container {
   margin: 0 auto;
-  max-width: 1120px;
+  max-width: 1050px;
   width: 100%;
 }
 
 .detail-panel {
   align-items: start;
   display: grid;
-  gap: clamp(28px, 4vw, 48px);
-  grid-template-columns: minmax(210px, 238px) minmax(0, 1fr);
+  gap: 0 7%;
+  grid-template-areas:
+    'cover summary'
+    'cover reading'
+    'details details';
+  grid-template-columns: minmax(175px, 28%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   width: 100%;
 }
 
 .detail-cover-col {
-  grid-area: auto;
+  grid-area: cover;
   min-width: 0;
-  position: sticky;
-  top: 92px;
+}
+
+.detail-cover-col :deep(.detail-cover) {
+  box-shadow:
+    0 15px 28px -9px rgb(var(--shadow-rgb) / 0.25),
+    0 2px 4px rgb(var(--shadow-rgb) / 0.15);
 }
 
 .detail-error {
@@ -719,24 +797,48 @@ if (!readOnly.value) {
   margin: 8px 0 0;
 }
 
-.download-required-notice {
+.detail-error,
+.download-prompt,
+.offline-download-error {
+  scroll-margin-block: 76px calc(var(--mobile-tab-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
+}
+
+.download-prompt {
+  align-items: center;
   background: rgb(var(--surface-rgb) / 0.76);
   border: 1px solid var(--paper-border);
   border-left: 3px solid var(--paper-accent);
   border-radius: 12px;
   color: var(--paper-text);
+  display: flex;
+  flex-wrap: wrap;
   font-size: 14px;
+  gap: 10px;
   padding: 12px 14px;
 }
 
+.download-prompt p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+
+.download-prompt .button {
+  min-height: 44px;
+}
+
 .reading-card {
-  background: rgb(var(--surface-rgb) / 0.76);
-  border: 1px solid var(--paper-border);
-  border-radius: 16px;
-  box-shadow: 0 10px 30px rgb(var(--paper-ink-rgb) / 0.055);
   display: grid;
-  gap: 12px;
-  padding: 17px 18px 18px;
+  gap: 20px;
+}
+
+.reading-status {
+  background: rgb(var(--surface-rgb) / 0.8);
+  border: 1px solid var(--paper-border);
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  max-width: 460px;
+  padding: 16px 20px;
 }
 
 .progress-copy {
@@ -834,27 +936,34 @@ if (!readOnly.value) {
 @media (max-width: 768px) {
   .detail-shell {
     min-height: calc(100vh - 54px + 16px + env(safe-area-inset-bottom, 0px));
-    padding: 38px calc(40px + env(safe-area-inset-right, 0px)) calc(52px + env(safe-area-inset-bottom, 0px))
-      calc(40px + env(safe-area-inset-left, 0px));
+    padding: 22px calc(24px + env(safe-area-inset-right, 0px)) calc(60px + env(safe-area-inset-bottom, 0px))
+      calc(24px + env(safe-area-inset-left, 0px));
   }
 
   .detail-panel {
-    display: grid;
-    gap: 18px 16px;
+    gap: 14px;
     grid-template-areas:
-      'cover summary'
-      'reading reading'
-      'details details';
-    grid-template-columns: 112px minmax(0, 1fr);
+      'cover'
+      'summary'
+      'reading'
+      'details';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
   }
 
   .detail-cover-col {
-    grid-area: cover;
-    position: static;
+    justify-self: center;
+    width: 135px;
   }
 
   .reading-card {
-    padding: 14px;
+    gap: 12px;
+  }
+
+  .reading-status {
+    gap: 6px;
+    max-width: none;
+    padding: 12px 16px;
   }
 
   .primary-actions {
@@ -873,20 +982,6 @@ if (!readOnly.value) {
 }
 
 @media (max-width: 360px) {
-  .detail-panel {
-    grid-template-areas:
-      'summary'
-      'cover'
-      'reading'
-      'details';
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .detail-cover-col {
-    justify-self: center;
-    width: 144px;
-  }
-
   .primary-actions {
     grid-template-columns: 1fr;
   }

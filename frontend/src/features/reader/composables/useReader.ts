@@ -3,7 +3,7 @@ import { stageDesktopReadingProgress } from '@/api/desktop';
 import { getBookshelfProvider } from '@/providers';
 import { useReadingProgressAutosave } from '@/features/reader/composables/useReadingProgressAutosave';
 import { resolveReadingFormat } from '@/utils/bookFormat';
-import { isFileFormat, isPagedFormat, originalFileName, type PageDirection } from '@/types/source';
+import { isFileFormat, isPagedFormat, isReadableFormat, originalFileName, type PageDirection } from '@/types/source';
 import { buildMarkdownH2Sections } from '@/utils/markdownChapters';
 import type { SourcePage } from '@/types/source';
 import { comicReadingPercent } from '@/utils/comicProgress';
@@ -327,10 +327,12 @@ export function useReader(bookID: () => string) {
       progress.value = effectiveProgress;
       restoredOffset = effectiveProgress.char_offset;
 
-      try {
-        await provider.addReadHistory(requestedBookID);
-      } catch (err) {
-        console.warn('Failed to update read history', err);
+      if (isReadableFormat(bookFormat.value)) {
+        try {
+          await provider.addReadHistory(requestedBookID);
+        } catch (err) {
+          console.warn('Failed to update read history', err);
+        }
       }
     } catch (err) {
       if (generation === fetchGeneration) {

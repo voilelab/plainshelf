@@ -32,6 +32,7 @@ const { getBookshelfProvider, registerShell } = await import('@/providers');
 const { useBookStore } = await import('@/composables/useBookStore');
 const { useFolderStore } = await import('@/composables/useFolderStore');
 const { useServerMode } = await import('@/composables/useServerMode');
+const { useShelfBackdrop } = await import('@/composables/useShelfBackdrop');
 const { useShelvesStore } = await import('@/composables/useShelvesStore');
 
 const provider = getBookshelfProvider();
@@ -53,7 +54,7 @@ async function mountLayout(path = '/books'): Promise<{ host: HTMLElement; router
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/books', name: 'library', component: page },
+      { path: '/books', name: 'library', component: page, meta: { shelfBackdrop: true } },
       { path: '/settings', name: 'settings', component: page, meta: { shelfOptional: true } },
       { path: '/:rest(.*)*', component: page }
     ]
@@ -171,9 +172,12 @@ describe('MainLayout sidebar', () => {
     expect(host.querySelector('.sidebar-inner')).not.toBeNull();
     expect(host.querySelector('.sidebar-rail-nav')).toBeNull();
 
+    expect(host.querySelector('.topbar .brand')?.classList.contains('brand-in-sidebar')).toBe(true);
+
     byLabel('Collapse sidebar').click();
     await flush();
 
+    expect(host.querySelector('.topbar .brand')?.classList.contains('brand-in-sidebar')).toBe(false);
     expect(host.querySelector('.sidebar-inner')).toBeNull();
     expect(host.querySelector('.sidebar')?.classList.contains('sidebar-rail')).toBe(true);
     const rail = [...host.querySelectorAll('.sidebar-rail-nav a')].map((el) => el.getAttribute('aria-label'));
@@ -209,7 +213,7 @@ describe('MainLayout sidebar', () => {
     const { host } = await mountLayout();
 
     const sections = [...host.querySelectorAll('.sidebar-section')].map((el) => el.getAttribute('aria-label'));
-    expect(sections).toEqual(['Shelf', 'READING', 'FOLDERS', 'MAINTENANCE', 'ADMIN']);
+    expect(sections).toEqual(['Shelf', 'Library', 'Folders', 'Manage']);
     const links = [...host.querySelectorAll('.sidebar-inner a.sidebar-nav-item')].map((el) => el.getAttribute('href'));
     expect(links).toEqual([
       '/home', '/read-history', '/series', '/trash', '/duplicates', '/similar', '/admin/logs', '/settings'
@@ -367,5 +371,22 @@ describe('MainLayout shelf notices', () => {
 
     expect(host.querySelector('.read-only-banner')?.textContent).toContain('This shelf is read-only.');
     expect(host.querySelector('.sidebar-section-add')).toBeNull();
+  });
+});
+
+describe('MainLayout shelf backdrop', () => {
+  it('reaches the library pages but not settings', async () => {
+    const { host, router } = await mountLayout();
+    const { setColor, setPlacement, clear } = useShelfBackdrop();
+    await setColor('sage');
+    await setPlacement('content');
+    await flush();
+    expect(host.querySelector('.layout-root.shelf-backdrop-content')).not.toBeNull();
+
+    await router.push('/settings');
+    await flush();
+    expect(host.querySelector('.layout-root.shelf-backdrop-content')).toBeNull();
+
+    await clear();
   });
 });

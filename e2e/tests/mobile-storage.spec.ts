@@ -43,7 +43,7 @@ test('downloads books for offline reading and isolates removal between books', a
 
   await connectMobile(page, baseUrl);
   const onlineOnlyRow = page.getByRole('heading', { name: 'storage-online-only', exact: true });
-  const offlineNotice = page.locator('.downloaded-only-notice');
+  const offlineNotice = page.locator('.offline-notice');
   await expect(onlineOnlyRow).toBeVisible();
   await expect(offlineNotice).toHaveCount(0);
 

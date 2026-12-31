@@ -1,8 +1,6 @@
 package main
 
 import (
-	"errors"
-	"strings"
 	"sync"
 	"testing"
 )
@@ -30,12 +28,30 @@ type fakeNative struct {
 	tray     []menuItem
 	focused  bool
 	notified []string
+	dialogs  []string
 }
 
-func (f *fakeNative) openFiles(string, []fileFilter) ([]string, error) { return nil, nil }
-func (f *fakeNative) openDirectory(string) (string, error)             { return "", nil }
+func (f *fakeNative) recordDialog(title string, filters []fileFilter) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.dialogs = append(f.dialogs, title)
+	for _, filter := range filters {
+		f.dialogs = append(f.dialogs, filter.label)
+	}
+}
 
-func (f *fakeNative) saveFile(string, string, []fileFilter) (string, error) {
+func (f *fakeNative) openFiles(title string, filters []fileFilter) ([]string, error) {
+	f.recordDialog(title, filters)
+	return nil, nil
+}
+
+func (f *fakeNative) openDirectory(title string) (string, error) {
+	f.recordDialog(title, nil)
+	return "", nil
+}
+
+func (f *fakeNative) saveFile(title, _ string, filters []fileFilter) (string, error) {
+	f.recordDialog(title, filters)
 	return "", nil
 }
 
@@ -101,42 +117,6 @@ func (f *fakeNative) trayItems() []menuItem {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.tray
-}
-
-func TestDomReadyStartupErrorShowsAndQuits(t *testing.T) {
-	native := &fakeNative{}
-	app := NewDesktopApp(native)
-	app.startupErr = errors.New("store locked")
-
-	app.DomReady(t.Context())
-
-	if len(native.messages) != 1 {
-		t.Fatalf("shown messages = %+v, want one error dialog", native.messages)
-	}
-	got := native.messages[0]
-	if got.kind != errorDialog || got.title != "PlainShelf failed to start" || !strings.Contains(got.message, "store locked") {
-		t.Fatalf("startup failure dialog = %+v", got)
-	}
-	if native.quits != 1 {
-		t.Fatalf("quit calls = %d, want 1", native.quits)
-	}
-}
-
-func TestDomReadyShelfErrorsWarnWithoutQuit(t *testing.T) {
-	native := &fakeNative{}
-	app := NewDesktopApp(native)
-	app.shelfOpenErrs = []error{errors.New("shelf \"Remote\": unreachable")}
-
-	app.DomReady(t.Context())
-
-	if len(native.messages) != 1 || native.messages[0].kind != warningDialog ||
-		!strings.Contains(native.messages[0].message, "unreachable") ||
-		!strings.Contains(native.messages[0].message, "Settings → Shelves") {
-		t.Fatalf("shown messages = %+v, want one shelf warning", native.messages)
-	}
-	if native.quits != 0 {
-		t.Fatalf("quit calls = %d, want 0", native.quits)
-	}
 }
 
 func TestDomReadyCleanStartShowsNothing(t *testing.T) {

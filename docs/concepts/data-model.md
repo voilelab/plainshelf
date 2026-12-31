@@ -61,6 +61,12 @@ Source of truth. This directory contains all user-owned data: book metadata,
 text files, cover images, and other long-lived files. Books can be nested under
 [folders](folders.md) by placing them inside sub-directories.
 
+A book's folder is named after the title it was added with. A title with no
+letters or digits, such as `!!!` or an emoji, gives `untitled.bookpkg`. A name
+already taken in that folder gets a `-1`, `-2`, … suffix. A long title is cut so
+that the whole name, suffix and `.bookpkg` included, fits in 255 bytes. The
+title in `book.json` is never changed by this.
+
 A folder directory may hold a `folder.json` with that folder's own settings,
 such as its icon and optional `sort_key` for
 [custom sibling order](folders.md#custom-sibling-order). It is user data like
@@ -188,7 +194,8 @@ more and it can be deleted.
 ### `shelf.json`
 
 This shelf's own settings. Optional: a shelf without one is read exactly as
-PlainShelf has always read it, and no build creates the file for you.
+PlainShelf has always read it, and PlainShelf creates the file only when you save
+a list of skipped directories in **Settings**.
 
 It sits at the shelf root rather than under `app/` because `app/` is disposable
 and a setting that vanishes with the cache would be worse than no setting. It

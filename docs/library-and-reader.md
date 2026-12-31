@@ -29,15 +29,18 @@ are excluded. Images sources show their listed page count instead of line and
 character counts. Size is measured when opening the detail page, including on
 read-only shelves; if it cannot be measured, the size row is hidden.
 
-A Markdown book's detail page also lists the chapters its source splits into,
-the same H2 headings the reader navigates by. Selecting one opens the reader at
-that chapter instead of your last position. Plain text has no chapters, so the
-list is absent there.
+A Markdown book's detail page also lists, right under the reading buttons, the
+chapters its source splits into, the same H2 headings the reader navigates by.
+Selecting one opens the reader at that chapter instead of your last position.
+Plain text has no chapters, so the list is absent there.
 
 The reading progress on the detail page is this device's own. A note under the
 progress bar says so: progress is not stored in the shelf, so a phone opening a
 book read halfway on a computer starts at 0%. See [Reading state is not part of
 the shelf](concepts/architecture.md#reading-state-is-not-part-of-the-shelf).
+
+Returning to the desktop window after reading in the standalone reader updates
+the progress on the detail page and the order of the recently read list.
 
 When the current source is an images source, **Cover options → Choose from
 pages** shows its pages and makes the one you pick the book cover. The comic
@@ -195,6 +198,19 @@ the original look and leaves the font, font size and theme alone.
 
 The choices are saved on the device, and the PlainShelf desktop app and the
 standalone reader share them. Comics and PDFs are unaffected.
+
+## Shelf background beside the page
+
+If the shelf has a background (**Shelf background** in the library page's **⋯**
+menu), a text or Markdown book can show it to the left and right of the page.
+Turn on **Show the shelf background beside the page** under the reader's **Aa**
+button. It is off by default and saved on the device.
+
+The text, chapter title and progress stay on plain paper in the reader theme's
+color. The background shows only when the window is wider than the page, even if
+the shelf background is set to show only in the sidebar or the library. Phones,
+comics, PDFs and the view of an original EPUB never show it, and the standalone
+reader does not offer it.
 
 ## Reading on a computer
 

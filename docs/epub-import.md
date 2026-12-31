@@ -200,8 +200,8 @@ CBZ. Each page image becomes a page of an `images` source, the same layout a
 
 The import fails, and creates no book, when any page document cannot be read
 or contains text, a page image is missing or is not `.jpg`, `.jpeg`, `.png`, `.webp`, or `.gif`, or
-no page has an image. The error names the page. Import a book with text as
-Markdown instead.
+no page has an image. The import dialog says what to do next, and the server log
+names the page. Import a book with text as Markdown instead.
 
 This layout can also be the default. An EPUB without page images is then
 converted to Markdown instead of failing, so a batch of novels and comics

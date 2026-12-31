@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -9,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/voilelab/plainshelf/internal/fsutil"
+	"github.com/voilelab/plainshelf/internal/nativetext"
 	"github.com/voilelab/plainshelf/internal/util"
 	"github.com/voilelab/plainshelf/server"
 	"github.com/voilelab/plainshelf/shelf"
@@ -19,14 +22,31 @@ type DesktopImportBookResult struct {
 	ID     string `json:"id,omitempty"`
 	Format string `json:"format,omitempty"`
 	Error  string `json:"error,omitempty"`
+
+	Code   string            `json:"code,omitempty"`
+	Params map[string]string `json:"params,omitempty"`
 }
 
 func (a *DesktopApp) OpenBookFiles() ([]string, error) {
-	paths, err := a.native.openFiles("Select books to import", bookFileFilters())
+	text := a.text()
+	paths, err := a.native.openFiles(text.Label("Select books to import"), bookFileFilters(text))
 	if err != nil {
 		return nil, util.Errorf("%w", err)
 	}
 	return normalizeSelectedLocalPaths(paths), nil
+}
+
+const bookNotDownloadedCode = "BOOK_NOT_DOWNLOADED"
+
+func isSourceOffline(err error) bool {
+	return errors.Is(err, fsutil.ErrSourceUnavailable)
+}
+
+func saveError(err error) error {
+	if isSourceOffline(err) {
+		return errors.New(bookNotDownloadedCode)
+	}
+	return util.Errorf("%w", err)
 }
 
 func (a *DesktopApp) SaveSourceDownload(shelfID, bookID, sourceID string) error {
@@ -35,7 +55,7 @@ func (a *DesktopApp) SaveSourceDownload(shelfID, bookID, sourceID string) error 
 	}
 	download, err := a.app.OpenSourceDownload(shelfID, bookID, sourceID)
 	if err != nil {
-		return util.Errorf("%w", err)
+		return saveError(err)
 	}
 	defer download.Close()
 	return a.saveDownload(download.Name, download.Write)
@@ -47,20 +67,24 @@ func (a *DesktopApp) SaveBookPackage(shelfID, bookID string) error {
 	}
 	download, err := a.app.OpenBookPackage(shelfID, bookID)
 	if err != nil {
-		return util.Errorf("%w", err)
+		return saveError(err)
 	}
 	return a.saveDownload(download.Name, download.Write)
 }
 
 func (a *DesktopApp) saveDownload(name string, write func(io.Writer) error) error {
-	savePath, err := a.native.saveFile("Save book", name, saveFileFilters(name))
+	text := a.text()
+	savePath, err := a.native.saveFile(text.Label("Save book"), name, saveFileFilters(text, name))
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
 	if savePath == "" {
 		return nil
 	}
-	return writeDownloadFile(savePath, write)
+	if err := writeDownloadFile(savePath, write); err != nil {
+		return saveError(err)
+	}
+	return nil
 }
 
 func writeDownloadFile(savePath string, write func(io.Writer) error) error {
@@ -83,14 +107,15 @@ func writeDownloadFile(savePath string, write func(io.Writer) error) error {
 	return nil
 }
 
-func bookFileFilters() []fileFilter {
-	return []fileFilter{{label: "Books", pattern: "*" + strings.Join(server.ImportPickerExts(), ";*")}}
+func bookFileFilters(text nativetext.Text) []fileFilter {
+	return []fileFilter{{label: text.Label("Books"), pattern: "*" + strings.Join(server.ImportPickerExts(), ";*")}}
 }
 
-func saveFileFilters(suggestedName string) []fileFilter {
+func saveFileFilters(text nativetext.Text, suggestedName string) []fileFilter {
 	ext := strings.ToLower(filepath.Ext(suggestedName))
 	pattern := "*" + ext
-	return []fileFilter{{label: strings.ToUpper(strings.TrimPrefix(ext, ".")) + " Files (" + pattern + ")", pattern: pattern}}
+	label := text.Format("%s Files (%s)", strings.ToUpper(strings.TrimPrefix(ext, ".")), pattern)
+	return []fileFilter{{label: label, pattern: pattern}}
 }
 
 func normalizeSelectedLocalPaths(paths []string) []string {
@@ -126,6 +151,9 @@ func (a *DesktopApp) ImportBookFromLocalPath(shelfID string, localPath string, f
 	book, err := a.app.ImportFromLocalPath(shelfID, localPath, normalizeFolderParts(folderParts), strategy)
 	if err != nil {
 		result.Error = err.Error()
+		if failure, ok := server.ImportFailureOf(err); ok {
+			result.Code, result.Params = failure.Code, failure.Params
+		}
 		return result, nil
 	}
 	result.ID = book.ID()
@@ -134,7 +162,7 @@ func (a *DesktopApp) ImportBookFromLocalPath(shelfID string, localPath string, f
 }
 
 func (a *DesktopApp) OpenShelfDirectory() (string, error) {
-	dir, err := a.native.openDirectory("Select shelf directory")
+	dir, err := a.native.openDirectory(a.text().Label("Select shelf directory"))
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}

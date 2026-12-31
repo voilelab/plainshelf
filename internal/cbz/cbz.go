@@ -18,6 +18,7 @@ import (
 	_ "golang.org/x/image/webp"
 
 	"github.com/voilelab/plainshelf/internal/seriesmeta"
+	"github.com/voilelab/plainshelf/internal/util"
 )
 
 const (
@@ -81,7 +82,7 @@ func Open(r io.ReaderAt, size int64) (*Book, error) {
 		return nil, fmt.Errorf("not a readable cbz archive: %w", err)
 	}
 	if len(zr.File) > maxEntries {
-		return nil, fmt.Errorf("cbz exceeds 2000 entry limit")
+		return nil, util.LimitError("cbz exceeds 2000 entry limit")
 	}
 	var total uint64
 	for _, entry := range zr.File {
@@ -92,11 +93,11 @@ func Open(r io.ReaderAt, size int64) (*Book, error) {
 			return nil, fmt.Errorf("cbz entry %q is not a regular file", entry.Name)
 		}
 		if entry.UncompressedSize64 > maxEntryBytes {
-			return nil, fmt.Errorf("cbz entry %q exceeds 20 MiB limit", entry.Name)
+			return nil, util.LimitError(fmt.Sprintf("cbz entry %q exceeds 20 MiB limit", entry.Name))
 		}
 		total += entry.UncompressedSize64
 		if total > maxTotalBytes {
-			return nil, fmt.Errorf("cbz exceeds 2 GiB total uncompressed size limit")
+			return nil, util.LimitError("cbz exceeds 2 GiB total uncompressed size limit")
 		}
 	}
 	entries := slices.Clone(zr.File)
@@ -148,7 +149,7 @@ func (p Page) Read() ([]byte, error) {
 		return nil, fmt.Errorf("invalid image %q: %w", p.entry.Name, err)
 	}
 	if config.Width <= 0 || config.Height <= 0 || uint64(config.Width) > maxPixels/uint64(config.Height) {
-		return nil, fmt.Errorf("image %q exceeds 100 MP pixel limit", p.entry.Name)
+		return nil, util.LimitError(fmt.Sprintf("image %q exceeds 100 MP pixel limit", p.entry.Name))
 	}
 	return data, nil
 }
@@ -161,7 +162,7 @@ func readEntry(entry *zip.File) ([]byte, error) {
 	defer r.Close()
 	data, err := io.ReadAll(io.LimitReader(r, maxEntryBytes+1))
 	if len(data) > maxEntryBytes {
-		return nil, fmt.Errorf("cbz entry %q exceeds 20 MiB limit", entry.Name)
+		return nil, util.LimitError(fmt.Sprintf("cbz entry %q exceeds 20 MiB limit", entry.Name))
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read cbz entry %q: %w", entry.Name, err)

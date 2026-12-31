@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { defineComponent } from 'vue';
+import { defineComponent, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '#testing/mount';
@@ -22,6 +22,7 @@ vi.mock('@/composables/useWriteAccess', async () => {
   const { computed } = await import('vue');
   return {
     useWriteAccess: () => ({
+      writesEnabled: computed(() => platform.writable),
       libraryEditingAvailable: computed(() => platform.writable),
       serverAdminAvailable: computed(() => platform.writable)
     })
@@ -31,11 +32,12 @@ vi.mock('@/composables/useWriteAccess', async () => {
 const { setLocale } = await import('@/i18n');
 const { default: LayoutSidebar } = await import('./LayoutSidebar.vue');
 
-async function render(props: Record<string, unknown> = {}, path = '/books'): Promise<HTMLElement> {
+async function render(props: Record<string, unknown> = {}, path = '/books', folder?: string): Promise<HTMLElement> {
   const page = defineComponent({ render: () => null });
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
+      { path: '/books', name: 'library', component: page },
       { path: '/series/:name', name: 'series-detail', component: page },
       { path: '/:rest(.*)*', component: page }
     ]
@@ -45,9 +47,9 @@ async function render(props: Record<string, unknown> = {}, path = '/books'): Pro
     props: {
       rail: false,
       showRailNav: false,
-      collapsedSections: { folders: false, reading: false, maintenance: false, admin: false },
+      collapsedSections: { library: false, folders: false, manage: false },
       hasActiveShelf: true,
-      folderManagement: {},
+      folderManagement: { currentFolder: ref(folder) },
       ...props
     },
     plugins: [router]
@@ -101,6 +103,24 @@ describe('LayoutSidebar', () => {
     expect(host.querySelector('a[href="/series"]')?.classList.contains('active')).toBe(true);
   });
 
+  it('marks all books active only on the unfiltered library', async () => {
+    const isActive = (host: HTMLElement) =>
+      host.querySelector('.sidebar-all-books')?.classList.contains('active');
+
+    expect(isActive(await render({}, '/books'))).toBe(true);
+    expect(isActive(await render({}, '/books', 'Fiction'))).toBe(false);
+    expect(isActive(await render({}, '/home'))).toBe(false);
+  });
+
+  it('keeps settings and the mode button outside the scrolling list', async () => {
+    const host = await render();
+    const scroll = host.querySelector('.sidebar-scroll')!;
+
+    expect(scroll.querySelector('a[href="/settings"], .collapse-btn')).toBeNull();
+    expect(host.querySelector('.sidebar-footer a[href="/settings"]')).not.toBeNull();
+    expect(host.querySelector('.sidebar-footer .collapse-btn')).not.toBeNull();
+  });
+
   it('reports the mode button and each section toggle', async () => {
     const onToggleMode = vi.fn();
     const onToggleSection = vi.fn();
@@ -110,6 +130,6 @@ describe('LayoutSidebar', () => {
     host.querySelectorAll<HTMLElement>('.sidebar-section-toggle').forEach((el) => el.click());
 
     expect(onToggleMode).toHaveBeenCalledTimes(1);
-    expect(onToggleSection.mock.calls).toEqual([['reading'], ['maintenance'], ['admin']]);
+    expect(onToggleSection.mock.calls).toEqual([['library'], ['manage']]);
   });
 });

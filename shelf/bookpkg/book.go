@@ -262,7 +262,7 @@ func (b *Book) SetCover(imageData []byte, ext string) error {
 func (b *Book) removeCoverIfUnreferenced(root fsutil.FS, previousCover string) {
 	persisted, err := readBookMeta(b.root, b.folderPath)
 	if err != nil {
-		b.logger.Warn("failed to re-read book meta before removing replaced cover", "cover", previousCover, "error", err)
+		b.logger.Warn("failed to re-read book meta before removing unreferenced cover", "cover", previousCover, "error", err)
 		return
 	}
 
@@ -270,8 +270,9 @@ func (b *Book) removeCoverIfUnreferenced(root fsutil.FS, previousCover string) {
 		return
 	}
 
-	if err := root.Remove(path.Join(b.folderPath, previousCover)); err != nil {
-		b.logger.Warn("failed to remove replaced cover file", "cover", previousCover, "error", err)
+	err = root.Remove(path.Join(b.folderPath, previousCover))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		b.logger.Warn("failed to remove unreferenced cover file", "cover", previousCover, "error", err)
 	}
 }
 
@@ -290,18 +291,14 @@ func (b *Book) DeleteCover() error {
 		return util.Errorf("%w", err)
 	}
 
-	coverPath := path.Join(b.folderPath, cover)
-	err = root.Remove(coverPath)
-	if err != nil {
-		return util.Errorf("%w", err)
-	}
-
 	meta := b.GetMeta()
 	meta.Cover = ""
 	err = b.setMeta(meta)
 	if err != nil {
 		return util.Errorf("%w", err)
 	}
+
+	b.removeCoverIfUnreferenced(root, cover)
 
 	return nil
 }
@@ -779,6 +776,11 @@ func Open(rt fsutil.ReadFS, logger logutil.Logger, bookPath string) (*Book, erro
 
 	metaPath := path.Join(bookPath, BookMetaFile)
 
+	statBeforeRead, err := getFileStat(rt, metaPath)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+
 	meta, err := readBookMeta(rt, bookPath)
 	if err != nil {
 		return nil, util.Errorf("%w", err)
@@ -786,18 +788,13 @@ func Open(rt fsutil.ReadFS, logger logutil.Logger, bookPath string) (*Book, erro
 
 	normalizeMetaVersion(logger, metaPath, meta)
 
-	metaStat, err := getFileStat(rt, metaPath)
-	if err != nil {
-		return nil, util.Errorf("%w", err)
-	}
-
 	return &Book{
 		root:       rt,
 		folderPath: bookPath,
 		meta:       meta,
 		logger:     logger,
 
-		metaStat: metaStat,
+		metaStat: statBeforeRead,
 	}, nil
 }
 

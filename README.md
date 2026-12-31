@@ -40,7 +40,7 @@ deployment does and does not protect.
 - Keeps stable book IDs when titles or folders change
 - Supports covers, metadata, bookmarks, reading history, and reading stats
 - Runs as a local server, a macOS desktop app, or an experimental Android client
-  that reads from a server or straight from a shelf folder on pCloud
+  that reads from a server, pCloud, another device, or a shelf kept on the phone
 
 PlainShelf is not a Calibre replacement. Original EPUB, FB2 and CBZ files are kept
 unchanged, but the reader reads the converted copy, and a PDF is never converted
@@ -110,6 +110,16 @@ in the [development guide](docs/development/setup.md).
 - [Backup and restore](docs/backup-and-restore.md)
 - [Data model](docs/concepts/data-model.md)
 - [Known issues](docs/known-issue.md)
+
+## AI-Generated Assets
+
+The following visual asset was generated using OpenAI's image generation tools
+for the PlainShelf project.
+
+- `frontend/src/assets/backdrops/twilight-study.webp` — reading room background,
+  converted from the original `room.png`
+
+It was generated from text prompts without third-party reference images.
 
 ## License
 

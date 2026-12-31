@@ -58,9 +58,10 @@ vi.mock('@/composables/useToasts', () => ({
 
 vi.mock('@/i18n', () => ({ t: (key: string) => key }));
 
-import { InterruptedDownloadError } from '@/api/client';
+import { ApiError, InterruptedDownloadError } from '@/api/client';
 import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import { useBookActions } from './useBookActions';
+import { useShelvesStore } from './useShelvesStore';
 
 function book(overrides: Partial<Book> = {}): Book {
   return {
@@ -116,6 +117,27 @@ describe('useBookActions copy', () => {
     expect(actions.copyTarget.value).not.toBeNull();
     expect(actions.actionError.value).toBe('disk full');
     expect(actions.copying.value).toBe(false);
+  });
+});
+
+describe('useBookActions open folder', () => {
+  const { shelves, selectedShelfID } = useShelvesStore();
+
+  afterEach(() => {
+    shelves.value = [];
+    selectedShelfID.value = '';
+    mocks.platform = { downloadsByLink: true };
+  });
+
+  it.each([
+    { kind: 'virtual', offered: false },
+    { kind: 'local', offered: true }
+  ] as const)('offers it on a $kind shelf: $offered', ({ kind, offered }) => {
+    mocks.platform = { openBookFolder: vi.fn() };
+    shelves.value = [{ id: 'shelf', name: 'Shelf', kind }];
+    selectedShelfID.value = 'shelf';
+
+    expect(useBookActions().canOpenBookFolder.value).toBe(offered);
   });
 });
 
@@ -294,6 +316,17 @@ describe('useBookActions download', () => {
 
     expect(actions.actionError.value).toBe('gone');
     expect(actions.downloading.value).toBe(false);
+  });
+
+  it('explains an export of a book that is not downloaded', async () => {
+    mocks.provider.listSources.mockRejectedValue(
+      new ApiError('raw source text', { status: 503, code: 'BOOK_NOT_DOWNLOADED' })
+    );
+
+    const actions = useBookActions();
+    await actions.downloadBook(book({ current_source: 'src' }));
+
+    expect(actions.actionError.value).toBe('downloads.detail.notDownloaded');
   });
 
   it('says the export needs the server when no source is cached', async () => {

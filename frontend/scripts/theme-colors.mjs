@@ -8,6 +8,13 @@ export const TOKEN_FILE = 'src/styles.css';
 export const DARK_SELECTOR = ":root[data-theme='dark']";
 export const SYSTEM_DARK_SELECTOR = ':root:not([data-theme])';
 
+const PALETTES = ['lavender'].map((name) => ({
+  name,
+  light: `:root[data-palette='${name}']`,
+  dark: `:root[data-palette='${name}'][data-theme='dark']`,
+  systemDark: `:root[data-palette='${name}']:not([data-theme])`
+}));
+
 export const READER_THEME_SELECTORS = {
   light: '.reading-surface',
   sepia: ".reading-surface[data-reader-theme='sepia']",
@@ -39,13 +46,16 @@ export const CONTRAST_PAIRS = [
   { fg: '--text-emphasis', bg: '--surface-sunken', min: AA_TEXT },
   { fg: '--surface-strong', bg: '--text', min: AA_TEXT },
   { fg: '--accent-text', bg: '--accent-soft', min: AA_TEXT },
-  { fg: '--accent-text', bg: '--accent-tint', min: AA_TEXT },
   { fg: '--danger-ink', bg: '--danger-soft', min: AA_TEXT },
   { fg: '--success-text', bg: '--success-soft', min: AA_TEXT },
   { fg: '--info-text', bg: '--info-soft', min: AA_TEXT },
   { fg: '--warning-text', bg: '--warning-soft', min: AA_TEXT },
   { fg: '--on-accent', bg: '--danger-strong', min: AA_TEXT },
   { fg: '--on-accent', bg: '--warning-strong', min: AA_TEXT },
+  { fg: '--sidebar-active-text', bg: '--sidebar-active-bg', min: AA_TEXT },
+  { fg: '--sidebar-text', bg: '--sidebar-hover-bg', min: AA_TEXT },
+  { fg: '--sidebar-muted', bg: '--sidebar-hover-bg', min: AA_TEXT },
+  { fg: '--accent-text', bg: '--accent-tint', min: AA_TEXT },
   { fg: '--accent', bg: '--accent-soft', min: DISTINGUISHABLE },
   ...['--bg', '--surface', '--surface-subtle', '--surface-sunken', '--surface-strong', '--button-bg'].map((bg) => ({
     fg: '--focus-border',
@@ -54,18 +64,31 @@ export const CONTRAST_PAIRS = [
   }))
 ];
 
+function cardTintPairs(tokens) {
+  return [...tokens.keys()]
+    .filter((name) => name.startsWith('--card-tint-'))
+    .flatMap((bg) => [
+      { fg: '--text', bg, min: AA_TEXT },
+      { fg: '--text-secondary', bg, min: AA_TEXT },
+      { fg: '--accent', bg, min: DISTINGUISHABLE }
+    ]);
+}
+
 function shelfBackdropPairs(tokens) {
   return [...tokens.keys()]
     .filter((name) => name.startsWith('--shelf-backdrop-') && name !== '--shelf-backdrop-scrim')
-    .flatMap((bg) => [
-      ...['--text', '--text-emphasis', '--text-subtle'].map((fg) => ({ fg, bg, min: AA_TEXT })),
-      { fg: '--muted', bg, min: DISTINGUISHABLE }
-    ]);
+    .flatMap((bg) => ['--text', '--text-secondary', '--sidebar-text', '--sidebar-muted'].map((fg) => ({ fg, bg, min: AA_TEXT })));
 }
 
 const READER_CONTRAST_PAIRS = ['--reader-ink', '--reader-heading', '--reader-ink-soft', '--reader-muted'].map(
   (fg) => ({ fg, bg: '--reader-paper', min: AA_TEXT })
 );
+
+function jacketPairs(tokens) {
+  return [...tokens.keys()]
+    .filter((name) => /^--jacket-\d+$/.test(name))
+    .map((bg) => ({ fg: '--jacket-ink', bg, min: AA_TEXT }));
+}
 
 const LITERAL_COLOR =
   /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl)a?\(\s*[\d.]|\b(?:white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|brown)\b/;
@@ -159,7 +182,26 @@ function contrastViolations(theme, tokens, pairs = CONTRAST_PAIRS) {
       violations.push(`${theme}: ${fg} ${a} on ${bg} ${b} is ${ratio.toFixed(2)}:1, want at least ${min}:1`);
     }
   }
-  return violations;
+  return [...violations, ...imageBackdropViolations(theme, tokens)];
+}
+
+function mixHex(top, bottom, opacity) {
+  const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const under = channels(bottom);
+  const mixed = channels(top).map((channel, i) => Math.round(channel * opacity + under[i] * (1 - opacity)));
+  return `#${mixed.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function imageBackdropViolations(theme, tokens) {
+  const strongest = tokens.get('--content-backdrop-image-max');
+  if (strongest === undefined) return [];
+  const [ink, surface] = [tokens.get('--text-secondary'), tokens.get('--surface')];
+  return ['#000000', '#ffffff'].flatMap((image) => {
+    const ratio = contrastRatio(ink, mixHex(image, surface, Number(strongest)));
+    return ratio < AA_TEXT
+      ? [`${theme}: --text-secondary over a ${image} image at ${strongest} is ${ratio.toFixed(2)}:1, want ${AA_TEXT}:1`]
+      : [];
+  });
 }
 
 export async function findThemeViolations(base = '.') {
@@ -171,29 +213,58 @@ export async function findThemeViolations(base = '.') {
     return [`${TOKEN_FILE} needs :root, ${DARK_SELECTOR} and ${SYSTEM_DARK_SELECTOR} token blocks`];
   }
 
-  const violations = [];
-  for (const [name, value] of dark) {
-    if (systemDark.get(name) !== value) {
-      violations.push(`${SYSTEM_DARK_SELECTOR} ${name} is "${systemDark.get(name)}", ${DARK_SELECTOR} has "${value}"`);
-    }
-  }
-  for (const name of systemDark.keys()) {
-    if (!dark.has(name)) violations.push(`${SYSTEM_DARK_SELECTOR} defines ${name}, ${DARK_SELECTOR} does not`);
-  }
+  const violations = darkDriftViolations([DARK_SELECTOR, dark], [SYSTEM_DARK_SELECTOR, systemDark]);
   for (const name of dark.keys()) {
     if (!light.has(name)) violations.push(`${DARK_SELECTOR} defines ${name}, which :root does not`);
   }
   for (const name of light.keys()) {
-    if (/^--(z-|mobile-|font-|shadow$)/.test(name)) continue;
+    if (/^--(z-|mobile-|font-|shadow$|content-backdrop-image-max$)/.test(name)) continue;
     if (!dark.has(name)) violations.push(`:root defines ${name} with no dark value`);
   }
-  const pairs = [...CONTRAST_PAIRS, ...shelfBackdropPairs(light)];
+  const pairs = [...CONTRAST_PAIRS, ...shelfBackdropPairs(light), ...cardTintPairs(light), ...jacketPairs(light)];
   violations.push(
     ...contrastViolations('light', light, pairs),
     ...contrastViolations('dark', new Map([...light, ...dark]), pairs)
   );
-  violations.push(...readerThemeViolations(css));
+  violations.push(...paletteViolations(css, light, dark, pairs), ...readerThemeViolations(css));
   return violations;
+}
+
+function darkDriftViolations([darkSelector, dark], [systemSelector, systemDark]) {
+  const violations = [];
+  for (const [name, value] of dark) {
+    if (systemDark.get(name) !== value) {
+      violations.push(`${systemSelector} ${name} is "${systemDark.get(name)}", ${darkSelector} has "${value}"`);
+    }
+  }
+  for (const name of systemDark.keys()) {
+    if (!dark.has(name)) violations.push(`${systemSelector} defines ${name}, ${darkSelector} does not`);
+  }
+  return violations;
+}
+
+function paletteViolations(css, baseLight, baseDark, pairs) {
+  return PALETTES.flatMap((palette) => {
+    const [light, dark, systemDark] = [palette.light, palette.dark, palette.systemDark].map((selector) =>
+      tokenBlock(css, selector)
+    );
+    if (!light || !dark || !systemDark) {
+      return [`${TOKEN_FILE} needs ${palette.light}, ${palette.dark} and ${palette.systemDark} token blocks`];
+    }
+    const violations = darkDriftViolations([palette.dark, dark], [palette.systemDark, systemDark]);
+    for (const name of light.keys()) {
+      if (!baseLight.has(name)) violations.push(`${palette.light} defines ${name}, which :root does not`);
+      if (!dark.has(name)) violations.push(`${palette.light} defines ${name} with no dark value`);
+    }
+    for (const name of dark.keys()) {
+      if (!light.has(name)) violations.push(`${palette.dark} defines ${name}, which ${palette.light} does not`);
+    }
+    return [
+      ...violations,
+      ...contrastViolations(`${palette.name} light`, new Map([...baseLight, ...light]), pairs),
+      ...contrastViolations(`${palette.name} dark`, new Map([...baseLight, ...baseDark, ...light, ...dark]), pairs)
+    ];
+  });
 }
 
 function readerThemeViolations(css) {

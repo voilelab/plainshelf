@@ -38,8 +38,10 @@ For each discovered book package, the important disk operations are roughly:
 - a stat of the book package folder when it is opened (the tree walk itself
   takes entry types from the directory listing and only stats an entry that is a
   symlink);
-- an open/read/decode of `{book}.bookpkg/book.json`;
-- a stat of `book.json` to remember its `mtime` and size;
+- a stat of `{book}.bookpkg/book.json` to remember its `mtime` and size, taken
+  before the read so that an edit landing in between is picked up by the next
+  freshness check;
+- an open/read/decode of that `book.json`;
 - an open/read/decode of the current source's `sources/{source}/meta.json`,
   which is where a book's character count is stored.
 
@@ -212,7 +214,7 @@ book into `books/` from outside it, so within `scan_interval` the book is not
 there yet — and on an SMB, NAS, or cloud-mounted shelf there is no change
 notification that could tell it sooner.
 
-**Update book list** on the library toolbar is the answer. It walks the shelf
+**Update book list** in the library's **⋯** menu is the answer. It walks the shelf
 immediately and reports what it found, and it is the same action in every setup:
 local disk, SMB, rclone or another cloud mount, and the Android client's pCloud
 shelf alike. If something you changed outside PlainShelf has not appeared, this

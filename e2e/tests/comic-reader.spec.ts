@@ -103,7 +103,11 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
     await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     const imageBox = await image.boundingBox();
     expect(imageBox!.height).toBeLessThan(direction === 'ltr' ? 720 : 844);
-    if (direction === 'rtl') await toggleControlsWithoutReflow(page);
+    if (direction === 'rtl') {
+      await toggleControlsWithoutReflow(page);
+      const title = await page.locator('.comic-toolbar strong').boundingBox();
+      expect(title!.width, 'room for the title on a phone').toBeGreaterThan(120);
+    }
     const viewport = page.locator('.comic-viewport');
     const box = await viewport.boundingBox();
     await viewport.click({ position: { x: box!.width * (direction === 'ltr' ? 0.9 : 0.1), y: box!.height / 2 } });

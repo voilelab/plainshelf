@@ -95,7 +95,7 @@ export function useReadingProgressAutosave(saveProgress: SaveProgress, stageProg
     }
   }
 
-  function onPageHide(): void {
+  function onLeaveWindow(): void {
     void flush();
   }
 
@@ -109,7 +109,8 @@ export function useReadingProgressAutosave(saveProgress: SaveProgress, stageProg
       document.addEventListener('visibilitychange', onVisibilityChange);
     }
     if (typeof window !== 'undefined') {
-      window.addEventListener('pagehide', onPageHide);
+      window.addEventListener('pagehide', onLeaveWindow);
+      window.addEventListener('blur', onLeaveWindow);
     }
   }
 
@@ -122,7 +123,8 @@ export function useReadingProgressAutosave(saveProgress: SaveProgress, stageProg
       document.removeEventListener('visibilitychange', onVisibilityChange);
     }
     if (typeof window !== 'undefined') {
-      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pagehide', onLeaveWindow);
+      window.removeEventListener('blur', onLeaveWindow);
     }
     return flush();
   }

@@ -1,6 +1,12 @@
 <template>
   <DropdownMenuRoot>
-    <DropdownMenuTrigger class="button download-trigger" type="button" :disabled="downloading" data-testid="book-download">
+    <DropdownMenuTrigger
+      class="button download-trigger"
+      :class="{ primary }"
+      type="button"
+      :disabled="downloading"
+      data-testid="book-download"
+    >
       {{ downloading ? t('fileDownload.busy') : downloadLabel }}
       <span aria-hidden="true">▾</span>
     </DropdownMenuTrigger>
@@ -43,6 +49,7 @@ const props = defineProps<{
   sources: SourceMeta[];
   currentSourceId: string;
   downloading: boolean;
+  primary?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -85,5 +92,16 @@ const items = computed(() =>
 <style scoped>
 .download-trigger {
   gap: 6px;
+}
+
+.download-trigger.primary {
+  min-width: 172px;
+}
+
+@media (max-width: 768px) {
+  .download-trigger.primary {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <div class="reading-heatmap panel">
+  <div class="reading-heatmap">
     <h3 class="reading-heatmap-title">{{ t('dashboard.heatmap.title') }}</h3>
 
     <div class="reading-heatmap-grid">
@@ -88,13 +88,13 @@ function cellLabel(cell: HeatmapCell): string {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 18px;
   width: 100%;
 }
 
 .reading-heatmap-title {
   color: var(--text);
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
   margin: 0;
 }

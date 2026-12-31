@@ -67,7 +67,7 @@
     <p v-if="actionError && !deleteTarget" class="error" role="alert">{{ actionError }}</p>
     <p v-if="shelfRefresh.error.value" class="error" role="alert">{{ shelfRefresh.error.value }}</p>
     <p v-if="charCountError" class="error" role="alert">{{ charCountError }}</p>
-    <DownloadedOnlyNotice :reload-books="reloadBooks" />
+    <OfflineNotice :reload-books="reloadBooks" />
     <BookCollectionPage
       :title="selectedFolderTitle"
       :books="visibleBooks"
@@ -130,9 +130,7 @@
             </span>
           </template>
         </template>
-        <template v-else>
-          {{ t('library.allBooks') }}
-        </template>
+        <span v-else class="all-books-meta">{{ t('library.allBooks') }}</span>
       </template>
 
       <template #toolbar>
@@ -250,6 +248,7 @@
       :dropped-files="droppedFiles"
       :local-paths="desktopImportPaths"
       @close="closeImportModal"
+      @read="readImported"
       @imported="onImported"
     />
     <ShelfBackdropModal :open="backdropModalOpen" @close="backdropModalOpen = false" />
@@ -296,7 +295,7 @@ import ShelfBackdropModal from '@/features/library/components/ShelfBackdropModal
 import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
 import SetSeriesModal from '@/features/library/components/SetSeriesModal.vue';
 import { summarizeSeries } from '@/utils/series';
-import DownloadedOnlyNotice from '@/features/library/components/DownloadedOnlyNotice.vue';
+import OfflineNotice from '@/features/library/components/OfflineNotice.vue';
 import FilterPanel from '@/features/library/components/FilterPanel.vue';
 import ActiveFilterChips from '@/features/library/components/ActiveFilterChips.vue';
 import { useBookFilters } from '@/features/library/composables/useBookFilters';
@@ -495,6 +494,11 @@ const {
   closeImportModalQuery,
   reloadAfterImport: reloadBooksAfterImport
 });
+
+async function readImported(id: string): Promise<void> {
+  await closeImportModal();
+  goRead(id);
+}
 
 const {
   isRootFolderSelected,
@@ -839,8 +843,12 @@ watch(
 }
 
 @media (max-width: 760px) {
+  .all-books-meta {
+    display: none;
+  }
+
   .search-bar {
-    flex: 1 1 100%;
+    flex: 1 1 calc(100% - 150px);
     min-width: 0;
   }
 
@@ -856,10 +864,11 @@ watch(
   }
 
   .sort-bar {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
   }
 
   .sort-select {
+    flex: 1 1 auto;
     min-width: 92px;
   }
 }

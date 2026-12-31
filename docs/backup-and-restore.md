@@ -128,9 +128,10 @@ an error message.
 Stop the server or quit the desktop app before you copy anything. This is not a
 formality:
 
-- **The application store is a database directory,** not a plain file. A copy
-  taken while the process is running can catch it mid-compaction, and the copy
-  is not a point-in-time snapshot of the whole directory.
+- **The application store is a directory that keeps changing.** `settings.json`
+  is replaced in one step, but a book being downloaded into `offline/` changes
+  several files, so a copy taken while the process is running is not a
+  point-in-time snapshot of the whole directory.
 - **The shelf lock does not help you.** `app/library.lock` keeps a second
   PlainShelf from opening a shelf that one already has open. It does not stop
   `cp` or `rsync` from reading a file, and it is not a snapshot mechanism. What
@@ -331,7 +332,7 @@ PlainShelf backup does not reach:
 |---|---|---|
 | `env:NAME` | an environment variable of the server process | wherever you set it: a service unit, a Compose file, a shell profile |
 | `file:/path` | that file, often outside the config directory | the file itself, or a Docker secret's source |
-| `host:ID` on the desktop | the operating system keychain | keychain backup, or remove the shelf and add it again |
+| `host:ID` on the desktop | the operating system keychain | keychain backup, or **Reconnect** the shelf |
 | `host:ID` on Android | Android Keystore | after a reinstall, authorize pCloud or enter the token again |
 
 The secret is not in the store either: PlainShelf never writes it there. See

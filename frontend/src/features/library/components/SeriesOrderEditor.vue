@@ -232,10 +232,10 @@ function clearDrag(): void {
 .series-order-cover {
   flex: 0 0 auto;
   width: 28px;
-  height: 40px;
+  aspect-ratio: 2 / 3;
   border: 1px solid var(--border);
   border-radius: 4px;
-  object-fit: cover;
+  object-fit: contain;
   background: var(--surface-sunken);
 }
 

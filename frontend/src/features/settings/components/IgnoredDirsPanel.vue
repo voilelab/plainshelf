@@ -128,7 +128,7 @@
       </template>
     </template>
 
-    <SkippedDirsSection :key="diagnosticsKey" />
+    <SkippedDirsSection :key="diagnosticsKey" @hold-books="dirsWithBooks = $event" />
   </section>
 </template>
 
@@ -152,6 +152,8 @@ import { useI18n } from '@/i18n';
 import SkippedDirsSection from '@/features/settings/components/SkippedDirsSection.vue';
 import { missingDefaults, sameIgnoredDirs, trimIgnoredDirs } from '@/features/settings/utils/ignoredDirs';
 
+const emit = defineEmits<{ notices: [messages: string[]] }>();
+
 const { t } = useI18n();
 const { selectedShelfID, selectedShelf, ensureShelvesLoaded } = useShelvesStore();
 const { writesEnabled } = useWriteAccess();
@@ -164,6 +166,7 @@ const saved = ref(false);
 const error = ref('');
 const conflict = ref(false);
 const diagnosticsKey = ref(0);
+const dirsWithBooks = ref(0);
 
 const shelfName = computed(() => selectedShelf.value?.name ?? selectedShelfID.value);
 const readOnly = computed(() => state.value?.readOnly === true || !writesEnabled.value);
@@ -171,6 +174,16 @@ const trimmed = computed(() => trimIgnoredDirs(draft.value));
 const dirty = computed(() => state.value !== null && !sameIgnoredDirs(trimmed.value, state.value.dirs));
 const blankName = computed(() => trimmed.value.some((dir) => dir.name === ''));
 const missing = computed(() => (state.value ? missingDefaults(trimmed.value, state.value.defaults) : []));
+
+const notices = computed(() => [
+  ...(error.value ? [error.value] : []),
+  ...(missing.value.length > 0
+    ? [t('settings.ignoredDirs.missingDefaults', { names: missing.value.join(', ') })]
+    : []),
+  ...(dirsWithBooks.value > 0 ? [t('settings.skippedDirs.holdBooks', { count: dirsWithBooks.value })] : [])
+]);
+
+watch(notices, (messages) => emit('notices', messages), { immediate: true });
 
 function show(next: IgnoredDirsState): void {
   state.value = next;

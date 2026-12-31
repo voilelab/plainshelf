@@ -9,7 +9,7 @@
         :title="t('layout.createFolder.add')"
         @click="openCreateFolderModal('/')"
       >
-        <span aria-hidden="true">+</span>
+        <Icon name="plus" />
       </button>
     </template>
 
@@ -51,6 +51,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import Icon from '@/components/Icon.vue';
 import FolderTree from '@/components/FolderTree.vue';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useWriteAccess } from '@/composables/useWriteAccess';
@@ -95,22 +96,26 @@ const {
 .sidebar-section-add {
   align-items: center;
   background: transparent;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 6px;
-  color: var(--text-subtle);
+  color: var(--sidebar-muted);
   cursor: pointer;
   display: inline-flex;
   flex: 0 0 auto;
-  font-size: 16px;
   height: 28px;
   justify-content: center;
-  line-height: 1;
+  margin-right: 4px;
+  padding: 0;
   width: 28px;
 }
 
+.sidebar-section-add svg {
+  height: 17px;
+  width: 17px;
+}
+
 .sidebar-section-add:hover {
-  background: var(--surface-sunken);
-  border-color: var(--border);
+  background: var(--sidebar-hover-bg);
 }
 
 .sidebar-section-add:focus-visible {

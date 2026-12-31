@@ -17,6 +17,7 @@
 }
 
 .settings-group h3 {
+  font-size: 16px;
   margin: 0;
 }
 
@@ -103,4 +104,18 @@
   display: flex;
   gap: 8px;
   justify-content: flex-start;
+}
+
+.settings-advanced-summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  list-style: revert;
+  user-select: none;
+}
+
+.settings-advanced-body {
+  padding-top: 10px;
 }

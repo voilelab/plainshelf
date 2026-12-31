@@ -1,6 +1,6 @@
 <template>
   <article class="similar-book-row" :class="{ 'is-more-complete': isMoreComplete }">
-    <img :src="coverSrc" :alt="book.title" class="similar-cover" @error="onCoverError" />
+    <BookCoverImg :book-id="book.id" :cover-url="book.cover_url" :alt="book.title" class="similar-cover" />
 
     <div class="similar-info">
       <div class="similar-title-line">
@@ -41,7 +41,7 @@
       <button
         v-if="canDelete"
         type="button"
-        class="button danger similar-delete"
+        class="button danger-quiet similar-delete"
         :disabled="disabled || deleting"
         :aria-label="t('maintenance.duplicates.deleteLabel', { title: book.title || t('maintenance.duplicates.untitledBook') })"
         @click="emit('requestDelete')"
@@ -53,9 +53,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 
-import bookcover from '@/assets/bookcover.svg';
+import BookCoverImg from '@/components/BookCoverImg.vue';
 import { useI18n } from '@/i18n';
 import type { Book } from '@/types/book';
 import { formatDateLabel } from '@/utils/date';
@@ -90,14 +90,6 @@ const emit = defineEmits<{
   requestDelete: [];
 }>();
 
-const hasCoverLoadError = ref(false);
-
-const coverSrc = computed(() => {
-  if (hasCoverLoadError.value) {
-    return bookcover;
-  }
-  return props.book.cover_url || bookcover;
-});
 
 const charCountLabel = computed(() =>
   props.charCount === null ? UNKNOWN : props.charCount.toLocaleString()
@@ -113,31 +105,19 @@ const folderLabel = computed(() => folderPathLabel(getFolderPath(props.book)));
 
 const addedLabel = computed(() => formatDateLabel(props.book.created_at));
 
-watch(
-  () => props.book.cover_url,
-  () => {
-    hasCoverLoadError.value = false;
-  }
-);
-
-function onCoverError(): void {
-  hasCoverLoadError.value = true;
-}
 </script>
 
 <style scoped>
 .similar-book-row {
   align-items: start;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border-top: 1px solid var(--border);
   display: grid;
   gap: 12px;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  padding: 10px 12px;
+  padding: 12px 16px;
 }
 
 .similar-book-row.is-more-complete {
-  border-color: var(--accent);
   background: var(--accent-soft);
 }
 
@@ -213,8 +193,8 @@ function onCoverError(): void {
 }
 
 .similar-actions {
+  align-self: center;
   display: flex;
-  flex-direction: column;
   gap: 8px;
 }
 
@@ -231,7 +211,6 @@ function onCoverError(): void {
 
   .similar-actions {
     grid-column: 1 / -1;
-    flex-direction: row;
     justify-self: end;
   }
 }

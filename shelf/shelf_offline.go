@@ -445,6 +445,10 @@ func (s *Shelf) CredentialRefused() bool {
 	return s.breaker.credentialRefused()
 }
 
+func (s *Shelf) SourceUnreachable() bool {
+	return s.breaker.down()
+}
+
 func (s *Shelf) DownloadBook(bookID string) (Download, error) {
 	if s.offline == nil {
 		return Download{}, util.Errorf("%w", ErrDownloadUnsupported)

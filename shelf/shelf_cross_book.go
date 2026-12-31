@@ -2,7 +2,6 @@ package shelf
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path"
 
@@ -55,7 +54,7 @@ func (target writeLockedShelf) publishBookCopy(sourceRoot fsutil.ReadFS, sourceB
 
 	target.addFolderToBookCache(targetFolder)
 
-	folderName := titleToFolderName(stagedMeta.Title)
+	folderName := titleToFolderName(stagedMeta.Title, 0)
 	for i := 1; ; i++ {
 		finalBookPath := path.Join(folderPath, folderName)
 		if _, err := target.dbRoot.Stat(finalBookPath); err != nil {
@@ -64,7 +63,7 @@ func (target writeLockedShelf) publishBookCopy(sourceRoot fsutil.ReadFS, sourceB
 			}
 			return nil, util.Errorf("%w", err)
 		}
-		folderName = titleToFolderName(fmt.Sprintf("%s-%d", stagedMeta.Title, i))
+		folderName = titleToFolderName(stagedMeta.Title, i)
 	}
 
 	finalBookPath := path.Join(folderPath, folderName)

@@ -128,3 +128,125 @@ func TestMoveEditCurrentRevisionApplies(t *testing.T) {
 		t.Fatalf("listing = %v %q, want target and the edit", listing.Folders, listing.Book.GetMeta().Title)
 	}
 }
+
+func (f movedBookFixture) addSameNamedBook(t *testing.T, folder string) *Book {
+	t.Helper()
+	other, err := f.shelf.NewBook(FolderPath{folder}, "Title")
+	if err != nil {
+		t.Fatalf("NewBook in %s: %v", folder, err)
+	}
+	if path.Base(other.PackagePath()) != path.Base(f.book.PackagePath()) {
+		t.Fatalf("package = %s, want the name of %s", other.PackagePath(), f.book.PackagePath())
+	}
+	return other
+}
+
+func TestMoveBookNameTakenGetsNumber(t *testing.T) {
+	f := newMovedBookFixture(t)
+	occupant := f.addSameNamedBook(t, "target")
+	before := f.metaBytes(t)
+
+	moved, err := f.shelf.MoveBook(f.book.ID(), FolderPath{"target"})
+	if err != nil {
+		t.Fatalf("MoveBook: %v", err)
+	}
+	if want := path.Join(booksFolder, "target", "title-1"+bookExtension); moved.PackagePath() != want {
+		t.Fatalf("package = %s, want %s", moved.PackagePath(), want)
+	}
+	after, err := os.ReadFile(path.Join(f.libDir, moved.PackagePath(), BookMetaFile))
+	if err != nil {
+		t.Fatalf("read moved book.json: %v", err)
+	}
+	if !bytes.Equal(after, before) {
+		t.Fatalf("book.json changed by the move:\nwant %s\ngot  %s", before, after)
+	}
+
+	listed, err := f.shelf.ListBooks()
+	if err != nil {
+		t.Fatalf("ListBooks: %v", err)
+	}
+	if len(listed) != 2 {
+		t.Fatalf("listed %d books, want both", len(listed))
+	}
+	for id, wantPath := range map[string]string{
+		f.book.ID():   moved.PackagePath(),
+		occupant.ID(): occupant.PackagePath(),
+	} {
+		book, err := f.shelf.GetBook(id)
+		if err != nil {
+			t.Fatalf("GetBook(%s): %v", id, err)
+		}
+		if book.PackagePath() != wantPath || book.Title() != "Title" {
+			t.Fatalf("book %s = %s %q, want %s \"Title\"", id, book.PackagePath(), book.Title(), wantPath)
+		}
+	}
+}
+
+func TestMoveBookToOwnFolderKeepsName(t *testing.T) {
+	f := newMovedBookFixture(t)
+
+	moved, err := f.shelf.MoveBook(f.book.ID(), FolderPath{"origin"})
+	if err != nil {
+		t.Fatalf("MoveBook: %v", err)
+	}
+	if moved.PackagePath() != f.book.PackagePath() {
+		t.Fatalf("package = %s, want %s", moved.PackagePath(), f.book.PackagePath())
+	}
+
+	before := f.metaBytes(t)
+	_, err = f.shelf.MoveBookAndEditMeta(f.book.ID(), FolderPath{"origin"}, nil,
+		func(meta *BookMeta) { meta.Language = "not a tag!" })
+	if !errors.Is(err, ErrInvalidLanguageTag) {
+		t.Fatalf("err = %v, want ErrInvalidLanguageTag", err)
+	}
+	f.assertUnmoved(t, before)
+
+	edited, err := f.shelf.MoveBookAndEditMeta(f.book.ID(), FolderPath{"origin"}, nil, setTitle("Mine"))
+	if err != nil {
+		t.Fatalf("MoveBookAndEditMeta: %v", err)
+	}
+	if edited.PackagePath() != f.book.PackagePath() || edited.Title() != "Mine" {
+		t.Fatalf("book = %s %q, want %s \"Mine\"", edited.PackagePath(), edited.Title(), f.book.PackagePath())
+	}
+}
+
+func TestMoveEditRefusedNameTaken(t *testing.T) {
+	f := newMovedBookFixture(t)
+	occupant := f.addSameNamedBook(t, "target")
+	before := f.metaBytes(t)
+	stale := "stale"
+
+	for _, tc := range []struct {
+		name     string
+		revision *string
+		edit     func(*BookMeta)
+		want     error
+	}{
+		{"stale revision", &stale, setTitle("Mine"), ErrBookMetaConflict},
+		{"invalid field", nil, func(meta *BookMeta) { meta.Language = "not a tag!" }, ErrInvalidLanguageTag},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := f.shelf.MoveBookAndEditMeta(f.book.ID(), FolderPath{"target"}, tc.revision, tc.edit)
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("err = %v, want %v", err, tc.want)
+			}
+			book, err := f.shelf.GetBook(f.book.ID())
+			if err != nil {
+				t.Fatalf("GetBook: %v", err)
+			}
+			if book.PackagePath() != f.book.PackagePath() {
+				t.Fatalf("package = %s, want %s", book.PackagePath(), f.book.PackagePath())
+			}
+			if got := f.metaBytes(t); !bytes.Equal(got, before) {
+				t.Fatalf("book.json = %s, want %s", got, before)
+			}
+			entries, err := os.ReadDir(path.Join(f.libDir, booksFolder, "target"))
+			if err != nil {
+				t.Fatalf("ReadDir target: %v", err)
+			}
+			if len(entries) != 1 || entries[0].Name() != path.Base(occupant.PackagePath()) {
+				t.Fatalf("target holds %v, want only the book already there", entries)
+			}
+		})
+	}
+}

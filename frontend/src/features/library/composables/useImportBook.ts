@@ -1,3 +1,5 @@
+import { ApiError } from '@/api/client';
+import { describeImportFailure } from '@/features/library/importFailure';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { t } from '@/i18n';
 import { computed, ref } from 'vue';
@@ -5,7 +7,8 @@ import { bookshelfWriter } from '@/providers';
 import { basenameFromPath, deriveTitleFromFilename } from '@/utils/file';
 import { normalizeFolderPath } from '@/utils/folders';
 import { notifyImportFinished } from '@/utils/importNotification';
-import { importExtensionList, importFormatOf, type ImportFormat } from '@/features/library/importFormats';
+import { canImport, importFormatOf, type ImportFormat } from '@/features/library/importFormats';
+import { isReadableFormat } from '@/types/source';
 import { DEFAULT_EPUB_IMPORT_STRATEGY, type EpubImportStrategy } from '@/types/book';
 
 type ImportStatus = 'pending' | 'importing' | 'success' | 'failed' | 'cancelled';
@@ -48,6 +51,7 @@ export interface ImportSubmitResult {
   cancelledCount: number;
   cancelled: boolean;
   firstImportedId?: string;
+  soleReadableId?: string;
 }
 
 interface ImportProgress {
@@ -61,6 +65,7 @@ interface ImportProgress {
 export function useImportBook() {
   const bookFiles = ref<File[]>([]);
   const files = ref<ImportFileState[]>([]);
+  const skippedFiles = ref<string[]>([]);
   const submitting = ref(false);
   const cancelRequested = ref(false);
   const success = ref('');
@@ -77,9 +82,7 @@ export function useImportBook() {
     () => !submitting.value && files.value.length > 0 && files.value.every(({ status }) => status !== 'pending')
   );
   const canRetry = computed(
-    () =>
-      settled.value &&
-      files.value.some(({ status, filename }) => status !== 'success' && importFormatOf(filename) !== 'other')
+    () => settled.value && files.value.some(({ status }) => status !== 'success')
   );
   const nothingToRetry = computed(() => settled.value && !canRetry.value);
 
@@ -144,14 +147,22 @@ export function useImportBook() {
   function clearImportSelection(): void {
     bookFiles.value = [];
     files.value = [];
+    skippedFiles.value = [];
     rerunUnfinished = null;
     submitting.value = false;
     cancelRequested.value = false;
   }
 
+  function selectUnits<T extends ImportUnit>(units: T[]): T[] {
+    const importable = units.filter(({ filename }) => canImport(filename));
+    files.value = toImportFileStates(importable);
+    skippedFiles.value = units.filter(({ filename }) => !canImport(filename)).map(({ filename }) => filename);
+    return importable;
+  }
+
   function setBookFiles(nextFiles: File[]): void {
     bookFiles.value = nextFiles;
-    files.value = toImportFileStates(buildFileUnits(nextFiles));
+    selectUnits(buildFileUnits(nextFiles));
     success.value = '';
     error.value = '';
     notice.value = '';
@@ -159,17 +170,10 @@ export function useImportBook() {
 
   function setLocalPaths(localPaths: string[]): void {
     bookFiles.value = [];
-    files.value = toImportFileStates(buildLocalPathUnits(localPaths));
+    selectUnits(buildLocalPathUnits(localPaths));
     success.value = '';
     error.value = '';
     notice.value = '';
-  }
-
-  function getSafeErrorMessage(err: unknown): string {
-    if (err instanceof Error && err.message.trim().length > 0) {
-      return err.message;
-    }
-    return 'Import failed';
   }
 
   function normalizeImportFolderPath(currentFolderPath?: string): string {
@@ -189,10 +193,6 @@ export function useImportBook() {
     const folder = normalizeImportFolderPath(currentFolderPath);
     return async (unit) => {
       const format = importFormatOf(unit.filename);
-      if (format === 'other') {
-        throw new Error(t('libraryForms.importBook.errors.unsupportedExtension', { extensions: importExtensionList }));
-      }
-
       const created = await bookshelfWriter().importBook({
         title: format === 'epub' ? '' : unit.title,
         folder,
@@ -223,7 +223,7 @@ export function useImportBook() {
         ? await importFromPath?.(unit.localPath, folder, JSON.stringify(strategy))
         : await importFromPath?.(unit.localPath, folder);
       if (result?.error) {
-        throw new Error(result.error);
+        throw new ApiError(result.error, { code: result.code, params: result.params });
       }
       if (!result?.id) {
         throw new Error('Import failed');
@@ -239,6 +239,22 @@ export function useImportBook() {
     return names.length > 0
       ? t('libraryForms.importBook.results.notConverted', { count: names.length, files: names.join(', ') })
       : '';
+  }
+
+  function skippedNotice(): string {
+    return skippedFiles.value.length > 0
+      ? t('libraryForms.importBook.results.skipped', {
+          count: skippedFiles.value.length,
+          files: skippedFiles.value.join(', ')
+        })
+      : '';
+  }
+
+  function soleReadableId(): string | undefined {
+    if (files.value.length !== 1) return undefined;
+    const [{ filename, created }] = files.value;
+    const readable = importFormatOf(filename) !== 'file' && isReadableFormat(created?.format);
+    return readable ? created?.id : undefined;
   }
 
   function applyResultMessages(result: ImportSubmitResult): void {
@@ -343,7 +359,7 @@ export function useImportBook() {
             files.value[index] = {
               ...files.value[index],
               status: 'failed',
-              error: getSafeErrorMessage(err)
+              error: describeImportFailure(err, units[index].filename)
             };
             failedCount += 1;
           }
@@ -358,10 +374,11 @@ export function useImportBook() {
         failedCount,
         cancelledCount,
         cancelled: cancelledCount > 0,
-        firstImportedId: imported[0]?.created?.id
+        firstImportedId: imported[0]?.created?.id,
+        soleReadableId: soleReadableId()
       };
       applyResultMessages(result);
-      notice.value = unconvertedNotice();
+      notice.value = [unconvertedNotice(), skippedNotice()].filter(Boolean).join('\n');
       if (result.total > 1 && !result.cancelled) {
         notifyImportFinished('books', successCount, failedCount);
       }
@@ -374,14 +391,16 @@ export function useImportBook() {
   }
 
   async function submitFiles(currentFolderPath?: string): Promise<ImportSubmitResult | null> {
-    return submit(buildFileUnits(bookFiles.value), createFileExecutor(currentFolderPath));
+    if (submitting.value) return null;
+    return submit(selectUnits(buildFileUnits(bookFiles.value)), createFileExecutor(currentFolderPath));
   }
 
   async function submitLocalPaths(
     localPaths: string[],
     currentFolderPath?: string
   ): Promise<ImportSubmitResult | null> {
-    return submit(buildLocalPathUnits(localPaths), createLocalPathExecutor(currentFolderPath));
+    if (submitting.value) return null;
+    return submit(selectUnits(buildLocalPathUnits(localPaths)), createLocalPathExecutor(currentFolderPath));
   }
 
 
@@ -396,6 +415,7 @@ export function useImportBook() {
   return {
     bookFiles,
     files,
+    skippedFiles,
     submitting,
     cancelRequested,
     canRetry,

@@ -56,3 +56,13 @@ it.each(['refresh', 'download', 'remove'] as const)('ignores a %s that finishes 
   await first;
   expect(download.state.value).toBe('update_available');
 });
+it('reports the state as unchecked until the first refresh answers', async () => {
+  mocks.enabled = true;
+  mocks.getDownloadState.mockResolvedValue('downloaded');
+  const download = useOfflineDownload(() => 'b1');
+  const refreshed = download.refresh();
+  expect(download.checked.value).toBe(false);
+  await refreshed;
+  expect(download.checked.value).toBe(true);
+  expect(download.state.value).toBe('downloaded');
+});

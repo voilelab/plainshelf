@@ -330,3 +330,117 @@ func TestShelfLegacyAndRandomBookIDsCoexist(t *testing.T) {
 		t.Errorf("legacy book title = %q, want %q", reopened.Title(), "Legacy Book")
 	}
 }
+
+func TestSymbolTitlesSurviveRescan(t *testing.T) {
+	for _, title := range []string{"!!!", "……", "🔥", ""} {
+		t.Run(title, func(t *testing.T) {
+			source, target, targetLib := twoShelves(t)
+			folder := FolderPath{"symbols"}
+
+			first := seedBook(t, target, folder, title)
+			second := seedBook(t, target, folder, title)
+			copied, err := target.CopyBook(first.ID(), folder)
+			if err != nil {
+				t.Fatalf("CopyBook: %v", err)
+			}
+			transferred, err := target.CopyBookFrom(source, seedBook(t, source, folder, title).ID(), folder, false)
+			if err != nil {
+				t.Fatalf("CopyBookFrom: %v", err)
+			}
+
+			if _, err := target.RescanUnthrottled(); err != nil {
+				t.Fatalf("RescanUnthrottled: %v", err)
+			}
+
+			want := []*Book{first, second, copied, transferred}
+			if listed := booksInFolder(t, target, folder); len(listed) != len(want) {
+				t.Errorf("listed %d books after the rescan, want %d", len(listed), len(want))
+			}
+			for _, book := range want {
+				reopened, err := target.GetBook(book.ID())
+				if err != nil {
+					t.Errorf("GetBook(%q) after the rescan: %v", book.ID(), err)
+					continue
+				}
+				if reopened.Title() != title {
+					t.Errorf("title = %q, want %q", reopened.Title(), title)
+				}
+				if _, err := reopened.ResolveCurrentSource(); err != nil {
+					t.Errorf("ResolveCurrentSource: %v", err)
+				}
+			}
+
+			for _, name := range bookPkgEntries(t, path.Join(targetLib, booksFolder, "symbols")) {
+				if strings.HasPrefix(name, ".") {
+					t.Errorf("book folder %q is hidden from the scanner", name)
+				}
+			}
+		})
+	}
+}
+
+func TestLongTitlesSurviveRescan(t *testing.T) {
+	tmpLib := path.Join(t.TempDir(), "shelf_test")
+	s := newTestShelf(t, &ShelfConf{LibRoot: tmpLib})
+	folder := FolderPath{"long"}
+
+	titles := map[string]string{}
+	for _, base := range []string{strings.Repeat("書", 90), strings.Repeat("a", 260)} {
+		for _, title := range []string{base + "上", base + "下"} {
+			book, err := s.NewBook(folder, title)
+			if err != nil {
+				t.Fatalf("NewBook(%q): %v", title, err)
+			}
+			titles[book.ID()] = title
+		}
+	}
+
+	if _, err := s.RescanUnthrottled(); err != nil {
+		t.Fatalf("RescanUnthrottled: %v", err)
+	}
+	for id, title := range titles {
+		book, err := s.GetBook(id)
+		if err != nil {
+			t.Fatalf("GetBook(%q) after rescan: %v", title, err)
+		}
+		if got := book.GetMeta().Title; got != title {
+			t.Errorf("title = %q, want %q", got, title)
+		}
+	}
+	if found := bookPkgEntries(t, path.Join(tmpLib, booksFolder, "long")); len(found) != len(titles) {
+		t.Errorf("book folders = %v, want %d", found, len(titles))
+	}
+}
+
+func TestLongTitleMoveAndRestore(t *testing.T) {
+	tmpLib := path.Join(t.TempDir(), "shelf_test")
+	s := newTestShelf(t, &ShelfConf{LibRoot: tmpLib})
+	title := strings.Repeat("書", 90)
+	target := FolderPath{"target"}
+
+	newBook := func(folder FolderPath) string {
+		t.Helper()
+		book, err := s.NewBook(folder, title)
+		if err != nil {
+			t.Fatalf("NewBook: %v", err)
+		}
+		return book.ID()
+	}
+
+	restored := newBook(target)
+	if err := s.MoveBookToTrash(restored); err != nil {
+		t.Fatalf("MoveBookToTrash: %v", err)
+	}
+	newBook(target)
+	moved := newBook(FolderPath{"other"})
+	if _, err := s.MoveBook(moved, target); err != nil {
+		t.Fatalf("MoveBook onto a taken long name: %v", err)
+	}
+	if err := s.RestoreTrashedBook(restored); err != nil {
+		t.Fatalf("RestoreTrashedBook onto a taken long name: %v", err)
+	}
+
+	if found := bookPkgEntries(t, path.Join(tmpLib, booksFolder, "target")); len(found) != 3 {
+		t.Errorf("book folders = %v, want 3", found)
+	}
+}

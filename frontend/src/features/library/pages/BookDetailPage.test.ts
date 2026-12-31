@@ -26,6 +26,8 @@ const mocks = vi.hoisted(() => ({
   goRead: vi.fn(),
   saveReadProgress: vi.fn(),
   platform: {} as Record<string, unknown>,
+  offline: null as any,
+  startDownload: vi.fn(),
   guardDirty: null as any,
   guardConfirmation: null as any
 }));
@@ -178,13 +180,17 @@ vi.mock('@/composables/useShelvesStore', async () => {
 
 vi.mock('@/features/library/composables/useOfflineDownload', async () => {
   const { ref } = await import('vue');
+  mocks.offline = {
+    state: ref('not_downloaded'),
+    error: ref(''),
+    checked: ref(true),
+    supported: ref(false)
+  };
   return {
     useOfflineDownload: () => ({
-      state: ref('not_downloaded'),
-      error: ref(''),
-      supported: ref(false),
+      ...mocks.offline,
       refresh: vi.fn(),
-      download: vi.fn(),
+      download: mocks.startDownload,
       remove: vi.fn()
     })
   };
@@ -370,6 +376,11 @@ beforeEach(() => {
   mocks.goRead.mockReset();
   mocks.saveReadProgress.mockReset().mockResolvedValue(undefined);
   mocks.platform = {};
+  mocks.startDownload.mockReset();
+  mocks.offline.state.value = 'not_downloaded';
+  mocks.offline.error.value = '';
+  mocks.offline.checked.value = true;
+  mocks.offline.supported.value = false;
   usePdfOpenPreference().setPdfOpenMode('built-in');
   mocks.deleteSourceComment.mockReset().mockResolvedValue(undefined);
 });
@@ -395,6 +406,143 @@ describe('BookDetailPage action error', () => {
     expect(alerts[0].textContent).toContain('Connect to the server');
     expect(host.querySelector('.primary-actions')?.nextElementSibling).toBe(alerts[0]);
     expect(scrolled).toEqual([{ element: alerts[0], options: { block: 'nearest' } }]);
+  });
+});
+
+describe('BookDetailPage reading a book that is not downloaded', () => {
+  let scrolled: Element[];
+
+  beforeEach(() => {
+    scrolled = [];
+    Element.prototype.scrollIntoView = function () { scrolled.push(this); };
+    mocks.offline.supported.value = true;
+  });
+
+  const prompt = (host: HTMLElement) => host.querySelector('.download-prompt');
+  const promptButton = (host: HTMLElement) => prompt(host)?.querySelector<HTMLButtonElement>('button');
+
+  async function openRequested(): Promise<HTMLElement> {
+    mocks.route.query = { downloadRequired: '1' };
+    const host = mountPage();
+    await flush();
+    return host;
+  }
+
+  it('shows the prompt under the actions and scrolls to it', async () => {
+    const host = mountPage();
+    await flush();
+    expect(prompt(host)).toBeNull();
+
+    mocks.route.query = { downloadRequired: '1' };
+    await flush();
+
+    expect(host.querySelector('.primary-actions')?.nextElementSibling).toBe(prompt(host));
+    expect(prompt(host)?.textContent).toContain('Download this book to your device before you can read it.');
+    expect(scrolled).toEqual([prompt(host)]);
+  });
+
+  it('scrolls to an open prompt again when reading is pressed again', async () => {
+    const host = await openRequested();
+    scrolled = [];
+
+    host.querySelector<HTMLButtonElement>('.read-button')?.click();
+
+    expect(mocks.goRead).toHaveBeenCalledWith('book-1');
+    expect(scrolled).toEqual([prompt(host)]);
+  });
+
+  it('downloads only on request, then offers the chapter first asked for', async () => {
+    mocks.route.query = { downloadRequired: '1', section: '3' };
+    const host = mountPage();
+    await flush();
+    expect(mocks.startDownload).not.toHaveBeenCalled();
+
+    expect(promptButton(host)?.textContent?.trim()).toBe('Download to device');
+    promptButton(host)?.click();
+    expect(mocks.startDownload).toHaveBeenCalledTimes(1);
+
+    mocks.offline.state.value = 'downloading';
+    await flush();
+    expect(promptButton(host)?.disabled).toBe(true);
+
+    mocks.offline.state.value = 'downloaded';
+    await flush();
+    expect(prompt(host)?.textContent).toContain('This book is on your device.');
+    promptButton(host)?.click();
+    expect(mocks.goRead).toHaveBeenCalledWith('book-1', 3);
+  });
+
+  it('shows a failed download right after the prompt and scrolls to it', async () => {
+    const host = await openRequested();
+
+    mocks.offline.state.value = 'failed';
+    mocks.offline.error.value = 'Cannot reach the shelf source.';
+    await flush();
+
+    const alert = host.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Cannot reach the shelf source.');
+    expect(prompt(host)?.nextElementSibling).toBe(alert);
+    expect(promptButton(host)?.textContent?.trim()).toBe('Retry download');
+    expect(scrolled.at(-1)).toBe(alert);
+  });
+
+  it('stays quiet for a book already downloaded', async () => {
+    mocks.offline.checked.value = false;
+    const host = await openRequested();
+    expect(prompt(host)).toBeNull();
+
+    mocks.offline.state.value = 'downloaded';
+    mocks.offline.checked.value = true;
+    await flush();
+
+    expect(prompt(host)).toBeNull();
+    expect(scrolled).toEqual([]);
+  });
+});
+
+describe('BookDetailPage with a format PlainShelf cannot read', () => {
+  const primaryButtons = (host: HTMLElement) =>
+    [...host.querySelectorAll('.primary-actions .button.primary')].map((button) => button.textContent?.trim());
+
+  function useSource(format: string): void {
+    mocks.detailBook.value = { ...originalBook(), format, current_source: 'source-1' };
+    mocks.currentSource.value = { id: 'source-1', created_at: '', comment: '', md5_hash: '', format };
+    mocks.sources.value = [mocks.currentSource.value];
+  }
+
+  it('makes Download the main button and explains why, without progress', async () => {
+    useSource('file');
+    const host = mountPage();
+    await flush();
+
+    expect(primaryButtons(host)).toEqual([expect.stringMatching(/^Download/)]);
+    expect(host.querySelector('[data-testid="file-only-note"]')?.textContent).toContain('PlainShelf cannot open this format');
+    expect(host.querySelector('.progress-percent')).toBeNull();
+    expect(host.querySelector('[data-testid="progress-device-note"]')).toBeNull();
+  });
+
+  it('offers reading again once a readable version is current', async () => {
+    useSource('file');
+    const host = mountPage();
+    await flush();
+
+    mocks.sources.value = [...mocks.sources.value, { ...mocks.currentSource.value, id: 'source-2', format: 'md' }];
+    mocks.currentSource.value = mocks.sources.value[1];
+    await flush();
+
+    expect(primaryButtons(host)).toEqual(['Continue reading · 25%']);
+    expect(host.querySelector('[data-testid="file-only-note"]')).toBeNull();
+    expect(host.querySelector('.progress-percent')).not.toBeNull();
+  });
+
+  it('does not ask for an offline copy in order to read', async () => {
+    useSource('file');
+    mocks.offline.supported.value = true;
+    mocks.route.query = { downloadRequired: '1' };
+    const host = mountPage();
+    await flush();
+
+    expect(host.querySelector('.download-prompt')).toBeNull();
   });
 });
 

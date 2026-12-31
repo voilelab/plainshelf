@@ -1,7 +1,7 @@
 <template>
   <section class="dashboard-page">
-    <header class="dashboard-header">
-      <h2>{{ t('dashboard.title') }}</h2>
+    <header class="dashboard-header" :class="{ 'sr-only': !error && (loading || books.length > 0) }">
+      <h2 class="page-title">{{ t('dashboard.title') }}</h2>
     </header>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -16,6 +16,7 @@
 
     <div v-else class="dashboard-grid">
       <RecentReading class="dashboard-cell dashboard-cell-recent" :items="recentReading" />
+      <RecentlyAdded class="dashboard-cell dashboard-cell-recently-added" :books="recentlyAdded" />
       <StatsCards
         class="dashboard-cell dashboard-cell-stats"
         :total-books="totalBooks"
@@ -25,7 +26,6 @@
         :total-chars="totalChars"
         :current-streak="currentStreak"
       />
-      <RecentlyAdded class="dashboard-cell dashboard-cell-recently-added" :books="recentlyAdded" />
       <TagCloud class="dashboard-cell dashboard-cell-tags" :tag-counts="tagCounts" />
       <RandomBook
         class="dashboard-cell dashboard-cell-random"
@@ -96,16 +96,15 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  margin: 0 auto;
+  max-width: 1500px;
+  padding-bottom: 40px;
 }
 
 .dashboard-header {
   align-items: center;
   display: flex;
   gap: 12px;
-}
-
-.dashboard-header h2 {
-  font-family: var(--font-display);
 }
 
 .loading-status {
@@ -128,7 +127,7 @@ onBeforeUnmount(() => {
 
 .dashboard-grid {
   display: grid;
-  gap: 16px;
+  gap: 34px 24px;
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -139,9 +138,21 @@ onBeforeUnmount(() => {
   grid-column: 1 / -1;
 }
 
+.dashboard-cell-tags,
+.dashboard-cell-random,
 .dashboard-cell-heatmap {
-  box-sizing: border-box;
-  width: 100%;
+  border-top: 1px solid var(--border);
+  padding-top: 22px;
+}
+
+@media (max-width: 768px) {
+  .dashboard-page {
+    padding-bottom: 24px;
+  }
+
+  .dashboard-grid {
+    gap: 26px;
+  }
 }
 
 @media (min-width: 901px) {

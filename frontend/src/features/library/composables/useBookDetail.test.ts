@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getBook: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('@/providers', () => ({
 
 import { getReadingAction, resolveReadingPercent } from '@/features/library/utils/bookDetail';
 import { useBookDetail } from './useBookDetail';
+import { mount } from '../../../../testing/mount';
 import { BookNotDownloadedError } from '@/providers/serverUnreachableError';
 import { t } from '@/i18n';
 import { rememberPdfPageCount } from '@/utils/pdfPageCounts';
@@ -289,5 +291,114 @@ describe('useBookDetail', () => {
 
     expect(detail.book.value).toBeNull();
     expect(detail.error.value).toBe('book not found');
+  });
+
+  describe('when the window regains focus', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      mocks.getReadProgress.mockResolvedValue({ char_offset: 0, unread: true });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    async function openDetail() {
+      let detail!: ReturnType<typeof useBookDetail>;
+      const page = mount({
+        setup() {
+          detail = useBookDetail(() => 'book-1');
+          return () => null;
+        }
+      });
+      await detail.fetchDetail();
+      const percent = () =>
+        resolveReadingPercent(detail.progress.value, detail.progressContentLength.value ?? undefined);
+      return { detail, page, percent };
+    }
+
+    async function focusWindow(): Promise<void> {
+      window.dispatchEvent(new Event('focus'));
+      await vi.advanceTimersByTimeAsync(0);
+    }
+
+    it.each([
+      { format: 'txt', offset: 2, expected: 50 },
+      { format: 'md', offset: 2, expected: 50 },
+      { format: 'images', offset: 1, expected: 50 },
+      { format: 'pdf', offset: 1, expected: 50 }
+    ])('rereads the progress of a $format book', async ({ format, offset, expected }) => {
+      mocks.getBook.mockResolvedValue({ id: 'book-1', title: 'Book', format, current_source: 'source-1' });
+      mocks.getSource.mockResolvedValue({ id: 'source-1', format });
+      mocks.getSourcePages.mockResolvedValue({
+        pages: ['a', 'b', 'c', 'd'].map((name) => ({ name, missing: false })),
+        unlisted: []
+      });
+      const { detail, percent } = await openDetail();
+      expect(percent()).toBe(0);
+
+      if (format === 'pdf') rememberPdfPageCount('book-1', 'source-1', 4);
+      mocks.getReadProgress.mockResolvedValue({ char_offset: offset });
+      const shownBook = detail.book.value;
+      window.dispatchEvent(new Event('focus'));
+      expect(detail.loading.value).toBe(false);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(percent()).toBe(expected);
+      expect(getReadingAction(percent())).toBe('continue');
+      expect(detail.book.value).toBe(shownBook);
+      expect(mocks.getBook).toHaveBeenCalledTimes(1);
+      expect(mocks.getSource).toHaveBeenCalledTimes(1);
+    });
+
+    it('rereads once more for a reader still saving its position', async () => {
+      const { percent } = await openDetail();
+      await focusWindow();
+      expect(percent()).toBe(0);
+
+      mocks.getReadProgress.mockResolvedValue({ char_offset: 1 });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(percent()).toBe(25);
+    });
+
+    it.each(['progress', 'content'])('keeps what it shows when the %s cannot be read', async (failing) => {
+      const { detail, percent } = await openDetail();
+      mocks.getReadProgress.mockResolvedValue({ char_offset: 2 });
+      if (failing === 'progress') {
+        mocks.getReadProgress.mockRejectedValue(new Error('locked'));
+      } else {
+        mocks.getSourceContent.mockRejectedValue(new Error('offline'));
+        mocks.getBookContent.mockRejectedValue(new Error('offline'));
+      }
+      await focusWindow();
+
+      expect(percent()).toBe(0);
+      expect(detail.progress.value).toEqual({ char_offset: 0, unread: true });
+      expect(detail.error.value).toBe('');
+    });
+
+    it('drops a reread that a full reload overtakes', async () => {
+      const { detail } = await openDetail();
+      let finish!: (progress: { char_offset: number }) => void;
+      mocks.getReadProgress.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+      window.dispatchEvent(new Event('focus'));
+      mocks.getReadProgress.mockResolvedValue({ char_offset: 3 });
+      await detail.fetchDetail();
+      finish({ char_offset: 1 });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(detail.progress.value?.char_offset).toBe(3);
+    });
+
+    it('stops rereading once the page is gone', async () => {
+      const { page } = await openDetail();
+      await focusWindow();
+      page.unmount();
+      mocks.getReadProgress.mockClear();
+      await vi.advanceTimersByTimeAsync(1000);
+      await focusWindow();
+
+      expect(mocks.getReadProgress).not.toHaveBeenCalled();
+    });
   });
 });

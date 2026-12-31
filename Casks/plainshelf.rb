@@ -1,6 +1,6 @@
 cask "plainshelf" do
-  version "0.17.0"
-  sha256 "ed08a093426ee6e8485b943824e8aa66cf1d51faec76f38fe063f5118a570fed"
+  version "0.18.0"
+  sha256 "b702a3fc5399d257bec2c35fbdda137f0eec79f9319e76e7abc9a047abe6da5e"
 
   url "https://github.com/voilelab/plainshelf/releases/download/v#{version}/plainshelf-desktop_v#{version}_darwin_arm64.zip"
   name "PlainShelf"
