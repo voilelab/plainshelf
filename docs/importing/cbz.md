@@ -8,8 +8,8 @@ image's original bytes and extension in `sources/{source-id}/assets/`, under a
 random name. It does not convert images or create thumbnails.
 
 The book also keeps the original CBZ, unchanged, in a second source whose format
-is `cbz` (see [Original archives](concepts/data-model.md#original-archives)). You
-can [download it](library-and-reader.md#downloading-a-books-files) unchanged. The
+is `cbz` (see [Original archives](../concepts/data-model.md#original-archives)). You
+can [download it](../guide/library-and-reader.md#downloading-a-books-files) unchanged. The
 reader always reads the `images` source; the `cbz` source cannot be edited or
 made current. Selecting it in the book's sources editor offers **Split the pages
 again**, which unpacks the archive into a new `images` source, for example after
@@ -175,13 +175,13 @@ removed on success or failure.
 
 A large import needs free space in the system temporary directory of about
 twice the archive's size; [Importing a large
-book](concepts/shelf-cache-and-io.md#importing-a-large-book) has the measured
+book](../concepts/shelf-cache-and-io.md#importing-a-large-book) has the measured
 memory, disk and timeout behavior.
 
 CBR, CB7 and CBT archives are
-[only kept](importing-books.md#files-that-are-only-kept), not unpacked. To read
+[only kept](index.md#files-that-are-only-kept), not unpacked. To read
 one, extract it, pack the images into a ZIP file, change its extension to
 `.cbz`, and import that.
 
 An encrypted CBZ is not supported. A PDF is imported as its own file; see
-[PDF import](pdf-import.md).
+[PDF import](pdf.md).

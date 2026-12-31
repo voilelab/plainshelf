@@ -10,7 +10,7 @@ the original's own layout.
 server reads the import strategy, internal/epub parses and renders it to Markdown
 or plain text, and only the final write step runs under the exclusive shelf lock,
 producing a book package that holds the converted text and keeps the original
-archive.](assets/plainshelf-epub-import.svg)
+archive.](../assets/plainshelf-epub-import.svg)
 
 Parsing and rendering happen **before** the shelf lock is taken. The exclusive
 lock is held only for the write step, so converting a large EPUB does not block
@@ -85,20 +85,20 @@ import dialog yet.
 ## The original file
 
 The imported `.epub` is stored byte for byte in its own source, whose format is
-`epub` (see [Original archives](concepts/data-model.md#original-archives)). The
+`epub` (see [Original archives](../concepts/data-model.md#original-archives)). The
 converted text, plain text or comic pages are a second source, and that one is
 the book's current source. The `epub` source cannot be edited in PlainShelf or made current,
 because reading, search and progress all work on the converted source.
 
-You can [download it](library-and-reader.md#downloading-a-books-files) unchanged
+You can [download it](../guide/library-and-reader.md#downloading-a-books-files) unchanged
 at any time. In the desktop app, **Open original EPUB** on the book page
-[opens it](library-and-reader.md#opening-a-file-in-another-program) in your
+[opens it](../guide/library-and-reader.md#opening-a-file-in-another-program) in your
 computer's EPUB program, with the publisher's layout. On a shelf you can change,
 edits saved there change this file. The Android app has the same button and
-[opens a read-only copy](android-app.md#opening-a-file-in-another-app).
+[opens a read-only copy](../guide/android-app.md#opening-a-file-in-another-app).
 
 In a web browser, **View original EPUB** on the book page
-[shows it with its own layout](library-and-reader.md#viewing-an-original-epub-in-the-browser).
+[shows it with its own layout](../guide/library-and-reader.md#viewing-an-original-epub-in-the-browser).
 
 To convert the kept original again, to pick up improvements to the converter
 or to try another layout, open the book's sources editor and select the `epub`
@@ -126,7 +126,7 @@ The book detail view shows it as **Import note**. Books that lost nothing get
 no note at all, so the row only appears when there is something to report.
 
 The note is not exclusive to imports and is never typed by hand — see [Source
-notes](concepts/data-model.md#source-notes) for what else writes one and how to
+notes](../concepts/data-model.md#source-notes) for what else writes one and how to
 remove it.
 
 Neither the cover nor a stored illustration is counted: both are kept rather
@@ -183,7 +183,7 @@ original TXT source stays intact.
 
 For an EPUB made of page images, such as a comic that calibre converted from a
 CBZ. Each page image becomes a page of an `images` source, the same layout a
-[CBZ import](cbz-import.md) produces, and the book opens in the comic reader.
+[CBZ import](cbz.md) produces, and the book opens in the comic reader.
 
 - Pages follow the reading order. Every image a page document shows becomes a
   page, and an image shown twice is kept once.
@@ -195,7 +195,7 @@ CBZ. Each page image becomes a page of an `images` source, the same layout a
 - Title, authors, language, description, identifiers, published date, and
   series are read as for the other layouts. Nothing is written into the text.
 - Page images keep their original bytes and extension. They are checked with
-  the [CBZ limits](cbz-import.md#limits): 20 MiB and 100 million pixels per
+  the [CBZ limits](cbz.md#limits): 20 MiB and 100 million pixels per
   image, and at most 2,000 pages.
 
 The import fails, and creates no book, when any page document cannot be read
@@ -230,7 +230,7 @@ epub_import_strategy:
   include_description: true
 ```
 
-The same default applies to [FB2 files](fb2-import.md), which use Markdown when it
+The same default applies to [FB2 files](fb2.md), which use Markdown when it
 is `images`.
 
 A value saved from the settings page takes precedence over the config file.
@@ -240,7 +240,7 @@ default (`markdown`, description included).
 ## Limits
 
 - An EPUB file is capped at 100 MiB. Other formats have
-  [their own limits](importing-books.md#what-happens-to-each-format).
+  [their own limits](index.md#what-happens-to-each-format).
 - A single document inside the archive is capped at 32 MB, and the whole book's
   extracted text at 256 MB.
 - DRM-protected EPUB files are not supported and are not decrypted.

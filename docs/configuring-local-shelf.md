@@ -230,7 +230,7 @@ shelf list lives outside every shelf.
 
 The desktop app can let other devices on your network read its shelves, and can
 open a shelf that lives on another device or a WebDAV server. Both are in
-[Share shelves between devices](sharing-shelves.md).
+[Share shelves between devices](guide/sharing-shelves.md).
 
 ## Troubleshooting
 

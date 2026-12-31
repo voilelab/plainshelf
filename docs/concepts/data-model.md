@@ -166,7 +166,7 @@ slower scan and nothing else. Deleting it is safe; the next scan writes a new
 one.
 
 `fingerprint-cache.json` stores the content fingerprints behind the [Similar
-Books](../finding-similar-books.md) page, so that page does not have to re-read
+Books](../guide/finding-similar-books.md) page, so that page does not have to re-read
 every book each time you open it. Unlike the exported book cache there is one
 shared file, not one per installation, because a fingerprint is a pure function
 of a source's content, so every machine computes the same value and they merge
@@ -179,7 +179,7 @@ changes. See [Similarity
 fingerprints](similarity-fingerprints.md#fingerprint-cache).
 
 `page-hash-cache.json` stores the MD5 of every comic page, so the [Duplicate
-Content](../finding-similar-books.md#duplicate-comics) page can compare comics
+Content](../guide/finding-similar-books.md#duplicate-comics) page can compare comics
 by their images without reading them. Like the fingerprint cache it is one
 shared file keyed by book and source ID, and each page record keeps the image's
 size and modification time, so the next hashing run reads only pages that
@@ -434,7 +434,7 @@ itself each time.
 
 `sources/{source-id}/meta.json` carries a `comment`: a short note written
 automatically at the moments that produce a source — an [EPUB
-import](../epub-import.md#what-is-recorded) that could not carry every
+import](../importing/epub.md#what-is-recorded) that could not carry every
 illustration over, or a conversion in the source editor, which records what it
 converted from and how. Nothing else writes it, and it is stored as written
 rather than translated, so it reads in English whatever the interface language
@@ -463,9 +463,9 @@ The directory is flat, and file names must be a plain `.jpg`, `.jpeg`, `.png`,
 list, so adding or removing an image is just adding or removing a file, and
 `book.json` never changes because of it.
 
-Files get here in several ways: [EPUB import](../epub-import.md#illustrations)
+Files get here in several ways: [EPUB import](../importing/epub.md#illustrations)
 writes the illustrations it kept, the source editor [downloads external
-images](../library-and-reader.md#keeping-external-images-with-a-book) when you
+images](../guide/library-and-reader.md#keeping-external-images-with-a-book) when you
 ask it to, the API stores and removes them, and you can drop your own images in
 by hand.
 
@@ -479,7 +479,7 @@ inside `assets/`. `data:` targets and paths that climb out of the directory are
 left as text. An `http` or `https` image is never fetched, so a book's own text
 cannot make the reader reach out to the network; the reader shows a placeholder
 with its alt text instead, linking to where it can be
-[downloaded into the book](../library-and-reader.md#keeping-external-images-with-a-book).
+[downloaded into the book](../guide/library-and-reader.md#keeping-external-images-with-a-book).
 An image that cannot be loaded is replaced by its alt text instead of leaving a
 gap.
 
@@ -512,7 +512,7 @@ illustration lazily and is unchanged by it.
 `GET …/sources/{source_id}/download` returns a source as one file to keep, with
 its name in `Content-Disposition`. The server picks the file type, so clients do
 not branch on the format; see
-[Downloading a book's files](../library-and-reader.md#downloading-a-books-files).
+[Downloading a book's files](../guide/library-and-reader.md#downloading-a-books-files).
 A failure after the response has started closes the connection, so a cut-off file
 is not mistaken for a complete one.
 
@@ -586,7 +586,7 @@ another window's change is never silently overwritten:
 | `PUT …/page-direction` with `{"page_direction": "rtl"}` | Rewrites `meta.json` only |
 
 Each returns the new reading. An added image has the same 20 MiB limit as any
-asset upload and the 100-million-pixel limit of [CBZ import](../cbz-import.md),
+asset upload and the 100-million-pixel limit of [CBZ import](../importing/cbz.md),
 read from its header; only JPEG, PNG, GIF and WebP are accepted, and the bytes
 are stored unchanged.
 
@@ -599,7 +599,7 @@ are stored unchanged.
 | `"ttb"` | top to bottom, for vertical strip comics |
 
 Only an `images` source may carry `"rtl"` or `"ttb"`. The reader shows a `"ttb"`
-source as one [vertical strip](../cbz-import.md#vertical-strips).
+source as one [vertical strip](../importing/cbz.md#vertical-strips).
 
 An `images` source has no text, so its `char_count` stays `0`, and fingerprints
 and the Similar Books page leave it out. Duplicate detection does not compare
@@ -627,7 +627,7 @@ file name when that is portable across file systems, otherwise `book.pdf`. A
 `.epub` and `.cbz` file the same way.
 
 A program the desktop app
-[opens the file in](../library-and-reader.md#opening-a-file-in-another-program)
+[opens the file in](../guide/library-and-reader.md#opening-a-file-in-another-program)
 can change it afterwards. The reader and **Download** use the changed file, but
 `md5_hash` covers only `source.txt`, so a book downloaded for offline reading is
 not reported as out of date.
@@ -695,8 +695,8 @@ still be a single safe file name: a path separator, `..` or a leading dot is
 refused. PlainShelf cannot read or convert the file, only keep it and give it
 back. The exception is a name ending in `.fb2`, `.fb2.zip` or `.fbz`, which
 `derive` can convert. Import creates such a source for an
-[FB2 file](../fb2-import.md), beside the converted text, and for a fixed list of
-[ebook file types that are only kept](../importing-books.md#files-that-are-only-kept).
+[FB2 file](../importing/fb2.md), beside the converted text, and for a fixed list of
+[ebook file types that are only kept](../importing/index.md#files-that-are-only-kept).
 
 A `file` source can be the current source only in a book with no readable one,
 meaning nothing but `file`, `epub` and `cbz` sources. The reader then says the

@@ -2,7 +2,7 @@
 
 This page covers building and running the experimental Android client from
 source, and how its native parts are wired. What the app does and how to set
-up each kind of shelf is in [Android app](../android-app.md).
+up each kind of shelf is in [Android app](../guide/android-app.md).
 
 ## Prerequisites
 
@@ -86,7 +86,7 @@ a different key. A debug build is signed with the build machine's own
 `~/.android/debug.keystore`, which differs from machine to machine and from
 one CI run to the next, so a debug APK cannot be upgraded to a release one: the
 user uninstalls first, which deletes local shelves unless the uninstall dialog
-keeps the app's data ([Uninstalling](../android-app.md#uninstalling)).
+keeps the app's data ([Uninstalling](../guide/android-app.md#uninstalling)).
 
 A release APK is signed with one long-lived key. Gradle signs `release` builds
 when these variables are set, and leaves the APK unsigned otherwise:
@@ -133,14 +133,14 @@ entered into the shelf entry when the server sets `protect_read: true`.
 ## Connect a physical device
 
 The server must listen on a LAN-reachable address instead of `127.0.0.1`; see
-[Connect to a PlainShelf server](../android-app.md#connect-to-a-plainshelf-server)
+[Connect to a PlainShelf server](../guide/android-app.md#connect-to-a-plainshelf-server)
 for the steps on the phone.
 
 ## How local shelves are wired
 
 - `mobile/` is the server as a library, bound with gomobile into
   `lab.voile.plainshelf.gobind.mobile`. The UI reaches it through no port;
-  the only listener is the [LAN share](../sharing-shelves.md#share-from-an-android-phone),
+  the only listener is the [LAN share](../guide/sharing-shelves.md#share-from-an-android-phone),
   open only while the user runs it. Shelves are created,
   renamed and removed through the package's own functions, reached only from
   the `PlainShelfLocalShelf` Capacitor plugin; the HTTP API has no route for

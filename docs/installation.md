@@ -64,7 +64,7 @@ template default; the identifier changed before `1.0.0-rc1` to match the
 reader's `com.voilelab.plainshelf-reader`. macOS keys permissions to the
 identifier, so after upgrading from one of those releases macOS asks again for
 **Local Network** access the first time you turn on
-[Share on local network](sharing-shelves.md#share-from-the-desktop-app).
+[Share on local network](guide/sharing-shelves.md#share-from-the-desktop-app).
 Your library, settings, and saved SMB and pCloud passwords are unaffected:
 they are stored under `PlainShelf`, not under the bundle identifier.
 `brew zap --cask plainshelf` removes the caches and preferences of both
@@ -254,7 +254,7 @@ For custom configuration and the bundled defaults, see the
 
 ## Option 4 — Android APK (experimental)
 
-The Android client is experimental; see [Android app](android-app.md) for what
+The Android client is experimental; see [Android app](guide/android-app.md) for what
 it does. It needs **Android 7.0 or later on a 64-bit ARM (`arm64-v8a`)
 device**, which covers current phones. x86_64 emulators, most Chromebooks and
 32-bit phones are not supported.

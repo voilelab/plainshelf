@@ -140,9 +140,9 @@ so plain-HTTP API requests do not require adding the app origin to
 `allowed_origins`. A server URL with a host name rather than an IP address, such
 as `http://nas.local:20000`, does need that name in the server's
 `allowed_origins`, or every request gets `421`; see [DNS rebinding and the
-`Host` check](deployment-and-threat-model.md#dns-rebinding-and-the-host-check).
+`Host` check](../deployment-and-threat-model.md#dns-rebinding-and-the-host-check).
 See
-[what `local_token` protects](deployment-and-threat-model.md#exactly-which-requests-need-the-token)
+[what `local_token` protects](../deployment-and-threat-model.md#exactly-which-requests-need-the-token)
 for the full list of what the token gates.
 
 ## Read a shelf from pCloud
@@ -154,7 +154,7 @@ for the full list of what the token gates.
 For a pCloud shelf the app talks to pCloud directly; no PlainShelf server on
 another machine is involved. It reads the folder through the same shelf engine
 the server uses, built into the app, so it reads the on-disk shelf layout the
-server writes (see the [data model](concepts/data-model.md)), and the folder
+server writes (see the [data model](../concepts/data-model.md)), and the folder
 you point it at must be a shelf directory, the one containing `books/`. The
 pCloud token stays in the Keystore: the app's native code hands it to the
 engine, and it never passes through the web view. Which books count as adult
@@ -244,7 +244,7 @@ about once an hour while it is in use. If the phone should see a change now,
 either press **Settings → Shelves → Advanced settings → Mobile book cache →
 Update now** on that machine, or use **Update book list** on the phone, which skips the file and
 reads the shelf itself. See
-[The exported book cache](concepts/exported-book-cache.md).
+[The exported book cache](../concepts/exported-book-cache.md).
 
 A shelf kept on pCloud with no PlainShelf server anywhere has no such file, and
 the app reads the shelf as described above.
@@ -292,12 +292,12 @@ every other shelf.
 A local shelf is deleted with the app, and removing it from the shelf list
 deletes its books. **Export** on the shelf saves it as a zip through the system
 file picker, and **Import from zip** makes a new local shelf from one; see
-[Backup and restore](backup-and-restore.md#android-local-shelf).
+[Backup and restore](../backup-and-restore.md#android-local-shelf).
 
 ### Uninstalling
 
 Local shelves are stored in the app's private files directory (see
-[How local shelves are wired](development/android.md#how-local-shelves-are-wired)),
+[How local shelves are wired](../development/android.md#how-local-shelves-are-wired)),
 which Android deletes on uninstall. The app guards against that in these ways, and syncs nothing automatically:
 
 - The manifest sets `android:hasFragileUserData="true"`, so on Android 10 and

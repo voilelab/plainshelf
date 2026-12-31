@@ -12,17 +12,22 @@ shared [maintenance policy](../maintenance.md) instead.
 | Documentation paths and product boundaries | `docs/index.md` |
 | Release installation and upgrades | `docs/installation.md` |
 | First library after installation | `docs/getting-started.md` |
-| Import formats at a glance and shared import behavior; per-format detail | `docs/importing-books.md`; `docs/*-import.md` |
-| Sharing shelves between devices and reading shared ones | `docs/sharing-shelves.md` |
-| Library search, book detail page, and reader behavior | `docs/library-and-reader.md` |
+| Import formats at a glance and shared import behavior; per-format detail | `docs/importing/*.md` |
+| Sharing shelves between devices and reading shared ones | `docs/guide/sharing-shelves.md` |
+| Library search, book detail page, and reader behavior | `docs/guide/library-and-reader.md` |
 | Local and SMB storage configuration | `docs/configuring-*.md` |
-| Android app shelf sources and setup | `docs/android-app.md` |
+| Android app shelf sources and setup | `docs/guide/android-app.md` |
 | Running the container image | `docs/development/docker.md` (path fixed: the app's security banner links to it) |
 | Durable storage/architecture concepts | `docs/concepts/*.md` |
 | Design records for internal interfaces and decisions | `docs/development/design/*.md` |
 | Source, desktop, Android, and Docker development | `docs/development/*.md` |
 | Current limitations | `docs/known-issue.md` |
 | Site navigation | `mkdocs.yml` |
+
+Installed apps and the issue forms link to `index.md`, `getting-started.md`,
+`configuring-local-shelf.md`, `deployment-and-threat-model.md`, `logs.md` and
+`development/docker.md` by their GitHub path, so do not move those. When you move
+another published page, add its old path to `redirect_maps` in `mkdocs.yml`.
 
 `README.md` is intentionally thin. Put procedural detail in `docs/` and link to
 it instead of maintaining a second copy.

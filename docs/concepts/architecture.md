@@ -48,7 +48,7 @@ shelves are read-only storage backends, and nothing is written back to them.
 The app also retains a mode that connects to an external PlainShelf server's
 full API over HTTP. Like the desktop app, Android can explicitly open a
 separate read-only LAN share for selected local shelves; see
-[Android app](../android-app.md).
+[Android app](../guide/android-app.md).
 
 **Only real HTTP clients get compressed text.** `App.Handler()` answers
 `Accept-Encoding: gzip` for text responses while they are being written; nothing
@@ -349,4 +349,4 @@ preferences and stay in `localStorage`.
 | `desktop/` | Wails desktop client |
 | `reader/` | Wails standalone reader for `.bookpkg` files, its own Go module |
 | `mobile/` | Embedded server bound with gomobile for the Android app |
-| `internal/epub/` | EPUB parsing and rendering, used only at [import](../epub-import.md) time |
+| `internal/epub/` | EPUB parsing and rendering, used only at [import](../importing/epub.md) time |

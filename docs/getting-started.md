@@ -73,11 +73,11 @@ deployment, review [Local Shelf File Source](configuring-local-shelf.md).
 Open the library, choose **Import**, and select a `.txt`, `.md`, `.epub`, `.fb2`,
 `.cbz` or `.pdf` file. When it is done, **Start reading** opens the book.
 
-[Importing books](importing-books.md) shows what PlainShelf does with each
+[Importing books](importing/index.md) shows what PlainShelf does with each
 format, and which other files it can keep but not read.
 
 You can then edit the book's details, add a cover, and place it in a folder.
-[Library and reader](library-and-reader.md) covers search, the book page and the
+[Library and reader](guide/library-and-reader.md) covers search, the book page and the
 reader's controls.
 
 ## 4. Back up before experimenting
@@ -89,9 +89,9 @@ shelf and the application store before upgrading or editing files by hand;
 ## Next steps
 
 - [Installation and upgrades](installation.md)
-- [Importing books](importing-books.md)
-- [Library and reader](library-and-reader.md)
-- [Share shelves between devices](sharing-shelves.md)
+- [Importing books](importing/index.md)
+- [Library and reader](guide/library-and-reader.md)
+- [Share shelves between devices](guide/sharing-shelves.md)
 - [Local shelf configuration](configuring-local-shelf.md)
 - [SMB shelf configuration](configuring-smb-shelf.md)
 - [Known issues](known-issue.md)

@@ -1,7 +1,7 @@
 # Library and reader
 
 What the library, the book detail page and the reader do once books are on a
-shelf. Adding books is in [Importing books](importing-books.md).
+shelf. Adding books is in [Importing books](../importing/index.md).
 
 ## Searching the library
 
@@ -37,7 +37,7 @@ Plain text has no chapters, so the list is absent there.
 The reading progress on the detail page is this device's own. A note under the
 progress bar says so: progress is not stored in the shelf, so a phone opening a
 book read halfway on a computer starts at 0%. See [Reading state is not part of
-the shelf](concepts/architecture.md#reading-state-is-not-part-of-the-shelf).
+the shelf](../concepts/architecture.md#reading-state-is-not-part-of-the-shelf).
 
 Returning to the desktop window after reading in the standalone reader updates
 the progress on the detail page and the order of the recently read list.
@@ -83,7 +83,7 @@ The desktop app asks where to save the file. On Android the button is called
 `.bookpkg` folder exactly as it is in the shelf: every source, the cover, and
 the book's details. A read-only shelf offers it too. Use it to keep a copy of
 one book or to move the book to another shelf; see
-[Backing up a single book](backup-and-restore.md#backing-up-a-single-book).
+[Backing up a single book](../backup-and-restore.md#backing-up-a-single-book).
 
 If the book changes while the zip is being made, the download fails instead of
 saving a mix of old and new files. Download it again.
@@ -140,7 +140,7 @@ What the program opens depends on the shelf:
   read-only copy. Changes do not reach the shelf.
 
 An EPUB you edited this way does not change what **Read** shows until you
-[convert the original again](epub-import.md#the-original-file). A program that
+[convert the original again](../importing/epub.md#the-original-file). A program that
 imports files into its own library, as Apple Books does with an EPUB, edits its
 own copy rather than the file in the shelf. Reading progress in another program
 is not recorded in PlainShelf.
@@ -280,7 +280,7 @@ reminder back at any time.
 
 Comics and PDFs hide their controls the same way, but swipes and edge taps turn
 pages. A vertical strip comic scrolls instead. See
-[Reading comics](cbz-import.md#reading-comics).
+[Reading comics](../importing/cbz.md#reading-comics).
 
 Each chapter change by swipe slides the new chapter in from the side you swiped
 toward. Turn this off with **Animate page turns** under the reader's **Aa**
@@ -337,7 +337,7 @@ detail page. When the source has `http` or `https` images, its toolbar shows an
    **Keep link** (the default) or **Delete**. **Try again** downloads only the
    failed ones and keeps your choices for those that still fail.
 3. **Apply** stores the downloaded images in the source's
-   [`assets/` directory](concepts/data-model.md#source-assets), points the text
+   [`assets/` directory](../concepts/data-model.md#source-assets), points the text
    at them, and removes the images you chose to delete. An image used in several
    places is removed from all of them. The button says how many images it stores
    and deletes. Cancelling before this step changes nothing.
@@ -354,7 +354,7 @@ read-only shelf or in the browser demo.
 
 PlainShelf connects to the sites directly and does not use a proxy from the
 environment, and it refuses addresses on a private network. See [Requests to
-other websites](deployment-and-threat-model.md#requests-to-other-websites).
+other websites](../deployment-and-threat-model.md#requests-to-other-websites).
 
 ## Closing the desktop app with unsaved changes
 

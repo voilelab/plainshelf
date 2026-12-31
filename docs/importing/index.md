@@ -9,22 +9,22 @@ dialog names the shelf the books go to and groups the files by format.
 |---|---|---|---|---|
 | Text | `.txt` | The text, without chapters | No, the text is saved as UTF-8 | 100 MiB |
 | Markdown | `.md` | The text, with a chapter for each H2 heading | No, the text is saved as UTF-8 | 100 MiB |
-| [EPUB](epub-import.md) | `.epub` | A copy converted to Markdown, plain text or comic pages | Yes | 100 MiB |
-| [FB2](fb2-import.md) | `.fb2`, `.fb2.zip`, `.fbz` | A copy converted to Markdown or plain text | Yes | 512 MiB |
-| [CBZ](cbz-import.md) | `.cbz` | The comic's pages, unpacked but not converted | Yes | 512 MiB |
-| [PDF](pdf-import.md) | `.pdf` | The PDF itself | Yes, it is what you read | 512 MiB |
+| [EPUB](epub.md) | `.epub` | A copy converted to Markdown, plain text or comic pages | Yes | 100 MiB |
+| [FB2](fb2.md) | `.fb2`, `.fb2.zip`, `.fbz` | A copy converted to Markdown or plain text | Yes | 512 MiB |
+| [CBZ](cbz.md) | `.cbz` | The comic's pages, unpacked but not converted | Yes | 512 MiB |
+| [PDF](pdf.md) | `.pdf` | The PDF itself | Yes, it is what you read | 512 MiB |
 | [Other ebook files](#files-that-are-only-kept) | `.mobi`, `.azw3`, `.cbr`, `.docx` and more | Nothing: download only | Yes | 512 MiB |
 
 A text file in GB18030, Big5 or UTF-16 is converted to UTF-8; see
-[Text encoding detection](known-issue.md#text-encoding-detection) for when the
+[Text encoding detection](../known-issue.md#text-encoding-detection) for when the
 encoding is guessed wrong. PlainShelf does not decrypt files with DRM.
 
 The default layout for EPUB and FB2 is in **Settings → Import & covers**.
 **Advanced** in the import dialog changes it for one batch; see
-[Choosing the layout](epub-import.md#choosing-the-layout).
+[Choosing the layout](epub.md#choosing-the-layout).
 
 The formats of the files you get back are in
-[Downloading a book's files](library-and-reader.md#downloading-a-books-files).
+[Downloading a book's files](../guide/library-and-reader.md#downloading-a-books-files).
 
 ## Files that are only kept
 
@@ -62,7 +62,7 @@ or is not supported.
 
 On macOS you can select or drop several files at once, and switch to another app
 while they import. When an import of two or more books, or an import of shelves
-from another device's [LAN share](sharing-shelves.md), finishes while PlainShelf
+from another device's [LAN share](../guide/sharing-shelves.md), finishes while PlainShelf
 is in the background, macOS shows a notification with how many were added and
 how many failed; clicking it brings PlainShelf back. macOS asks for permission
 the first time, and if you decline, imports carry on without notifications. Turn
@@ -76,4 +76,4 @@ supported files fail, **Retry unfinished files** imports only those again.
 
 PlainShelf creates a `.bookpkg` directory in the shelf and assigns a stable book
 ID. Renaming the title or moving the book between folders does not change that
-ID. See [Data model](concepts/data-model.md) for the on-disk layout.
+ID. See [Data model](../concepts/data-model.md) for the on-disk layout.

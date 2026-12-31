@@ -8,7 +8,7 @@ never change them.
 |---|---|---|
 | Desktop app | [Yes](#share-from-the-desktop-app) | [Yes](#add-a-shared-shelf-on-a-desktop) |
 | Android app | [Its local shelves](#share-from-an-android-phone) | [Yes](#add-a-shared-shelf-on-android) |
-| Server or Docker | Yes, with [`dav_export`](reference/configuration.md#dav_export) in the config file | Yes, with a [`source` block](concepts/shelf-sources.md#the-source-block) |
+| Server or Docker | Yes, with [`dav_export`](../reference/configuration.md#dav_export) in the config file | Yes, with a [`source` block](../concepts/shelf-sources.md#the-source-block) |
 
 The desktop and Android apps can also read a shelf folder from any WebDAV
 server, such as a NAS.
@@ -19,7 +19,7 @@ server, such as a NAS.
     whoever has them read the shared shelves: keep them out of public
     screenshots, logs and messages. If one gets out, press **Replace token** or
     turn sharing off. See
-    [the threat model](deployment-and-threat-model.md#the-read-only-webdav-export).
+    [the threat model](../deployment-and-threat-model.md#the-read-only-webdav-export).
 
 ## Share from the desktop app
 
@@ -146,7 +146,7 @@ sharing device shows.
   instead.
 - Tokens and passwords are kept in the device's secure storage, never in the
   shelf list. See
-  [Where credentials live](deployment-and-threat-model.md#where-credentials-live).
+  [Where credentials live](../deployment-and-threat-model.md#where-credentials-live).
 
 ## Read while the other device is off
 
@@ -217,13 +217,13 @@ On Android:
 ## Technical details
 
 You do not need this section to share a shelf. The reasons behind the design are
-in the [desktop LAN sharing](development/design/desktop-lan-sharing.md) and
-[pairing code](development/design/lan-share-pairing.md) design records.
+in the [desktop LAN sharing](../development/design/desktop-lan-sharing.md) and
+[pairing code](../development/design/lan-share-pairing.md) design records.
 
 ### What the share serves
 
 Both apps open the server's read-only WebDAV export,
-[`dav_export`](reference/configuration.md#dav_export), for the ticked shelves
+[`dav_export`](../reference/configuration.md#dav_export), for the ticked shelves
 only. Each shelf is at `http://<address>:20001/dav/<shelf id>/`, and every
 request must send `Authorization: Bearer <token>`.
 
