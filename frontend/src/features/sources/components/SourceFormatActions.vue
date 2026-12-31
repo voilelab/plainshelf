@@ -57,4 +57,21 @@ const emit = defineEmits<{
   background: var(--info-soft);
   color: var(--info-text);
 }
+
+@media (max-width: 900px) {
+  .source-format-actions {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .source-format-actions > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .format-hint {
+    flex: none;
+    max-width: 160px;
+  }
+}
 </style>
