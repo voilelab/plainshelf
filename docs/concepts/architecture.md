@@ -179,6 +179,29 @@ The Capacitor backend lives in `frontend/src/shells/mobile/`, not in
 `@capacitor/filesystem` from being pulled into the web and desktop bundles by
 the read-history and reading-stats stores.
 
+### What a position means
+
+For text sources, each position is a JavaScript UTF-16 character offset. For
+`images` and `pdf` sources, the same per-device integer stores the zero-based
+page index.
+Opening one records page index 0 right away, so a comic or PDF left on its first
+page counts as started, and one with no entry for its shelf counts as not started.
+The web app's view of an original EPUB keeps its own position, an EPUB CFI, in
+`localStorage` under a key per shelf, book and source that starts with
+`epub-position:`. It never touches the saved reading progress above.
+Moving or renaming a book does not lose its position because records use the
+persistent book ID rather than a filesystem path.
+
+For text, the dashboard estimates completion by dividing the UTF-16 offset by
+the source's rune count. Supplementary characters occupy two UTF-16 units but one
+rune, so this estimate can reach 100% before the end of the source.
+For images, the reader and dashboard divide the displayed page number by the
+parsed page count, including missing pages. The last page is 100%. Empty page
+lists have 0% completion.
+For PDF, the same division uses the page count the reader remembered on this
+device. Without one, the dashboard shows no percentage and still counts the book
+as in progress; it never downloads the file to count pages.
+
 ### Reader progress reaches the desktop library
 
 The standalone reader is a separate, single-instance process with one window
