@@ -23,6 +23,7 @@ import { pathToFileURL } from 'node:url';
 
 import { rules, styleSource } from './css-rules.mjs';
 import { findRawMotion, findReducedMotionGaps } from './motion-tokens.mjs';
+import { findUnpaddedPoppers } from './popper-padding.mjs';
 import { findRawColors, findThemeViolations, findUndefinedTokens } from './theme-colors.mjs';
 
 export { rules, styleSource };
@@ -410,6 +411,16 @@ async function main() {
       console.error(`  ${violation}`);
     }
     console.error('');
+  }
+
+  const unpaddedPoppers = await findUnpaddedPoppers();
+  if (unpaddedPoppers.length > 0) {
+    failed = true;
+    console.error('Style contract broken: floating menus stay clear of the system bars\n');
+    for (const violation of unpaddedPoppers) {
+      console.error(`  ${violation}`);
+    }
+    console.error('\nPass :collision-padding from src/utils/safeArea.ts.\n');
   }
 
   if (failed) {

@@ -89,7 +89,7 @@ test('mobile library marks download state on every row, refreshes it after a bat
   await expect.poll(scrollTop, { message: 'back returns to where the book was picked' }).toBe(left);
 });
 
-test('mobile library keeps the download badge inside its row and notices above the tab bar', async ({ page }) => {
+test('mobile library keeps the download badge inside its row and notices above the tab bar and menus clear of the system bars', async ({ page, browserName }) => {
   const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
@@ -145,6 +145,23 @@ test('mobile library keeps the download badge inside its row and notices above t
   const incidentBox = await incident.boundingBox();
   expect(incidentBox!.y + incidentBox!.height, 'incident above the tab bar').toBeLessThanOrEqual(tabBarBox!.y);
   expect(toastBox!.y + toastBox!.height, 'toast above the incident').toBeLessThanOrEqual(incidentBox!.y);
+
+  if (browserName === 'chromium') {
+    await reopenMobileAt(page, baseUrl, '/settings?tab=general');
+    const themeSelect = page.getByTestId('theme-select');
+    await themeSelect.scrollIntoViewIfNeeded();
+    const trigger = (await themeSelect.boundingBox())!;
+    const navigationBarTop = Math.ceil(trigger.y + trigger.height + 60);
+    const devtools = await page.context().newCDPSession(page);
+    const setBottomInset = (bottom: number) =>
+      devtools.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom } });
+    await setBottomInset(844 - navigationBarTop);
+    await themeSelect.click();
+    const lastOption = (await page.getByRole('option').last().boundingBox())!;
+    expect(lastOption.y + lastOption.height, 'menu above the navigation bar').toBeLessThanOrEqual(navigationBarTop);
+    await page.keyboard.press('Escape');
+    await setBottomInset(0);
+  }
 
   await page.setViewportSize({ width: 844, height: 390 });
   await reopenMobileAt(page, baseUrl, '/books');

@@ -11,7 +11,7 @@
           <SelectValue>{{ t(themeLabelKeys[theme]) }}</SelectValue>
         </SelectTrigger>
         <SelectPortal>
-          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6">
+          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
             <SelectViewport>
               <SelectItem v-for="option in themeOptions" :key="option" class="reka-menu-item" :value="option">
                 <SelectItemText>{{ t(themeLabelKeys[option]) }}</SelectItemText>
@@ -31,7 +31,7 @@
           <SelectValue>{{ t(`settings.palette.${palette}`) }}</SelectValue>
         </SelectTrigger>
         <SelectPortal>
-          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6">
+          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
             <SelectViewport>
               <SelectItem v-for="option in APP_PALETTES" :key="option" class="reka-menu-item" :value="option">
                 <SelectItemText>{{ t(`settings.palette.${option}`) }}</SelectItemText>
@@ -59,6 +59,7 @@ import {
 import { APP_PALETTES, parseAppPalette, useAppPalette } from '@/composables/useAppPalette';
 import { parseAppTheme, useAppTheme, type AppTheme } from '@/composables/useAppTheme';
 import { useI18n } from '@/i18n';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const { t } = useI18n();
 const { theme, setTheme } = useAppTheme();

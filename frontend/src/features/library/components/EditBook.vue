@@ -84,7 +84,7 @@
               <SelectValue />
             </SelectTrigger>
             <SelectPortal>
-              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
                 <SelectViewport>
                   <SelectItem
                     v-for="option in languageSelectItems"
@@ -211,6 +211,7 @@ import {
 import { commaStringToList, listToCommaString } from '@/utils/metadata';
 import { renderDescriptionHtml } from '@/utils/safeHtml';
 import { useI18n } from '@/i18n';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const { t } = useI18n();
 

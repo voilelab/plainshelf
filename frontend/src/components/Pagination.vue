@@ -18,7 +18,7 @@
         </SelectTrigger>
       </span>
       <SelectPortal>
-        <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+        <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
           <SelectViewport>
             <SelectItem
               v-for="opt in pageSizeOptions"
@@ -82,6 +82,7 @@ import {
   type AcceptableValue
 } from 'reka-ui';
 import { useI18n } from '@/i18n';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const props = defineProps<{
   page: number;

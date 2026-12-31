@@ -42,7 +42,7 @@
                 <SelectValue />
               </SelectTrigger>
               <SelectPortal>
-                <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+                <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
                   <SelectViewport>
                     <SelectItem v-for="opt in bgStyleOptions" :key="opt.value" class="reka-menu-item" :value="opt.value">
                       <SelectItemText>{{ opt.label }}</SelectItemText>
@@ -60,7 +60,7 @@
                 <SelectValue />
               </SelectTrigger>
               <SelectPortal>
-                <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+                <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
                   <SelectViewport>
                     <SelectItem v-for="opt in layoutOptions" :key="opt.value" class="reka-menu-item" :value="opt.value">
                       <SelectItemText>{{ opt.label }}</SelectItemText>
@@ -101,6 +101,7 @@ import {
 import BaseDialog from '@/components/BaseDialog.vue';
 import { bookshelfWriter } from '@/providers';
 import { useI18n } from '@/i18n';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const CANVAS_W = 400;
 const CANVAS_H = 600;

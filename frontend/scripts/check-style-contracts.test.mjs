@@ -12,6 +12,7 @@ import {
   styleSource
 } from './check-style-contracts.mjs';
 import { findRawMotion, findReducedMotionGaps, MOTION_EXCEPTIONS } from './motion-tokens.mjs';
+import { findUnpaddedPoppers } from './popper-padding.mjs';
 import { findUndefinedTokens } from './theme-colors.mjs';
 
 const SETTINGS_PAGE = 'src/features/settings/pages/SettingsPage.vue';
@@ -299,6 +300,20 @@ describe('the mobile reader contracts', () => {
     });
     expect(found['toolbar controls stay thumb-sized']).toHaveLength(1);
     expect(found['toolbar controls stay thumb-sized'][0]).toContain('"30px"');
+  });
+});
+
+describe('floating menu padding', () => {
+  it('names each popper content without a bound collision padding', async () => {
+    await writeTree({
+      'src/A.vue': '<template><SelectContent\n  :collision-padding="SELECT_SAFE_AREA_PADDING"\n/><MyContent /></template>',
+      'src/B.vue': '<template><TooltipContent side="top" /></template>'
+    });
+    expect(await findUnpaddedPoppers(base)).toEqual(['src/B.vue: <TooltipContent>']);
+  });
+
+  it('holds for the app itself', async () => {
+    expect(await findUnpaddedPoppers()).toEqual([]);
   });
 });
 

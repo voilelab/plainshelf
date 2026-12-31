@@ -11,7 +11,7 @@
           <SelectValue>{{ currentLabel }}</SelectValue>
         </SelectTrigger>
         <SelectPortal>
-          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6">
+          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
             <SelectViewport>
               <SelectItem class="reka-menu-item" value="built-in">
                 <SelectItemText>{{ t('settings.pdfOpen.builtIn') }}</SelectItemText>
@@ -43,6 +43,7 @@ import {
 import { useExternalOpen } from '@/composables/useExternalOpen';
 import { usePdfOpenPreference, type PdfOpenMode } from '@/composables/usePdfOpenPreference';
 import { useI18n } from '@/i18n';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const { t } = useI18n();
 const { alwaysOpensCopy } = useExternalOpen();

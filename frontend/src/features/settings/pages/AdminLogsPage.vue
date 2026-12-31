@@ -22,7 +22,7 @@
             <SelectValue :placeholder="nameOptions.length === 0 ? t('adminLogs.empty') : ''" />
           </SelectTrigger>
           <SelectPortal>
-            <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+            <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
               <SelectViewport>
                 <SelectItem v-for="option in nameOptions" :key="option.value" class="reka-menu-item" :value="option.value">
                   <SelectItemText>{{ option.label }}</SelectItemText>
@@ -117,6 +117,7 @@ import {
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useI18n } from '@/i18n';
 import { formatBytes } from '@/utils/bytes';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 interface LogNameOption {
   value: string;

@@ -88,7 +88,7 @@
               />
             </SelectTrigger>
             <SelectPortal>
-              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
                 <SelectViewport>
                   <SelectItem
                     v-for="shelf in shelves"
@@ -266,6 +266,7 @@ import ShelfSourceStatus from '@/components/shelfSource/ShelfSourceStatus.vue';
 import type { IconName } from '@/components/icons/registry';
 import { useSourceCheck } from '@/composables/useSourceCheck';
 import PCloudFolderPicker from '@/features/mobile/components/PCloudFolderPicker.vue';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const props = defineProps<{
   entry?: ShelfEntry | null;
