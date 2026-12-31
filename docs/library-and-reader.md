@@ -1,7 +1,7 @@
 # Library and reader
 
 What the library, the book detail page and the reader do once books are on a
-shelf. Importing a first book is in [Getting started](getting-started.md#3-add-a-book).
+shelf. Adding books is in [Importing books](importing-books.md).
 
 ## Searching the library
 
@@ -363,13 +363,3 @@ unsaved changes when you close the desktop window or quit the app, PlainShelf
 asks first. **Keep editing** leaves the window and your changes as they are;
 **Discard** closes the app without saving them. If the window has stopped
 responding, the app closes after about five seconds without asking.
-
-## Importing several files on macOS
-
-In the macOS desktop app you can select or drop several files at once, and
-switch to another app while they import. When an import of two or more books, or
-an import of shelves from another device's LAN share, finishes while PlainShelf
-is in the background, macOS shows a notification with how many were added and
-how many failed; clicking it brings PlainShelf back. macOS asks for permission
-the first time, and if you decline, imports carry on without notifications. Turn
-them off under **Settings → Import & covers → Notify when an import finishes**.

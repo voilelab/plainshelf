@@ -205,14 +205,14 @@ limited to the shelves ticked on the settings page. It is turned on only through
 a Wails binding, never an HTTP route, so nothing on the network can switch it
 on; it binds one detected LAN address rather than `0.0.0.0`, and off it opens no
 port. See
-[Share shelves on your local network](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app).
+[Share from the desktop app](sharing-shelves.md#share-from-the-desktop-app).
 
 The Android app's **Share on local network** opens it the same way for ticked
 local shelves, through a Capacitor plugin rather than an HTTP route. It runs only
 while a foreground service shows a notification, binds the phone's Wi-Fi IPv4
 address, and closes itself after 30 minutes without a request the token admitted
 or when that network changes. See
-[Share local shelves on the local network](android-app.md#share-local-shelves-on-the-local-network).
+[Share from an Android phone](sharing-shelves.md#share-from-an-android-phone).
 
 Why the desktop share works this way, and the alternatives it rejected, are in
 the [desktop LAN sharing decision record](development/design/desktop-lan-sharing.md).

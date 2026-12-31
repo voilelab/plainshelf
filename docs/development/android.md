@@ -140,7 +140,7 @@ for the steps on the phone.
 
 - `mobile/` is the server as a library, bound with gomobile into
   `lab.voile.plainshelf.gobind.mobile`. The UI reaches it through no port;
-  the only listener is the [LAN share](../android-app.md#share-local-shelves-on-the-local-network),
+  the only listener is the [LAN share](../sharing-shelves.md#share-from-an-android-phone),
   open only while the user runs it. Shelves are created,
   renamed and removed through the package's own functions, reached only from
   the `PlainShelfLocalShelf` Capacitor plugin; the HTTP API has no route for

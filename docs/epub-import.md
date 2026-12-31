@@ -239,8 +239,8 @@ default (`markdown`, description included).
 
 ## Limits
 
-- An EPUB file is capped at 100 MiB. The higher 512 MiB cap applies only to
-  CBZ files ([limits](cbz-import.md#limits)).
+- An EPUB file is capped at 100 MiB. Other formats have
+  [their own limits](importing-books.md#what-happens-to-each-format).
 - A single document inside the archive is capped at 32 MB, and the whole book's
   extracted text at 256 MB.
 - DRM-protected EPUB files are not supported and are not decrypted.

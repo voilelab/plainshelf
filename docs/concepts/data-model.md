@@ -696,7 +696,7 @@ refused. PlainShelf cannot read or convert the file, only keep it and give it
 back. The exception is a name ending in `.fb2`, `.fb2.zip` or `.fbz`, which
 `derive` can convert. Import creates such a source for an
 [FB2 file](../fb2-import.md), beside the converted text, and for a fixed list of
-[ebook file types that are only kept](../getting-started.md#files-that-are-only-kept).
+[ebook file types that are only kept](../importing-books.md#files-that-are-only-kept).
 
 A `file` source can be the current source only in a book with no readable one,
 meaning nothing but `file`, `epub` and `cbz` sources. The reader then says the

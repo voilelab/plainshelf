@@ -23,9 +23,8 @@ app, with nothing to install and nothing uploaded.
 
 1. [Install a release](installation.md) with Homebrew, a server archive, or Docker.
 2. [Start a library](getting-started.md) and import your first book.
-   [EPUB import](epub-import.md), [CBZ import](cbz-import.md), and
-   [PDF import](pdf-import.md) cover how each format is stored, and
-   [Library and reader](library-and-reader.md) covers search, the book detail
+   [Importing books](importing-books.md) compares what happens to each format,
+   and [Library and reader](library-and-reader.md) covers search, the book detail
    page and the reader.
 3. Configure a [local shelf](configuring-local-shelf.md), or review the
    best-effort [SMB setup](configuring-smb-shelf.md). Every key the config file
@@ -33,7 +32,11 @@ app, with nothing to install and nothing uploaded.
    [Configuration reference](reference/configuration.md).
 
 On a phone, the [Android app](android-app.md) reads a shelf from a server,
-pCloud, another device's LAN share, or its own local storage.
+pCloud, another device's LAN share, or its own local storage. To let one device
+read another's shelves, see [Share shelves between devices](sharing-shelves.md).
+
+[Finding similar books](finding-similar-books.md) helps you spot other editions
+and duplicate copies.
 
 ### Run and maintain it
 
@@ -76,7 +79,7 @@ PlainShelf prioritizes readable local files, stable internal IDs, backup-friendl
 storage, and a focused reading experience. A PDF is kept and read as its
 original file, without OCR or editing ([PDF import](pdf-import.md)). Kindle,
 KEPUB, CBR/CB7/CBT, DJVU and DOCX files can be
-[kept and downloaded](getting-started.md#files-that-are-only-kept), not read. DRM
+[kept and downloaded](importing-books.md#files-that-are-only-kept), not read. DRM
 removal, OCR, multi-user accounts, cloud sync, public sharing, and plugins are
 not part of the current scope. The Android client can read a shelf held on pCloud
 ([Android app](android-app.md#read-a-shelf-from-pcloud)), but

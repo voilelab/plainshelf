@@ -103,8 +103,8 @@ in the [development guide](docs/development/setup.md).
 - [Getting started](docs/getting-started.md)
 - [Local shelf configuration](docs/configuring-local-shelf.md)
 - [SMB shelf configuration](docs/configuring-smb-shelf.md)
-- [EPUB import](docs/epub-import.md), [CBZ import](docs/cbz-import.md), and
-  [PDF import](docs/pdf-import.md)
+- [Importing books](docs/importing-books.md)
+- [Share shelves between devices](docs/sharing-shelves.md)
 - [Android app](docs/android-app.md)
 - [Deployment and threat model](docs/deployment-and-threat-model.md)
 - [Backup and restore](docs/backup-and-restore.md)

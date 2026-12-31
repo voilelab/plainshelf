@@ -35,12 +35,15 @@ nav:
       - Installation: installation.md
       - Getting started: getting-started.md
   - Using PlainShelf:
-      - EPUB import: epub-import.md
-      - FB2 import: fb2-import.md
-      - CBZ import: cbz-import.md
-      - PDF import: pdf-import.md
+      - Importing books:
+          - Formats at a glance: importing-books.md
+          - EPUB import: epub-import.md
+          - FB2 import: fb2-import.md
+          - CBZ import: cbz-import.md
+          - PDF import: pdf-import.md
       - Library and reader: library-and-reader.md
       - Finding similar books: finding-similar-books.md
+      - Share shelves between devices: sharing-shelves.md
       - Android app: android-app.md
   - Shelves and configuration:
       - Local shelf file source: configuring-local-shelf.md
