@@ -10,8 +10,6 @@ import (
 	"github.com/voilelab/plainshelf/shelf"
 )
 
-const maxExternalImageReq = 64 << 10
-
 var errImageNotInSource = util.NewError("image url is not in the source")
 
 type externalImageRequest struct {
@@ -33,7 +31,6 @@ func (h *sourceHandlers) fetchExternalImage(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxExternalImageReq)
 	var req externalImageRequest
 	if !decodeStrictJSON(w, r, &req) {
 		return

@@ -107,21 +107,27 @@ func (c *apiCore) readLimitedBody(w http.ResponseWriter, r *http.Request, limit 
 	return nil, false
 }
 
+const maxJSONBodySize = 2 << 20
+
 func decodeStrictJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	return decodeJSONBody(w, r, v, false)
+	return decodeJSONBody(w, r, v, maxJSONBodySize, false)
+}
+
+func decodeStrictJSONUpTo(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	return decodeJSONBody(w, r, v, limit, false)
 }
 
 func decodeOptionalStrictJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	return decodeJSONBody(w, r, v, true)
+	return decodeJSONBody(w, r, v, maxJSONBodySize, true)
 }
 
-func decodeJSONBody(w http.ResponseWriter, r *http.Request, v any, optional bool) bool {
-	err := decodeRequestJSON(r.Body, v, optional)
+func decodeJSONBody(w http.ResponseWriter, r *http.Request, v any, limit int64, optional bool) bool {
+	err := decodeRequestJSON(http.MaxBytesReader(w, r.Body, limit), v, optional)
 	if err == nil {
 		return true
 	}
 	if isRequestBodyTooLarge(err) {
-		http.Error(w, bodyTooLargeMessage(maxImportBodySize), http.StatusRequestEntityTooLarge)
+		http.Error(w, bodyTooLargeMessage(limit), http.StatusRequestEntityTooLarge)
 		return false
 	}
 	http.Error(w, jsonDecodeMessage(err), http.StatusBadRequest)

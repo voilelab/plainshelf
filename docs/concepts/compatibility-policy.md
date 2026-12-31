@@ -64,6 +64,9 @@ exclusions are deliberate:
 
 - **The HTTP API and the user interface**, which may still change. The freeze is
   a promise about your files, not about the application around them.
+  Unlike those files, a JSON request with a field the server does not know is
+  refused with **400** and names the field, so a misspelled or newer field is
+  never silently dropped.
 - **The derived caches under `app/`:** `scan-cache.json`,
   `fingerprint-cache.json`, `page-hash-cache.json`, and
   `book-cache-{writer-id}.json`. Their

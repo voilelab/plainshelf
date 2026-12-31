@@ -80,7 +80,10 @@ func (h *shelfHandlers) setIgnoredDirs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req setIgnoredDirsRequest
-	if err := json.UnmarshalRead(r.Body, &req); err != nil || len(req.IgnoredDirs) == 0 {
+	if !decodeStrictJSON(w, r, &req) {
+		return
+	}
+	if len(req.IgnoredDirs) == 0 {
 		http.Error(w, "invalid request body: send ignored_dirs as a list, or null for the defaults, with version", http.StatusBadRequest)
 		return
 	}
@@ -88,7 +91,7 @@ func (h *shelfHandlers) setIgnoredDirs(w http.ResponseWriter, r *http.Request) {
 	var entries []ignoredDirJSON
 	useDefaults := strings.TrimSpace(string(req.IgnoredDirs)) == "null"
 	if !useDefaults {
-		if err := json.Unmarshal(req.IgnoredDirs, &entries); err != nil {
+		if err := json.Unmarshal(req.IgnoredDirs, &entries, jsonRequestOptions); err != nil {
 			http.Error(w, "invalid ignored_dirs: each entry is a {name, reason} object", http.StatusBadRequest)
 			return
 		}
