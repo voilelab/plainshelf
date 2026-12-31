@@ -104,6 +104,7 @@
             :read-only="readOnly"
             :page-source-id="currentSource?.page_list ? currentSource.id : ''"
             :pages="currentSource?.page_list?.pages"
+            :pdf-source-id="currentSource?.format === 'pdf' ? currentSource.id : ''"
             @cover-changed="onCoverChanged"
           />
         </div>

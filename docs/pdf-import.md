@@ -10,8 +10,8 @@ search, count or compare. [PDF sources](concepts/data-model.md#pdf-sources)
 describes the layout.
 
 The title is the one entered in the import dialog, or the file name without
-`.pdf`. No cover is generated; add one from the book page as for any other
-book.
+`.pdf`. No cover is generated at import; use the first page or any other page as
+one [afterwards](library-and-reader.md), or add one as for any other book.
 
 ## Downloading and reading
 

@@ -1218,6 +1218,7 @@ const en = {
       confirm: 'Update cover',
       fromPage: {
         open: 'Choose from pages',
+        first: 'Use first page',
         title: 'Choose a page as cover',
         missing: 'Missing'
       },

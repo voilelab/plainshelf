@@ -49,6 +49,10 @@ image is copied into the book's cover file, so later edits to the pages, or
 deleting the source, leave the cover as it is. **Settings → Import & covers →
 Convert uploaded covers to JPG** applies here as it does to an uploaded cover.
 
+When the current source is a PDF, **Cover options → Use first page** draws its
+first page as a JPEG and makes that the cover, and **Set as cover** in the reader
+does so for the page on screen.
+
 ## Downloading a book's files
 
 **Download** on the book page opens a list: the current version, the original

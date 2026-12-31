@@ -6,6 +6,8 @@ const reader = vi.hoisted(() => {
   return {
     book: undefined as unknown as Ref<unknown>,
     bookFormat: undefined as unknown as Ref<string>,
+    pages: undefined as unknown as Ref<unknown[]>,
+    pdfDocument: undefined as unknown as Ref<unknown>,
     pageDirection: undefined as unknown as Ref<string>,
     currentSectionIndex: undefined as unknown as Ref<number>,
     sections: undefined as unknown as Ref<unknown[]>,
@@ -40,6 +42,8 @@ vi.mock('@/features/reader/composables/useReader', async () => {
   const { ref: makeRef } = await vi.importActual<typeof import('vue')>('vue');
   reader.book = makeRef(null);
   reader.bookFormat = makeRef('txt');
+  reader.pages = makeRef([]);
+  reader.pdfDocument = makeRef(null);
   reader.pageDirection = makeRef('ltr');
   reader.currentSectionIndex = makeRef(1);
   reader.sections = makeRef([{}, {}, {}]);
@@ -48,7 +52,8 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       book: reader.book,
       title: makeRef(''),
       bookFormat: reader.bookFormat,
-      pages: makeRef([]),
+      pages: reader.pages,
+      pdfDocument: reader.pdfDocument,
       pageDirection: reader.pageDirection,
       currentSourceId: makeRef(''),
       sections: reader.sections,
@@ -130,12 +135,18 @@ vi.mock('@/features/reader/composables/useReadingHeartbeat', () => ({
   useReadingHeartbeat: () => ({ start: vi.fn(), stop: vi.fn() })
 }));
 
+const cover = vi.hoisted(() => ({ writesEnabled: false, fromPage: vi.fn(), fromPdfPage: vi.fn() }));
+
 vi.mock('@/composables/useWriteAccess', () => ({
-  useWriteAccess: () => ({ writesEnabled: ref(false) })
+  useWriteAccess: () => ({ writesEnabled: ref(cover.writesEnabled) })
 }));
 
 vi.mock('@/composables/setCoverFromPage', () => ({
-  setCoverFromPage: vi.fn()
+  setCoverFromPage: cover.fromPage
+}));
+
+vi.mock('@/composables/setCoverFromPdf', () => ({
+  setCoverFromPdfPage: cover.fromPdfPage
 }));
 
 const bookActions = vi.hoisted(() => ({ downloadBook: vi.fn() }));
@@ -181,9 +192,16 @@ const READER_PROPS = vi.hoisted(() => [
 
 vi.mock('@/features/reader/components/ComicReaderView.vue', () => ({
   default: defineComponent({
-    setup(_, { expose, slots }) {
+    inheritAttrs: false,
+    setup(_, { attrs, expose, slots }) {
       expose({ turn: reader.comicTurn });
-      return () => h('div', { class: 'comic-reader' }, [slots.end?.(), slots['error-actions']?.()]);
+      return () => h('div', { class: 'comic-reader' }, [
+        attrs['can-set-cover']
+          ? h('button', { class: 'set-cover', onClick: () => (attrs.onSetCover as (index: number) => void)(1) })
+          : null,
+        slots.end?.(),
+        slots['error-actions']?.()
+      ]);
     }
   })
 }));
@@ -293,6 +311,11 @@ beforeEach(() => {
   reader.book.value = null;
   bookActions.downloadBook.mockReset();
   reader.bookFormat.value = 'txt';
+  reader.pages.value = [];
+  reader.pdfDocument.value = null;
+  cover.writesEnabled = false;
+  cover.fromPage.mockReset().mockResolvedValue(undefined);
+  cover.fromPdfPage.mockReset().mockResolvedValue(undefined);
   settings.theme.value = 'light';
   reader.pageDirection.value = 'ltr';
   reader.currentSectionIndex.value = 1;
@@ -890,5 +913,36 @@ describe('ReaderView Escape key', () => {
 
     expect(router.replace).not.toHaveBeenCalled();
     expect(router.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('ReaderView set as cover', () => {
+  beforeEach(() => {
+    reader.pages.value = [{ name: '1', missing: false }, { name: '2', missing: false }];
+  });
+
+  it('draws the page of an open PDF', async () => {
+    const doc = { numPages: 2 };
+    reader.bookFormat.value = 'pdf';
+    reader.pdfDocument.value = doc;
+    cover.writesEnabled = true;
+    mount().querySelector<HTMLButtonElement>('.set-cover')!.click();
+    await flush();
+    expect(cover.fromPdfPage).toHaveBeenCalledWith('book-1', doc, 1);
+    expect(cover.fromPage).not.toHaveBeenCalled();
+  });
+
+  it('copies the page image of an images source', async () => {
+    reader.bookFormat.value = 'images';
+    cover.writesEnabled = true;
+    mount().querySelector<HTMLButtonElement>('.set-cover')!.click();
+    await flush();
+    expect(cover.fromPage).toHaveBeenCalledWith('book-1', '', '2');
+    expect(cover.fromPdfPage).not.toHaveBeenCalled();
+  });
+
+  it('is not offered for a PDF on a read-only shelf', () => {
+    reader.bookFormat.value = 'pdf';
+    expect(mount().querySelector('.set-cover')).toBeNull();
   });
 });

@@ -92,6 +92,15 @@
             >
               {{ t('bookDetail.cover.fromPage.open') }}
             </button>
+            <button
+              v-if="pdfSourceId"
+              class="button cover-btn"
+              type="button"
+              :disabled="coverBusy"
+              @click="useFirstPdfPage(pdfSourceId)"
+            >
+              {{ t('bookDetail.cover.fromPage.first') }}
+            </button>
           </div>
         </CollapsibleContent>
       </CollapsibleRoot>
@@ -106,6 +115,7 @@ import { computed, ref } from 'vue';
 import { bookshelfWriter } from '@/providers';
 import BookCoverImg from '@/components/BookCoverImg.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
+import { setCoverFromPdfSource } from '@/composables/setCoverFromPdf';
 import GenerateCoverModal from './GenerateCoverModal.vue';
 import PickPageCoverModal from './PickPageCoverModal.vue';
 import { useI18n } from '@/i18n';
@@ -120,6 +130,7 @@ const props = defineProps<{
   readOnly?: boolean;
   pageSourceId?: string;
   pages?: SourcePage[];
+  pdfSourceId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -331,6 +342,26 @@ async function removeCover(): Promise<void> {
     coverStatus.value = err instanceof Error
       ? t('bookDetail.cover.removeFailedWithReason', { reason: err.message })
       : t('bookDetail.cover.removeFailed');
+    coverError.value = true;
+  } finally {
+    coverBusy.value = false;
+    coverBusyAction.value = '';
+  }
+}
+
+async function useFirstPdfPage(sourceId: string): Promise<void> {
+  if (props.readOnly || coverBusy.value) return;
+  coverBusy.value = true;
+  coverBusyAction.value = 'upload';
+  coverStatus.value = t('bookDetail.cover.uploading');
+  coverError.value = false;
+  try {
+    await setCoverFromPdfSource(props.bookId, sourceId);
+    onGeneratedCoverSaved();
+  } catch (err) {
+    coverStatus.value = err instanceof Error
+      ? t('bookDetail.cover.uploadFailedWithReason', { reason: err.message })
+      : t('bookDetail.cover.uploadFailed');
     coverError.value = true;
   } finally {
     coverBusy.value = false;

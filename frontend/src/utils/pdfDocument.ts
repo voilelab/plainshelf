@@ -10,7 +10,7 @@ function openFailureMessage(err: unknown): string {
 }
 
 export async function openPdfDocument(data: ArrayBuffer): Promise<PDFDocumentProxy> {
-  const { loadPdf } = await import('@/features/reader/utils/pdfjsRuntime');
+  const { loadPdf } = await import('@/utils/pdfjsRuntime');
   const task = loadPdf(new Uint8Array(data));
   try {
     return await task.promise;
