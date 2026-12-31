@@ -338,13 +338,13 @@ const barTexts = () => settingsTab.locator('#plainshelf-demo-bar').evaluate((bar
 const allTexts = ({ label, toggle, parts }) => [label, toggle, ...parts];
 const waitForBarLanguage = (exportLabel) => settingsTab.locator('#plainshelf-demo-export')
   .filter({ hasText: exportLabel }).waitFor({ timeout: 30000 }).then(() => true, () => false);
-const chooseLanguage = async (current, next) => {
-  await settingsTab.getByRole('tab', { name: current.general }).click();
-  await settingsTab.getByRole('combobox', { name: current.language }).click();
-  await settingsTab.getByRole('option', { name: next }).click();
+const chooseLanguage = async (tab, current, next) => {
+  await tab.getByRole('tab', { name: current.general }).click();
+  await tab.getByRole('combobox', { name: current.language }).click();
+  await tab.getByRole('option', { name: next }).click();
 };
 const englishBar = await barTexts();
-await chooseLanguage({ general: 'General', language: 'Display language' }, '繁體中文');
+await chooseLanguage(settingsTab, { general: 'General', language: 'Display language' }, '繁體中文');
 const switched = await waitForBarLanguage('匯出書架');
 const chineseBar = await barTexts();
 check('the demo bar follows the language setting at once', switched && allTexts(chineseBar).every((text) => /\p{Script=Han}/u.test(text)),
@@ -355,7 +355,7 @@ await settingsTab.evaluate(() => { document.documentElement.lang = ''; });
 check('without a known language the demo bar is in English', await waitForBarLanguage('Export shelf') &&
   allTexts(await barTexts()).every((text) => text && !/\p{Script=Han}/u.test(text)));
 await settingsTab.evaluate(() => { document.documentElement.lang = 'zh-Hant'; });
-await chooseLanguage({ general: '一般', language: '介面語言' }, 'English');
+await chooseLanguage(settingsTab, { general: '一般', language: '介面語言' }, 'English');
 check('switching back restores the English demo bar', await waitForBarLanguage('Export shelf') &&
   (await barTexts()).toggle === englishBar.toggle);
 await settingsTab.close();
@@ -551,6 +551,35 @@ async function folderSmoke() {
   await submitAdd();
   check('folder: a folder shelf is added', JSON.stringify(await shelfIDs()) === '["demo","mine","novels"]',
     (await shelfIDs()).join(','));
+
+  const modifyLocation = async (shelf, { modify, cancel }) => {
+    await tab.locator('tr', { hasText: shelf }).getByRole('button', { name: modify, exact: true }).click();
+    const dialog = tab.getByRole('dialog');
+    const location = dialog.locator('.shelf-modify-value').nth(1);
+    await location.filter({ hasText: /\S/ }).waitFor({ timeout: 10000 });
+    const text = await location.innerText();
+    await dialog.getByRole('button', { name: cancel, exact: true }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 10000 });
+    return text;
+  };
+  const english = { modify: 'Modify', cancel: 'Cancel' };
+  const chinese = { modify: '修改', cancel: '取消' };
+  const inEnglish = [await modifyLocation('Novels', english), await modifyLocation('Mine', english)];
+  check('folder: shelf locations are in English', JSON.stringify(inEnglish) ===
+    JSON.stringify(['This browser’s storage', '"picked-folder" on this computer']), inEnglish.join(' | '));
+  await chooseLanguage(tab, { general: 'General', language: 'Display language' }, '繁體中文');
+  await tab.getByRole('tab', { name: '書架' }).click();
+  const inChinese = [await modifyLocation('Novels', chinese), await modifyLocation('Mine', chinese)];
+  check('folder: shelf locations follow the language setting', JSON.stringify(inChinese) ===
+    JSON.stringify(['這個瀏覽器的儲存空間', '這台電腦上的「picked-folder」']), inChinese.join(' | '));
+  await tab.goto(app);
+  const emptyShelfLocation = tab.locator('.empty-shelf-path-text');
+  await emptyShelfLocation.waitFor({ timeout: 30000 });
+  check('folder: so does the location on the empty shelf screen',
+    await emptyShelfLocation.innerText() === '這台電腦上的「picked-folder」', await emptyShelfLocation.innerText());
+  await tab.goto(new URL('settings?tab=general', app).href);
+  await chooseLanguage(tab, { general: '一般', language: '介面語言' }, 'English');
+  await openShelvesSettings();
 
   await api('POST', '/api/shelves/novels/books', { title: '瀏覽器書櫃的書', folder: [] });
   const created = await api('POST', '/api/shelves/mine/books', { title: '資料夾裡的書', folder: [] });

@@ -2,6 +2,22 @@
   const MAX_FOLDER_BYTES = 512 << 20;
   const { savedShelf, savePick } = window.plainshelfShelvesDB;
 
+  const LOCATIONS = {
+    en: {
+      browser: 'This browser’s storage',
+      folder: (name) => `"${name}" on this computer`,
+    },
+    'zh-Hant': {
+      browser: '這個瀏覽器的儲存空間',
+      folder: (name) => `這台電腦上的「${name}」`,
+    },
+  };
+
+  function locationOf(folder) {
+    const texts = LOCATIONS[document.documentElement.lang] ?? LOCATIONS.en;
+    return folder ? texts.folder(folder) : texts.browser;
+  }
+
   async function folderBytes(handle) {
     let total = 0;
     for await (const child of handle.values()) {
@@ -32,6 +48,11 @@
     return value;
   }
 
+  async function listShelfDetails() {
+    const shelves = await request('GET', '/_demo/shelves');
+    return shelves.map(({ folder, ...details }) => ({ ...details, path: locationOf(folder) }));
+  }
+
   const folderPicker = typeof window.showDirectoryPicker === 'function' && typeof indexedDB !== 'undefined';
   let pick = null;
 
@@ -39,9 +60,9 @@
     shelves: {
       browserStorage: true,
       previewShelfID: (name) => request('GET', `/_demo/shelves/preview?name=${encodeURIComponent(name)}`),
-      listShelfDetails: () => request('GET', '/_demo/shelves'),
+      listShelfDetails,
       async getShelfDetails(id) {
-        const found = (await request('GET', '/_demo/shelves')).find((d) => d.id === id);
+        const found = (await listShelfDetails()).find((d) => d.id === id);
         if (!found) throw new Error(`No shelf "${id}".`);
         return found;
       },
