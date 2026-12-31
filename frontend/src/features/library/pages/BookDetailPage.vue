@@ -211,7 +211,7 @@
                     <span aria-hidden="true">···</span>
                   </DropdownMenuTrigger>
                   <DropdownMenuPortal>
-                    <DropdownMenuContent class="reka-menu detail-actions-menu" align="end" :side-offset="6">
+                    <DropdownMenuContent class="reka-menu detail-actions-menu" align="end" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
                       <DropdownMenuItem
                         v-if="!readOnly"
                         class="reka-menu-item"
@@ -347,6 +347,7 @@ import { useI18n } from '@/i18n';
 import { isBookNsfw, type Book } from '@/types/book';
 import { isReadableFormat } from '@/types/source';
 import { resolveReadingFormat } from '@/utils/bookFormat';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const route = useRoute();
 const router = useRouter();

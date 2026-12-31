@@ -31,7 +31,7 @@
             </DropdownMenuTrigger>
 
             <DropdownMenuPortal>
-              <DropdownMenuContent class="reka-menu view-mode-menu" align="end" :side-offset="6">
+              <DropdownMenuContent class="reka-menu view-mode-menu" align="end" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
                 <DropdownMenuRadioGroup :model-value="viewMode" @update:model-value="onViewModeSelect">
                   <DropdownMenuRadioItem
                     v-for="option in viewModeOptions"
@@ -191,6 +191,7 @@ import {
   type BooksViewMode
 } from '@/utils/booksViewMode';
 import { useI18n } from '@/i18n';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const props = withDefaults(defineProps<{
   title: string;

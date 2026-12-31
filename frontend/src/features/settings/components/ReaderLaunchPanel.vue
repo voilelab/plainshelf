@@ -11,7 +11,7 @@
           <SelectValue>{{ currentLabel }}</SelectValue>
         </SelectTrigger>
         <SelectPortal>
-          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6">
+          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
             <SelectViewport>
               <SelectItem class="reka-menu-item" value="new-reader">
                 <SelectItemText>{{ t('settings.readerLaunch.newReader') }}</SelectItemText>
@@ -42,6 +42,7 @@ import {
 } from 'reka-ui';
 import type { ReaderLaunchMode } from '@/composables/useReaderLaunchPreference';
 import { useI18n } from '@/i18n';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const props = defineProps<{
   value: ReaderLaunchMode;

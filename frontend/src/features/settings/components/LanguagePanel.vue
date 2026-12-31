@@ -11,7 +11,7 @@
           <SelectValue>{{ currentLabel }}</SelectValue>
         </SelectTrigger>
         <SelectPortal>
-          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6">
+          <SelectContent class="reka-menu" position="popper" align="end" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
             <SelectViewport>
               <SelectItem
                 v-for="lang in supportedLocales"
@@ -43,6 +43,7 @@ import {
   type AcceptableValue
 } from 'reka-ui';
 import { useI18n } from '@/i18n';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const { locale, setLocale, supportedLocales, t } = useI18n();
 

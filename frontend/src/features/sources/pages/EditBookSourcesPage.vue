@@ -913,6 +913,31 @@ watch(
     flex-direction: column;
   }
 
+  .source-editor-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-padding-inline: 12px 96px;
+    scrollbar-width: none;
+  }
+
+  .source-editor-toolbar > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .source-editor-toolbar > :nth-last-child(2) {
+    margin-right: 16px;
+  }
+
+  .find-toggle {
+    box-shadow:
+      8px 0 0 12px var(--surface),
+      -8px 0 8px 8px var(--surface);
+    margin-left: auto;
+    position: sticky;
+    right: 0;
+  }
+
   .mobile-pane-tabs {
     display: flex;
     border-bottom: 1px solid var(--border);

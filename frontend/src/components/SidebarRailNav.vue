@@ -13,7 +13,7 @@
           </RouterLink>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" side="right" :side-offset="8">
+          <TooltipContent class="reka-tooltip" side="right" :side-offset="8" :collision-padding="SAFE_AREA_PADDING">
             {{ item.label }}
           </TooltipContent>
         </TooltipPortal>
@@ -27,6 +27,7 @@ import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTri
 import SidebarNavIcon from '@/components/SidebarNavIcon.vue';
 import type { SidebarNavIconName } from '@/types/sidebarNavIcon';
 import { useI18n } from '@/i18n';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 export interface SidebarRailItem {
   to: string;

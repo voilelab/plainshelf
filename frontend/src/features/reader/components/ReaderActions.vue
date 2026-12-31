@@ -17,7 +17,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
             {{ t('reader.decreaseFontSize') }}
           </TooltipContent>
         </TooltipPortal>
@@ -35,7 +35,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
             {{ t('reader.increaseFontSize') }}
           </TooltipContent>
         </TooltipPortal>
@@ -52,7 +52,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
             {{ t('reader.chooseFont') }}
           </TooltipContent>
         </TooltipPortal>
@@ -70,7 +70,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
             {{ t('reader.showChapters') }}
           </TooltipContent>
         </TooltipPortal>
@@ -88,7 +88,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
             {{ t('reader.search.open') }}
           </TooltipContent>
         </TooltipPortal>
@@ -105,7 +105,7 @@
           </ToolbarButton>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6">
+          <TooltipContent class="reka-tooltip" side="bottom" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
             {{ t('reader.showBookDetail') }}
           </TooltipContent>
         </TooltipPortal>
@@ -127,6 +127,7 @@ import {
 } from 'reka-ui';
 import Icon from '@/components/Icon.vue';
 import { useI18n } from '@/i18n';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 defineProps<{
   isAtMinFontSize: boolean;
