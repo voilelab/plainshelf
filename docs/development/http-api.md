@@ -36,10 +36,10 @@ overwritten.
 
 | Route | Effect |
 |---|---|
-| `PUT …/pages` with `{"pages": [...], "md5_hash": "..."}` | Replaces the list; reorders, appends unlisted images, drops missing pages |
-| `POST …/pages?position=N&md5_hash=...` with the image as the body | Stores one image under a random name and inserts it at index `N` |
-| `DELETE …/pages/{name}?md5_hash=...` | Removes the name from the list and deletes its image; also removes a missing page or deletes an unlisted image |
-| `PUT …/page-direction` with `{"page_direction": "rtl"}` | Rewrites `meta.json` only |
+| `PUT …/sources/{source_id}/pages` with `{"pages": [...], "md5_hash": "..."}` | Replaces the list; reorders, appends unlisted images, drops missing pages |
+| `POST …/sources/{source_id}/pages?position=N&md5_hash=...` with the image as the body | Stores one image under a random name and inserts it at index `N` |
+| `DELETE …/sources/{source_id}/pages/{name}?md5_hash=...` | Removes the name from the list and deletes its image; also removes a missing page or deletes an unlisted image |
+| `PUT …/sources/{source_id}/page-direction` with `{"page_direction": "rtl"}` | Rewrites `meta.json` only |
 
 Each returns the new reading. An added image has the same size and pixel limits as
 in a [CBZ import](../importing/cbz.md#limits). Only JPEG, PNG, GIF and WebP are
