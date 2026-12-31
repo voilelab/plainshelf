@@ -175,8 +175,8 @@ removed on success or failure.
 
 A large import needs free space in the system temporary directory of about
 twice the archive's size; [Importing a large
-book](../concepts/shelf-cache-and-io.md#importing-a-large-book) has the measured
-memory, disk and timeout behavior.
+book](../concepts/shelf-cache-and-io.md#importing-a-large-book) explains
+the memory, disk and timeout behavior.
 
 CBR, CB7 and CBT archives are
 [only kept](index.md#files-that-are-only-kept), not unpacked. To read
