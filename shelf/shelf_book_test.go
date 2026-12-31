@@ -378,3 +378,69 @@ func TestSymbolTitlesSurviveRescan(t *testing.T) {
 		})
 	}
 }
+
+func TestLongTitlesSurviveRescan(t *testing.T) {
+	tmpLib := path.Join(t.TempDir(), "shelf_test")
+	s := newTestShelf(t, &ShelfConf{LibRoot: tmpLib})
+	folder := FolderPath{"long"}
+
+	titles := map[string]string{}
+	for _, base := range []string{strings.Repeat("書", 90), strings.Repeat("a", 260)} {
+		for _, title := range []string{base + "上", base + "下"} {
+			book, err := s.NewBook(folder, title)
+			if err != nil {
+				t.Fatalf("NewBook(%q): %v", title, err)
+			}
+			titles[book.ID()] = title
+		}
+	}
+
+	if _, err := s.RescanUnthrottled(); err != nil {
+		t.Fatalf("RescanUnthrottled: %v", err)
+	}
+	for id, title := range titles {
+		book, err := s.GetBook(id)
+		if err != nil {
+			t.Fatalf("GetBook(%q) after rescan: %v", title, err)
+		}
+		if got := book.GetMeta().Title; got != title {
+			t.Errorf("title = %q, want %q", got, title)
+		}
+	}
+	if found := bookPkgEntries(t, path.Join(tmpLib, booksFolder, "long")); len(found) != len(titles) {
+		t.Errorf("book folders = %v, want %d", found, len(titles))
+	}
+}
+
+func TestLongTitleMoveAndRestore(t *testing.T) {
+	tmpLib := path.Join(t.TempDir(), "shelf_test")
+	s := newTestShelf(t, &ShelfConf{LibRoot: tmpLib})
+	title := strings.Repeat("書", 90)
+	target := FolderPath{"target"}
+
+	newBook := func(folder FolderPath) string {
+		t.Helper()
+		book, err := s.NewBook(folder, title)
+		if err != nil {
+			t.Fatalf("NewBook: %v", err)
+		}
+		return book.ID()
+	}
+
+	restored := newBook(target)
+	if err := s.MoveBookToTrash(restored); err != nil {
+		t.Fatalf("MoveBookToTrash: %v", err)
+	}
+	newBook(target)
+	moved := newBook(FolderPath{"other"})
+	if _, err := s.MoveBook(moved, target); err != nil {
+		t.Fatalf("MoveBook onto a taken long name: %v", err)
+	}
+	if err := s.RestoreTrashedBook(restored); err != nil {
+		t.Fatalf("RestoreTrashedBook onto a taken long name: %v", err)
+	}
+
+	if found := bookPkgEntries(t, path.Join(tmpLib, booksFolder, "target")); len(found) != 3 {
+		t.Errorf("book folders = %v, want 3", found)
+	}
+}
