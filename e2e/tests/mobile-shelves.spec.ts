@@ -22,6 +22,20 @@ test('starts without a shelf, then keeps several and switches between them', asy
   await page.getByRole('button', { name: 'Add a shelf' }).click();
   await expect(page.getByRole('heading', { name: 'Add a shelf' })).toBeVisible();
   await expect(page.locator('.mobile-tab.active')).toHaveText('Settings');
+
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.getByRole('button', { name: /^PlainShelf server/ }).click();
+  const tabBar = page.locator('.mobile-tab-bar');
+  const serverUrl = page.locator('input[type="url"]');
+  await serverUrl.click();
+  await expect(tabBar).toBeVisible();
+  const fieldBottom = (await serverUrl.boundingBox())!.y + (await serverUrl.boundingBox())!.height;
+  await page.setViewportSize({ width: 390, height: Math.round(fieldBottom + 10) });
+  await expect(tabBar).toHaveCount(0);
+  await expect(serverUrl).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 390, height: 780 });
+  await expect(tabBar).toBeVisible();
+
   await page.getByRole('link', { name: 'Back' }).click();
   await expect(page).toHaveURL(new RegExp(`/settings\\?.*${MOBILE_PREVIEW_QUERY}`));
   await expect(page.locator('.mobile-shelves-empty')).toBeVisible();
