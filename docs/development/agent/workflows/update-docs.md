@@ -52,4 +52,8 @@ it instead of maintaining a second copy.
 - Keep one canonical procedure; cross-link related pages.
 - Use relative links within repository Markdown.
 - Distinguish local development defaults from production guidance.
+- Leave out data that goes stale: dated measurements, benchmark results, test and
+  component counts, and tested version lists. State the limit, the rule or the
+  reason instead, and name the test or command that gives the current value. A
+  measurement behind a change belongs in its pull request.
 - Omit internal refactors unless they change a user or contributor workflow.

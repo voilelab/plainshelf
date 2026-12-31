@@ -125,9 +125,6 @@ pCloud shelf included, and `shelf/testdata/conformance/` pins what it reads. A
 change to how a shelf is read belongs in that dataset; the dataset's own README
 explains the contract.
 
-See the [mutation testing pilot results](mutation-testing.md) for the historical
-reader and Markdown measurements.
-
 Dependency vulnerability scanning is CI-only and not in the table either.
 `.github/workflows/vulncheck.yml` runs `govulncheck ./...` in each of the three
 Go modules under both `GOOS=linux` and `GOOS=darwin`, all on a Linux runner. The

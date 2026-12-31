@@ -229,12 +229,11 @@ Read the relevant section before working in that area. Add entries according to
   held the directory after half a second, not this race.
   (`e2e/tests/support/server.ts`)
 - **A green pull request is not a green E2E suite:** `ci.yml` runs `--grep
-  @smoke` (13 of 37 cases) and `nightly.yml` runs the rest on `main`. A change
+  @smoke` and `nightly.yml` runs the rest on `main`. A change
   outside the smoke set is unproven until `just test-e2e` runs locally or the
   night after it merges reports; a nightly failure opens one issue rather than
-  landing on whoever pushes next. The whole suite took 1m21s wall clock in the
-  cloud container (2 workers, measured 2026-09-04), plus about 30s of install
-  and server build, so run it rather than waiting on the nightly.
+  landing on whoever pushes next. The whole suite takes only a few
+  minutes in the cloud container, so run it rather than waiting on the nightly.
   (`docs/development/testing-levels.md`)
 - **E2E server ports are per worker, not per kernel:** `getFreePort()` takes a
   port from a band derived from `TEST_PARALLEL_INDEX` instead of asking for
