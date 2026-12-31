@@ -1,6 +1,6 @@
 # Similarity fingerprints
 
-The [Similar Books](../finding-similar-books.md) page compares books by a
+The [Similar Books](../guide/finding-similar-books.md) page compares books by a
 fingerprint of each source's normalized text. This page records how that
 fingerprint is built, compared and cached. The code is in `internal/sketch`.
 The [page hash cache](#page-hash-cache) behind comic duplicate detection is

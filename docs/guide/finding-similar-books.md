@@ -132,7 +132,7 @@ PlainShelf does not spend that on its own.
 
 The fingerprints are stored in `app/fingerprint-cache.json`. It is rebuildable
 runtime state, safe to delete, and shared cleanly between machines — see
-[the fingerprint cache in the data model](concepts/data-model.md#app). A
+[the fingerprint cache in the data model](../concepts/data-model.md#app). A
 read-only shelf cannot build fingerprints; it can still compare whatever it
 already has.
 
@@ -178,7 +178,7 @@ shelf on another.
 You do not need this section to use the page. It records the settings the
 comparison uses, in one place, so that **if any of them ever change, this is the
 paragraph to update** (along with the cache-invalidation note in
-[Fingerprint cache](concepts/similarity-fingerprints.md#fingerprint-cache),
+[Fingerprint cache](../concepts/similarity-fingerprints.md#fingerprint-cache),
 since changing any of these discards and rebuilds the fingerprint cache).
 
 Before two texts are compared they are **normalized** to the characters that
@@ -205,4 +205,4 @@ text at least **95%** contained in the other.
 This page describes what the feature does, not the mathematics behind the
 fingerprints (the MinHash sketch, containment estimation, and shingle hashing).
 Those are described in
-[Similarity fingerprints](concepts/similarity-fingerprints.md).
+[Similarity fingerprints](../concepts/similarity-fingerprints.md).

@@ -34,7 +34,7 @@ and content in cleartext. This decision adds no TLS, login, write access or
 trusted devices.
 
 The operational contract is documented in
-[Share shelves on your local network](../../configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app):
+[Share from the desktop app](../../guide/sharing-shelves.md#share-from-the-desktop-app):
 sharing starts disabled with no selected shelves; an enabled share binds one
 local LAN IPv4 address (never `0.0.0.0`), defaults to port `20001`, and exposes
 only the selected local shelves. The settings page reports errors and shows

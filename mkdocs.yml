@@ -14,6 +14,18 @@ theme:
     - navigation.top
     - content.code.copy
 
+plugins:
+  - search
+  - redirects:
+      redirect_maps:
+        epub-import.md: importing/epub.md
+        fb2-import.md: importing/fb2.md
+        cbz-import.md: importing/cbz.md
+        pdf-import.md: importing/pdf.md
+        library-and-reader.md: guide/library-and-reader.md
+        finding-similar-books.md: guide/finding-similar-books.md
+        android-app.md: guide/android-app.md
+
 markdown_extensions:
   - admonition
   - pymdownx.highlight:
@@ -35,13 +47,16 @@ nav:
       - Installation: installation.md
       - Getting started: getting-started.md
   - Using PlainShelf:
-      - EPUB import: epub-import.md
-      - FB2 import: fb2-import.md
-      - CBZ import: cbz-import.md
-      - PDF import: pdf-import.md
-      - Library and reader: library-and-reader.md
-      - Finding similar books: finding-similar-books.md
-      - Android app: android-app.md
+      - Importing books:
+          - Formats at a glance: importing/index.md
+          - EPUB import: importing/epub.md
+          - FB2 import: importing/fb2.md
+          - CBZ import: importing/cbz.md
+          - PDF import: importing/pdf.md
+      - Library and reader: guide/library-and-reader.md
+      - Finding similar books: guide/finding-similar-books.md
+      - Share shelves between devices: guide/sharing-shelves.md
+      - Android app: guide/android-app.md
   - Shelves and configuration:
       - Local shelf file source: configuring-local-shelf.md
       - SMB shelf file source: configuring-smb-shelf.md

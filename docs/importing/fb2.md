@@ -20,12 +20,12 @@ file declares, such as `windows-1251`, is followed.
 
 Table layout, styles and links, including the jump from a note number to its
 note, are not reproduced. Illustrations that are not JPEG, PNG, GIF or WebP, or
-that exceed the [EPUB illustration limits](epub-import.md#illustrations), are
+that exceed the [EPUB illustration limits](epub.md#illustrations), are
 dropped and counted in the **Import note** on the book page.
 
 ## Choosing the layout
 
-FB2 follows the [default EPUB layout](epub-import.md#setting-the-default), and
+FB2 follows the [default EPUB layout](epub.md#setting-the-default), and
 **Advanced** in the import dialog changes it for one batch. There are no comic
 pages for FB2: when they are the default, FB2 is converted to Markdown. Plain text
 has no chapter navigation, bold, italic or illustrations.

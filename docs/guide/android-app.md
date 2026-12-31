@@ -83,7 +83,7 @@ servers, a couple of pCloud folders and local shelves at once:
 | PlainShelf server | A server you run, reachable over the network | Its URL, which shelf on it, and an access token only when the server sets `protect_read` |
 | pCloud | A shelf folder in your pCloud account | Your own pCloud app key, the region learned during authorization, and the folder path |
 | Local shelf | The app's own private storage | Its name and the embedded server's shelf id |
-| Other device | Another PlainShelf's [LAN share](#share-local-shelves-on-the-local-network), or any WebDAV server such as a NAS | The source kind, the shelf folder's URL and, for WebDAV, the account; the token or password is kept in Keystore-backed storage |
+| Other device | Another PlainShelf's [LAN share](sharing-shelves.md), or any WebDAV server such as a NAS | The source kind, the shelf folder's URL and, for WebDAV, the account; the token or password is kept in Keystore-backed storage |
 
 One entry is one shelf. Two shelves on the same server are two entries, added
 the same way. Access tokens are kept in Android Keystore-backed storage, one per
@@ -105,7 +105,7 @@ pCloud through an rclone mount is no help to the phone.
 client does when it has none. Every page except Settings says no shelf is
 selected and links to **Settings → Shelves**. When the entry in use lacks its
 token or part of its settings, the notice links to that entry's editor instead,
-or to [Reconnect](#reconnect-after-the-token-or-address-changed) for another PlainShelf's
+or to [Reconnect](sharing-shelves.md#reconnect-after-the-token-or-address-changed) for another PlainShelf's
 share.
 
 **Switching shelves.** Exactly one entry is in use at a time. Pick another from
@@ -140,9 +140,9 @@ so plain-HTTP API requests do not require adding the app origin to
 `allowed_origins`. A server URL with a host name rather than an IP address, such
 as `http://nas.local:20000`, does need that name in the server's
 `allowed_origins`, or every request gets `421`; see [DNS rebinding and the
-`Host` check](deployment-and-threat-model.md#dns-rebinding-and-the-host-check).
+`Host` check](../deployment-and-threat-model.md#dns-rebinding-and-the-host-check).
 See
-[what `local_token` protects](deployment-and-threat-model.md#exactly-which-requests-need-the-token)
+[what `local_token` protects](../deployment-and-threat-model.md#exactly-which-requests-need-the-token)
 for the full list of what the token gates.
 
 ## Read a shelf from pCloud
@@ -154,7 +154,7 @@ for the full list of what the token gates.
 For a pCloud shelf the app talks to pCloud directly; no PlainShelf server on
 another machine is involved. It reads the folder through the same shelf engine
 the server uses, built into the app, so it reads the on-disk shelf layout the
-server writes (see the [data model](concepts/data-model.md)), and the folder
+server writes (see the [data model](../concepts/data-model.md)), and the folder
 you point it at must be a shelf directory, the one containing `books/`. The
 pCloud token stays in the Keystore: the app's native code hands it to the
 engine, and it never passes through the web view. Which books count as adult
@@ -244,7 +244,7 @@ about once an hour while it is in use. If the phone should see a change now,
 either press **Settings → Shelves → Advanced settings → Mobile book cache →
 Update now** on that machine, or use **Update book list** on the phone, which skips the file and
 reads the shelf itself. See
-[The exported book cache](concepts/exported-book-cache.md).
+[The exported book cache](../concepts/exported-book-cache.md).
 
 A shelf kept on pCloud with no PlainShelf server anywhere has no such file, and
 the app reads the shelf as described above.
@@ -273,35 +273,11 @@ and never written back.
 
 ## Read a shelf from another device
 
-**Another device** reads a shelf over WebDAV through the embedded Go server, with
-no server of your own: another PlainShelf's LAN share (the desktop app's, the
-server's [`dav_export`](reference/configuration.md#dav_export), or another
-phone's), or a WebDAV server holding a shelf directory.
-
-1. Pick **Another PlainShelf** or **WebDAV**, and enter the URL of the shelf
-   folder, the one that holds `books/`. A LAN share shows it as
-   `http://<address>:20001/dav/<shelf id>/`.
-   With **Another PlainShelf** on a new shelf, the form also lists PlainShelf
-   shares it finds on the same Wi-Fi over mDNS (`_webdav._tcp` with
-   `app=plainshelf`), from the desktop app or another phone. Choosing one fills
-   `http://<address>:<port>/dav/`; add the shelf ID the sharing device shows.
-   The search runs only while the form is open. Some networks stop devices
-   finding each other, for example with client isolation or blocked
-   multicast; the form then says nothing was found, and the address can be
-   typed or the share scanned or pasted as before.
-2. Enter the token (another PlainShelf) or, for WebDAV, the account and its
-   password or token if the server asks for one.
-3. The form checks the shelf once the address and token are filled in and
-   shows how many books it found; **Add shelf** checks again if needed and saves
-   nothing if the check fails. A refused token says so (`SOURCE_UNAUTHORIZED`);
-   an address that cannot be reached says it cannot connect
-   (`SOURCE_UNAVAILABLE`).
-
-The secret is stored in Keystore-backed storage under
-`plainshelf.mobile.secret.<entry id>`, the same key a pCloud token uses. Go reads
-it through the `host:<entry id>` credential reference, so it never crosses the
-JavaScript bridge after setup. The shelf opens read-only, and its books can be
-downloaded for offline reading like a pCloud shelf's.
+**Another device** reads a shelf that another PlainShelf shares on your network,
+or a shelf folder on a WebDAV server, with no server of your own. It opens
+read-only, and its books can be downloaded for offline reading. To scan, paste or
+type in a share, and to reconnect one whose token or address changed, see
+[Share shelves between devices](sharing-shelves.md#add-a-shared-shelf-on-android).
 
 ## Local shelves
 
@@ -316,12 +292,12 @@ every other shelf.
 A local shelf is deleted with the app, and removing it from the shelf list
 deletes its books. **Export** on the shelf saves it as a zip through the system
 file picker, and **Import from zip** makes a new local shelf from one; see
-[Backup and restore](backup-and-restore.md#android-local-shelf).
+[Backup and restore](../backup-and-restore.md#android-local-shelf).
 
 ### Uninstalling
 
 Local shelves are stored in the app's private files directory (see
-[How local shelves are wired](development/android.md#how-local-shelves-are-wired)),
+[How local shelves are wired](../development/android.md#how-local-shelves-are-wired)),
 which Android deletes on uninstall. The app guards against that in these ways, and syncs nothing automatically:
 
 - The manifest sets `android:hasFragileUserData="true"`, so on Android 10 and
@@ -355,127 +331,6 @@ first-launch offer or from **Import from zip** later.
 
 ## Share local shelves on the local network
 
-**Settings → Shelves → Share on local network** lets another device on the same
-Wi-Fi read the local shelves you tick, read-only, without exporting a zip first.
-It is a temporary share, not a server:
-
-- Off by default, and off means the app opens no network port. Nothing is
-  ticked until you tick it, and nothing is remembered across a restart except
-  the token.
-- **Start sharing** binds the phone's Wi-Fi (or Ethernet) IPv4 address on port
-  `20001` and shows the address (`http://<phone IP>:20001/dav/`, one shelf per
-  `/dav/<shelf id>/`) and the token every request must carry. It is the same
-  read-only WebDAV export as the server's
-  [`dav_export`](reference/configuration.md#dav_export) and the desktop's
-  [share](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app):
-  a request without the token is `401`, and any write is `405`. Reach it by
-  address: a request naming the phone by a host name, its `.local` name
-  included, is `421`.
-- The panel shows the same [v1 QR payload](configuring-local-shelf.md#the-qr-code)
-  as the desktop: the root URL, token, and each selected shelf's ID, name and
-  URL. Selection, address and token changes refresh the QR. Stopping sharing
-  removes the address, token and QR from the panel. If the payload exceeds QR
-  capacity, the panel explains why and keeps the address and token available;
-  share fewer shelves or enter their connection details manually. The token is
-  covered until you tap it; the QR still contains it.
-- While it runs a notification shows the address and a **Stop** button, and the
-  share is announced over mDNS as `_webdav._tcp` with `app=plainshelf` and
-  `path=/dav/`.
-- It stops by itself, with a notification saying why, after 30 minutes without
-  a read the token admitted, or when the Wi-Fi network changes or drops. A
-  request without the token does not keep it open.
-- The token is `<files dir>/local-shelves/lan_share.token`, excluded from
-  Android backup; it stays the same between shares, so a device that saved it
-  keeps working. **Replace token** saves a new token and immediately updates the
-  panel and QR. The old token's next request returns `401`; devices must obtain
-  the new token. Stopping and restarting sharing keeps the replacement token.
-- Off a Wi-Fi or Ethernet network, for example on mobile data or as a hotspot,
-  it does not start.
-
-The export is plain HTTP, so share only on a network you trust; see
-[the threat model](deployment-and-threat-model.md#the-read-only-webdav-export).
-
-## Scan or paste a LAN share
-
-On **Add a shelf**, choose **Scan or paste a LAN share to add them all** below
-the source list, then either:
-
-- tap **Scan a LAN share QR code**, allow camera access, and scan the desktop
-  publisher's QR code; or
-- on a phone without a camera, click **Copy share text** on the desktop's
-  [share panel](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app),
-  send the text to the phone (a message to yourself, email, Nearby Share),
-  paste it into the box, and tap **Preview shelves**; or
-- on a phone without a camera, press **Pair a new device** on the desktop's
-  share panel, then under **Or pair with a code** choose the share from the
-  list found on the network, or type its address (`192.168.1.20:20001`; the
-  port defaults to `20001`), type the six-digit code the desktop shows, and
-  tap **Pair**. The app's Go code sends the code to the desktop over plain
-  HTTP, not the WebView, and receives the same payload as the QR code. A
-  wrong code says so; five wrong codes void it on the desktop. A code that
-  expired, was used or was voided answers that nothing is waiting: press
-  **Pair a new device** again. The code box empties after every attempt.
-
-Check the listed names and URLs, then confirm **Import shelves**. The pasted
-text holds the token, so delete the message you sent it in afterwards. Previewing a scan or pasted text makes no network request
-(except when [reconnecting at a new address](#reconnect-after-the-token-or-address-changed)),
-and no preview saves credentials. Each confirmed shelf is checked through `LocalShelf.checkSource`
-before becoming a read-only `plainshelf` entry. The scan, paste and
-pairing inputs step aside for the preview and the results, and return when a
-shelf failed. Results stay visible until you
-choose **Open imported shelf** or scan again. Failed sources are not saved;
-scan or paste and confirm again to retry them. The preview marks each shelf as new or
-as replacing a token: a PlainShelf URL already in the list (ignoring trailing
-slashes) keeps its name and downloads and gets the new token, but only after
-that token passes the check. **Open imported shelf** opens the last successful one. Names can repeat; device-local IDs
-are freshly generated.
-
-Cancelling scanning or the preview stores nothing. An unavailable scanner,
-missing camera permission, or scan failure leaves pasting and manual URL/token
-setup available. Invalid JSON, unsupported versions, missing fields and unsafe URLs
-are rejected as a whole by the same `internal/lanshare` parser used by desktop.
-Pasted text leaves the box once previewed, and the payload is discarded on
-cancel, import or leaving the form.
-Imported tokens go only through the existing SecureStorage/Android Keystore
-path, separately from the entry metadata in Preferences; they are not put into
-URLs, logs or `shelves.json`.
-
-### Reconnect after the token or address changed
-
-**Replace token** on the sharing device, or reinstalling it without its data,
-makes the phone's saved token stop working. Restarting the desktop app does not.
-The phone then says the device refused the token, above the last saved book
-list, with a **Reconnect** button; the same button is on each such shelf in
-**Settings → Shelves**.
-
-Reconnect offers the same scan, paste and pairing code as above, with the
-saved address filled in. It updates every saved shelf that share lists, adds
-none, and keeps a shelf's old token when the new one fails the check. A WebDAV
-source has no pairing, so its button opens the editor.
-
-When the share is at a different address, for example because the computer got a
-new IP address, Reconnect looks for the shelf ID in the share and decides
-whether it is the same shelf:
-
-| Situation | What the app does |
-|---|---|
-| The token and shelf ID match the saved ones | Treats it as the same share; you confirm the new address. |
-| The token differs, and at least half of the books last seen are at the new address | Shows how many match; you decide. |
-| The token differs, and fewer match | Treats it as another shelf that happens to have the same ID, and changes nothing. Add it as a new shelf. |
-| The token differs, and there is no saved book list or the shelf has no books | Says why it cannot tell; you decide. |
-
-A shelf copied whole to another computer has the same book IDs, so the app
-cannot tell the copy from the original. To compare, the app contacts the new
-address with the token from the share, never with the saved one.
-
-**Update address** first checks the new address, then changes the saved address
-and token and keeps the shelf's name, downloaded books, reading positions,
-history and statistics. Reading data already kept for the new address is merged:
-each book keeps its later position, and reading time on the same day adds up.
-Entries for the same address share their downloads and move together; reconnect the computer's other
-shelves one by one. If any step fails or the app is closed midway, the shelf
-keeps its old address and downloads. The app also changes nothing when the device
-already has downloaded books for the new address: open that shelf, or remove its
-downloads and try again. If the address is saved but the reading data cannot be
-moved, the next app start retries. Editing a shelf's URL by hand moves neither
-downloads nor reading data.
+Another device on the same Wi-Fi can read this phone's local shelves without an
+exported zip; see
+[Share from an Android phone](sharing-shelves.md#share-from-an-android-phone).

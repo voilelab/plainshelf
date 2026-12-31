@@ -13,7 +13,7 @@ The demo is rebuilt with every release, so it matches the latest
 ## What you can do
 
 The demo starts with an empty shelf named **Demo Shelf**. You can import TXT,
-Markdown and EPUB files ([EPUB import](epub-import.md)), read them, sort them
+Markdown and EPUB files ([EPUB import](importing/epub.md)), read them, sort them
 into folders, and use the trash, just as with the server.
 
 A **Demo** bar in the corner adds two buttons that the regular app does not
