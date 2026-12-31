@@ -50,6 +50,13 @@ VITE_USE_MOCK_API=true npm --prefix frontend run dev
 
 Vite serves the UI at <http://localhost:5173>.
 
+Mock data is development-only. Put it behind `if (USE_MOCK_API)`, a constant
+from `src/api/client.ts` that is `false` in a production build, so the bundler
+drops the branch and everything only it uses. After a build,
+`npm --prefix frontend run check-mock-content` fails if mock data reached
+`frontend/dist`. A new mock needs a distinctive string in that script's
+`MARKERS` list.
+
 ### Design catalog
 
 Open `/?design-catalog=1` on any running frontend to see the color tokens, font
@@ -104,7 +111,8 @@ build.
 Run the narrowest relevant check while iterating, then run the full check for
 every area changed before opening a pull request.
 
-Continuous integration adds three frontend gates to that list:
+Continuous integration adds four frontend gates to that list:
+`npm --prefix frontend run check-mock-content`,
 `npm --prefix frontend run check-boundaries`,
 `npm --prefix frontend run check-exports`, and
 `npm --prefix frontend run check-licenses`. The export check fails on an `export`

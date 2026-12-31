@@ -1,4 +1,4 @@
-import { buildShelfApiPath, fetchJson, isMockApiMode } from './client';
+import { buildShelfApiPath, fetchJson, USE_MOCK_API } from './client';
 import { delay } from './mocks/latency';
 
 type SkipRule = 'hidden' | 'default' | 'shelf_json';
@@ -49,7 +49,7 @@ function toReport(raw: unknown): SkippedDirsReport {
 }
 
 export async function getSkippedDirs(shelfID?: string): Promise<SkippedDirsReport> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(structuredClone(MOCK_REPORT));
   }
   return toReport(await fetchJson<unknown>(buildShelfApiPath('/skipped-dirs', shelfID), undefined, { timeoutMs: 120_000 }));

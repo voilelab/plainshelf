@@ -1,4 +1,4 @@
-import { buildShelfApiPath, fetchJson, isMockApiMode } from './client';
+import { buildShelfApiPath, fetchJson, USE_MOCK_API } from './client';
 import { delay } from './mocks/latency';
 
 export interface IgnoredDir {
@@ -59,7 +59,7 @@ function toState(raw: unknown): IgnoredDirsState {
 }
 
 export async function getIgnoredDirs(shelfID?: string): Promise<IgnoredDirsState> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(mockState());
   }
   return toState(await fetchJson<unknown>(buildShelfApiPath('/ignored-dirs', shelfID)));
@@ -70,7 +70,7 @@ async function putIgnoredDirs(
   version: string,
   shelfID?: string
 ): Promise<IgnoredDirsState> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     mockOwnList = ignored_dirs ? ignored_dirs.map((dir) => ({ ...dir })) : null;
     mockVersion += 1;
     return delay(mockState());
