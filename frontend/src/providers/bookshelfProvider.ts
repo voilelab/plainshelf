@@ -102,6 +102,14 @@ export interface BookshelfWriter {
     mode: BookTransferMode,
     options?: FolderChangeOptions
   ): Promise<string>;
+
+  createFolder(folderPath: string): Promise<void>;
+  renameFolder(folderPath: string, nextName: string, options?: FolderChangeOptions): Promise<void>;
+  moveFolder(folderPath: string, targetFolder: string, options?: FolderChangeOptions): Promise<void>;
+  deleteFolder(folderPath: string): Promise<void>;
+  setFolderIcon(folderPath: string, icon: string, version: string): Promise<void>;
+  setFolderSortKey(folderPath: string, sortKey: number, version: string, shelfID: string): Promise<void>;
+
   importBook(payload: BookCreateRequest): Promise<Book>;
   uploadBookCover(bookId: string, file: File): Promise<void>;
   uploadBookCoverBlob(bookId: string, blob: Blob): Promise<void>;

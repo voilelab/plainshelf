@@ -27,6 +27,8 @@
       :can-open-folder="canOpenFolder"
       :can-transfer-folder="canTransferFolder"
       :folder-meta="folderMeta"
+      :saving-order="savingFolderOrder"
+      :order-error="folderOrderError"
       @select="onSelectFolder"
       @create-folder="openCreateFolderModal"
       @move-book="onMoveBook"
@@ -35,6 +37,7 @@
       @open-folder="onOpenFolder"
       @transfer-folder="requestTransferFolder"
       @move-folder="onMoveFolder"
+      @reorder-folder="onReorderFolder"
       @change-icon="requestChangeFolderIcon"
     />
     <p v-if="moveBookError" class="sidebar-error" role="alert">
@@ -84,6 +87,9 @@ const {
   openCreateFolderModal,
   onMoveBook,
   onMoveFolder,
+  savingFolderOrder,
+  folderOrderError,
+  onReorderFolder,
   onOpenFolder,
   requestRenameFolder,
   requestDeleteFolder,

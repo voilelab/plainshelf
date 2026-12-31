@@ -5,18 +5,9 @@ import { mount } from '../../testing/mount';
 import { setLocale } from '@/i18n';
 import FolderTree from './FolderTree.vue';
 
-const metadataError = ref('');
-const mocks = vi.hoisted(() => ({ save: vi.fn(), reload: vi.fn() }));
-vi.mock('@/api/folders', () => ({ setFolderSortKey: mocks.save }));
+const reorder = vi.fn();
 vi.mock('@/composables/useBookStore', () => ({
   useBookStore: () => ({ books: ref([]) })
-}));
-vi.mock('@/composables/useFolderStore', () => ({
-  useFolderStore: () => ({
-    folderMeta: ref({}), folderMetaError: metadataError,
-    error: ref(''),
-    fetchFolders: mocks.reload
-  })
 }));
 const nodes = [
   { path: 'a', name: 'a', children: [] },
@@ -65,46 +56,43 @@ describe('folder drop zones', () => {
   beforeEach(() => {
     setLocale('en');
     vi.clearAllMocks();
-    metadataError.value = '';
-    mocks.save.mockResolvedValue(undefined);
-    mocks.reload.mockResolvedValue(undefined);
   });
   it('sorts before a sibling dropped on its top edge', async () => {
     const move = vi.fn();
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onMoveFolder: move } });
+    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onReorderFolder: reorder, onMoveFolder: move } });
     drop(host, 'c', 'a', 2);
     await settle();
-    expect(mocks.save.mock.calls).toEqual([
-      ['c', 1024, '', ''],
-      ['a', 2048, '', ''],
-      ['b', 3072, '', '']
-    ]);
+    expect(reorder).toHaveBeenCalledExactlyOnceWith({
+      siblings: ['a', 'b', 'c'], source: 'c', target: 'a', placement: 'before'
+    });
     expect(move).not.toHaveBeenCalled();
   });
   it('sorts after a sibling dropped on its bottom edge', async () => {
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined } });
+    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onReorderFolder: reorder } });
     drop(host, 'a', 'c', ROW_HEIGHT - 2);
     await settle();
-    expect(mocks.save.mock.calls.map((call) => call[0])).toEqual(['b', 'c', 'a']);
+    expect(reorder).toHaveBeenCalledExactlyOnceWith({
+      siblings: ['a', 'b', 'c'], source: 'a', target: 'c', placement: 'after'
+    });
   });
   it('moves into a folder dropped on its middle', async () => {
     const move = vi.fn();
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onMoveFolder: move } });
+    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onReorderFolder: reorder, onMoveFolder: move } });
     drop(host, 'c', 'a', ROW_HEIGHT / 2);
     await settle();
     expect(move).toHaveBeenCalledWith({ folderPath: 'c', targetFolder: 'a' });
-    expect(mocks.save).not.toHaveBeenCalled();
+    expect(reorder).not.toHaveBeenCalled();
   });
   it('moves a non-sibling into the folder even on an edge', async () => {
     const move = vi.fn();
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onMoveFolder: move } });
+    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onReorderFolder: reorder, onMoveFolder: move } });
     drop(host, 'x/b', 'a', 2);
     await settle();
     expect(move).toHaveBeenCalledWith({ folderPath: 'x/b', targetFolder: 'a' });
-    expect(mocks.save).not.toHaveBeenCalled();
+    expect(reorder).not.toHaveBeenCalled();
   });
   it('draws an insertion line only for a sibling drag over an edge', async () => {
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined } });
+    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onReorderFolder: reorder } });
     row(host, 'c').dispatchEvent(dragEvent('dragstart', 'c', 0));
     row(host, 'a').dispatchEvent(dragEvent('dragover', 'c', 2));
     await settle();
@@ -114,36 +102,30 @@ describe('folder drop zones', () => {
     expect(row(host, 'a').classList).toContain('sidebar-drop-target');
     expect(row(host, 'a').classList).not.toContain('drop-before');
   });
-  it('writes nothing for a drop that keeps the order', async () => {
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined } });
-    drop(host, 'a', 'b', 2);
-    await settle();
-    expect(mocks.save).not.toHaveBeenCalled();
-  });
-  it('moves up from the menu and reloads after a partial failure', async () => {
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined } });
-    mocks.save
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new Error('disk full'));
+  it('asks for one step up from the menu', async () => {
+    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onReorderFolder: reorder } });
     await chooseMenuItem(host, 'b', 'Move up');
-    expect(mocks.save.mock.calls.slice(0, 2)).toEqual([
-      ['b', 1024, '', ''],
-      ['a', 2048, '', '']
-    ]);
-    expect(mocks.reload).toHaveBeenCalledOnce();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('Could not save');
+    expect(reorder).toHaveBeenCalledExactlyOnceWith({
+      siblings: ['a', 'b', 'c'], source: 'b', target: 'a', placement: 'before'
+    });
   });
-  it('reports a metadata reload failure after writing', async () => {
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined } });
-    mocks.reload.mockImplementationOnce(async () => { metadataError.value = 'offline'; });
-    await chooseMenuItem(host, 'c', 'Move up');
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('Could not reload');
-  });
-  it('has no sorting menu or writes on read-only shelves', async () => {
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, readOnly: true } });
+  it('ignores a drop while an order is being saved', async () => {
+    const { host } = mount(FolderTree, {
+      props: { nodes, selected: undefined, onReorderFolder: reorder, savingOrder: true }
+    });
     drop(host, 'c', 'a', 2);
     await settle();
-    expect(mocks.save).not.toHaveBeenCalled();
+    expect(reorder).not.toHaveBeenCalled();
+  });
+  it('shows the order error it is given', () => {
+    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, orderError: 'Could not save' } });
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('Could not save');
+  });
+  it('has no sorting menu or writes on read-only shelves', async () => {
+    const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onReorderFolder: reorder, readOnly: true } });
+    drop(host, 'c', 'a', 2);
+    await settle();
+    expect(reorder).not.toHaveBeenCalled();
     row(host, 'b').dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, clientX: 10, clientY: 10 })
     );
