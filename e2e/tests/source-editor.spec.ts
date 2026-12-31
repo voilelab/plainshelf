@@ -51,6 +51,16 @@ async function expectTopbarFitsTwoRows(page: Page): Promise<void> {
   expect(new Set(centers).size, `centers ${centers.join(', ')}`).toBe(2);
 }
 
+async function expectToolbarReachableInOneRow(page: Page): Promise<void> {
+  const toolbar = page.locator('.source-editor-toolbar');
+  expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(48);
+  const buttons = toolbar.getByRole('button');
+  await expect(buttons).toHaveCount(4);
+  for (const button of await buttons.all()) {
+    await button.click({ trial: true });
+  }
+}
+
 async function openSourceEditor(
   page: Page,
   baseUrl: string,
@@ -83,6 +93,7 @@ test('should edit source content and see the change reflected in the reader', { 
   await expectTopbarFitsTwoRows(page);
   await page.setViewportSize({ width: 320, height: 760 });
   await expectTopbarFitsTwoRows(page);
+  await expectToolbarReachableInOneRow(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await expectSourceEditorFitsViewport(page);
 
