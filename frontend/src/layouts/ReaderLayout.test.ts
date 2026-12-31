@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, type App } from 'vue';
 
-const { listShelvesMock, getReadOnlyModeMock } = vi.hoisted(() => ({
+const { routeMeta, listShelvesMock, getReadOnlyModeMock } = vi.hoisted(() => ({
+  routeMeta: { followsAppTheme: false },
   listShelvesMock: vi.fn(),
   getReadOnlyModeMock: vi.fn()
 }));
@@ -15,7 +16,7 @@ vi.mock('@/api/mode', () => ({ getReadOnlyMode: getReadOnlyModeMock }));
 vi.mock('vue-router', () => ({
   RouterLink: { render: () => null },
   RouterView: { render: () => null },
-  useRoute: () => ({ query: {} })
+  useRoute: () => ({ query: {}, meta: routeMeta })
 }));
 
 const { default: ReaderLayout } = await import('./ReaderLayout.vue');
@@ -62,10 +63,24 @@ afterEach(() => {
 });
 
 describe('ReaderLayout screen backdrop', () => {
+  it('follows the app theme on a route that asks for it', () => {
+    listShelvesMock.mockResolvedValue([]);
+    routeMeta.followsAppTheme = true;
+    useAppTheme().setTheme('dark');
+    const host = mount();
+    expect(screenBackdrop.value).toBe('dark');
+    expect(host.querySelector('.reading-surface')).toBeNull();
+    useAppTheme().setTheme('light');
+    expect(screenBackdrop.value).toBe('light');
+    useAppTheme().setTheme('system');
+    routeMeta.followsAppTheme = false;
+  });
+
   it('stays light around its pages when the app theme is dark', () => {
     listShelvesMock.mockResolvedValue([]);
     useAppTheme().setTheme('dark');
-    mount();
+    const host = mount();
+    expect(host.querySelector('.reading-surface')).not.toBeNull();
     expect(screenBackdrop.value).toBe('light');
     mounted?.unmount();
     expect(screenBackdrop.value).toBe('dark');
