@@ -232,7 +232,7 @@ import type { ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { parseSectionQuery } from '@/features/reader/utils/sectionDeepLink';
 import { useI18n } from '@/i18n';
-import { isReaderRuntime } from '@/providers/runtime';
+import { isReaderRuntime } from '@/platform/runtime';
 import { isFileFormat, isPagedFormat } from '@/types/source';
 import { useBookActions } from '@/composables/useBookActions';
 

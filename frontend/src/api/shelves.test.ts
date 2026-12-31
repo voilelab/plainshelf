@@ -18,7 +18,7 @@ vi.mock('./client', async () => {
 
 const { ShelfScanInProgressError, ShelfScanRateLimitedError, listServerShelves, listShelves, rescanShelf } =
   await import('./shelves');
-const { registerShell } = await import('@/providers/shell');
+const { registerShell } = await import('@/platform/shell');
 
 function installShelfProvidingShell(
   shelf: { id: string; name: string; readOnly?: boolean } | null

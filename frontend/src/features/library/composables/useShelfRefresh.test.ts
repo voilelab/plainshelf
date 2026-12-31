@@ -25,7 +25,7 @@ const { useToasts } = await import('@/composables/useToasts');
 const { ShelfScanInProgressError, ShelfScanRateLimitedError } = await import('@/api/shelves');
 const { t } = await import('@/i18n');
 const { ApiError, NetworkError } = await import('@/api/client');
-const { registerShell } = await import('@/providers/shell');
+const { registerShell } = await import('@/platform/shell');
 
 function toastMessages(): string[] {
   return useToasts().toasts.value.map((toast) => toast.message);

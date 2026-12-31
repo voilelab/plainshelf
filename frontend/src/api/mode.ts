@@ -1,5 +1,5 @@
 import { fetchJson, isMockApiMode } from './client';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 
 interface ModeResponse {
   read_only?: unknown;

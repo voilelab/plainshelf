@@ -106,7 +106,7 @@ vi.mock('@/features/reader/composables/useReaderPresentation', () => ({
   useMobileReaderPresentation: () => ref(runtime.mobilePresentation)
 }));
 
-vi.mock('@/providers/runtime', () => ({
+vi.mock('@/platform/runtime', () => ({
   isReaderRuntime: () => runtime.reader,
   isMobileRuntime: () => false
 }));

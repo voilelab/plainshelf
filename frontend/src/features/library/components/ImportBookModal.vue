@@ -157,7 +157,7 @@ import { useBookStore } from '@/composables/useBookStore';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { hasFileTransfer, readDroppedFiles, readSelectedFiles } from '@/utils/file';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 import { getEpubImportStrategySetting } from '@/api/settings';
 import type { EpubImportPreset } from '@/types/book';
 

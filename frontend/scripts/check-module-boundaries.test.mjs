@@ -31,7 +31,7 @@ describe('findViolations', () => {
         'src/features/reader/components/ReaderSafeHtml.vue':
           "<script setup lang=\"ts\">\nimport SafeHtml from '@/components/SafeHtml.vue';\n</script>\n"
       })
-    ).toEqual([[], [], [], [], []]);
+    ).toEqual([[], [], [], [], [], [], []]);
   });
 
   // The repository writes named imports across several lines as often as one.
@@ -54,6 +54,8 @@ describe('findViolations', () => {
       ['src/utils/probe.ts imports @/features/reader/utils/renderMarkdownBlocks'],
       [],
       [],
+      [],
+      ['src/utils/probe.ts imports @/features/reader/utils/renderMarkdownBlocks'],
       []
     ]);
   });
@@ -81,6 +83,8 @@ describe('findViolations', () => {
       ['src/utils/reexport.ts imports @/features/reader/utils/renderMarkdownBlocks'],
       [],
       [],
+      [],
+      ['src/utils/reexport.ts imports @/features/reader/utils/renderMarkdownBlocks'],
       []
     ]);
   });
@@ -96,7 +100,7 @@ describe('findViolations', () => {
           ''
         ].join('\n')
       })
-    ).toEqual([[], [], [], [], []]);
+    ).toEqual([[], [], [], [], [], [], []]);
   });
 
   it('keeps the reader and the mobile shell free inside their own side', async () => {
@@ -106,20 +110,20 @@ describe('findViolations', () => {
           "import { renderMarkdownBlocks } from '@/features/reader/utils/renderMarkdownBlocks';\n",
         'src/shells/mobile/index.ts': "import { Preferences } from '@capacitor/preferences';\n"
       })
-    ).toEqual([[], [], [], [], []]);
+    ).toEqual([[], [], [], [], [], [], []]);
   });
 
   it('honors the runtime.ts exemption without widening it', async () => {
     expect(
       await check({
-        'src/providers/runtime.ts': [
+        'src/platform/runtime.ts': [
           "import { Capacitor } from '@capacitor/core';",
           "import { Preferences } from '@capacitor/preferences';",
           'export const probe = [Capacitor, Preferences];',
           ''
         ].join('\n')
       })
-    ).toEqual([['src/providers/runtime.ts imports @capacitor/preferences'], [], [], [], []]);
+    ).toEqual([['src/platform/runtime.ts imports @capacitor/preferences'], [], [], [], [], [], []]);
   });
 
   it('skips unit tests, which may import anything they exercise', async () => {
@@ -128,7 +132,7 @@ describe('findViolations', () => {
         'src/utils/probe.test.ts':
           "import { renderMarkdownBlocks } from '@/features/reader/utils/renderMarkdownBlocks';\n"
       })
-    ).toEqual([[], [], [], [], []]);
+    ).toEqual([[], [], [], [], [], [], []]);
   });
 
   // The reader-launch rule: the launch preference lives only in useReaderLaunch,
@@ -145,7 +149,7 @@ describe('findViolations', () => {
           ''
         ].join('\n')
       })
-    ).toEqual([[], [], [], ['src/features/dashboard/components/RandomBook.vue:2 points a link at /reader/:id'], []]);
+    ).toEqual([[], [], [], ['src/features/dashboard/components/RandomBook.vue:2 points a link at /reader/:id'], [], [], []]);
   });
 
   it('flags a router.push target too, not only a RouterLink', async () => {
@@ -159,7 +163,7 @@ describe('findViolations', () => {
           ''
         ].join('\n')
       })
-    ).toEqual([[], [], [], ['src/features/library/openReader.ts:3 points a link at /reader/:id'], []]);
+    ).toEqual([[], [], [], ['src/features/library/openReader.ts:3 points a link at /reader/:id'], [], [], []]);
   });
 
   it('lets the launch path, the router and the shells name the route', async () => {
@@ -170,7 +174,7 @@ describe('findViolations', () => {
         'src/shells/reader/openBook.ts': 'export const to = `/reader/${id}`;\n',
         'src/shells/mobile/routerGuard.ts': "export const target = '/reader/' + id;\n"
       })
-    ).toEqual([[], [], [], [], []]);
+    ).toEqual([[], [], [], [], [], [], []]);
   });
 
   it('does not mistake a comment that names the route for a link', async () => {
@@ -191,7 +195,7 @@ describe('findViolations', () => {
           ''
         ].join('\n')
       })
-    ).toEqual([[], [], [], [], []]);
+    ).toEqual([[], [], [], [], [], [], []]);
   });
 
   it('refuses the Wails bindings to the mobile stack only', async () => {
@@ -214,6 +218,8 @@ describe('findViolations', () => {
         'src/shells/mobile/pages/probe.ts imports ../../../api/wailsBindings'
       ],
       [],
+      [],
+      [],
       []
     ]);
   });
@@ -224,9 +230,9 @@ describe('findViolations', () => {
       'src/api/desktop.ts': "const load = () => import('@wailsio/runtime');\n",
       'src/storage/preferences.ts': "import { Call } from '@wailsio/runtime';\n",
       'src/shells/reader/index.ts': "import '@wailsio/runtime';\n",
-      'src/providers/runtime.ts': "// '@wailsio/runtime' is not imported here\n"
+      'src/platform/runtime.ts': "// '@wailsio/runtime' is not imported here\n"
     });
-    expect(results.at(-1)).toEqual([
+    expect(results.at(4)).toEqual([
       'src/api/desktop.ts references @wailsio/runtime',
       'src/shells/reader/index.ts imports @wailsio/runtime statically',
       'src/storage/preferences.ts imports @wailsio/runtime statically'
@@ -237,6 +243,52 @@ describe('findViolations', () => {
     const results = await check({
       'src/api/wailsBindings.ts': "import { Call } from '@wailsio/runtime';\n"
     });
-    expect(results.at(-1)).toEqual(['src/api/wailsBindings.ts imports @wailsio/runtime statically']);
+    expect(results.at(4)).toEqual(['src/api/wailsBindings.ts imports @wailsio/runtime statically']);
+  });
+
+  it('refuses UI imports to every lower layer, types and side effects included', async () => {
+    const results = await check({
+      'src/api/client.ts': "import { reportIncident } from '@/composables/useErrorIncident';\n",
+      'src/platform/shell.ts': "import '@/layouts/AppShell.vue';\n",
+      'src/providers/embeddedPCloud.ts': "import { useX } from '../composables/useX';\n",
+      'src/storage/readHistory/index.ts': "export { useX } from '../../features/library/useX';\n",
+      'src/utils/icons.ts': "import type { IconName } from '@/components/icons/folderIcons';\n"
+    });
+    expect(results.at(5)).toEqual([
+      'src/api/client.ts imports @/composables/useErrorIncident',
+      'src/platform/shell.ts imports @/layouts/AppShell.vue',
+      'src/providers/embeddedPCloud.ts imports ../composables/useX',
+      'src/storage/readHistory/index.ts imports ../../features/library/useX',
+      'src/utils/icons.ts imports @/components/icons/folderIcons'
+    ]);
+  });
+
+  it('lets the UI layers import down and the lower layers import each other', async () => {
+    const results = await check({
+      'src/composables/useX.ts': "import { fetchJson } from '@/api/client';\n",
+      'src/components/X.vue': "import { useX } from '@/composables/useX';\n",
+      'src/providers/index.ts': "import { getShell } from '@/platform/shell';\nimport { ApiError } from '@/api/client';\n",
+      'src/storage/x.ts': "const load = () => import('@/composables/useX');\n"
+    });
+    expect(results.at(5)).toEqual([]);
+    expect(results.at(6)).toEqual([]);
+  });
+
+  it('refuses provider values, but not types, to api and platform', async () => {
+    const results = await check({
+      'src/api/mixed.ts':
+        "import type { BookshelfProvider } from '@/providers/bookshelfProvider';\nimport { getShell } from '@/providers';\n",
+      'src/api/pcloud/probe.ts': "import { getShell } from '../../providers/shell';\n",
+      'src/api/inline.ts': "import { type RuntimeShell } from '@/providers/shell';\n",
+      'src/platform/runtime.ts': "import '@/providers/index';\n",
+      'src/platform/shell.ts':
+        "import type { BookshelfProvider } from '@/providers/bookshelfProvider';\nexport type { Capabilities } from '@/providers/platformCapabilities';\n"
+    });
+    expect(results.at(6)).toEqual([
+      'src/api/inline.ts imports @/providers/shell',
+      'src/api/mixed.ts imports @/providers',
+      'src/api/pcloud/probe.ts imports ../../providers/shell',
+      'src/platform/runtime.ts imports @/providers/index'
+    ]);
   });
 });

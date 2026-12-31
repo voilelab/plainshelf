@@ -4,8 +4,8 @@ import type {
   DesktopReconnectShelfParams, DesktopReconnectShelfResult
 } from '@/api/desktop';
 import type { ShelfSourceCheck } from '@/utils/shelfSourceCheck';
-import { getShell } from './shell';
-import { isWailsRuntime } from './runtime';
+import { getShell } from '@/platform/shell';
+import { isWailsRuntime } from '@/platform/runtime';
 import { createWailsPlatform } from './wailsBookshelfProvider';
 
 export interface DesktopImportBookResult {

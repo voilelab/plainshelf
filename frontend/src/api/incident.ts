@@ -1,6 +1,10 @@
 const INCIDENT_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 const INCIDENT_LENGTH = 8;
 
+export function isRefusalStatus(status: number | undefined): boolean {
+  return status !== undefined && status >= 400 && status < 500;
+}
+
 export function newClientIncidentID(): string {
   return `c-${randomSymbols(INCIDENT_LENGTH)}`;
 }

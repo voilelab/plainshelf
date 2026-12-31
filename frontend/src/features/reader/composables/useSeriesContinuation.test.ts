@@ -20,7 +20,7 @@ vi.mock('@/composables/useBookStore', async () => {
   };
 });
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ getReadProgress }) }));
-vi.mock('@/providers/runtime', () => ({ isReaderRuntime: () => runtime.reader }));
+vi.mock('@/platform/runtime', () => ({ isReaderRuntime: () => runtime.reader }));
 
 import { useSeriesContinuation } from './useSeriesContinuation';
 

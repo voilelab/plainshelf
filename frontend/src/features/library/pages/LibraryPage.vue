@@ -323,16 +323,16 @@ import {
   charCountFilter,
   foldersFilter,
   searchFilter
-} from '@/utils/bookFilters/registry';
+} from '@/composables/bookFilters/registry';
 import {
   applyBookFilters,
   soleBlockingFilter,
   type ActiveBookFilter
-} from '@/utils/bookFilters/apply';
+} from '@/composables/bookFilters/apply';
 import { filterValueLabel } from '@/features/library/utils/filterLabels';
 import { isCharCountRangeActive } from '@/utils/charCountFilter';
 import { useI18n } from '@/i18n';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 import '@/styles/toolbar-controls.css';
 
 const { t } = useI18n();

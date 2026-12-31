@@ -12,8 +12,8 @@ import {
   setMockFolderIcon,
   setMockFolderSortKey
 } from './mocks/folders';
-import { FOLDER_ICON_NAMES } from '@/components/icons/folderIcons';
 import { mockTransferFolder } from './mocks/books';
+import { FOLDER_ICON_NAMES } from '@/utils/folderIconNames';
 import { normalizeFolderPath } from '@/utils/folders';
 
 export async function setFolderSortKey(

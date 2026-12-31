@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/providers', () => ({ bookshelfWriter: () => mocks }));
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks }));
-vi.mock('@/providers/runtime', async (load) => ({
-  ...(await load<typeof import('@/providers/runtime')>()),
+vi.mock('@/platform/runtime', async (load) => ({
+  ...(await load<typeof import('@/platform/runtime')>()),
   isMobileRuntime: () => mocks.mobileRuntime
 }));
 vi.mock('@/api/settings', () => ({ getEpubImportStrategySetting: mocks.getEpubImportStrategySetting }));

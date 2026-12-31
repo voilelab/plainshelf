@@ -1,8 +1,8 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from '@/i18n';
-import { PANEL_BOOK_FILTERS } from '@/utils/bookFilters/registry';
-import type { ActiveBookFilter } from '@/utils/bookFilters/apply';
+import { PANEL_BOOK_FILTERS } from '@/composables/bookFilters/registry';
+import type { ActiveBookFilter } from '@/composables/bookFilters/apply';
 import { filterValueLabel } from '../utils/filterLabels';
 import { useBooksRouteQuery } from './useBooksRouteQuery';
 

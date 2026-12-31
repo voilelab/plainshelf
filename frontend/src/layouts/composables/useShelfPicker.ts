@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue';
 
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 import { shelfOriginLabels } from '@/layouts/utils/shelfOrigin';
 import type { ShelfPicker } from '@/types/shelfPicker';
 import { t } from '@/i18n';

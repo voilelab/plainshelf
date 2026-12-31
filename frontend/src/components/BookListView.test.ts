@@ -10,8 +10,8 @@ vi.mock('@/components/BookCoverImg.vue', () => ({
 import BookListView from './BookListView.vue';
 import { mount } from '#testing/mount';
 
-vi.mock('@/providers/runtime', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/providers/runtime')>()),
+vi.mock('@/platform/runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/runtime')>()),
   isMobileRuntime: () => true
 }));
 

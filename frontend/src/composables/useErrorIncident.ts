@@ -1,5 +1,5 @@
 import { readonly, ref } from 'vue';
-import { newClientIncidentID } from '@/api/incident';
+import { isRefusalStatus, newClientIncidentID } from '@/api/incident';
 
 const incident = ref('');
 
@@ -14,10 +14,6 @@ export function reportUnhandledError(err: unknown, info: string): void {
   const id = newClientIncidentID();
   console.error(`Unhandled Vue error (${info}) [${id}]`, err);
   reportIncident(id);
-}
-
-export function isRefusalStatus(status: number | undefined): boolean {
-  return status !== undefined && status >= 400 && status < 500;
 }
 
 export function reportErrorIncident(err: unknown): void {
