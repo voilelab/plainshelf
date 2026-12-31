@@ -135,9 +135,8 @@ func (h *sourceHandlers) createSource(w http.ResponseWriter, r *http.Request) {
 			setCurrent = parsed
 		}
 	} else if strings.HasPrefix(contentType, "application/json") {
-		r.Body = http.MaxBytesReader(w, r.Body, maxImportBodySize)
 		var request createSourceJSONRequest
-		if !decodeStrictJSON(w, r, &request) {
+		if !decodeStrictJSONUpTo(w, r, &request, maxImportBodySize) {
 			return
 		}
 

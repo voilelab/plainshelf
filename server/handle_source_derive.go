@@ -12,8 +12,6 @@ import (
 	"github.com/voilelab/plainshelf/shelf"
 )
 
-const maxDeriveRequestBytes = 64 << 10
-
 var errNotArchiveSource = util.NewError("only an epub, cbz or fb2 original can be converted")
 
 type deriveSourceRequest struct {
@@ -36,7 +34,6 @@ func (h *importHandlers) deriveSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxDeriveRequestBytes)
 	var request deriveSourceRequest
 	if !decodeOptionalStrictJSON(w, r, &request) {
 		return
