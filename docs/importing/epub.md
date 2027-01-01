@@ -1,148 +1,36 @@
 # EPUB import
 
-PlainShelf can import EPUB files. The text is extracted and stored as an
-ordinary book, exactly like a `.txt` or `.md` import, so every imported book
-stays readable in a text editor. The original `.epub` is kept beside it,
-unchanged. **Read** always opens the converted text; the web app can also show
-the original's own layout.
+When you import an EPUB, PlainShelf converts it to text that you can read in
+PlainShelf or in any text editor. It also keeps the original `.epub`, unchanged.
 
-![Swimlane diagram of the EPUB import pipeline: a client uploads an archive, the
-server reads the import strategy, internal/epub parses and renders it to Markdown
-or plain text, and only the final write step runs under the exclusive shelf lock,
-producing a book package that holds the converted text and keeps the original
-archive.](../assets/plainshelf-epub-import.svg)
+- **Read** opens the converted copy, with its chapters, illustrations and cover.
+- The [original file](#the-original-file) is there to download, to open in an EPUB
+  program, or to convert again later.
+- A comic that comes as an EPUB can become [comic pages](#comic-pages) instead of
+  text.
 
-Parsing and rendering happen **before** the shelf lock is taken. The exclusive
-lock is held only for the write step, so converting a large EPUB does not block
-readers for the length of the conversion.
-
-## What is kept
-
-| From the EPUB | Where it lands |
-|---|---|
-| Reading-order text | `sources/{source-id}/source.txt` |
-| Table of contents chapter names | H2 chapter headings in the text |
-| `dc:title` | Book title |
-| `dc:creator` | Authors |
-| `dc:language` | Language |
-| `dc:description` | Book comments, and optionally the start of the text |
-| `dc:identifier` | Identifiers, keyed by scheme (for example `isbn`) |
-| `dc:date` | Published date |
-| Series name and number | Series (see [Series](#series)) |
-| Cover image | `cover.jpg` / `cover.png` / … in the book directory |
-| The `.epub` file itself | An `epub` source beside the converted one (see [The original file](#the-original-file)) |
-| Embedded illustrations | `sources/{source-id}/assets/`, linked from the text where they appeared |
-
-The book's own `dc:title` is preferred over the uploaded filename. If you type a
-title in the import dialog, that wins.
-
-### Series
-
-An EPUB 3 collection, `<meta property="belongs-to-collection" id="…">` with a
-`group-position` refining it, sets the book's series name and number. A
-collection whose `collection-type` is anything other than `series` is skipped.
-Without one, calibre's `calibre:series` and `calibre:series_index` are used.
-The series is left unset, and the import still succeeds, when the name is blank
-or the number is missing, negative, or not a number. You can change it later in
-the book's details.
-
-### Illustrations
-
-Illustrations are stored beside the converted text as `img-0001.png`,
-`img-0002.jpg` and so on, and the text links to each one where it appeared:
-
-```markdown
-![A map of the province](assets/img-0001.png)
-```
-
-They are kept for the Markdown layout only. Plain text has no image syntax, so
-that layout drops them. An image used in several chapters is stored once.
-
-Not every illustration can be kept. These are dropped, and counted:
-
-- formats the shelf does not serve — anything that is not `.jpg`, `.jpeg`,
-  `.png`, `.webp`, or `.gif`, **including SVG**;
-- images drawn inside an `<svg>` canvas, which has no position in flattened text;
-- an image over 8 MB, or artwork past 64 MB for the whole book.
-
-To turn this off, set `keep_images` to `false` in the EPUB import strategy — in
-the config file, or through `POST /api/setting/epub_import_strategy`. It is on
-by default for the Markdown layout, and there is no control for it in the
-import dialog yet.
-
-## What is dropped
-
-- **Illustrations the shelf cannot store**, listed under
-  [Illustrations](#illustrations) above. The import counts them and records the
-  total on the imported source, so the loss stays visible after the fact — see
-  [What is recorded](#what-is-recorded) below.
-- **Ruby annotations** (`<rt>`/`<rp>`). The base text is kept; furigana is
-  removed so it does not interleave into Japanese prose.
-- **Links, footnotes, and page structure.**
-- **Inline emphasis**, when the output is plain text. The Markdown layout keeps
-  bold and italic.
-
-## The original file
-
-The imported `.epub` is stored byte for byte in its own source, whose format is
-`epub` (see [Original archives](../concepts/data-model.md#original-archives)). The
-converted text, plain text or comic pages are a second source, and that one is
-the book's current source. The `epub` source cannot be edited in PlainShelf or made current,
-because reading, search and progress all work on the converted source.
-
-You can [download it](../guide/library-and-reader.md#downloading-a-books-files) unchanged
-at any time. In the desktop app, **Open original EPUB** on the book page
-[opens it](../guide/library-and-reader.md#opening-a-file-in-another-program) in your
-computer's EPUB program, with the publisher's layout. On a shelf you can change,
-edits saved there change this file. The Android app has the same button and
-[opens a read-only copy](../guide/android-app.md#opening-a-file-in-another-app).
-
-In a web browser, **View original EPUB** on the book page
-[shows it with its own layout](../guide/library-and-reader.md#viewing-an-original-epub-in-the-browser).
-
-To convert the kept original again, to pick up improvements to the converter
-or to try another layout, open the book's sources editor and select the `epub`
-source. Choose Markdown, plain text or comic pages, and **Convert the
-original**. The result is a new source beside the existing ones, nothing is
-overwritten, and by default the book reads the new source from then on. The
-book's title, metadata and cover are left as they are.
-
-Deleting the `epub` source asks for confirmation first, because the book can no
-longer be converted from it afterwards. A book imported before the original was
-kept has only its converted source and cannot be converted again.
-
-## What is recorded
-
-An EPUB whose illustrations could not all be stored gets a note on the source
-the import created, in `sources/{source-id}/meta.json`:
-
-```json
-{
-  "comment": "Converted from EPUB. 2 embedded images were dropped."
-}
-```
-
-The book detail view shows it as **Import note**. Books that lost nothing get
-no note at all, so the row only appears when there is something to report.
-
-The note is not exclusive to imports and is never typed by hand — see [Source
-notes](../concepts/data-model.md#source-notes) for what else writes one and how to
-remove it.
-
-Neither the cover nor a stored illustration is counted: both are kept rather
-than lost. Images referenced more than once count once, so the number reflects
-distinct artwork rather than the number of tags removed. Re-importing the same
-file rewrites the note.
+You do not have to choose anything: an EPUB becomes Markdown unless you change
+the layout.
 
 ## Choosing the layout
 
-An EPUB is converted with the default layout from **Settings → Import &
-covers** without asking. The import dialog groups the selected files by format
-and shows the layout each EPUB will get; **Advanced** under the list changes it
-for that batch. The layout decides both how the content is written and the
-format the book is stored as.
+| Layout | Use it for | Chapters | Illustrations | Bold and italic |
+|---|---|---|---|---|
+| **Markdown** (default) | Almost every book | Yes | Yes | Yes |
+| **Plain text** | Text with no markup at all | No, the book is one long section | No | No |
+| **Comic pages** | An EPUB made of page images | No, it has pages | Each image is a page | Does not apply |
 
-### Markdown (default)
+To use another layout for one batch, open **Advanced** under the file list in the
+import dialog. To change it for every import, see
+[Setting the default](#setting-the-default).
+
+The layout decides what the text contains, not only how it looks. To change it
+after the import, [convert the original again](#converting-the-original-again).
+
+### Markdown
+
+Each chapter starts with an H2 heading, which is also how the reader finds its
+chapters. A chapter without a title is called `Part N`.
 
 ```markdown
 # Book Title
@@ -154,12 +42,9 @@ The book description.
 The first chapter.
 ```
 
-Stored as a source with format `md`, so the reader renders it as Markdown.
-Every H2 is the chapter structure itself; no regex, line number, or separate
-chapter file is generated. An EPUB chapter without a title gets a stable
-`## Part N` heading.
-
 ### Plain text
+
+Chapter titles stay in the text as ordinary lines:
 
 ```text
 Book Title
@@ -169,78 +54,167 @@ Setting Out
 The first chapter.
 ```
 
-Stored as an unstructured source with format `txt`. Bare title lines remain in
-the text, but the reader deliberately treats the whole source as one section:
-there is no chapter navigation and Markdown illustrations are not kept.
+### Comic pages
 
-If the chapter list matters to you, use the Markdown layout.
+Choose this for an EPUB made of page images, such as a comic that calibre
+converted from a CBZ. The book opens in the comic reader, as a
+[CBZ import](cbz.md) does.
 
-The layout decides the text itself, not just how it is read. After a plain-text
-import, use the source editor to create a chapterized Markdown source; the
-original TXT source stays intact.
+- Pages follow the book's reading order, and right-to-left books read right to
+  left. An image shown twice is kept once.
+- Cover pages are skipped, because they repeat the first page. The first page that
+  remains becomes the book cover. A book made only of cover pages keeps them.
+- The images are not converted. The size limits for each image are those of a
+  [CBZ import](cbz.md#limits), and a book can have up to 2,000 pages.
 
-### Comic pages (images)
-
-For an EPUB made of page images, such as a comic that calibre converted from a
-CBZ. Each page image becomes a page of an `images` source, the same layout a
-[CBZ import](cbz.md) produces, and the book opens in the comic reader.
-
-- Pages follow the reading order. Every image a page document shows becomes a
-  page, and an image shown twice is kept once.
-- Cover pages are skipped: the page the `<guide>` marks as the cover, and a
-  calibre title page (`<meta name="calibre:cover" content="true">`), which
-  repeats the first page. A book made only of cover pages keeps them. The first
-  remaining page becomes the book cover.
-- `page-progression-direction="rtl"` on the spine sets right-to-left reading.
-- Title, authors, language, description, identifiers, published date, and
-  series are read as for the other layouts. Nothing is written into the text.
-- Page images keep their original bytes and extension. They are checked with
-  the [CBZ limits](cbz.md#limits): 20 MiB and 100 million pixels per
-  image, and at most 2,000 pages.
-
-The import fails, and creates no book, when any page document cannot be read
-or contains text, a page image is missing or is not `.jpg`, `.jpeg`, `.png`, `.webp`, or `.gif`, or
-no page has an image. The import dialog says what to do next, and the server log
+The import fails, and creates no book, when a page contains text or cannot be
+read, when a page image is missing or is not JPEG, PNG, WebP or GIF, or when no
+page has an image. The import dialog says what to do next, and the server log
 names the page. Import a book with text as Markdown instead.
 
-This layout can also be the default. An EPUB without page images is then
-converted to Markdown instead of failing, so a batch of novels and comics
-imports in one go. A layout picked under **Advanced** in the dialog is
-followed as given: an EPUB with text fails there as described above.
+As the default layout, comic pages are more forgiving: an EPUB without page images
+becomes Markdown instead of failing, so you can import novels and comics in one
+batch.
 
 ### Description in the text
 
-The book description is always saved to the book's metadata. This option
-additionally writes it at the start of the text, before the first chapter.
+The book's description is always saved in its details. **Description in the text**
+also writes it at the start of the text, before the first chapter.
 
 ## Setting the default
 
-Import options chosen under **Advanced** in the dialog apply to that batch
-only. To change the default, open **Settings → Import & covers**, which lists
-what every format keeps and offers the EPUB layout as the one choice.
+Open **Settings → Import & covers** to change the layout used when you do not pick
+one. The desktop app's file picker always uses it, because it imports the files
+you choose at once. [FB2 files](fb2.md) use it too, with Markdown in place of comic
+pages.
 
-The desktop app's file picker imports the chosen files immediately, EPUBs
-included, with the default layout.
-
-The default can be seeded from the server config file:
+On a server, the config file can set the starting value:
 
 ```yaml
-epub_import_strategy:
-  preset: markdown        # or: plain, images
-  include_description: true
+app_conf:
+  epub_import_strategy:
+    preset: markdown        # or: plain, images
+    include_description: true
 ```
 
-The same default applies to [FB2 files](fb2.md), which use Markdown when it
-is `images`.
+A value saved in Settings wins over the config file. Deleting the saved value goes
+back to the config file, and then to the built-in default: Markdown, with the
+description. See the
+[Configuration reference](../reference/configuration.md#app_confepub_import_strategy)
+for every key.
 
-A value saved from the settings page takes precedence over the config file.
-Deleting the saved value reverts to the config file, and then to the built-in
-default (`markdown`, description included).
+## The original file
+
+The `.epub` you imported is kept exactly as it was. What you can do with it
+depends on where you use PlainShelf:
+
+| Where | What the book page offers |
+|---|---|
+| Everywhere | [Download it](../guide/library-and-reader.md#downloading-a-books-files) |
+| Web browser | **View original EPUB** [shows it with the publisher's layout](../guide/library-and-reader.md#viewing-an-original-epub-in-the-browser) |
+| Desktop app | **Open original EPUB** [opens it in your EPUB program](../guide/library-and-reader.md#opening-a-file-in-another-program). On a shelf you can change, edits saved there change this file |
+| Android app | **Open original EPUB** [opens a read-only copy](../guide/android-app.md#opening-a-file-in-another-app) |
+
+**Read**, search and reading progress always use the converted copy. PlainShelf
+cannot edit the original or make it the version you read.
+
+### Converting the original again
+
+Convert the original again to try another layout, or to benefit from a newer
+PlainShelf's converter:
+
+1. Open the book's sources editor and select the `epub` source.
+2. Choose Markdown, plain text or comic pages.
+3. Choose **Convert the original**.
+
+The result is added beside the versions the book already has. Nothing is
+overwritten, and by default the book opens the new version from then on. Its
+title, details and cover stay as they are.
+
+If you delete the `epub` source, the book can no longer be converted from it, so
+PlainShelf asks first. A book imported before PlainShelf kept originals has none to
+convert.
+
+## What is kept
+
+| From the EPUB | In PlainShelf |
+|---|---|
+| The text, in reading order | The text |
+| Chapter names in the table of contents | Chapter headings |
+| Title, authors, language, published date | The book's details |
+| Description | The book's comments, and optionally the start of the text |
+| Identifiers such as the ISBN | The book's identifiers |
+| Series name and number | The book's [series](#series) |
+| Cover | The book's cover |
+| Illustrations | Shown where they appeared, in the [Markdown layout](#illustrations) |
+
+The title in the EPUB is used rather than the file name. A title you type in the
+import dialog wins over both.
+
+### Series
+
+The series comes from the EPUB 3 collection or, without one, from calibre's own
+fields. The series is left empty when the name is blank, or the number is missing,
+negative or not a number. You can set it later in the book's details.
+
+### Illustrations
+
+The Markdown layout keeps illustrations. Plain text has no way to show them.
+These cannot be kept:
+
+- SVG, and any other format that is not JPEG, PNG, WebP or GIF;
+- an image drawn inside an SVG, which has no place in the text;
+- an image over 8 MB, or anything past 64 MB of images in one book.
+
+To leave out illustrations altogether, set
+[`keep_images`](../reference/configuration.md#app_confepub_import_strategy) to
+`false` in the config file or through `POST /api/setting/epub_import_strategy`. The
+app has no control for it yet.
+
+## What is dropped
+
+- Illustrations that cannot be kept, as listed above.
+- Furigana and other ruby text. The base text is kept, and the reading is removed
+  so that it does not end up in the middle of a sentence.
+- Links, footnotes and page layout.
+- Bold and italic, in the plain text layout.
+
+All of it is still in the original file.
+
+### The import note
+
+When illustrations could not be kept, the book page shows an **Import note**, such
+as "Converted from EPUB. 2 embedded images were dropped." The number counts
+different images, so one used in several places counts once. A book that lost
+none has no note. See
+[Source notes](../concepts/data-model.md#source-notes) for what else writes one
+and how to remove it.
 
 ## Limits
 
-- An EPUB file is capped at 100 MiB. Other formats have
+- An EPUB file can be up to 100 MiB. Other formats have
   [their own limits](index.md#what-happens-to-each-format).
-- A single document inside the archive is capped at 32 MB, and the whole book's
-  extracted text at 256 MB.
-- DRM-protected EPUB files are not supported and are not decrypted.
+- One document inside the EPUB can be up to 32 MB, and the whole book's text up to
+  256 MB.
+- An EPUB with DRM cannot be converted. PlainShelf does not decrypt it.
+
+## Technical details
+
+You do not need this section to import a book.
+
+- **Files:** the converted text is `source.txt` in its own source folder, with
+  format `md`, `txt` or `images`. Illustrations are in its `assets/` folder, named
+  `img-0001.png` and so on, and an image used in several chapters is stored once.
+  The original is a second source with format `epub`. See
+  [Original archives](../concepts/data-model.md#original-archives).
+- **Details:** they are read from `dc:title`, `dc:creator`, `dc:language`,
+  `dc:description`, `dc:identifier` (keyed by scheme, for example `isbn`) and
+  `dc:date`.
+- **Series:** `<meta property="belongs-to-collection">` with a `group-position`
+  that refines it. A collection whose `collection-type` is not `series` is
+  skipped. The fallback is `calibre:series` and `calibre:series_index`.
+- **Comic pages:** a cover page is the one the `<guide>` marks as the cover, or a
+  calibre title page (`<meta name="calibre:cover" content="true">`).
+  `page-progression-direction="rtl"` on the spine sets right-to-left reading.
+- **Conversion and the shelf lock:** see
+  [How an EPUB import uses the lock](../concepts/shelf-cache-and-io.md#how-an-epub-import-uses-the-lock).

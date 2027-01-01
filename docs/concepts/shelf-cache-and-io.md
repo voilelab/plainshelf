@@ -403,6 +403,18 @@ whole without a version check, so when two clients save the same one, the later
 save replaces the earlier one. See [Concurrent change
 handling](../known-issue.md#concurrent-change-handling).
 
+### How an EPUB import uses the lock
+
+An EPUB is parsed and converted **before** the shelf lock is taken. Only the write
+step holds the exclusive lock, so converting a large EPUB does not block readers
+for the length of the conversion.
+
+![Swimlane diagram of the EPUB import pipeline: a client uploads an archive, the
+server reads the import strategy, internal/epub parses and renders it to Markdown
+or plain text, and only the final write step runs under the exclusive shelf lock,
+producing a book package that holds the converted text and keeps the original
+archive.](../assets/plainshelf-epub-import.svg)
+
 ---
 
 ## Importing a large book

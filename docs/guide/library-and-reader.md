@@ -140,7 +140,7 @@ What the program opens depends on the shelf:
   read-only copy. Changes do not reach the shelf.
 
 An EPUB you edited this way does not change what **Read** shows until you
-[convert the original again](../importing/epub.md#the-original-file). A program that
+[convert the original again](../importing/epub.md#converting-the-original-again). A program that
 imports files into its own library, as Apple Books does with an EPUB, edits its
 own copy rather than the file in the shelf. Reading progress in another program
 is not recorded in PlainShelf.
