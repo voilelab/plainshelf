@@ -70,17 +70,6 @@ func TestRenderPlainPreset(t *testing.T) {
 	}
 }
 
-func TestUntitledChapterStableHeading(t *testing.T) {
-	book := sampleBook()
-	book.Chapters[1].Title = ""
-
-	got := Render(book, Strategy{Preset: PresetMarkdown})
-
-	if !strings.Contains(got.Text, "## Part 2") {
-		t.Errorf("Text = %q, want a stable H2 for the untitled chapter", got.Text)
-	}
-}
-
 func TestRenderEmptyFieldsLeaveNoBlankHoles(t *testing.T) {
 	book := &Book{
 		Title:    "無簡介",

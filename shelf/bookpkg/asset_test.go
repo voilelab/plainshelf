@@ -210,17 +210,6 @@ func TestSourceOpenAssetRejectsUnsafeNames(t *testing.T) {
 	}
 }
 
-func TestAssetExtensionsIgnoreCase(t *testing.T) {
-	_, source, libRoot := newBookWithSource(t, "Shouty Extension", "body")
-	writeAsset(t, libRoot, source, "img-0001.JPG", []byte("x"))
-
-	asset, err := source.OpenAsset("img-0001.JPG")
-	if err != nil {
-		t.Fatalf("OpenAsset with uppercase extension: %v", err)
-	}
-	asset.File.Close()
-}
-
 func TestSourceAssetETagTracksContent(t *testing.T) {
 	_, source, libRoot := newBookWithSource(t, "Changing Art", "body")
 

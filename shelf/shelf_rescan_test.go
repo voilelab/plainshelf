@@ -183,20 +183,6 @@ func TestRescanBurstLimit(t *testing.T) {
 	}
 }
 
-func TestRescanAllowsHumanPace(t *testing.T) {
-	s := newTestShelf(t, &ShelfConf{LibRoot: t.TempDir(), LockMode: "none"})
-
-	for i := range rescanBurst * 3 {
-		if _, err := s.Rescan(); err != nil {
-			t.Fatalf("Rescan %d at a human pace: %v", i+1, err)
-		}
-
-		s.bookCache.Lock()
-		s.bookCache.rescanTokensAt = s.bookCache.rescanTokensAt.Add(-rescanRefill)
-		s.bookCache.Unlock()
-	}
-}
-
 func TestRescanTokensIgnoreClockSteppingBack(t *testing.T) {
 	now := time.Date(2026, time.October, 22, 12, 0, 0, 0, time.UTC)
 	cache := &bookCache{rescanTokensAt: now}

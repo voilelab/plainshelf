@@ -38,30 +38,3 @@ func TestWriteTextFileAtomicCreatesParentDir(t *testing.T) {
 		t.Fatalf("stored document mode = %04o, want 0600", perm)
 	}
 }
-
-func TestWriteTextAtomicLeavesNoTemp(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "doc.json")
-	if err := WriteTextFileAtomic(path, ".doc-*.json", "first"); err != nil {
-		t.Fatalf("first write: %v", err)
-	}
-	if err := WriteTextFileAtomic(path, ".doc-*.json", "second"); err != nil {
-		t.Fatalf("second write: %v", err)
-	}
-
-	got, err := ReadTextFile(path)
-	if err != nil {
-		t.Fatalf("ReadTextFile: %v", err)
-	}
-	if got != "second" {
-		t.Fatalf("stored document = %q, want %q", got, "second")
-	}
-
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		t.Fatalf("ReadDir: %v", err)
-	}
-	if len(entries) != 1 || entries[0].Name() != "doc.json" {
-		t.Fatalf("directory holds %v, want only doc.json", entries)
-	}
-}

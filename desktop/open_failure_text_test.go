@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io/fs"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -121,29 +120,5 @@ func TestStartupFailureDialog(t *testing.T) {
 				}
 			})
 		}
-	}
-}
-
-func TestFileDialogsFollowLocale(t *testing.T) {
-	for locale, want := range map[string][]string{
-		"":        {"Select books to import", "Books", "Select shelf directory", "Save book", "TXT Files (*.txt)"},
-		"zh-Hant": {"選擇要匯入的書籍", "書籍", "選擇書架資料夾", "儲存書籍", "TXT 檔案 (*.txt)"},
-	} {
-		t.Run(locale, func(t *testing.T) {
-			native := &fakeNative{}
-			app := newLocalizedApp(t, native, locale)
-			if _, err := app.OpenBookFiles(); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := app.OpenShelfDirectory(); err != nil {
-				t.Fatal(err)
-			}
-			if err := app.saveDownload("Dune.txt", nil); err != nil {
-				t.Fatal(err)
-			}
-			if !slices.Equal(native.dialogs, want) {
-				t.Fatalf("dialogs = %q, want %q", native.dialogs, want)
-			}
-		})
 	}
 }

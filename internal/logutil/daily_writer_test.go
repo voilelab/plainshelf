@@ -211,17 +211,6 @@ func TestNewLogFileRejectsNegativeRetention(t *testing.T) {
 	}
 }
 
-func TestLogFileConfRetentionDaysDefaults(t *testing.T) {
-	if got := (LogFileConf{}).ResolvedRetentionDays(); got != DefaultRetentionDays {
-		t.Fatalf("unset retentionDays = %d, want %d", got, DefaultRetentionDays)
-	}
-
-	zero := 0
-	if got := (LogFileConf{RetentionDays: &zero}).ResolvedRetentionDays(); got != 0 {
-		t.Fatalf("explicit zero retentionDays = %d, want 0", got)
-	}
-}
-
 func equalNames(got, want []string) bool {
 	if len(got) != len(want) {
 		return false

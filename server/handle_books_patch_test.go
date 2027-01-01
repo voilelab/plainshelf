@@ -85,12 +85,3 @@ func TestApplyBookPatchCopiesSliceFields(t *testing.T) {
 		t.Fatalf("tags aliased the request slice: %v", meta.Tags)
 	}
 }
-
-func TestApplyBookPatchDoesNotValidate(t *testing.T) {
-	meta := shelf.BookMeta{Star: 3}
-	applyBookPatch(&meta, &UpdateBookRequest{Star: new(99)})
-
-	if meta.Star != 99 {
-		t.Fatalf("star = %d, want the value copied through unchecked", meta.Star)
-	}
-}

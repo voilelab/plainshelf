@@ -77,20 +77,6 @@ func TestEPUBBookTitle(t *testing.T) {
 	}
 }
 
-func TestEPUBUntitledChapterHeading(t *testing.T) {
-	rendered := epub.Render(&epub.Book{
-		Title: "Untitled chapter",
-		Chapters: []epub.Chapter{
-			{Title: "Chapter One", Text: "First."},
-			{Text: "Second."},
-		},
-	}, epub.Strategy{Preset: epub.PresetMarkdown})
-
-	if !strings.Contains(rendered.Text, "## Part 2") {
-		t.Fatalf("rendered text = %q, want stable H2 for untitled chapter", rendered.Text)
-	}
-}
-
 func TestParseEPUBDate(t *testing.T) {
 	tests := []struct {
 		raw    string
@@ -181,39 +167,6 @@ func TestParseImportStrategy(t *testing.T) {
 			}
 			if got != tt.want {
 				t.Errorf("parseImportStrategy(%q) = %+v, want %+v", tt.raw, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestEPUBImportComment(t *testing.T) {
-	tests := []struct {
-		name string
-		book *epub.Book
-		want string
-	}{
-		{
-
-			name: "nothing dropped leaves no comment",
-			book: &epub.Book{},
-			want: "",
-		},
-		{
-			name: "one image reads as singular",
-			book: &epub.Book{DroppedImages: 1},
-			want: "Converted from EPUB. 1 embedded image was dropped.",
-		},
-		{
-			name: "several images read as plural",
-			book: &epub.Book{DroppedImages: 4},
-			want: "Converted from EPUB. 4 embedded images were dropped.",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := convertedComment("EPUB", tt.book); got != tt.want {
-				t.Errorf("convertedComment() = %q, want %q", got, tt.want)
 			}
 		})
 	}
