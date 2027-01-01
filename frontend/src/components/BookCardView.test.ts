@@ -47,8 +47,8 @@ vi.mock('@/composables/useBookItemInteractions', () => ({
 
 import BookCardView from './BookCardView.vue';
 
-vi.mock('@/providers/runtime', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/providers/runtime')>()),
+vi.mock('@/platform/runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/runtime')>()),
   isMobileRuntime: () => true
 }));
 

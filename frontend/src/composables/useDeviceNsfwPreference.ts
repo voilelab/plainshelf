@@ -1,14 +1,7 @@
+import { setShowNsfwOnDevice, SHOW_NSFW_PREFERENCE_KEY } from '@/storage/deviceNsfw';
 import { booleanPreference, preferenceRef } from './preferenceRef';
 
-const showNsfw = preferenceRef('show-nsfw-device', booleanPreference(false));
-
-export function getShowNsfwOnDevice(): boolean {
-  return showNsfw.reload();
-}
-
-export function setShowNsfwOnDevice(value: boolean): void {
-  showNsfw.set(value);
-}
+const showNsfw = preferenceRef(SHOW_NSFW_PREFERENCE_KEY, booleanPreference(false));
 
 export function useDeviceNsfwPreference() {
   return {

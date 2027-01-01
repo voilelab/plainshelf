@@ -21,8 +21,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import FolderIcon from './FolderIcon.vue';
-import { DEFAULT_FOLDER_ICON, FOLDER_ICON_NAMES } from '@/components/icons/folderIcons';
+import { DEFAULT_FOLDER_ICON } from '@/components/icons/folderIcons';
 import { useI18n } from '@/i18n';
+import { FOLDER_ICON_NAMES } from '@/utils/folderIconNames';
 
 const props = defineProps<{
   modelValue: string;

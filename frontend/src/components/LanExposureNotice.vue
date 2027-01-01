@@ -20,7 +20,7 @@ import { isInsecurePublicAccess, USE_MOCK_API } from '@/api/client';
 import { getServerAccess } from '@/api/serverAccess';
 import { preferenceRef } from '@/composables/preferenceRef';
 import { useI18n } from '@/i18n';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 
 const DOCS_URL = 'https://github.com/voilelab/plainshelf/blob/main/docs/deployment-and-threat-model.md';

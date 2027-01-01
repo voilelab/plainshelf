@@ -4,7 +4,7 @@ import {
   hasDesktopReadingStatsBinding,
   readDesktopReadingStats
 } from '@/api/desktop';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 import {
   buildDeviceDocumentKey,
   DeviceDocumentStore

@@ -75,7 +75,7 @@ import {
 import type { Book } from '@/types/book';
 import FilterPanelBody from './FilterPanelBody.vue';
 import { useBookFilters } from '../composables/useBookFilters';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 import { useI18n } from '@/i18n';
 import { collisionPaddingWithGap } from '@/utils/safeArea';
 

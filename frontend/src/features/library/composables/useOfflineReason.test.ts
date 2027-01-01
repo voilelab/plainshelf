@@ -3,8 +3,8 @@ import { useBookStore } from '@/composables/useBookStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 
 const h = vi.hoisted(() => ({ mobile: true }));
-vi.mock('@/providers/runtime', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@/providers/runtime')>(),
+vi.mock('@/platform/runtime', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/platform/runtime')>(),
   isMobileRuntime: () => h.mobile
 }));
 import { useOfflineReason } from './useOfflineReason';

@@ -27,7 +27,7 @@ import {
   normalizeFolderPath
 } from '@/utils/folders';
 import { useI18n } from '@/i18n';
-import { folderRouteKeepingSearch } from '@/utils/folderRoute';
+import { folderRouteKeepingSearch } from '@/composables/folderRoute';
 import { splitListedEntries } from '@/utils/listedEntries';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
 import type { Book } from '@/types/book';

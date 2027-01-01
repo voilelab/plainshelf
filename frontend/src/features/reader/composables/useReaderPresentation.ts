@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, type Ref } from 'vue';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 
 const MOBILE_READER_QUERY = '(max-width: 720px)';
 

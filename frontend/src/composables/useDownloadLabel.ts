@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
 import { useI18n } from '@/i18n';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 
 export function useDownloadLabel() {
   const { t } = useI18n();

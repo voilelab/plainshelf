@@ -40,7 +40,7 @@ beforeEach(async () => {
   vi.resetModules();
   mod = await import('./embeddedPCloud');
   const { setActiveShelfID, setApiBase } = await import('@/api/client');
-  ({ setShowNsfwOnDevice } = await import('@/composables/useDeviceNsfwPreference'));
+  ({ setShowNsfwOnDevice } = await import('@/storage/deviceNsfw'));
   ({ currentCacheScopeKey } = await import('./cacheScope'));
   setApiBase(base);
   setActiveShelfID(entry.pcloudShelfRoot);

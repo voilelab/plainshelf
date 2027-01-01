@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useBookStore } from '@/composables/useBookStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 
 type OfflineReason = 'downloadedOnly' | 'sourceUnreachable';
 

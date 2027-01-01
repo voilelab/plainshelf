@@ -1,7 +1,7 @@
-import { isRefusalStatus, reportIncident } from '@/composables/useErrorIncident';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 import { getPreference, setPreference } from '@/storage/preferences';
 import { nameFromContentDisposition } from '@/utils/downloadName';
+import { isRefusalStatus } from './incident';
 
 export class ApiError extends Error {
   status?: number;
@@ -121,6 +121,14 @@ let mobileWritesAllowed = false;
 export function setApiTransport(transport: { fetch: typeof fetch; allowMobileWrites: boolean }): void {
   apiFetch = transport.fetch;
   mobileWritesAllowed = transport.allowMobileWrites;
+}
+
+type IncidentReporter = (incident: string) => void;
+
+let reportIncident: IncidentReporter = () => {};
+
+export function setIncidentReporter(reporter: IncidentReporter): void {
+  reportIncident = reporter;
 }
 
 function assertWritableRequest(init?: RequestInit, options?: FetchJsonOptions): void {

@@ -6,7 +6,7 @@ import {
   coverFilter,
   tagsFilter,
   type AnyBookFilterDef
-} from '@/utils/bookFilters/registry';
+} from '@/composables/bookFilters/registry';
 import { facetEntries, filterValueLabel } from './filterLabels';
 import type { Book } from '@/types/book';
 

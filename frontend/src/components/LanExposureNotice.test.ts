@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
   prefs: new Map<string, string>()
 }));
 
-vi.mock('@/providers/runtime', () => ({ isMobileRuntime: () => state.mobile }));
+vi.mock('@/platform/runtime', () => ({ isMobileRuntime: () => state.mobile }));
 vi.mock('@/providers/platformCapabilities', () => ({
   getPlatformCapabilities: () => ({ shelves: state.shelves })
 }));

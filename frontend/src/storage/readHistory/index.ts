@@ -7,7 +7,7 @@ import {
   setDesktopReadHistoryLimit
 } from '@/api/desktop';
 import { mockBooks } from '@/api/mocks/books';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 import {
   buildDeviceDocumentKey,
   DeviceDocumentStore

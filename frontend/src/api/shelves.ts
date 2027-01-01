@@ -1,7 +1,7 @@
 import { ApiError, buildShelfApiPath, fetchJson, getActiveShelfID, USE_MOCK_API, setActiveShelfID, type ApiTarget } from './client';
 import { mockListBooks } from './mocks/books';
 import { getMockFolders } from './mocks/folders';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 
 interface ShelfCapabilities {
   rescan?: boolean;

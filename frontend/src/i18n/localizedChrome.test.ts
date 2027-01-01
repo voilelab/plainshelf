@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setLocale, t } from '@/i18n';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import Pagination from '@/components/Pagination.vue';
-import { coverFilter, type AnyBookFilterDef } from '@/utils/bookFilters/registry';
+import { coverFilter, type AnyBookFilterDef } from '@/composables/bookFilters/registry';
 import { filterValueLabel } from '@/features/library/utils/filterLabels';
 
 
