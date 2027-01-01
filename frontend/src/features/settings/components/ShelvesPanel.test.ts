@@ -342,6 +342,13 @@ describe('ShelvesPanel', () => {
     app.unmount();
   });
 
+  it.each([true, undefined])('shows ignored directories when editsIgnoredDirs is %s', (editsIgnoredDirs) => {
+    state.demo = { editsIgnoredDirs };
+    const { host, app } = mount();
+    expect(host.querySelector('[data-testid="ignored-dirs-panel"]') !== null).toBe(editsIgnoredDirs === true);
+    app.unmount();
+  });
+
   it('rewrites the book cache only for the writable shelves', async () => {
     shelvesApi.exportShelfBookCache.mockReset().mockResolvedValue(0);
     mgmt.value = buildManagement({

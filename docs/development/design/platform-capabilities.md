@@ -113,11 +113,17 @@ interface PlatformCapabilities {
   saveBookContentToFile?(bookId: string, suggestedName: string): Promise<string | void>;
 
   // Other apps and the system.
+  offersNewReader?: boolean; // Reading can open in a new window or tab.
   openReader?(bookId: string, section?: number): Promise<void>;
   openSourceExternally?(bookId: string, sourceId: string): Promise<ExternalOpenResult>; // code: NO_APP, LAUNCH_FAILED or NEEDS_CONNECTION
   externalOpenUsesCopy?: boolean;
   openExternalUrl?(url: string): Promise<void>;
   getFreeStorageBytes?(): Promise<number>;
+
+  // What the UI offers on this host.
+  editsIgnoredDirs?: boolean;
+  setsShelfBackdrop?: boolean;
+  readingNeedsDownload?: boolean; // Books of a remote shelf open only once downloaded.
 
   // Rendering workarounds.
   coversMustBeFetchedAsBlob?: boolean;
@@ -127,6 +133,9 @@ interface PlatformCapabilities {
 The host builds this object during bootstrap (lazily for desktop), and the frontend
 reads it through `getPlatformCapabilities()`, beside `getBookshelfProvider()`. A
 missing member means the platform cannot do it.
+
+Ask a capability, not `isMobileRuntime()`, whether a feature is available.
+`isMobileRuntime()` is for layout, navigation and choosing the mobile stack.
 
 `coversMustBeFetchedAsBlob` is set on every Android shelf: a direct WebView image
 request bypasses Capacitor's native HTTP and can be blocked as mixed content.

@@ -47,7 +47,7 @@ vi.mock('@/providers', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/providers')>()),
   isMobileRuntime: () => false
 }));
-vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => ({}) }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => ({ offersNewReader: true }) }));
 
 vi.mock('@/composables/useWriteAccess', async () => {
   const { ref: r } = await import('vue');

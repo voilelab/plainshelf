@@ -110,6 +110,12 @@ it('hands the outcome of opening a file in the default program back', async () =
   }
 });
 
+it('offers the settings the browser offers', () => {
+  expect(createWailsPlatform()).toMatchObject({
+    offersNewReader: true, editsIgnoredDirs: true, setsShelfBackdrop: true
+  });
+});
+
 it('exposes virtual-shelf management only when the native bindings exist', async () => {
   try {
     vi.stubGlobal('window', { location: { search: '?desktop-shell-preview=1' } });

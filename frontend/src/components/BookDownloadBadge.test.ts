@@ -4,11 +4,11 @@ import type { DownloadState } from '@/types/book';
 import BookDownloadBadge from './BookDownloadBadge.vue';
 import { mount } from '#testing/mount';
 
-const runtime = vi.hoisted(() => ({ mobile: true }));
-vi.mock('@/platform/runtime', () => ({ isMobileRuntime: () => runtime.mobile }));
+const platform = vi.hoisted(() => ({ readingNeedsDownload: true }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => platform }));
 
 beforeEach(() => {
-  runtime.mobile = true;
+  platform.readingNeedsDownload = true;
 });
 
 
@@ -27,8 +27,8 @@ describe('BookDownloadBadge', () => {
     expect(new Set(labels).size).toBe(labels.length);
   });
 
-  it('hides the not-downloaded state outside the Android app', () => {
-    runtime.mobile = false;
+  it('hides the not-downloaded state where reading needs no download', () => {
+    platform.readingNeedsDownload = false;
 
     expect(mountBadge('not_downloaded').querySelector('.book-download-badge')).toBeNull();
     expect(mountBadge('downloaded').querySelector('.book-download-text')?.textContent?.trim()).toBe('Downloaded');

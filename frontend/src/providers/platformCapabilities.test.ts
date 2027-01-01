@@ -12,6 +12,13 @@ describe('getPlatformCapabilities in a browser', () => {
     expect(getPlatformCapabilities().openExternalUrl).toBeTypeOf('function');
   });
 
+  it('offers what the phone lacks and reads without downloading', () => {
+    expect(getPlatformCapabilities()).toMatchObject({
+      offersNewReader: true, editsIgnoredDirs: true, setsShelfBackdrop: true
+    });
+    expect(getPlatformCapabilities().readingNeedsDownload).toBeUndefined();
+  });
+
   it('cannot open files in other programs', () => {
     expect(getPlatformCapabilities().openSourceExternally).toBeUndefined();
   });

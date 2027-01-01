@@ -213,7 +213,7 @@
                   </DropdownMenuItem>
                   <p v-if="lastSyncedLabel" class="shelf-refresh-status">{{ lastSyncedLabel }}</p>
                 </template>
-                <DropdownMenuItem v-if="!isMobileEnv" class="reka-menu-item" @select="backdropModalOpen = true">
+                <DropdownMenuItem v-if="setsShelfBackdrop" class="reka-menu-item" @select="backdropModalOpen = true">
                   {{ t('library.backdrop.button') }}
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -333,6 +333,7 @@ import { filterValueLabel } from '@/features/library/utils/filterLabels';
 import { isCharCountRangeActive } from '@/utils/charCountFilter';
 import { useI18n } from '@/i18n';
 import { isMobileRuntime } from '@/platform/runtime';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import '@/styles/toolbar-controls.css';
 import { SAFE_AREA_PADDING, SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
@@ -373,6 +374,7 @@ onBeforeRouteLeave(cancelPendingCommit);
 const { hasActive: hasActivePanelFilters, clearAll: clearPanelFilters } = useBookFilters();
 const booksLoaded = ref<boolean>(false);
 const isMobileEnv = computed(() => isMobileRuntime());
+const { setsShelfBackdrop } = getPlatformCapabilities();
 const backdropModalOpen = ref(false);
 const folderOptions = computed(() => sortFolderPaths([...new Set(folders.value.filter((folder) => folder && folder !== '/'))].sort(), folderMetadata.value));
 const visibleBookIds = computed(() => visibleBooks.value.map((book) => book.id));
@@ -415,7 +417,7 @@ const lastSyncedLabel = computed(() => {
 
 const sortOrderLabel = computed(() => (sortOrder.value === 'asc' ? t('library.order.asc') : t('library.order.desc')));
 
-const libraryMenuVisible = computed(() => shelfRefresh.supported.value || !isMobileEnv.value);
+const libraryMenuVisible = computed(() => shelfRefresh.supported.value || setsShelfBackdrop);
 
 function onShelfRefreshSelect(event: Event): void {
   event.preventDefault();
