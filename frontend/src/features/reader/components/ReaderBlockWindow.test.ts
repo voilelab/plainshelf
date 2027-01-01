@@ -144,10 +144,16 @@ describe('ReaderBlockWindow', () => {
     expect(second.querySelector('.content')?.textContent).toBe('B');
     expect(second.style.minHeight).toBe('');
 
+    const content = second.querySelector<HTMLElement>('.content')!;
+    content.innerHTML = '<h2 style="margin: 18px 0 10px">B</h2><p style="margin: 0 0 18.4px">text</p>';
+    setOffsetHeight(second, 90);
     observer.emit(second, false);
     await nextTick();
 
     expect(second.querySelector('.content')).toBeNull();
+    expect(second.style.minHeight).toBe('90px');
+    expect(second.style.marginTop, 'keeps the margin that collapsed through the block').toBe('18px');
+    expect(second.style.marginBottom).toBe('18.4px');
   });
 
   it('re-measures an active block when its content resizes', async () => {

@@ -7,7 +7,7 @@
       :data-window-index="index"
       :data-window-weight="weight?.(item, index)"
       class="reader-block-window-item"
-      :style="active[index] ? undefined : { minHeight: `${heights[index]}px` }"
+      :style="active[index] ? undefined : placeholderStyle(index)"
     >
       <slot v-if="active[index]" :item="item" :index="index" />
     </div>
@@ -15,7 +15,8 @@
 </template>
 
 <script setup lang="ts" generic="TItem">
-import { nextTick, onBeforeUnmount, onMounted, readonly, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
+import { measureBlockBox, type BlockBox } from '@/features/reader/utils/blockBox';
 
 const props = withDefaults(
   defineProps<{
@@ -28,7 +29,7 @@ const props = withDefaults(
 );
 
 const active = ref<boolean[]>([]);
-const heights = ref<number[]>([]);
+const boxes = ref<BlockBox[]>([]);
 
 const wrappers = new Map<number, HTMLElement>();
 let observer: IntersectionObserver | null = null;
@@ -44,11 +45,19 @@ function estimateFor(index: number): number {
   return Number.isFinite(value) && (value as number) > 0 ? (value as number) : 320;
 }
 
+function placeholderStyle(index: number): CSSProperties {
+  const { height, marginTop, marginBottom } = boxes.value[index];
+  return {
+    minHeight: `${height}px`,
+    marginTop: marginTop ? `${marginTop}px` : undefined,
+    marginBottom: marginBottom ? `${marginBottom}px` : undefined
+  };
+}
+
 function measure(index: number): void {
   const el = wrappers.get(index);
-  if (el && el.offsetHeight > 0) {
-    heights.value[index] = el.offsetHeight;
-  }
+  const box = el && measureBlockBox(el);
+  if (box) boxes.value[index] = box;
 }
 
 function onResizes(entries: ResizeObserverEntry[]): void {
@@ -61,7 +70,11 @@ function onResizes(entries: ResizeObserverEntry[]): void {
 function reset(): void {
   const count = props.items.length;
   active.value = Array.from({ length: count }, (_unused, index) => !supportsObserver || index === 0);
-  heights.value = Array.from({ length: count }, (_unused, index) => estimateFor(index));
+  boxes.value = Array.from({ length: count }, (_unused, index) => ({
+    height: estimateFor(index),
+    marginTop: 0,
+    marginBottom: 0
+  }));
 }
 
 function onIntersections(entries: IntersectionObserverEntry[]): void {
@@ -125,12 +138,19 @@ watch(
   (next, previous) => {
     if (!next || !previous) return;
     props.items.forEach((item, index) => {
-      if (!active.value[index]) heights.value[index] *= next(item, index) / previous(item, index);
+      if (active.value[index]) return;
+      const ratio = next(item, index) / previous(item, index);
+      const { height, marginTop, marginBottom } = boxes.value[index];
+      boxes.value[index] = {
+        height: height * ratio,
+        marginTop: marginTop * ratio,
+        marginBottom: marginBottom * ratio
+      };
     });
   }
 );
 
-defineExpose({ heights: readonly(heights) });
+defineExpose({ heights: computed(() => boxes.value.map((box) => box.height)) });
 
 onMounted(connect);
 onBeforeUnmount(disconnect);
