@@ -72,5 +72,5 @@ books. The download stores the original file of the book's current source and
 counts it in the book's size on the downloads page. It is fetched in one request
 and held in memory while it is stored, so a large PDF needs the time and memory
 to match. A download that fails partway leaves no half-downloaded book behind;
-download it again to finish. A pCloud or WebDAV shelf also reads a PDF online without a
-download.
+download it again to finish. In the Android app, every shelf except a local one
+needs the download before you can read.
