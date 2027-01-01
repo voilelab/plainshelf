@@ -2,6 +2,13 @@ import type { FolderMetadata } from './folders';
 
 export type FolderOrderPlacement = 'before' | 'after';
 
+export interface FolderOrderRequest {
+  siblings: string[];
+  source: string;
+  target: string;
+  placement: FolderOrderPlacement;
+}
+
 export function planFolderOrder(
   siblings: string[],
   source: string,

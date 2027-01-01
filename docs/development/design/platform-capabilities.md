@@ -1,10 +1,5 @@
 # Shelf and platform capabilities
 
-!!! note "Implemented"
-    Shelf capability fields are served by Go and read by the frontend.
-    Device operations are exposed through `PlatformCapabilities`, accessed with
-    `getPlatformCapabilities()` beside `getBookshelfProvider()`.
-
 The frontend reads and writes shelf data through `BookshelfProvider`. The
 host supplies file pickers, native readers, file exports and shelf management
 through a separate platform object.
@@ -17,43 +12,8 @@ This design splits those methods by **who knows the answer**:
   Capacitor, the wasm page, a browser). The host provides it as a separate
   platform interface, never over the HTTP API.
 
-Since pCloud moved into Go and the TypeScript reader was removed, every client reads every shelf through the same Go
-API. The capability split leaves the provider with one job:
-reading and writing a shelf.
-
----
-
-## Where each optional method goes
-
-The implemented migration from the optional methods formerly on `BookshelfProvider`, in
-`frontend/src/providers/bookshelfProvider.ts`:
-
-| Method | Implemented by | Goes to |
-|---|---|---|
-| `getSourceAsset` (now required) | server, mobile, pCloud | **Required** on the shelf interface |
-| `getSourceAssetsBundle` (now required) | server, mobile, pCloud | **Required** on the shelf interface |
-| `supportsShelfRefresh` | server, mobile, pCloud | Shelf capability `rescan` |
-| `refreshShelf` | server, mobile, pCloud | Shelf interface, gated by `rescan` |
-| `supportsCharCountListing` | mobile, pCloud | Shelf capability `char_count` |
-| `getShelfFetchedAt` | mobile, pCloud | Shelf field `offline.snapshot_at` |
-| `downloadBook`, `removeDownload`, `getDownloadState`, `listDownloadedBookEntries` | mobile; desktop all but the last | Shelf interface, backed by the Go API, gated by `download` |
-| `getPersistedShelfID` | mobile | Offline wrapper for remote-server entries (see below) |
-| `supportsServerMode` (removed) | — | Every backend now has a Go server to answer `/api/mode` |
-| `filtersNsfwOnDevice`, `localNsfwMarks` | mobile, pCloud | Still used by `EmbeddedPCloudReader` for the device preference and offline filtering |
-| `coversMustBeFetchedAsBlob` | mobile | Platform boolean, retained on Android: direct WebView image requests bypass CapacitorHttp and can be blocked as mixed content |
-| `getStorageEstimate` | mobile | Platform interface, replaced by `getFreeStorageBytes` |
-| `openLocalBookFiles`, `importBookFromLocalPath` | desktop | Platform interface |
-| `openDesktopFolder`, `openDesktopBookFolder`, `openDesktopShelfFolder`, `openDesktopShelfDirectory` | desktop | Platform interface, renamed without `Desktop` |
-| `openDesktopReader` | desktop | Platform interface |
-| `saveBookContentToFile` | desktop, mobile | Platform interface |
-| `previewDesktopShelfID`, `addDesktopShelf`, `getDesktopShelfDetails`, `modifyDesktopShelf`, `removeDesktopShelf` | desktop | Platform interface as `previewShelfID`, `addShelf`, `getShelfDetails`, `modifyShelf`, `removeShelf` |
-| *(new)* `openSourceExternally` | desktop, mobile | Platform interface: opens an EPUB or PDF source in the system's default program: on desktop the shelf's own file on a writable local shelf, otherwise a read-only copy; on Android always a read-only copy |
-| *(new)* `externalOpenUsesCopy` | mobile | Platform boolean: `openSourceExternally` opens a copy even of a writable shelf |
-| *(new)* `openExternalUrl` | — | Platform interface: opens a link in the system browser |
-
-No method is left unassigned. "Mobile" here is `MobileBookshelfProvider`, the
-wrapper that adds offline downloads to remote PlainShelf server connections.
-Embedded pCloud/WebDAV entries use Go downloads directly; local shelves are not wrapped.
+Every client reads every shelf through the same Go API, which leaves
+`BookshelfProvider` with one job: reading and writing a shelf.
 
 ---
 
@@ -102,25 +62,17 @@ The server fills these from the opened shelf. `read_only` is still the one
 answer to "may I show write controls", and `kind` never stands in for it: a
 local shelf can be read-only too.
 
-### Who reads them
+The fields are in `ShelfInfo` (`server/handle_shelf.go`), and
+`server/contract/shelves` tests them. The source configuration itself is never
+part of the response, as [the source design](../../concepts/shelf-sources.md#rules) requires.
 
-| Former caller | Implemented behavior |
-|---|---|
-| `features/library/composables/useShelfRefresh.ts` asks `supportsShelfRefresh` and `getShelfFetchedAt` | reads `capabilities.rescan` and `offline.snapshot_at` |
-| `features/library/pages/LibraryPage.vue`, `features/maintenance/pages/SimilarContentPage.vue` and `composables/bookFilters/registry.ts` ask `supportsCharCountListing` | read `capabilities.char_count` |
-| `features/maintenance/pages/SimilarContentPage.vue` calls `getFingerprintStatus` and handles an empty answer | checks `capabilities.fingerprint` first |
-| `features/mobile/pages/DownloadsPage.vue` and the book actions use the mobile download methods | check `capabilities.download`, then call the shelf interface |
-| `composables/useServerMode.ts` asks `/api/mode` directly | Already implemented; pCloud entries query the embedded server |
+### `/api/mode` is not a shelf capability
 
 `/api/mode` reports the whole installation's `read_only`, not the selected
 shelf's. The embedded server can be writable while its pCloud shelf stays
 read-only: `useWriteAccess` also requires a provider with a write surface, which
 the mobile pCloud reader does not have. Its API transport rejects writes too.
 The mode query does not wait for the pCloud shelf to open.
-
-The fields live in `server/contract/shelves`, beside `ShelfInfo`
-(`server/handle_shelf.go`). The source configuration itself is never part of the
-response, as [the source design](../../concepts/shelf-sources.md#rules) requires.
 
 ---
 
@@ -173,9 +125,11 @@ interface PlatformCapabilities {
 ```
 
 The host builds this object during bootstrap (lazily for desktop), and the frontend
-reads it through `getPlatformCapabilities()`, beside `getBookshelfProvider()`. A missing member means the
-platform cannot do it, which is the same rule the optional methods follow today,
-in one place instead of spread over the provider.
+reads it through `getPlatformCapabilities()`, beside `getBookshelfProvider()`. A
+missing member means the platform cannot do it.
+
+`coversMustBeFetchedAsBlob` is set on every Android shelf: a direct WebView image
+request bypasses Capacitor's native HTTP and can be blocked as mixed content.
 
 | Host | `shelves` | Files and folders | `openExternalUrl` |
 |---|---|---|---|
@@ -216,8 +170,7 @@ and also that `@wailsio/runtime` is only ever imported dynamically from here.
 
 ## The remote-server connection stays a wrapper
 
-The Android app can still connect to another PlainShelf server's full API, as
-it does today. That connection is client-side state, not a shelf source (see
+The Android app can also connect to another PlainShelf server's full API. That connection is client-side state, not a shelf source (see
 [Compatibility](../../concepts/shelf-sources.md#compatibility)), and its offline downloads
 remain the job of `MobileBookshelfProvider` wrapping a `ServerBookshelfProvider`.
 
@@ -226,8 +179,8 @@ entries use `MobileBookshelfProvider`. Embedded pCloud and WebDAV entries use
 `EmbeddedPCloudReader` directly: Go owns their offline content and snapshots.
 Local shelves use `ServerBookshelfProvider` without a wrapper.
 
-The capability migration keeps downloads available on a wrapped
-remote connection, whatever the remote server reports. A remote server reports
+Downloads stay available on a wrapped remote connection, whatever the remote
+server reports. A remote server reports
 `download: false` for its local shelves, and an older server reports nothing,
 so the mobile shell overrides `download` to true for its wrapped entries. The
 layer that owns the offline copy answers `download`: the
@@ -240,48 +193,7 @@ wrapper remains a separate decision.
 
 ---
 
-## What stays the same
-
-- `WailsBookshelfProvider` keeps extending `ServerBookshelfProvider`: the
-  desktop is already the target shape. Its desktop-only methods have moved to the
-  platform object; the shelf methods do not change.
-- `read_only` on `GET /api/shelves` keeps its meaning and its place.
-- An older client against a newer server ignores `kind`, `capabilities` and
-  `offline`. A newer client against an older server sees them missing and falls
-  back to today's behaviour: `rescan` true, the rest true, and `download` as
-  the remote-server wrapper reports it (true) or false where nothing wraps the
-  shelf.
-
----
-
-## How the rest of the system follows
-
-- **pCloud in Go.** A pCloud shelf reports `kind: virtual`,
-  `download: true` and `offline.snapshot_at`, so the UI that reads them needs no
-  pCloud branch. `PCloudBookshelfProvider` is no longer constructed for pCloud,
-  and the screens listed in [Who reads them](#who-reads-them) read the new
-  fields.
-- **Removing the TS pCloud reader.** Done. `EmbeddedPCloudReader`
-  reads through Go and still answers `filtersNsfwOnDevice` and `localNsfwMarks`
-  for the device preference and offline filtering. A follow-up removed
-  `supportsServerMode` and routed pCloud's `/api/mode` query to the embedded
-  server.
-- **Required illustration methods.** Done. `getSourceAsset` and
-  `getSourceAssetsBundle` are required on `BookshelfReader`, so a backend that
-  omits either fails the type check. `MobileBookshelfProvider` forwards a bundle
-  request to its remote while online and rejects it offline, since the cache
-  stores figures one by one; the reader's per-image path still reads them.
-- **Offline download.** Done in Go: `capabilities.download`,
-  `offline.snapshot_at` and the download API exist. Android's embedded virtual
-  entries now use Go downloads directly; only remote-server entries use the wrapper.
-- **Desktop and Android hosts.** LAN sharing and Android
-  local shelves are implemented through host bindings. Exposing shelf
-  management through `PlatformCapabilities.shelves`, with the generic names
-  above, is implemented for Wails. Android keeps its mobile entry editor and Go
-  plugin outside the desktop management form. `coversMustBeFetchedAsBlob` is
-  retained as a platform boolean for all Android shelves, including local ones.
-
-### Reading shell metadata
+## Reading shelf metadata
 
 `listServerShelves()` preserves validated `kind`, `capabilities` and
 `offline.snapshot_at` fields. The mobile shell enriches its device-local entry
