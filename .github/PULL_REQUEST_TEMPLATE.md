@@ -35,13 +35,13 @@ An added E2E case is net-zero (R4): name the case deleted or merged for it.
 
 <!--
 Required for L5 behavior, and for anything CI cannot reach.
-Leave "n/a" when the change is fully covered by L1-L4.
+Leave "n/a" when the change is fully covered by L1-L4 and changes nothing visible.
 -->
 
 - **環境**: <!-- OS / device / browser / server build -->
 - **步驟**: <!-- what you did, in order -->
 - **結果**: <!-- what you observed, including what did not happen -->
-- **截圖**: <!-- attach, or state why one does not apply -->
+- **截圖**: <!-- visible UI change: before and after, or say they are in the conversation; otherwise why none applies -->
 
 ## 檢查
 

@@ -71,6 +71,33 @@ component or a state to one, add it to
 menu opens in the theme of the column you open it from. Escape dismisses the
 toasts; reload to bring them back.
 
+### Before and after screenshots
+
+A change to what the user sees is compared
+[by screenshot](testing-levels.md#frontend-changes-unit-tests-or-screenshots).
+Run the base commit and your branch side by side on mock data:
+
+```bash
+git worktree add --detach /tmp/plainshelf-before "$(git merge-base origin/main HEAD)"
+npm --prefix /tmp/plainshelf-before/frontend ci
+VITE_USE_MOCK_API=true npm --prefix /tmp/plainshelf-before/frontend run dev -- --port 5181 --strictPort
+# In a second terminal:
+VITE_USE_MOCK_API=true npm --prefix frontend run dev -- --port 5182 --strictPort
+```
+
+Capture the same path on both ports with the same window size. Add
+`?desktop-shell-preview=1` for the desktop shell. The mobile shell
+(`?mobile-shell-preview=1`) has no shelf in mock mode, so add one from a
+[local server](#run-the-local-server) that holds made-up books.
+
+Remove the worktree afterwards with
+`git worktree remove --force /tmp/plainshelf-before`.
+
+To put the images in the pull request, drag them into the description on GitHub,
+or run `gh pr edit <number> --attach ./before.png --attach ./after.png` with `gh`
+2.99.0 or newer. Claude Code cloud sessions can do neither, so they post the
+images in the conversation.
+
 ## Run the local server
 
 The Go server embeds the built frontend, so build it first:

@@ -243,9 +243,9 @@ checked by eye when the surface around them changes:
 | Mobile reader at 320×844, toolbar open | The six controls stay thumb-sized rather than squeezing, and a recalled gesture hint clears the toolbar instead of sitting behind it | `mobile-reader.spec.ts` |
 | Mobile reader, a chapter with a wide code block | The block scrolls sideways on its own without turning the chapter, and does not stretch the column | `mobile-reader.spec.ts` |
 
-Two of these were regressions once, so this is a real cost, not a tidy-up. If
-one recurs, the answer is an E2E case *and* a deletion to pay for it (R4) —
-not a quiet raise of the 40.
+Two of these were regressions once, so this is a real cost, not a tidy-up. A
+change to one of these surfaces includes it in its
+[screenshots](#frontend-changes-unit-tests-or-screenshots).
 
 The last two rows keep less than they look like. Each had a *declaration* under
 it as well as a geometry (`min-height: 44px`, `touch-action: pan-x`), and a
@@ -294,7 +294,8 @@ behavior and add the input or assertion there. Add a new test only when both hol
   wrong parsing, or a main path that stops working.
 
 Wording, element order, styling, default values, and behavior a lower-level test
-already covers need no test of their own; R2 applies. A bug fix follows the same
+already covers need no test of their own; R2 applies, and a visible change is
+checked with [screenshots](#frontend-changes-unit-tests-or-screenshots). A bug fix follows the same
 rule, with at most one new regression test, at the lowest level that reproduces
 the bug.
 
@@ -314,6 +315,44 @@ test, because it teaches people to ignore red. Tracking is manual today.
 **R7 — Automate a manual step after it appears in three consecutive pull
 requests.** Before that, repeating it by hand is cheaper than owning an
 automation for it. A step done once is not a process.
+
+## Frontend changes: unit tests or screenshots
+
+What a frontend change touches decides how it is checked:
+
+| The change touches | Unit tests | Before and after screenshots |
+|---|---|---|
+| Internal logic only: state, data, API calls, parsing, routing | Consider extending one, by R3 | No |
+| Internal logic that changes what the user sees | Always consider one for the logic, by R3 | Yes, as indirect evidence |
+| Only what the user sees: layout, styling, wording, icons, element order | None | Yes, and nothing else |
+
+A change is UI-only when it alters markup, CSS or text and leaves behavior alone.
+A new condition that shows, hides or disables something is logic, and so is a
+changed event handler.
+
+When logic changes what the user sees, the screenshots show its result for the
+states captured, not that the logic is right for other inputs. They do not settle
+whether a unit test is needed: decide that by R3, and say in the pull request
+which test was extended or added, or why none was.
+
+A UI-only change adds no test at any level, E2E and style contracts included.
+Existing tests and gates still run. When one fails only because it pinned the old
+look, update it or delete it under R5.
+
+The screenshots:
+
+- Take the before image from the base commit and the after image from the
+  branch, with the same page, data, viewport, theme and language. The
+  [setup guide](setup.md#before-and-after-screenshots) has the steps.
+- Cover each state the change affects: phone and desktop widths when the layout
+  differs between them, both themes when a color changes.
+- Use mock data. The repository is public, so no private titles, paths or tokens.
+- Show the images to the reviewer, in the conversation or in the pull request
+  description. A file path or "I compared them" does not count. When they are only
+  in the conversation, say so in the pull request's **截圖** line.
+
+A preview in a browser does not replace an [L5](#l5-manual-on-device) check for
+behavior only a device has.
 
 ## Budgets
 
