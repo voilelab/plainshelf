@@ -58,31 +58,11 @@ and nothing on that path decodes them.
 
 ### The security boundary
 
-Mutating requests cross the `local_token` boundary. The token is generated at
-startup and carried in the `X-PlainShelf-Token` header; origin checking is
-applied alongside it. `protect_read` extends the same requirement to reads. The
-`password` and `external` modes are reserved names and are not implemented.
-
-A shelf rescan (`POST /api/shelves/{id}/scans`) is the one `POST` the token
-treats as a read: it walks the shelf and rebuilds the cache without writing, so
-`protect_read` governs it, and read-only mode accepts it for the same reason.
-The origin check still applies, so it is exempt from the token but not from
-CSRF.
-
-Downloading a book from a virtual shelf
-(`PUT`/`DELETE /api/shelves/{id}/books/{book_id}/download`) is the other way
-round: read-only mode accepts it, because it writes only this installation's
-[offline copies](shelf-sources.md#offline-copies) and never the shelf, but it
-still needs the token, because it writes to this machine's disk.
-
-The log API (`/api/logs`) is the one read that always needs the token, whatever
-`protect_read` says. Logs are server internals rather than shelf content: they
-record every request path, so reading them yields the shelf's structure along
-with access times and remote addresses. Turning `protect_read` off to let the
-household read books over the LAN is not a decision to publish that. The origin
-check rides along with the token as it does for a write, so a browser reading
-the logs must also come from an allowed origin. Security mode `none` still opens
-everything, because it is an explicit choice not to authenticate.
+Requests that write cross the `local_token` boundary. The server generates the token
+at startup, and a request carries it in the `X-PlainShelf-Token` header. Origins are
+checked alongside it, and `protect_read` extends the requirement to reads. What this
+protects, and the requests that are exceptions, are in
+[What `local_token` actually protects](../deployment-and-threat-model.md#what-local_token-actually-protects).
 
 ---
 

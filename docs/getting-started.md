@@ -3,56 +3,22 @@
 This guide takes you from an installed PlainShelf release to your first local
 library. To build the project itself, use [Local Development Setup](development/setup.md).
 
-## 1. Choose how to run PlainShelf
+## 1. Start PlainShelf
 
-### macOS desktop app
-
-Install and open the Homebrew app:
-
-```bash
-brew install --cask voilelab/plainshelf/plainshelf
-open -a PlainShelf
-```
-
-Use the shelf controls in the app to add a shelf. Creating one needs only a
-name, because PlainShelf makes the folder in its own shelves directory, or you
-can choose an existing folder to open instead.
-
-### Prebuilt server
-
-After extracting a release archive, copy and edit the sample configuration:
-
-```bash
-cp config.sample.yaml config.yaml
-./plainshelf-srv -conf config.yaml
-```
-
-When it is ready, the server prints the address to open, by default
-<http://127.0.0.1:20000>. Relative paths in `config.yaml` are resolved from
-the directory where the server starts; use absolute paths for service installs.
-
-### Docker
-
-```bash
-docker run --rm \
-  --name plainshelf \
-  -p 127.0.0.1:20000:20000 \
-  -v plainshelf-data:/data \
-  ghcr.io/voilelab/plainshelf:latest
-```
-
-Open <http://127.0.0.1:20000>. The named volume preserves the shelf and
-application store when the container is replaced.
+- **macOS desktop app:** open PlainShelf and add a shelf from its shelf controls. A
+  new shelf needs only a name, because PlainShelf makes the folder in its own
+  shelves directory. You can also choose an existing folder.
+- **Prebuilt server:** start it as in
+  [Configure and run](installation.md#4-configure-and-run), then open the address it
+  prints.
+- **Docker:** start it as in [Run the container](development/docker.md#run-the-container),
+  then open <http://127.0.0.1:20000>.
 
 !!! warning "Keep the server private"
-    The default container config protects writes with `local_token`, which is a
-    CSRF boundary and not a login: anything that can reach the port can read the
-    token out of the served page. Keep the port published on `127.0.0.1`, as
-    above, and put a real boundary (reverse proxy auth or a VPN) in front before
-    exposing it — see [Deployment and threat
-    model](deployment-and-threat-model.md). Opening the UI through any other
-    origin needs that origin listed as well; the [Docker](development/docker.md)
-    page has both settings.
+    PlainShelf has no login: anyone who can reach the server can read and change
+    your library. Both setups above accept connections only from your own computer.
+    Before you change that, read
+    [Deployment and threat model](deployment-and-threat-model.md).
 
 ## 2. Configure storage
 

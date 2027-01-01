@@ -164,16 +164,13 @@ Then open the web UI and import or browse books as usual.
 
 ## Docker notes
 
-When running PlainShelf in Docker, mount the SMB share on the Docker host first,
-then bind-mount the mounted directory into the container:
+Mount the SMB share on the Docker host first. Then use the command in
+[Run the container](development/docker.md#run-the-container), with these two options
+in place of `-v plainshelf-data:/data`:
 
 ```bash
-docker run --rm \
-  --name plainshelf \
-  -p 127.0.0.1:20000:20000 \
   -v /mnt/plainshelf/default-shelf:/data/shelf \
   -v plainshelf-store:/data/store \
-  ghcr.io/voilelab/plainshelf:latest
 ```
 
 Avoid mounting SMB directly from inside the application container unless you
@@ -184,14 +181,10 @@ remount, and secure.
 
 ### PlainShelf cannot start or says the shelf is not writable
 
-Confirm the user running PlainShelf can create, rename, and delete files in
-`lib_root`:
-
-```bash
-touch /mnt/plainshelf/default-shelf/.write-test
-mv /mnt/plainshelf/default-shelf/.write-test /mnt/plainshelf/default-shelf/.write-test-renamed
-rm /mnt/plainshelf/default-shelf/.write-test-renamed
-```
+The user running PlainShelf must be able to create, rename, and delete files in
+`lib_root`. Run the [write test for a local
+shelf](configuring-local-shelf.md#plainshelf-cannot-create-or-update-books) on the
+mounted directory.
 
 ### Browsing is slow
 
@@ -214,26 +207,8 @@ Directories such as `@eaDir`, `#recycle`, `$RECYCLE.BIN` and `lost+found` are
 skipped by default, together with anything whose name starts with a dot. If your
 share carries another one, such as a snapshot directory or a thumbnail cache,
 add it under **Settings → Shelves → Advanced settings → Skipped directories**,
-which applies at once. That list is saved as `shelf.json` at the shelf root,
-which you can also write by hand and then restart. The list replaces the defaults, so keep the ones
-you still need:
-
-```json
-{
-  "schema_version": 1,
-  "scan": {
-    "ignored_dirs": [
-      { "name": "@eaDir" },
-      { "name": "#recycle" },
-      { "name": "$RECYCLE.BIN" },
-      { "name": "lost+found" },
-      { "name": "@Snapshot" }
-    ]
-  }
-}
-```
-
-See [Choosing the list for one
+which applies at once. The list replaces the defaults, so keep the ones you still
+need. To write the list by hand instead, see [Choosing the list for one
 shelf](concepts/folders.md#choosing-the-list-for-one-shelf).
 
 ### Requests time out while opening large books

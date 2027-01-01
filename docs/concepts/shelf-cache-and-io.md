@@ -468,20 +468,9 @@ the lock file, the scan cache, and the exported book cache are all written under
 `app/`.
 
 `read_only` turns every one of those off, so the shelf is taken exactly as it is
-found:
-
-```yaml
-app_conf:
-  shelves:
-    - id: archive_shelf
-      name: Archive (read-only)
-      lib_root: /mnt/backup/plainshelf-shelf
-      read_only: true
-```
-
-Use it for a shelf this PlainShelf instance cannot or must not write to — a
-read-only mount or snapshot, a restored backup image, a share exported
-read-only.
+found. How to set it, for one shelf or for the whole server, and what the app then
+hides is in [Open a shelf
+read-only](../configuring-local-shelf.md#open-a-shelf-read-only).
 
 What changes:
 
@@ -503,19 +492,6 @@ What that costs:
   written, so a read-only shelf cannot get cheaper across restarts the way a
   writable one does. On a large or high-latency shelf, that is the cost of the
   guarantee.
-- **The refusal does not depend on the interface.** The app withdraws the
-  controls that would write and shows a read-only banner (see [Open a shelf
-  read-only](../configuring-local-shelf.md#open-a-shelf-read-only) for which
-  ones), but the write endpoints stay routed and answer 409 either way, so a
-  client that asks anyway is refused rather than obeyed.
-
-`read_only` is per shelf, so one server can serve a writable shelf and an
-archived one side by side. On the desktop app it is the **Read-only shelf**
-toggle in **Settings → Shelves**, which closes and reopens that one shelf so the
-change applies immediately.
-
-`app_conf.read_only` puts the whole server in that mode instead: every write
-request is refused, and every shelf, including one added after startup, is
-opened exactly as if it carried `read_only: true`, so nothing in the table above
-is written for any of them. Rescanning stays allowed, because a rescan only
-walks the shelf and rebuilds the in-memory cache.
+- **The refusal does not depend on the interface.** The app hides the controls that
+  would write, but the write endpoints stay routed and answer 409 either way, so a
+  client that asks anyway is refused.
