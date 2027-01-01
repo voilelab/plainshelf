@@ -22,7 +22,7 @@ plugins:
         fb2-import.md: importing/fb2.md
         cbz-import.md: importing/cbz.md
         pdf-import.md: importing/pdf.md
-        library-and-reader.md: guide/library-and-reader.md
+        library-and-reader.md: guide/library.md
         finding-similar-books.md: guide/finding-similar-books.md
         android-app.md: guide/android-app.md
         development/mutation-testing.md: development/testing-levels.md
@@ -54,7 +54,8 @@ nav:
           - FB2 import: importing/fb2.md
           - CBZ import: importing/cbz.md
           - PDF import: importing/pdf.md
-      - Library and reader: guide/library-and-reader.md
+      - Library: guide/library.md
+      - Reader: guide/reader.md
       - Finding similar books: guide/finding-similar-books.md
       - Share shelves between devices: guide/sharing-shelves.md
       - Android app: guide/android-app.md

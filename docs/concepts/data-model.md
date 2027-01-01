@@ -412,7 +412,7 @@ list, so adding or removing an image is just adding or removing a file, and
 
 Files get here in several ways: [EPUB import](../importing/epub.md#illustrations)
 writes the illustrations it kept, the source editor [downloads external
-images](../guide/library-and-reader.md#keeping-external-images-with-a-book) when you
+images](../guide/library.md#keeping-external-images-with-a-book) when you
 ask it to, the API stores and removes them, and you can drop your own images in
 by hand.
 
@@ -426,7 +426,7 @@ inside `assets/`. `data:` targets and paths that climb out of the directory are
 left as text. An `http` or `https` image is never fetched, so a book's own text
 cannot make the reader reach out to the network; the reader shows a placeholder
 with its alt text instead, linking to where it can be
-[downloaded into the book](../guide/library-and-reader.md#keeping-external-images-with-a-book).
+[downloaded into the book](../guide/library.md#keeping-external-images-with-a-book).
 An image that cannot be loaded is replaced by its alt text instead of leaving a
 gap.
 
@@ -512,7 +512,7 @@ file name when that is portable across file systems, otherwise `book.pdf`. A
 `.epub` and `.cbz` file the same way.
 
 A program the desktop app
-[opens the file in](../guide/library-and-reader.md#opening-a-file-in-another-program)
+[opens the file in](../guide/reader.md#opening-a-file-in-another-program)
 can change it afterwards. The reader and **Download** use the changed file, but
 `md5_hash` covers only `source.txt`, so a book downloaded for offline reading is
 not reported as out of date.

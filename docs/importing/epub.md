@@ -110,9 +110,9 @@ depends on where you use PlainShelf:
 
 | Where | What the book page offers |
 |---|---|
-| Everywhere | [Download it](../guide/library-and-reader.md#downloading-a-books-files) |
-| Web browser | **View original EPUB** [shows it with the publisher's layout](../guide/library-and-reader.md#viewing-an-original-epub-in-the-browser) |
-| Desktop app | **Open original EPUB** [opens it in your EPUB program](../guide/library-and-reader.md#opening-a-file-in-another-program). On a shelf you can change, edits saved there change this file |
+| Everywhere | [Download it](../guide/library.md#downloading-a-books-files) |
+| Web browser | **View original EPUB** [shows it with the publisher's layout](../guide/reader.md#viewing-an-original-epub-in-the-browser) |
+| Desktop app | **Open original EPUB** [opens it in your EPUB program](../guide/reader.md#opening-a-file-in-another-program). On a shelf you can change, edits saved there change this file |
 | Android app | **Open original EPUB** [opens a read-only copy](../guide/android-app.md#opening-a-file-in-another-app) |
 
 **Read**, search and reading progress always use the converted copy. PlainShelf

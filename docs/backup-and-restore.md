@@ -277,7 +277,7 @@ write an incomplete backup.
 
 **Download → Whole book (all files)** on a book's page saves that book as a zip
 with its `.bookpkg` folder inside; see
-[Downloading a whole book](guide/library-and-reader.md#downloading-a-whole-book).
+[Downloading a whole book](guide/library.md#downloading-a-whole-book).
 PlainShelf does not need to be stopped for it.
 
 To restore the book or move it to another shelf, unzip it, put the `.bookpkg`
