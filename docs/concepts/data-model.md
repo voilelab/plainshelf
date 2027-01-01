@@ -381,7 +381,7 @@ itself each time.
 
 `sources/{source-id}/meta.json` carries a `comment`: a short note written
 automatically at the moments that produce a source — an [EPUB
-import](../importing/epub.md#what-is-recorded) that could not carry every
+import](../importing/epub.md#the-import-note) that could not carry every
 illustration over, or a conversion in the source editor, which records what it
 converted from and how. Nothing else writes it, and it is stored as written
 rather than translated, so it reads in English whatever the interface language
