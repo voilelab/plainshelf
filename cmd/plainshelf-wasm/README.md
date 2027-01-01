@@ -69,7 +69,8 @@ Before that, the Demo bar offers to keep the storage and shows the browser's
 answer, and the **Browser storage** settings tab reports the same state.
 Switching the interface language changes the bar at once and after a reload, and
 an unknown language falls back to English.
-Last, a link straight to a route opens it.
+A link straight to a route opens it. Last, a download held halfway shows its
+progress, which goes away once the server runs or the download fails.
 
 ## How it fits together
 
@@ -83,6 +84,7 @@ Last, a link straight to a route opens it.
 | `web/shelves.js` | In every tab, defines `window.plainshelfDemoPlatform`, the shared app's `shelves` capability and folder picker, which call that route. The picker and the permission prompt need a click, so they stay on the page |
 | `web/shelves-db.js` | The list of added shelves in IndexedDB, loaded by both |
 | `web/sw.js` | Service worker, served as `plainshelf-sw.js` at the base. It relays `/api` requests that bypass `fetch` (`<img src>` covers, asset links) to the page's server over a `MessageChannel` |
+| `web/loading.js` | The download progress card, on the app page only. `server-worker.js` counts the wasm's bytes as they arrive against the size `build.sh` writes into it, because `Content-Length` is the compressed size on a host that compresses. The card waits a moment before it appears, so a cached visit does not flash it, and goes away when the server runs or fails to start. Only the serving tab shows it |
 | `web/toolbar.js` | The Demo bar, on the app page only: **Export shelf** downloads `GET /_demo/shelf.zip`, **Import shelf…** sends a zip to `PUT /_demo/shelf.zip` and reloads every tab. A note says the shelf lives only in this browser, or that it is not saved when `/_demo/storage` reports no persistence; until the browser keeps the storage, a prompt offers to ask, and **Not now** or a decline hides it for that browser. It carries its own strings and follows `<html lang>`, which the app sets to the interface language; any language it has no strings for gets English |
 | `../../internal/shelfzip/` | Zip export and import of `books/`, `trash/` and `shelf.json`, and the handler `main.go` puts in front of the app at `/_demo/shelf.zip`. Import checks every entry first (no paths outside the shelf, a `books/` directory present, at most 512 MiB zipped or unpacked) and unpacks beside the shelf before swapping it in. It waits for requests in flight and holds new ones off while it swaps, then answers 503 to everything until the reload. Tested natively; shared with the Android local shelf (`mobile/`) |
 | `web/serve.mjs` | Local static server with the SPA fallback, or the site's `404.html` like GitHub Pages, used by `run-wasm-demo` and `smoke.mjs` |

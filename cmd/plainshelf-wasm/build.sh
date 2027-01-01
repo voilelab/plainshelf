@@ -18,7 +18,9 @@ fi
 mkdir -p "$out/wasm"
 (cd "$repo" && GOOS=js GOARCH=wasm go build -trimpath -ldflags='-s -w' -o "$out/wasm/plainshelf.wasm" ./cmd/plainshelf-wasm)
 cp "$repo/cmd/plainshelf-wasm/web/sw.js" "$out/plainshelf-sw.js"
-cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$repo"/cmd/plainshelf-wasm/web/{memfs.js,opfs.js,shelves-db.js,shelves-server.js,server-worker.js,shelves.js,boot.js,toolbar.js,index.html} "$out/wasm/"
+cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$repo"/cmd/plainshelf-wasm/web/{memfs.js,opfs.js,shelves-db.js,shelves-server.js,shelves.js,boot.js,loading.js,toolbar.js,index.html} "$out/wasm/"
+wasm_bytes=$(wc -c <"$out/wasm/plainshelf.wasm" | tr -d ' ')
+sed "s|__WASM_BYTES__|$wasm_bytes|" "$repo/cmd/plainshelf-wasm/web/server-worker.js" >"$out/wasm/server-worker.js"
 
 inject() {
   python3 - "$@" <<'PY'
@@ -32,7 +34,7 @@ open(p, 'w', encoding='utf-8').write(s.replace(tag, new, 1))
 PY
 }
 tags=""
-for js in shelves-db shelves boot toolbar; do tags+="<script src=\"${base}wasm/$js.js\"></script>"; done
+for js in shelves-db shelves boot loading toolbar; do tags+="<script src=\"${base}wasm/$js.js\"></script>"; done
 insert_before_app_bundle() { inject "$1" "<head>" "$2"; }
 insert_before_app_bundle "$out/index.html" "$tags"
 

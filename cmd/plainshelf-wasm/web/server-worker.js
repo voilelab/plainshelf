@@ -15,8 +15,32 @@ importScripts('memfs.js', 'opfs.js', 'shelves-db.js', 'shelves-server.js', 'wasm
     }).catch(reject);
   });
 
+  const WASM_BYTES = Number('__WASM_BYTES__');
+
+  async function downloadWasm() {
+    const res = await fetch('plainshelf.wasm');
+    let received = 0;
+    let reported = -1;
+    const report = (percent) => {
+      if (percent === reported) return;
+      reported = percent;
+      self.postMessage({ type: 'progress', percent });
+    };
+    report(0);
+    const counted = res.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        received += chunk.byteLength;
+        report(Math.min(99, Math.floor((received / WASM_BYTES) * 100)));
+        controller.enqueue(chunk);
+      },
+    }));
+    const wasm = await new Response(counted).arrayBuffer();
+    report(100);
+    return wasm;
+  }
+
   async function start() {
-    const wasm = fetch('plainshelf.wasm').then((res) => res.arrayBuffer());
+    const wasm = downloadWasm();
     wasm.catch(() => {});
     await waitForPreviousWorker();
     await self.plainshelfStorage.load().catch((err) => console.error('plainshelf: restore failed', err));
