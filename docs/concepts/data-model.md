@@ -4,6 +4,9 @@ PlainShelf is **filesystem-first**: the shelf directory on disk is the source of
 truth, and the server reads and writes it directly. There is no separate
 database.
 
+This page is about the files on disk. How the HTTP API treats them is in
+[HTTP API behavior](../development/http-api.md).
+
 ---
 
 ## Shelf layout
@@ -53,7 +56,7 @@ directory, or changing how book folders are named or nested), read [Shelf layout
 changes are not
 versioned](data-format-versioning.md#shelf-layout-changes-are-not-versioned):
 the shelf carries no top-level version marker, and that page gives the test for
-what counts as a layout change and how one is expected to be detected.
+what counts as a layout change.
 
 ### `books/`
 
@@ -256,54 +259,8 @@ dropped and why, and warns when your list
 leaves out a default such as `@eaDir`, because that is how a library grows a
 duplicate folder tree.
 
-### Per-device reading data
-
-Saved reading progress, reading history, and reading time are client state, not
-shelf or server state. They are kept independently on the device that recorded
-them and are not synchronized between devices:
-
-| Client | Saved reading progress |
-|---|---|
-| Web | Browser `localStorage`, key `plainshelf.readingProgress` |
-| Desktop | `reading_progress.json` next to `shelves.json` in the app data directory |
-| Standalone reader | The desktop's `reading_progress.json` (shared): under the real shelf key when the desktop launched it, under a synthetic `book` shelf key when opened directly |
-| Android | `plainshelf-cache/reading-progress.json` in the app's private storage |
-
-Read history and reading time sit beside progress on the web (`localStorage`)
-and on the desktop and standalone reader (`read_history.json`,
-`reading_stats.json`). On Android both are app-private files for every shelf.
-See [Which backend a document actually
-gets](architecture.md#which-backend-a-document-actually-gets).
-
-For text sources, each position is a JavaScript UTF-16 character offset. For
-`images` and `pdf` sources, the same per-device integer stores the zero-based
-page index.
-Opening one records page index 0 right away, so a comic or PDF left on its first
-page counts as started, and one with no entry for its shelf counts as not started.
-The web app's view of an original EPUB keeps its own position, an EPUB CFI, in
-`localStorage` under a key per shelf, book and source that starts with
-`epub-position:`. It never touches the saved reading progress above.
-Moving or renaming a book does not lose its position because records use the
-persistent book ID rather than a filesystem path.
-
-For text, the dashboard estimates completion by dividing the UTF-16 offset by
-the source's rune count. Supplementary characters occupy two UTF-16 units but one
-rune, so this estimate can reach 100% before the end of the source.
-For images, the reader and dashboard divide the displayed page number by the
-parsed page count, including missing pages. The last page is 100%. Empty page
-lists have 0% completion.
-For PDF, the same division uses the page count the reader remembered on this
-device. Without one, the dashboard shows no percentage and still counts the book
-as in progress; it never downloads the file to count pages.
-
-The standalone reader writes into the desktop app's `reading_progress.json` so a
-book read there shows the same position in the desktop library. Launched from the
-desktop app, it receives the book's real shelf ID and reads and writes that
-shelf's entry directly. Opened on its own, it has no real shelf, so it stores
-progress under a synthetic `book` shelf key, which the desktop app projects onto
-the book's real shelf by stable book ID. Both writers stamp each entry with its
-write time, and the newer entry wins per book; see
-[Reading state is not part of the
+Reading progress, reading history and reading time are not in the shelf. Each
+device keeps its own; see [Reading state is not part of the
 shelf](architecture.md#reading-state-is-not-part-of-the-shelf).
 
 ---
@@ -334,15 +291,6 @@ Each book is stored as a directory whose name ends with `.bookpkg`:
 | `sources/{source-id}/meta.json` | Source-level metadata, including `schema_version` and authoritative `format` for new sources. The folder name is the source's ID; when `id` in this file differs, as in a source folder copied by hand, it is ignored, and the next write to the file corrects it |
 | `sources/{source-id}/assets/` | Optional illustrations this source's text references; for an `images` source, its pages |
 
-A book read through the API carries `revision`, a hash of its `book.json`
-metadata as the server last read or wrote it; it is not stored on disk. A `PATCH`
-of the book that sends `revision` back is refused with `409 BOOK_META_CONFLICT`,
-and `book.json` is left untouched, when the metadata has changed since. A `PATCH`
-without `revision` overwrites the fields it sends unconditionally. A `PATCH` that
-also sets `folder` moves the book and writes its metadata as one step: when the
-write is refused, for a stale `revision` or an invalid value, the book stays in
-its folder.
-
 ### Source format and chapters
 
 For schema-versioned sources, `sources/{source-id}/meta.json` records `format`
@@ -352,8 +300,7 @@ archives](#original-archives)), or `file` (see [Other original
 files](#other-original-files)).
 `book.json.format` is only a compatibility mirror of the current source for
 older clients. Switching the current source updates it; a metadata edit cannot,
-and the API refuses one with `BOOK_FORMAT_READ_ONLY` unless the current source is
-a legacy source, which has no `format` of its own. Readers resolve format in this
+unless the current source is a legacy source, which has no `format` of its own. Readers resolve format in this
 order:
 
 1. current source `meta.json.format`;
@@ -492,49 +439,6 @@ percent-encoded; all three name the same file:
 ![](assets/A%20Map.png)
 ```
 
-Downloading a book for offline reading on Android brings its illustrations
-along: the download reads the text it just fetched and stores exactly the images
-that text renders. It asks for them as one zip, a single request for the whole
-source's figures rather than one per image, which is what a high-latency or
-metered mobile connection actually pays for. It unpacks and stores each figure
-as it goes so an image-heavy book never holds them all in memory at once. When
-the server is too old to offer that bundle, or the bundled request fails, the
-download falls back to fetching each image on its own. A book downloaded by a
-build that stored no illustrations keeps working and shows alt text where its
-pictures would be; downloading it again stores them.
-
-The bundle is a read-only endpoint beside the per-image one — a source's
-`assets.zip`, taking an optional list of file names so the client packs only
-what its text references. Like every asset read it is a plain `GET`, gated only
-when the server sets `protect_read`; online reading still fetches each
-illustration lazily and is unchanged by it.
-
-`GET …/sources/{source_id}/download` returns a source as one file to keep, with
-its name in `Content-Disposition`. The server picks the file type, so clients do
-not branch on the format; see
-[Downloading a book's files](../guide/library-and-reader.md#downloading-a-books-files).
-A failure after the response has started closes the connection, so a cut-off file
-is not mistaken for a complete one.
-
-`GET /api/shelves/{shelf_id}/books/{book_id}/package.zip` streams the whole
-`.bookpkg` folder as a zip. It leaves out PlainShelf's own unfinished temporary
-files and nothing else. A symbolic link is packed as what it points to; one that
-leads out of the book's folder, or back to a folder that holds it, is refused
-with `409 BOOK_LINK_NOT_INSIDE`. After the last file it lists the folder again and
-compares names, sizes, and modification times with the first listing; if
-anything differs, it closes the connection without finishing the zip, so the
-file cannot be opened. An edit that keeps a file's size and falls within the
-storage's timestamp resolution is not noticed, and on pCloud neither is an edit
-that keeps the size and is newer than its cached listing.
-
-Uploading and deleting an illustration are ordinary writes: they need the same
-access a metadata edit does, and a read-only server refuses them. Deleting one
-leaves the text alone — a link to a removed file renders as its alt text rather
-than the prose being rewritten underneath you.
-
-The app has no screen for uploading or deleting a single illustration yet; the
-routes are there for a client to use.
-
 ### Image sources
 
 A source whose `format` is `images` is a book of pages rather than text, such as
@@ -570,25 +474,6 @@ write through PlainShelf is refused when a line could not name an asset. A list
 edited by hand is still read: a line naming a file that is not there, or that
 could not be an asset at all, reads as a missing page rather than failing the
 book, and an image in `assets/` that the list does not name reads as unlisted.
-The `GET …/sources/{source-id}/pages` route returns that reading, so no client
-parses `source.txt` itself.
-
-That reading carries `md5_hash`, the hash of `source.txt` as it was read. Every
-edit to the list sends it back, and the server refuses the edit with `409
-PAGE_LIST_CONFLICT` when `source.txt` no longer matches, so a sync tool's or
-another window's change is never silently overwritten:
-
-| Route | Effect |
-|---|---|
-| `PUT …/pages` with `{"pages": [...], "md5_hash": "..."}` | Replaces the list; reorders, appends unlisted images, drops missing pages |
-| `POST …/pages?position=N&md5_hash=...` with the image as the body | Stores one image under a random name and inserts it at index `N` |
-| `DELETE …/pages/{name}?md5_hash=...` | Removes the name from the list and deletes its image; also removes a missing page or deletes an unlisted image |
-| `PUT …/page-direction` with `{"page_direction": "rtl"}` | Rewrites `meta.json` only |
-
-Each returns the new reading. An added image has the same 20 MiB limit as any
-asset upload and the 100-million-pixel limit of [CBZ import](../importing/cbz.md),
-read from its header; only JPEG, PNG, GIF and WebP are accepted, and the bytes
-are stored unchanged.
 
 `page_direction` is how the pages read, one of three values:
 
@@ -632,14 +517,9 @@ can change it afterwards. The reader and **Download** use the changed file, but
 `md5_hash` covers only `source.txt`, so a book downloaded for offline reading is
 not reported as out of date.
 
-PlainShelf never rewrites the file or `source.txt` after import: editing the
-content, uploading or deleting a `.pdf` asset, and creating a `pdf` source
-through `POST …/sources` are refused, the first three with `409
-FILE_SOURCE_READ_ONLY`. `GET …/books/{book-id}/content` returns the original
-file as `application/pdf` rather than `source.txt`, and so does `GET
-…/sources/{source-id}/assets/{name}`. The source has no text, so `char_count`
-stays `0`, and fingerprints, Similar Books, duplicate detection and comic page
-hashing all leave it out.
+PlainShelf never rewrites the file or `source.txt` after import, and refuses edits
+to either. The source has no text, so `char_count` stays `0`, and fingerprints,
+Similar Books, duplicate detection and comic page hashing all leave it out.
 
 ### Original archives
 
@@ -660,22 +540,11 @@ sources/
    └─ assets/            pages
 ```
 
-An archive source never becomes the current source. Making it current through
-`PUT …/sources/{source-id}/current` is refused with `409 ARCHIVE_NOT_CURRENT`.
-When `book.json` names no usable current source, the reader falls back to the
-newest source that is not an archive, and deleting the current source hands over
-to the newest such source the same way. Editing the content and changing its
-assets are refused as for a PDF source, and so is creating one through `POST
-…/sources`.
-
-`POST …/sources/{source-id}/derive` converts an archive source again, or a
-[`file` source](#other-original-files) holding an FB2 file, and adds the result
-as a new source, answering `201` with its metadata. An optional JSON
-body carries `strategy`, in the same shape as the EPUB import strategy (it
-applies to an `epub` or FB2 source and falls back to the configured one), and
-`set_current`, which makes the new source current. Any other source is refused
-with `400 NOT_ARCHIVE_SOURCE`, and the request needs write access like every
-other change.
+An archive source never becomes the current source. When `book.json` names no
+usable current source, the reader falls back to the newest source that is not an
+archive, and deleting the current source hands over to the newest such source
+the same way. It cannot be edited, like a PDF source, but it can be converted
+again, which adds the result as a new source.
 
 ### Other original files
 
@@ -694,28 +563,23 @@ The shelf does not check the extension, and the name may have none. It must
 still be a single safe file name: a path separator, `..` or a leading dot is
 refused. PlainShelf cannot read or convert the file, only keep it and give it
 back. The exception is a name ending in `.fb2`, `.fb2.zip` or `.fbz`, which
-`derive` can convert. Import creates such a source for an
+PlainShelf can convert. Import creates such a source for an
 [FB2 file](../importing/fb2.md), beside the converted text, and for a fixed list of
 [ebook file types that are only kept](../importing/index.md#files-that-are-only-kept).
 
 A `file` source can be the current source only in a book with no readable one,
 meaning nothing but `file`, `epub` and `cbz` sources. The reader then says the
-book can only be downloaded. Otherwise `PUT …/sources/{source-id}/current` is
-refused with `409 FILE_NOT_CURRENT`. The rule is checked when the pointer
-changes: adding a readable source to such a book leaves the `file` source current
-until you switch.
+book can only be downloaded. Otherwise it cannot be made current. The rule is
+checked when the pointer changes: adding a readable source to such a book leaves
+the `file` source current until you switch.
 
 When `book.json` names no usable current source, or the current one is deleted,
 the newest readable source is used, then the newest `file` source. Deleting the
 last readable source of a book with a `file` source therefore leaves no blank
 text source behind.
 
-Editing the content and adding or deleting any asset are refused with `409
-FILE_SOURCE_READ_ONLY`, and creating one through `POST …/sources` is refused as
-well. Every response carrying the file is an `application/octet-stream`
-attachment, whatever the extension, so a browser never displays it. The source
-has no text, so character counts, fingerprints, Similar Books and duplicate
-detection leave it out.
+It cannot be edited. The source has no text, so character counts, fingerprints,
+Similar Books and duplicate detection leave it out.
 
 ### Book IDs
 
