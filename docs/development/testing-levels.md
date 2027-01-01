@@ -319,12 +319,17 @@ What a frontend change touches decides how it is checked:
 | The change touches | Unit tests | Before and after screenshots |
 |---|---|---|
 | Internal logic only: state, data, API calls, parsing, routing | Consider extending one, by R3 | No |
-| Logic and what the user sees | Consider one for the logic only, by R3 | Yes |
+| Internal logic that changes what the user sees | Always consider one for the logic, by R3 | Yes, as indirect evidence |
 | Only what the user sees: layout, styling, wording, icons, element order | None | Yes, and nothing else |
 
 A change is UI-only when it alters markup, CSS or text and leaves behavior alone.
 A new condition that shows, hides or disables something is logic, and so is a
 changed event handler.
+
+When logic changes what the user sees, the screenshots show its result for the
+states captured, not that the logic is right for other inputs. They do not settle
+whether a unit test is needed: decide that by R3, and say in the pull request
+which test was extended or added, or why none was.
 
 A UI-only change adds no test at any level, E2E and style contracts included.
 Existing tests and gates still run. When one fails only because it pinned the old

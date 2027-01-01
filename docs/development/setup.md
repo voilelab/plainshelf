@@ -88,7 +88,10 @@ VITE_USE_MOCK_API=true npm --prefix frontend run dev -- --port 5182 --strictPort
 Capture the same path on both ports with the same window size. Add
 `?desktop-shell-preview=1` for the desktop shell. The mobile shell
 (`?mobile-shell-preview=1`) has no shelf in mock mode, so add one from a
-[local server](#run-the-local-server) that holds made-up books. Remove the worktree afterwards with `git worktree remove --force /tmp/plainshelf-before`.
+[local server](#run-the-local-server) that holds made-up books.
+
+Remove the worktree afterwards with
+`git worktree remove --force /tmp/plainshelf-before`.
 
 To put the images in the pull request, drag them into the description on GitHub,
 or run `gh pr edit <number> --attach ./before.png --attach ./after.png` with `gh`
