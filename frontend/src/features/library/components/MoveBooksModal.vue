@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
-import { createFolder } from '@/api/folders';
+import { bookshelfWriter } from '@/providers';
 import { createdFolderDestination } from '@/utils/folders';
 import { useFolderStore } from '@/composables/useFolderStore';
 import { useI18n } from '@/i18n';
@@ -142,7 +142,7 @@ async function submitNewFolder(): Promise<void> {
   creatingFolder.value = true;
   newFolderError.value = '';
   try {
-    await createFolder(path);
+    await bookshelfWriter().createFolder(path);
     await fetchFolders();
     createdFolder.value = path;
     target.value = path;

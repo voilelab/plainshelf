@@ -81,11 +81,13 @@ nav:
   - Development:
       - Local Setup: development/setup.md
       - Android: development/android.md
+      - HTTP API behavior: development/http-api.md
       - Testing Levels: development/testing-levels.md
       - Releasing: development/releasing.md
       - Design records:
           - Shelf and platform capabilities: development/design/platform-capabilities.md
           - Desktop LAN sharing: development/design/desktop-lan-sharing.md
+          - Shelf layout versioning: development/design/shelf-layout-versioning.md
           - LAN share pairing code: development/design/lan-share-pairing.md
 
 # A missing in-page anchor is only INFO by default, which --strict lets through.

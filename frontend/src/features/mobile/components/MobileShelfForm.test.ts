@@ -334,4 +334,50 @@ describe('MobileShelfForm name field', () => {
 
     expect(nameLabel(host)).toBe('Name (optional)');
   });
+
+  async function saveServerShelf(typedName: string, serverName = 'Novels'): Promise<ShelfEntry> {
+    mocks.listServerShelves.mockReset().mockResolvedValue([{ id: 'main', name: serverName }]);
+    const host = mountForm();
+    selectMode(host, 'PlainShelf server');
+    await flush();
+    type(host.querySelector('input[type="text"]') as HTMLInputElement, typedName);
+    type(host.querySelector('input[type="url"]') as HTMLInputElement, 'http://192.168.1.10:20000');
+    await flush();
+    button(host, 'Load library').click();
+    await flush();
+    host.querySelector('.mobile-shelf-form-shelf-select')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+    );
+    await flush();
+    document.querySelector('[role="option"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+    );
+    await flush();
+    button(host, 'Add shelf').click();
+    await flush();
+    return mocks.upsertShelfEntry.mock.calls[0][0] as ShelfEntry;
+  }
+
+  it('saves the name the server gives when none is typed', async () => {
+    expect(await saveServerShelf('  ')).toMatchObject({ name: 'Novels', shelfId: 'main' });
+  });
+
+  it('keeps a typed name over the one the server gives', async () => {
+    expect(await saveServerShelf('Living room')).toMatchObject({ name: 'Living room' });
+  });
+
+  it('leaves the name empty when the server gives none', async () => {
+    expect(await saveServerShelf('', '')).toMatchObject({ name: '' });
+  });
+
+  it('does not rename a saved shelf without a name', async () => {
+    mocks.listServerShelves.mockReset().mockResolvedValue([{ id: 'main', name: 'Novels' }]);
+    const host = mountForm({
+      id: 'saved', type: 'server', name: '', serverUrl: 'http://192.168.1.10:20000', shelfId: 'main'
+    });
+    await flush();
+    button(host, 'Save').click();
+    await flush();
+    expect(mocks.upsertShelfEntry.mock.calls[0][0]).toMatchObject({ name: '', shelfId: 'main' });
+  });
 });

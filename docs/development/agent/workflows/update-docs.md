@@ -19,6 +19,8 @@ shared [maintenance policy](../maintenance.md) instead.
 | Android app shelf sources and setup | `docs/guide/android-app.md` |
 | Running the container image | `docs/development/docker.md` (path fixed: the app's security banner links to it) |
 | Durable storage/architecture concepts | `docs/concepts/*.md` |
+| On-disk files and formats | `docs/concepts/data-model.md`, `data-format-versioning.md` |
+| HTTP API behavior the contract tests do not make obvious | `docs/development/http-api.md` |
 | Design records for internal interfaces and decisions | `docs/development/design/*.md` |
 | Source, desktop, Android, and Docker development | `docs/development/*.md` |
 | Current limitations | `docs/known-issue.md` |

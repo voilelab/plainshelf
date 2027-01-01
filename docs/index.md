@@ -67,6 +67,7 @@ and duplicate copies.
 
 - [Local Development Setup](development/setup.md)
 - [Android Development](development/android.md)
+- [HTTP API behavior](development/http-api.md)
 - [Testing levels](development/testing-levels.md)
 - [Releasing](development/releasing.md)
 - Design records:

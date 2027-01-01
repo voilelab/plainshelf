@@ -574,6 +574,10 @@ async function onPickShelfRoot(path: string): Promise<void> {
   await onVerifyPCloudShelf();
 }
 
+function serverShelfName(): string {
+  return shelves.value.find((shelf) => shelf.id === shelfId.value)?.name ?? '';
+}
+
 function draftEntry(kind: 'server' | 'pcloud' | 'dav'): { entry: ShelfEntry; secret: string } {
   const base = entry.value ?? newShelfEntry(kind);
   if (kind === 'dav') {
@@ -609,7 +613,7 @@ function draftEntry(kind: 'server' | 'pcloud' | 'dav'): { entry: ShelfEntry; sec
     entry: {
       id: base.id,
       type: 'server',
-      name: name.value.trim(),
+      name: name.value.trim() || (entry.value ? '' : serverShelfName()),
       serverUrl: serverUrl.value,
       shelfId: shelfId.value
     },
