@@ -49,6 +49,7 @@ test('starts without a shelf, then keeps several and switches between them', asy
   await expect(rows.filter({ hasText: 'Second shelf' })).toContainText('In use');
 
   await expect(rows.first()).toContainText('PlainShelf server');
+  await expect(rows.first()).toContainText('Default Shelf');
 
   await rows.first().getByRole('button', { name: 'Use this shelf' }).click();
   await expect(page).toHaveURL(/\/books(\?|$)/);
