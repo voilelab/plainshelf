@@ -160,17 +160,15 @@ func (s writeLockedShelf) drawUnusedBookID() (string, error) {
 	for range MaxBookIDCreationAttempts {
 		candidate := newBookID()
 
-		_, _, err := s.getUpdatedBookFromBookID(candidate)
-		if errors.Is(err, ErrBookNotFound) {
-			inTrash, trashErr := s.isBookIDInTrash(candidate)
-			if trashErr != nil {
-				return "", util.Errorf("%w", trashErr)
-			}
-			if !inTrash {
-				return candidate, nil
-			}
-		} else if err != nil {
+		if s.isBookIDCached(candidate) {
+			continue
+		}
+		inTrash, err := s.isBookIDInTrash(candidate)
+		if err != nil {
 			return "", util.Errorf("%w", err)
+		}
+		if !inTrash {
+			return candidate, nil
 		}
 	}
 

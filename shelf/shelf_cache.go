@@ -527,6 +527,14 @@ func (s *Shelf) RefreshBookCharCount(bookID string) {
 	s.bookCache.cache[bookID] = &refreshed
 }
 
+func (s *Shelf) isBookIDCached(bookID string) bool {
+	s.bookCache.RLock()
+	defer s.bookCache.RUnlock()
+
+	_, cached := s.bookCache.cache[bookID]
+	return cached
+}
+
 func (s *Shelf) deleteBookCacheEntry(bookID string) {
 	s.bookCache.Lock()
 	defer s.bookCache.Unlock()
