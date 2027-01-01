@@ -128,7 +128,7 @@ const en = {
     cancel: 'Cancel',
     confirm: 'Confirm',
     working: 'Working...',
-    closeDialog: 'Close confirmation dialog',
+    closeDialog: 'Close dialog',
     prev: 'Prev',
     next: 'Next',
     page: 'Page {page} / {total}',

@@ -70,7 +70,7 @@ test('mobile library marks download state on every row, refreshes it after a bat
     .click();
   const downloadDialog = page.getByRole('dialog', { name: 'Download to device' });
   await expect(downloadDialog.getByText('1 book downloaded.')).toBeVisible();
-  await downloadDialog.getByRole('button', { name: 'Close' }).click();
+  await downloadDialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   await expect(badge).toHaveText('Downloaded');
 

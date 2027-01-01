@@ -1,8 +1,6 @@
 <template>
   <BaseDialog :open="open" :title="t('bookDetail.transfer.title')" :busy="busy" @close="emit('close')">
-    <section class="panel transfer-modal">
-      <h2>{{ t('bookDetail.transfer.title') }}</h2>
-
+    <DialogFrame :title="t('bookDetail.transfer.title')" :close-disabled="busy" @close="emit('close')">
       <template v-if="!started">
         <p class="transfer-intro">{{ t('bookDetail.transfer.description', { title: bookTitle }) }}</p>
 
@@ -52,8 +50,17 @@
         </template>
 
         <p v-if="error" class="transfer-error" role="alert">{{ error }}</p>
+      </template>
 
-        <footer>
+      <template v-else>
+        <p class="transfer-status">{{ statusText }}</p>
+        <ProgressBar :value="percentage" :label="t('bookDetail.transfer.progressLabel')" />
+        <p class="transfer-progress-value">{{ Math.round(percentage) }}%</p>
+        <p v-if="error" class="transfer-error" role="alert">{{ error }}</p>
+      </template>
+
+      <template #footer>
+        <template v-if="!started">
           <button type="button" class="button" :disabled="busy" @click="emit('close')">
             {{ t('common.cancel') }}
           </button>
@@ -65,27 +72,19 @@
           >
             {{ t('bookDetail.transfer.confirm') }}
           </button>
-        </footer>
+        </template>
+        <button v-else type="button" class="button primary" :disabled="!finished" @click="emit('close')">
+          {{ t('bookDetail.transfer.close') }}
+        </button>
       </template>
-
-      <template v-else>
-        <p class="transfer-status">{{ statusText }}</p>
-        <ProgressBar :value="percentage" :label="t('bookDetail.transfer.progressLabel')" />
-        <p class="transfer-progress-value">{{ Math.round(percentage) }}%</p>
-        <p v-if="error" class="transfer-error" role="alert">{{ error }}</p>
-        <footer>
-          <button type="button" class="button primary" :disabled="!finished" @click="emit('close')">
-            {{ t('bookDetail.transfer.close') }}
-          </button>
-        </footer>
-      </template>
-    </section>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useTransferForm } from '@/composables/useTransferForm';
@@ -160,18 +159,6 @@ function submit(): void {
 </script>
 
 <style scoped>
-.transfer-modal {
-  display: grid;
-  gap: 16px;
-  max-width: 460px;
-  padding: 18px;
-  width: min(100%, 460px);
-}
-
-.transfer-modal h2 {
-  margin: 0;
-}
-
 .transfer-intro {
   color: var(--text-secondary);
   margin: 0;
@@ -240,11 +227,5 @@ function submit(): void {
   color: var(--danger-ink);
   font-size: 13px;
   margin: 0;
-}
-
-.transfer-modal footer {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
 }
 </style>

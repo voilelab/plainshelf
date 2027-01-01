@@ -5,6 +5,7 @@
       <DialogContent
         class="base-dialog-content"
         :aria-describedby="describedBy"
+        @open-auto-focus="onOpenAutoFocus"
         @escape-key-down="onEscapeKeyDown"
         @pointer-down-outside="onPointerDownOutside"
       >
@@ -45,6 +46,17 @@ function onUpdateOpen(value: boolean): void {
   }
 }
 
+function onOpenAutoFocus(event: Event): void {
+  const content = event.target as HTMLElement;
+  const body = content.querySelector('[data-dialog-body]');
+  if (!body) return;
+  event.preventDefault();
+  const field = body.querySelector<HTMLElement>(
+    ':is(input:not([type=radio], [type=checkbox], [type=file], [type=range]), select, textarea):not(:disabled)'
+  );
+  (field ?? content).focus({ preventScroll: true });
+}
+
 function onEscapeKeyDown(event: Event): void {
   // Reka UI 2.10.5 DismissableLayer suppresses dismissal when the Escape event is prevented.
   event.preventDefault();
@@ -76,6 +88,10 @@ function onPointerDownOutside(event: Event): void {
   z-index: var(--z-modal);
   max-width: calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px);
   max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px);
+}
+
+.base-dialog-content:focus {
+  outline: none;
 }
 
 @media (max-width: 520px) {

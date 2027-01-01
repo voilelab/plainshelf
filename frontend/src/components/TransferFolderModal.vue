@@ -5,9 +5,7 @@
     :busy="busy"
     @close="emit('close')"
   >
-    <section class="panel transfer-modal">
-      <h2>{{ t('layout.transferFolder.title') }}</h2>
-
+    <DialogFrame :title="t('layout.transferFolder.title')" :close-disabled="busy" @close="emit('close')">
       <template v-if="!started">
         <p class="transfer-intro">{{ t('layout.transferFolder.description', { folder: folderName }) }}</p>
 
@@ -60,20 +58,6 @@
         </template>
 
         <p v-if="error" class="transfer-error" role="alert">{{ error }}</p>
-
-        <footer>
-          <button type="button" class="button" :disabled="busy" @click="emit('close')">
-            {{ t('common.cancel') }}
-          </button>
-          <button
-            type="button"
-            class="button primary"
-            :disabled="busy || !canSubmit"
-            @click="submit"
-          >
-            {{ t('layout.transferFolder.confirm') }}
-          </button>
-        </footer>
       </template>
 
       <template v-else>
@@ -89,19 +73,34 @@
           </span>
         </p>
         <p v-if="error" class="transfer-error" role="alert">{{ error }}</p>
-        <footer>
-          <button type="button" class="button primary" :disabled="!finished" @click="emit('close')">
-            {{ t('layout.transferFolder.close') }}
-          </button>
-        </footer>
       </template>
-    </section>
+
+      <template #footer>
+        <template v-if="!started">
+          <button type="button" class="button" :disabled="busy" @click="emit('close')">
+            {{ t('common.cancel') }}
+          </button>
+          <button
+            type="button"
+            class="button primary"
+            :disabled="busy || !canSubmit"
+            @click="submit"
+          >
+            {{ t('layout.transferFolder.confirm') }}
+          </button>
+        </template>
+        <button v-else type="button" class="button primary" :disabled="!finished" @click="emit('close')">
+          {{ t('layout.transferFolder.close') }}
+        </button>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useTransferForm } from '@/composables/useTransferForm';
@@ -183,18 +182,6 @@ function submit(): void {
 </script>
 
 <style scoped>
-.transfer-modal {
-  display: grid;
-  gap: 16px;
-  max-width: 460px;
-  padding: 18px;
-  width: min(100%, 460px);
-}
-
-.transfer-modal h2 {
-  margin: 0;
-}
-
 .transfer-intro {
   color: var(--text-secondary);
   margin: 0;
@@ -270,11 +257,5 @@ function submit(): void {
   color: var(--danger-ink);
   font-size: 13px;
   margin: 0;
-}
-
-.transfer-modal footer {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
 }
 </style>

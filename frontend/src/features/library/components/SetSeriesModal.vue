@@ -1,7 +1,14 @@
 <template>
   <BaseDialog :open="open" :title="t('bookCollection.selection.seriesTitle')" :busy="busy" @close="emit('cancel')">
-    <form class="panel set-series-modal" novalidate @submit.prevent="submit">
-      <h2>{{ t('bookCollection.selection.seriesTitle') }}</h2>
+    <DialogFrame
+      as="form"
+      class="set-series-modal"
+      novalidate
+      :title="t('bookCollection.selection.seriesTitle')"
+      :close-disabled="busy"
+      @close="emit('cancel')"
+      @submit.prevent="submit"
+    >
       <label>
         <span>{{ t('bookCollection.selection.seriesName') }}</span>
         <input
@@ -36,19 +43,20 @@
         <span>{{ t('bookCollection.selection.seriesClear') }}</span>
       </label>
       <p v-if="problem" class="set-series-error" role="alert">{{ t(`bookCollection.selection.${problem}`) }}</p>
-      <footer>
+      <template #footer>
         <button type="button" class="button" :disabled="busy" @click="emit('cancel')">{{ t('common.cancel') }}</button>
         <button type="submit" class="button primary" :disabled="busy">
           {{ busy ? t('bookCollection.selection.processing') : confirmText }}
         </button>
-      </footer>
-    </form>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import { useI18n } from '@/i18n';
 
 export type SeriesBatchDraft = { name: string; startIndex: number } | null;
@@ -102,11 +110,8 @@ function submit(): void {
 </script>
 
 <style scoped>
-.set-series-modal { display: grid; gap: 16px; max-width: 440px; padding: 18px; width: min(100%, 440px); }
-.set-series-modal h2, .set-series-modal p { margin: 0; }
 .set-series-modal label { display: grid; gap: 6px; }
 .set-series-modal .set-series-clear { align-items: center; display: flex; gap: 8px; }
-.set-series-modal footer { display: flex; gap: 8px; justify-content: flex-end; }
 .set-series-help { color: var(--muted); font-size: 13px; }
 .set-series-error { color: var(--danger-ink); font-size: 13px; }
 </style>

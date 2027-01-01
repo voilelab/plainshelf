@@ -42,8 +42,11 @@
       :busy="downloadBatchRunning"
       @close="closeDownloadBatch"
     >
-      <section class="panel download-batch-modal">
-        <h2>{{ t('bookCollection.selection.download') }}</h2>
+      <DialogFrame
+        :title="t('bookCollection.selection.download')"
+        :close-disabled="downloadBatchRunning"
+        @close="closeDownloadBatch"
+      >
         <p>{{ downloadBatchStatusText }}</p>
         <ProgressBar :value="downloadBatchPercentage" :label="t('bookCollection.selection.progressLabel')" />
         <p class="progress-value">{{ Math.round(downloadBatchPercentage) }}%</p>
@@ -52,8 +55,12 @@
             <strong>{{ failure.title }}</strong> — {{ failure.message }}
           </li>
         </ul>
-        <footer><button type="button" class="button" :disabled="downloadBatchRunning" @click="closeDownloadBatch">{{ t('bookCollection.selection.close') }}</button></footer>
-      </section>
+        <template #footer>
+          <button type="button" class="button" :disabled="downloadBatchRunning" @click="closeDownloadBatch">
+            {{ t('bookCollection.selection.close') }}
+          </button>
+        </template>
+      </DialogFrame>
     </BaseDialog>
     <DeleteModal
       :open="!!deleteTarget"
@@ -287,6 +294,7 @@ import Icon from '@/components/Icon.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import ImportBookModal from '@/features/library/components/ImportBookModal.vue';
 import MetaEditorModal from '@/components/metadataEditor/MetaEditorModal.vue';
@@ -708,19 +716,7 @@ watch(
 </script>
 
 <style scoped>
-
-.download-batch-modal {
-  display: grid;
-  gap: 12px;
-  max-width: 520px;
-  padding: 18px;
-  width: min(100%, 520px);
-}
-
-.download-batch-modal h2,
-.download-batch-modal p { margin: 0; }
-.download-batch-modal footer { display: flex; justify-content: flex-end; }
-.batch-failures { margin: 0; max-height: 180px; overflow: auto; padding-left: 20px; }
+.batch-failures { margin: 0; padding-left: 20px; }
 
 .breadcrumb-link {
   background: transparent;

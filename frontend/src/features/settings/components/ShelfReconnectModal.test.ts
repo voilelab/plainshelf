@@ -35,7 +35,7 @@ async function type(testId: string, value: string): Promise<void> {
   await settle();
 }
 
-const submitButton = () => document.querySelector<HTMLButtonElement>('.confirm-modal-actions .primary')!;
+const submitButton = () => document.querySelector<HTMLButtonElement>('.dialog-frame-footer .primary')!;
 
 async function submit(): Promise<void> {
   submitButton().click();
