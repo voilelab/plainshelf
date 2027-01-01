@@ -1,7 +1,7 @@
 # Installation
 
 This page covers installing **prebuilt** PlainShelf releases. If you would
-rather build from source, see [Local Development Setup](development/setup.md).
+rather build from source, see [Local development setup](development/setup.md).
 
 Every tagged release publishes:
 
@@ -71,7 +71,7 @@ they are stored under `PlainShelf`, not under the bundle identifier.
 identifiers.
 
 For other platforms, build the desktop client from source — see
-[Local Setup](development/setup.md).
+[Local setup](development/setup.md).
 
 ### `brew update` fails with "couldn't find remote ref refs/heads/dev"
 

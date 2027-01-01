@@ -4,6 +4,8 @@
   const route = new URLSearchParams(location.search).get('demo-route');
   if (route !== null) history.replaceState(null, '', new URL('..', base).pathname + route);
   const RESEND_MS = 1000;
+  const PROGRESS_EVENT = 'plainshelf-demo-progress';
+  const STARTUP_END_EVENT = 'plainshelf-demo-startup-end';
   const channel = new BroadcastChannel('plainshelf-demo');
   const tabId = crypto.randomUUID();
 
@@ -26,6 +28,10 @@
       worker.onmessage = ({ data }) => {
         if (data.type === 'ready') {
           resolve();
+          return;
+        }
+        if (data.type === 'progress') {
+          dispatchEvent(new CustomEvent(PROGRESS_EVENT, { detail: data.percent }));
           return;
         }
         if (data.type === 'failed') {
@@ -56,7 +62,7 @@
   let nextId = 0;
 
   function call(r) {
-    if (serving) return serving.then(() => callLocal(r));
+    if (serving) return serving.then(() => callLocal(r), () => call(r));
     return new Promise((resolve) => {
       const id = `${tabId}:${nextId++}`;
       const entry = { r, resolve, acked: false };
@@ -95,9 +101,10 @@
       channel.postMessage({ type: 'ack', id: data.id });
       if (receivedIds.has(data.id)) return;
       receivedIds.add(data.id);
+      const started = await serving.then(() => true, () => false);
+      if (!started) return;
       let res;
       try {
-        await serving;
         res = await callLocal(data.r);
       } catch (err) {
         console.error('plainshelf: forwarded request failed', data.r.url, err);
@@ -118,6 +125,7 @@
     } else if (data.type === 'server-down') {
       for (const resolve of serverDownWaiters.splice(0)) resolve();
     } else if (data.type === 'server-up' && !serving) {
+      announceStartupEnd({ failed: false });
       resendPending();
     }
   };
@@ -128,8 +136,23 @@
     window.plainshelfServing = true;
   }
 
+  const announceStartupEnd = (detail) => dispatchEvent(new CustomEvent(STARTUP_END_EVENT, { detail }));
+
+  function giveUpServerRole() {
+    worker.terminate();
+    worker = null;
+    serving = null;
+  }
+
   function takeServerRole() {
-    serving = runServer();
+    serving = runServer().then(
+      () => announceStartupEnd({ failed: false }),
+      (err) => {
+        giveUpServerRole();
+        announceStartupEnd({ failed: true });
+        throw err;
+      },
+    );
     serving.then(() => {
       channel.postMessage({ type: 'server-up' });
       servePendingLocally();
@@ -184,6 +207,8 @@
   const PERSIST_EVENT = 'plainshelf-demo-persist';
   window.plainshelfDemo = {
     persistEvent: PERSIST_EVENT,
+    progressEvent: PROGRESS_EVENT,
+    startupEndEvent: STARTUP_END_EVENT,
 
     async hasStorage() {
       const res = await call({ method: 'GET', url: '/_demo/storage', headers: {} });

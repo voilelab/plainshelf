@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShelfInfo } from '@/api/shelves';
 
 const shelves = ref<ShelfInfo[]>([]);
+const loaded = ref(true);
 const platform = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 
 vi.mock('@/composables/useShelvesStore', () => ({
   useShelvesStore: () => ({
     shelves,
     loading: ref(false),
+    loaded,
     error: ref(''),
     selectedShelfID: ref(''),
     selectShelf: vi.fn()
@@ -51,6 +53,18 @@ beforeEach(() => {
   platform.value = { shelves: { listShelfDetails } };
 });
 afterEach(() => scope.stop());
+
+describe('useShelfPicker placeholder', () => {
+  it('says no shelf is configured only once the list has loaded', () => {
+    shelves.value = [];
+    loaded.value = false;
+    const picker = scope.run(() => useShelfPicker({ onServerShelfSelected: vi.fn() }))!;
+    expect(picker.placeholder.value).toBe('Loading shelves...');
+
+    loaded.value = true;
+    expect(picker.placeholder.value).toBe('No shelves configured');
+  });
+});
 
 describe('useShelfPicker origin labels', () => {
   it('shows the host of a remote shelf and nothing on a local one', async () => {

@@ -19,8 +19,9 @@ The Go server embeds a Vue frontend and is also used by Wails desktop and experi
 - EPUB is converted at import to text/Markdown, or to an `images` source when
   the user picks comic pages, which is what the reader reads; the original file
   is also kept unchanged in an `epub` source that never becomes the current
-  source. The one place that renders an EPUB is the web app's view of the kept
-  original, in a script-less sandboxed iframe; do not render one anywhere else.
+  source. The one place that renders an EPUB is the web and desktop apps' view of
+  the kept original, in a script-less sandboxed iframe whose sections carry
+  their own content security policy; do not render one anywhere else.
 - The desktop app opens a PDF or EPUB original of a writable local shelf in the
   system's default program in place, so that program's edits reach the shelf.
   Any other shelf, and every shelf in the Android app, opens a read-only copy.
@@ -76,7 +77,7 @@ The Go build embeds `frontend/dist`; build the frontend before Go builds or test
 | Lean proofs and vectors (not in CI) | `(cd formal && lake build && lake exe vectors)` |
 | Mock frontend | `VITE_USE_MOCK_API=true npm --prefix frontend run dev` |
 
-The mock-content, boundary, export, style-contract, license, version-resolver, CI change detection, docs build (`mkdocs build
+The mock-content, boundary, export, style-contract, license, version-resolver, CI change detection, docs build (`zensical build
 --strict`), and wasm demo smoke checks are pull-request gates in `.github/workflows/ci.yml`; its Android build and Android
 Go library jobs are not gates yet.
 

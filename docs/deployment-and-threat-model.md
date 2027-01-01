@@ -373,18 +373,20 @@ are not used for these downloads.
 
 ## Showing an original EPUB
 
-The web app can show a kept EPUB with its own markup and styles, which are not
-trusted either. Each section is rendered in an iframe whose `sandbox` does not
-include `allow-scripts`, so scripts, event attributes and `javascript:` links in
-the book do not run and cannot read the token. The frame inherits the page's
-content security policy, which blocks images, fonts, styles and frames from
-other addresses. For the book's own styles and fonts, which are unpacked in the
-browser, that policy allows `blob:` in `style-src` and `font-src`; `script-src`
-does not allow it. Preconnect and prefetch hints, nested frames and links to
-other websites are removed before a section is shown, because a browser may open
-a connection for them that the policy does not stop.
+The web and desktop apps can show a kept EPUB with its own markup and styles,
+which are not trusted either. Each section is rendered in an iframe whose
+`sandbox` does not include `allow-scripts`, so scripts, event attributes and
+`javascript:` links in the book do not run and cannot read the token. Each
+section also starts with its own content security policy, which allows only the
+book's images, styles and fonts as unpacked by the app, and blocks everything
+from other addresses. In the web app the frame inherits the page's policy as
+well, which for the same purpose allows `blob:` in `style-src` and `font-src`;
+`script-src` does not allow it. The desktop app's page sends no policy, so there
+the section's own is the one that applies. Preconnect and prefetch hints, nested
+frames and links to other websites are removed before a section is shown,
+because a browser may open a connection for them that the policy does not stop.
 
-The browser demo is hosted without that policy, so it does not offer the view.
+The browser demo is hosted without a page policy and does not offer the view.
 
 ## Where credentials live
 
@@ -458,7 +460,7 @@ credential model nor the export changes `allowed_origins` replacement semantics.
 
 SMB remains an OS-mounted filesystem: PlainShelf receives a mount path and does
 not handle the SMB account or password. See
-[Configure an SMB shelf file source](configuring-smb-shelf.md).
+[Set up an SMB shelf](configuring-smb-shelf.md).
 
 Shelf files, host configuration, secret stores and export-token files are
 separate storage. Copying a shelf or a `host:` reference does not copy its

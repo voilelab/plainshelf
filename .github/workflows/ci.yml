@@ -197,7 +197,7 @@ jobs:
 
       - name: Build site
         if: steps.changes.outputs.docs == 'true'
-        run: mkdocs build --strict
+        run: zensical build --strict
 
   go:
     name: Go tests

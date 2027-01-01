@@ -1,4 +1,4 @@
-# Testing Levels
+# Testing levels
 
 `AGENTS.md` asks for existing tests to be extended before new ones are added.
 It does not say where a test goes, and the level is the expensive half of the

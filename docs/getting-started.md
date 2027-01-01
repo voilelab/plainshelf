@@ -1,7 +1,7 @@
 # Getting started
 
 This guide takes you from an installed PlainShelf release to your first local
-library. To build the project itself, use [Local Development Setup](development/setup.md).
+library. To build the project itself, use [Local development setup](development/setup.md).
 
 ## 1. Start PlainShelf
 
@@ -32,7 +32,7 @@ it; see [On the server](configuring-local-shelf.md#on-the-server). Unlike the
 desktop app, the server has no **Add a shelf** button.
 
 The sample configuration works for local development. Before a long-running
-deployment, review [Local Shelf File Source](configuring-local-shelf.md).
+deployment, review [Set up a local shelf](configuring-local-shelf.md).
 
 ## 3. Add a book
 
@@ -58,6 +58,6 @@ shelf and the application store before upgrading or editing files by hand;
 - [Importing books](importing/index.md)
 - [Library](guide/library.md) and [Reader](guide/reader.md)
 - [Share shelves between devices](guide/sharing-shelves.md)
-- [Local shelf configuration](configuring-local-shelf.md)
-- [SMB shelf configuration](configuring-smb-shelf.md)
+- [Set up a local shelf](configuring-local-shelf.md)
+- [Set up an SMB shelf](configuring-smb-shelf.md)
 - [Known issues](known-issue.md)

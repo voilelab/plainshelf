@@ -1,4 +1,11 @@
-const OUTSIDE_URL = /^\s*(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+const OUTSIDE_URL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+
+const SECTION_POLICY = [
+  "default-src 'none'",
+  'img-src data: blob:',
+  "style-src 'unsafe-inline' blob:",
+  'font-src data: blob:'
+].join('; ');
 
 export function ensureHead(doc: Document): void {
   const root = doc.documentElement;
@@ -14,11 +21,24 @@ function keepOnlyStylesheetLinks(doc: Document): void {
   }
 }
 
+function leavesBook(href: string): boolean {
+  // The URL parser drops these characters and reads a backslash as a slash: https://url.spec.whatwg.org/#url-parsing
+  const parsed = href.replace(/^[\0-\x20]+|[\t\n\r]/g, '').replaceAll('\\', '/');
+  return OUTSIDE_URL.test(parsed);
+}
+
 function keepOnlyBookLinks(doc: Document): void {
   for (const link of doc.querySelectorAll('a, area')) {
     link.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
-    if (link.localName === 'area' || OUTSIDE_URL.test(link.getAttribute('href') ?? '')) link.removeAttribute('href');
+    if (link.localName === 'area' || leavesBook(link.getAttribute('href') ?? '')) link.removeAttribute('href');
   }
+}
+
+function blockOutsideResources(doc: Document): void {
+  const policy = doc.createElement('meta');
+  policy.httpEquiv = 'Content-Security-Policy';
+  policy.content = SECTION_POLICY;
+  doc.head.prepend(policy);
 }
 
 export function cleanSectionHtml(html: string): string {
@@ -26,6 +46,7 @@ export function cleanSectionHtml(html: string): string {
   for (const element of doc.querySelectorAll('iframe, frame, template')) element.remove();
   keepOnlyStylesheetLinks(doc);
   keepOnlyBookLinks(doc);
+  blockOutsideResources(doc);
   return doc.documentElement.outerHTML;
 }
 

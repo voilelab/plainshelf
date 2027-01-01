@@ -65,8 +65,8 @@ and duplicate copies.
 
 ### Contribute
 
-- [Local Development Setup](development/setup.md)
-- [Android Development](development/android.md)
+- [Local development setup](development/setup.md)
+- [Android development](development/android.md)
 - [HTTP API behavior](development/http-api.md)
 - [Testing levels](development/testing-levels.md)
 - [Releasing](development/releasing.md)

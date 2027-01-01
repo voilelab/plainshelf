@@ -1,4 +1,4 @@
-# Local Development Setup
+# Local development setup
 
 Use this page to build, test, and run PlainShelf from source. For release
 installation, see [Installation](../installation.md).
@@ -244,7 +244,7 @@ progress and closes only that book; closing the last window quits the reader.
 
 The Android client is experimental and reuses the Vue frontend through
 Capacitor. It reads from a PlainShelf server, a shelf folder on pCloud, another
-device or WebDAV server, or a local shelf inside the app. See [Android Development](android.md) to build and run it, and
+device or WebDAV server, or a local shelf inside the app. See [Android development](android.md) to build and run it, and
 [Android app](../guide/android-app.md) for its shelf sources and setup.
 
 ## Docker image
@@ -257,6 +257,21 @@ docker build -t plainshelf .
 
 Run it as [Docker](docker.md) describes, with `plainshelf` in place of the
 published image name.
+
+## Documentation site
+
+The site is built with [Zensical](https://zensical.org/), which reads `mkdocs.yml`:
+
+```bash
+pip install -r requirements.txt
+zensical serve
+```
+
+`zensical build --strict` is the check CI runs. It fails on a broken link or anchor,
+but not on a navigation entry without a file; `internal/repocheck` catches that.
+Zensical is still in 0.x, so `requirements.txt` pins one version. Dependabot opens
+pull requests for it only for security fixes, so upgrade it by hand and compare the
+built pages.
 
 ## Repository layout
 

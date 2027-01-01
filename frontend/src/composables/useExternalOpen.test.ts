@@ -7,12 +7,13 @@ const mocks = vi.hoisted(() => ({ platform: {} as Record<string, unknown> }));
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks.platform }));
 
 import { setLocale } from '@/i18n';
-import { usePdfOpenPreference } from './usePdfOpenPreference';
+import { useEpubOpenPreference, usePdfOpenPreference } from './useFileOpenPreferences';
 import { useExternalOpen } from './useExternalOpen';
 import { useToasts } from './useToasts';
 
 const { toasts, dismissToast } = useToasts();
 const { setPdfOpenMode } = usePdfOpenPreference();
+const { setEpubOpenMode } = useEpubOpenPreference();
 
 function usePlatform(platform: PlatformCapabilities): void {
   mocks.platform = platform as Record<string, unknown>;
@@ -21,6 +22,7 @@ function usePlatform(platform: PlatformCapabilities): void {
 beforeEach(() => {
   setLocale('en');
   setPdfOpenMode('built-in');
+  setEpubOpenMode('default-app');
   [...toasts.value].forEach((toast) => dismissToast(toast.id));
   usePlatform({});
 });
@@ -34,8 +36,22 @@ describe('useExternalOpen', () => {
     expect(useExternalOpen().opensPdfExternally.value).toBe(true);
 
     usePlatform({});
-    expect(useExternalOpen().canOpenExternally.value).toBe(false);
     expect(useExternalOpen().opensPdfExternally.value).toBe(false);
+  });
+
+  it('keeps EPUB originals in the app only when chosen and the app can show them', () => {
+    usePlatform({ openSourceExternally: vi.fn(), viewsEpubOriginals: true });
+    expect(useExternalOpen().opensEpubExternally.value).toBe(true);
+
+    setEpubOpenMode('built-in');
+    expect(useExternalOpen().opensEpubExternally.value).toBe(false);
+
+    usePlatform({ openSourceExternally: vi.fn() });
+    expect(useExternalOpen().opensEpubExternally.value).toBe(true);
+
+    setEpubOpenMode('default-app');
+    usePlatform({ viewsEpubOriginals: true });
+    expect(useExternalOpen().opensEpubExternally.value).toBe(false);
   });
 
   it.each([

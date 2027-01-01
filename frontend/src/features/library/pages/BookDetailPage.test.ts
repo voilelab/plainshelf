@@ -301,7 +301,7 @@ vi.mock('@/components/ProgressBar.vue', async () => {
   return { default: defineComponent({ setup: () => () => h('div') }) };
 });
 
-import { usePdfOpenPreference } from '@/composables/usePdfOpenPreference';
+import { useEpubOpenPreference, usePdfOpenPreference } from '@/composables/useFileOpenPreferences';
 import { setLocale } from '@/i18n';
 import BookDetailPage from './BookDetailPage.vue';
 
@@ -382,6 +382,7 @@ beforeEach(() => {
   mocks.offline.checked.value = true;
   mocks.offline.supported.value = false;
   usePdfOpenPreference().setPdfOpenMode('built-in');
+  useEpubOpenPreference().setEpubOpenMode('default-app');
   mocks.deleteSourceComment.mockReset().mockResolvedValue(undefined);
 });
 
@@ -684,6 +685,20 @@ describe('BookDetailPage opening originals in another program', () => {
       params: { bookId: 'book-1', sourceId: 'new-epub' }
     });
     expect(openEpubButton(host)).toBeNull();
+  });
+
+  it.each([
+    ['built-in', 'view-epub-original'],
+    ['default-app', 'open-epub-original']
+  ] as const)('offers only one button for the original in %s mode where both work', async (mode, shown) => {
+    mocks.platform = { viewsEpubOriginals: true, openSourceExternally: vi.fn() };
+    useEpubOpenPreference().setEpubOpenMode(mode);
+    mocks.sources.value = sources;
+    const host = mountPage();
+    await flush();
+
+    expect([...host.querySelectorAll<HTMLElement>('[data-testid$="-epub-original"]')].map((el) => el.dataset.testid)).toEqual([shown]);
+    expect(externalNote(host) !== null).toBe(mode === 'default-app');
   });
 
   it('offers nothing where the platform cannot open files', async () => {
