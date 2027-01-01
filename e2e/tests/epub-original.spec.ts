@@ -100,6 +100,26 @@ test('shows an original EPUB with its own layout, keeps its scripts and outside 
   expect(await page.evaluate(() => (window as { stolenToken?: string }).stolenToken)).toBeUndefined();
   expect(outsideConnections).toBe(0);
 
+  const viewUrl = page.url();
+  await page.route(viewUrl, async (route) => {
+    const response = await route.fetch();
+    const headers = response.headers();
+    delete headers['content-security-policy'];
+    await route.fulfill({ response, headers });
+  });
+  const unprotected = await page.reload();
+  expect(unprotected!.headers()['content-security-policy']).toBeUndefined();
+  await expect(book.getByRole('heading', { name: 'Middle' })).toBeAttached();
+  await page.getByRole('button', { name: 'Contents' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Opening' }).click();
+  await expect(book.getByRole('heading', { name: 'Opening' })).toHaveCSS('color', hostileEpubColor);
+  await expect
+    .poll(() => book.getByAltText('Kept figure').evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBe(40);
+  await page.waitForLoadState('networkidle');
+  expect(outsideConnections).toBe(0);
+  await page.unroute(viewUrl);
+
   const vertical = await importAndView(page, writeVerticalEpubFixture(fixtureDir), verticalEpubTitle);
   await expect(vertical.locator('html')).toHaveCSS('writing-mode', 'vertical-rl');
   const boxes = await Promise.all([next.boundingBox(), page.getByRole('button', { name: 'Prev', exact: true }).boundingBox()]);

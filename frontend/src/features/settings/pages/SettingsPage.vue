@@ -45,7 +45,8 @@
           :disabled="loading || saving"
           @change="onReaderLaunchModeChange"
         />
-        <PdfOpenPanel v-if="pdfOpenAvailable" />
+        <PdfOpenPanel v-if="externalOpenAvailable" />
+        <EpubOpenPanel v-if="externalOpenAvailable && viewsEpubOriginals" />
         <PageTurnPanel />
         <ReadHistoryPanel
           :value="readHistoryLimit"
@@ -103,6 +104,7 @@ import LanguagePanel from '@/features/settings/components/LanguagePanel.vue';
 import LogRetentionPanel from '@/features/settings/components/LogRetentionPanel.vue';
 import NsfwPanel from '@/features/settings/components/NsfwPanel.vue';
 import PageTurnPanel from '@/features/settings/components/PageTurnPanel.vue';
+import EpubOpenPanel from '@/features/settings/components/EpubOpenPanel.vue';
 import PdfOpenPanel from '@/features/settings/components/PdfOpenPanel.vue';
 import ReadHistoryPanel from '@/features/settings/components/ReadHistoryPanel.vue';
 import ReaderLaunchPanel from '@/features/settings/components/ReaderLaunchPanel.vue';
@@ -125,7 +127,8 @@ const wasmDemo = isWasmDemo();
 const lanShareAvailable = hasDesktopLANShareBinding();
 const { offersNewReader } = getPlatformCapabilities();
 const importNotificationsAvailable = getPlatformCapabilities().notifyImportFinished !== undefined;
-const pdfOpenAvailable = getPlatformCapabilities().openSourceExternally !== undefined;
+const { openSourceExternally, viewsEpubOriginals } = getPlatformCapabilities();
+const externalOpenAvailable = openSourceExternally !== undefined;
 const { activeSettingsTab } = useSettingsTabs(serverSettingsEditable);
 provide(spoilerScopeKey, activeSettingsTab);
 const { showNsfw: showNsfwOnDevice, setShowNsfw: setShowNsfwOnDevice } = useDeviceNsfwPreference();

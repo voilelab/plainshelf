@@ -464,6 +464,14 @@ const zhHant = {
       builtIn: '內建閱讀器',
       defaultApp: '系統預設程式'
     },
+    epubOpen: {
+      title: 'EPUB 檔案',
+      label: 'EPUB 原檔開啟方式',
+      description:
+        '決定書籍頁面上的 EPUB 原檔按鈕如何開啟。內建檢視器不會改動檔案。系統預設程式開啟的是書架裡的 EPUB，在該程式存檔會直接改到它；唯讀書架則開啟副本。「閱讀」一律開啟轉換後的內容。此偏好只保存在這台裝置。',
+      builtIn: '內建檢視器',
+      defaultApp: '系統預設程式'
+    },
     language: {
       title: '語言',
       label: '介面語言',
