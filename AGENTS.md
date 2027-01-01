@@ -76,7 +76,7 @@ The Go build embeds `frontend/dist`; build the frontend before Go builds or test
 | Lean proofs and vectors (not in CI) | `(cd formal && lake build && lake exe vectors)` |
 | Mock frontend | `VITE_USE_MOCK_API=true npm --prefix frontend run dev` |
 
-The mock-content, boundary, export, style-contract, license, version-resolver, CI change detection, docs build (`mkdocs build
+The mock-content, boundary, export, style-contract, license, version-resolver, CI change detection, docs build (`zensical build
 --strict`), and wasm demo smoke checks are pull-request gates in `.github/workflows/ci.yml`; its Android build and Android
 Go library jobs are not gates yet.
 
