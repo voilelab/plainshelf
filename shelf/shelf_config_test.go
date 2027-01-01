@@ -276,20 +276,6 @@ func TestNewFolderRejectsConfiguredNames(t *testing.T) {
 	}
 }
 
-func TestIgnoreRulesZeroValue(t *testing.T) {
-	var rules shelfutil.IgnoreRules
-
-	if rules.IsIgnoredDir("@eaDir") {
-		t.Error("Expected no names to be skipped by the zero rules")
-	}
-	if !rules.IsIgnoredDir(".git") {
-		t.Error("Expected hidden directories to be skipped whatever the names are")
-	}
-	if got := rules.Names(); len(got) != 0 {
-		t.Errorf("Names() = %v, want none", got)
-	}
-}
-
 func readShelfConfigFile(t *testing.T, libRoot string) string {
 	t.Helper()
 

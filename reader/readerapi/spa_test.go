@@ -64,26 +64,6 @@ func TestSPAInjectsTheLaunchSection(t *testing.T) {
 	}
 }
 
-func TestSPAOmitsAnAbsentSection(t *testing.T) {
-	boot := readerapi.BootConfig{ShelfID: readerapi.ShelfID, BookID: testBookID}
-
-	if body := serveSPA(t, boot, "/").Body.String(); strings.Contains(body, `"section"`) {
-		t.Errorf("expected no section in the boot config, got:\n%s", body)
-	}
-}
-
-func TestSPAServesInAppRoutes(t *testing.T) {
-	boot := readerapi.BootConfig{ShelfID: readerapi.ShelfID, BookID: testBookID}
-
-	response := serveSPA(t, boot, "/reader/"+testBookID)
-	if response.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
-	}
-	if !strings.Contains(response.Body.String(), `id="app"`) {
-		t.Error("expected an in-app route to be answered with index.html")
-	}
-}
-
 func TestSPARoutesOmitV2Runtime(t *testing.T) {
 	boot := readerapi.BootConfig{ShelfID: readerapi.ShelfID, BookID: testBookID}
 

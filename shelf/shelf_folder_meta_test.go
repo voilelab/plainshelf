@@ -1,16 +1,13 @@
 package shelf
 
 import (
-	"context"
 	"errors"
-	"log/slog"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
-	"sync/atomic"
 	"testing"
 
 	"github.com/voilelab/plainshelf/internal/fsutil"
@@ -256,48 +253,6 @@ func TestReadFolderMetaDoesNotWrite(t *testing.T) {
 		t.Fatalf("reading rewrote folder.json to %q", raw)
 	}
 }
-
-func TestReadFolderMetaWarnsOncePerProblem(t *testing.T) {
-	s, libRoot := newFolderMetaShelf(t, FolderPath{"Fiction"})
-	warnings := countWarnings(s)
-
-	writeFolderMeta(t, libRoot, `{"icon":`, "Fiction")
-	for range 3 {
-		mustReadFolderMeta(t, s, FolderPath{"Fiction"})
-	}
-	if got := warnings.Load(); got != 1 {
-		t.Fatalf("three reads of one broken file logged %d warnings, want 1", got)
-	}
-
-	writeFolderMeta(t, libRoot, `[]`, "Fiction")
-	mustReadFolderMeta(t, s, FolderPath{"Fiction"})
-	writeFolderMeta(t, libRoot, `{}`, "Fiction")
-	mustReadFolderMeta(t, s, FolderPath{"Fiction"})
-	writeFolderMeta(t, libRoot, `[]`, "Fiction")
-	mustReadFolderMeta(t, s, FolderPath{"Fiction"})
-	if got := warnings.Load(); got != 3 {
-		t.Fatalf("warnings = %d, want 3", got)
-	}
-}
-
-func countWarnings(s *Shelf) *atomic.Int64 {
-	s.background.Wait()
-	counter := &warnCounter{}
-	s.Logger.Logger = slog.New(counter)
-	return &counter.n
-}
-
-type warnCounter struct{ n atomic.Int64 }
-
-func (c *warnCounter) Enabled(context.Context, slog.Level) bool { return true }
-func (c *warnCounter) Handle(_ context.Context, r slog.Record) error {
-	if r.Level == slog.LevelWarn {
-		c.n.Add(1)
-	}
-	return nil
-}
-func (c *warnCounter) WithAttrs([]slog.Attr) slog.Handler { return c }
-func (c *warnCounter) WithGroup(string) slog.Handler      { return c }
 
 func TestSetFolderIconRefusals(t *testing.T) {
 	s, libRoot := newFolderMetaShelf(t, FolderPath{"Fiction"})

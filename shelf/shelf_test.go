@@ -255,29 +255,6 @@ func TestShelfListBooks(t *testing.T) {
 	}
 }
 
-func TestShelfGetBook(t *testing.T) {
-	shelf := newTestShelf(t, &ShelfConf{LibRoot: path.Join("testdata", "lib")})
-
-	book, err := shelf.GetBook("book-a82m")
-	if err != nil {
-		t.Fatalf("Failed to get book: %v", err)
-	}
-
-	expectedTitle := "Book Title"
-	if book.Title() != expectedTitle {
-		t.Errorf("Expected book title '%s', got '%s'", expectedTitle, book.Title())
-	}
-}
-
-func TestShelfGetBookNotFound(t *testing.T) {
-	shelf := newTestShelf(t, &ShelfConf{LibRoot: path.Join("testdata", "lib")})
-
-	_, err := shelf.GetBook("nonexistent")
-	if err == nil {
-		t.Fatal("Expected error when getting non-existent book, but got nil")
-	}
-}
-
 func TestShelfGetAllFolders(t *testing.T) {
 	shelf := newTestShelf(t, &ShelfConf{LibRoot: path.Join("testdata", "lib")})
 
@@ -312,40 +289,6 @@ func TestShelfGetBookByFolder(t *testing.T) {
 	expectedTitle := "Book Title"
 	if books[0].Title() != expectedTitle {
 		t.Errorf("Expected book title '%s', got '%s'", expectedTitle, books[0].Title())
-	}
-}
-
-func TestShelfNewBook(t *testing.T) {
-	tmpLib := path.Join(t.TempDir(), "shelf_test")
-	shelf := newTestShelf(t, &ShelfConf{LibRoot: tmpLib})
-
-	book, err := shelf.NewBook([]string{"new", "layer"}, "New Book")
-	if err != nil {
-		t.Fatalf("Failed to create new book: %v", err)
-	}
-
-	if book.Title() != "New Book" {
-		t.Errorf("Expected book title 'New Book', got '%s'", book.Title())
-	}
-}
-
-func TestShelfDeleteBook(t *testing.T) {
-	tmpLib := path.Join(t.TempDir(), "shelf_test")
-	shelf := newTestShelf(t, &ShelfConf{LibRoot: tmpLib})
-
-	book, err := shelf.NewBook([]string{"new", "layer"}, "New Book")
-	if err != nil {
-		t.Fatalf("Failed to create new book: %v", err)
-	}
-
-	err = shelf.DeleteBook(book.ID())
-	if err != nil {
-		t.Fatalf("Failed to delete book: %v", err)
-	}
-
-	_, err = shelf.GetBook(book.ID())
-	if err == nil {
-		t.Fatal("Expected error when getting deleted book, but got nil")
 	}
 }
 

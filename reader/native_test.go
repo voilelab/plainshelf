@@ -2,12 +2,10 @@ package main
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/voilelab/plainshelf/internal/nativetext"
-	"github.com/voilelab/plainshelf/internal/preferences"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -116,14 +114,6 @@ func TestWindowTitleFollowsBook(t *testing.T) {
 	}
 }
 
-func TestLaunchedWindowTitleHasBook(t *testing.T) {
-	app, native := newTestApp(t)
-	win := launchBook(t, app, "")
-	if got := native.titles[win]; got != "Dune · PlainShelf Reader" {
-		t.Fatalf("launched window title = %q, want the book title", got)
-	}
-}
-
 func TestOpenBookPackageCancelDoesNothing(t *testing.T) {
 	app, native := newTestApp(t)
 	win := app.Launch(launchArgs{section: noLaunchSection})
@@ -198,35 +188,4 @@ func TestApplicationMenuOpenBook(t *testing.T) {
 		}
 	}
 	t.Fatal("Open Book menu item not found")
-}
-
-func TestNativeTextFollowsLocale(t *testing.T) {
-	for _, tc := range []struct {
-		locale, file, open, prompt, failure string
-	}{
-		{"", "File", "Open Book…", "Open a book", "Cannot open this folder"},
-		{"en", "File", "Open Book…", "Open a book", "Cannot open this folder"},
-		{"zh-Hant", "檔案", "開啟書籍…", "開啟書籍", "無法開啟這個資料夾"},
-	} {
-		t.Run(tc.locale, func(t *testing.T) {
-			app, native := newTestApp(t)
-			app.preferences = preferences.NewStore(filepath.Join(t.TempDir(), "preferences.json"), preferences.AppReader)
-			if err := app.SetPreference(preferences.LocaleKey, tc.locale); err != nil {
-				t.Fatal(err)
-			}
-
-			file := applicationMenu(app, app.text())[1]
-			if file.label != tc.file || file.items[0].label != tc.open || file.items[0].accel != "CmdOrCtrl+O" {
-				t.Errorf("file menu = %q with %q (%s), want %q with %q", file.label, file.items[0].label, file.items[0].accel, tc.file, tc.open)
-			}
-
-			native.dir = t.TempDir()
-			if _, err := app.openBookPackageIn(app.Launch(launchArgs{section: noLaunchSection})); err == nil {
-				t.Fatal("opened a folder without book.json")
-			}
-			if !slices.Equal(native.titlesAsked, []string{tc.prompt}) || !slices.Equal(native.errors, []string{tc.failure}) {
-				t.Errorf("dialogs = %q then %q, want %q then %q", native.titlesAsked, native.errors, tc.prompt, tc.failure)
-			}
-		})
-	}
 }

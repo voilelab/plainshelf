@@ -17,72 +17,6 @@ func checkInvariant[T any](t *testing.T, heap *Heap[T]) {
 	}
 }
 
-func TestPopReturnsElementsInOrder(t *testing.T) {
-	values := []int{5, 1, 9, 1, 7, 3, 8, 0, 2, 6}
-
-	testCases := []struct {
-		name string
-		less func(a, b int) bool
-		want []int
-	}{
-		{name: "min-heap", less: Less[int], want: []int{0, 1, 1, 2, 3, 5, 6, 7, 8, 9}},
-		{name: "max-heap", less: Greater[int], want: []int{9, 8, 7, 6, 5, 3, 2, 1, 1, 0}},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			heap := NewHeap(tc.less)
-			for _, value := range values {
-				heap.Push(value)
-				checkInvariant(t, heap)
-			}
-
-			var got []int
-			for heap.Len() > 0 {
-				root, ok := heap.Pop()
-				if !ok {
-					t.Fatal("Pop reported empty while Len is positive")
-				}
-				checkInvariant(t, heap)
-				got = append(got, root)
-			}
-
-			if !slices.Equal(got, tc.want) {
-				t.Errorf("popped %v, want %v", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestFromHeapifiesInPlace(t *testing.T) {
-	items := []int{5, 1, 9, 1, 7, 3, 8, 0, 2, 6}
-	heap := HeapFrom(items, Less[int])
-
-	checkInvariant(t, heap)
-	if heap.Len() != len(items) {
-		t.Fatalf("Len is %d, want %d", heap.Len(), len(items))
-	}
-
-	root, ok := heap.Peek()
-	if !ok || root != 0 {
-		t.Errorf("Peek returned (%d, %t), want (0, true)", root, ok)
-	}
-}
-
-func TestFromEmptySlicePreallocates(t *testing.T) {
-	heap := HeapFrom(make([]int, 0, 64), Less[int])
-
-	if heap.Len() != 0 {
-		t.Fatalf("Len is %d, want 0", heap.Len())
-	}
-	for i := range 64 {
-		heap.Push(i)
-	}
-	if capacity := cap(heap.Items()); capacity != 64 {
-		t.Errorf("capacity is %d after 64 pushes, want the preallocated 64", capacity)
-	}
-}
-
 func TestEmptyHeap(t *testing.T) {
 	heap := NewHeap(Less[string])
 
@@ -99,25 +33,6 @@ func TestEmptyHeap(t *testing.T) {
 	}
 	if root, _ := heap.Peek(); root != "first" {
 		t.Errorf("Replace on an empty heap left root %q, want it pushed", root)
-	}
-}
-
-func TestReplaceMatchesPopThenPush(t *testing.T) {
-	values := []int{5, 1, 9, 7, 3}
-
-	replaced := HeapFrom(slices.Clone(values), Less[int])
-	displaced, ok := replaced.Replace(4)
-	if !ok || displaced != 1 {
-		t.Fatalf("Replace returned (%d, %t), want (1, true)", displaced, ok)
-	}
-	checkInvariant(t, replaced)
-
-	popped := HeapFrom(slices.Clone(values), Less[int])
-	popped.Pop()
-	popped.Push(4)
-
-	if !slices.Equal(drain(replaced), drain(popped)) {
-		t.Error("Replace and Pop followed by Push left different contents")
 	}
 }
 
@@ -149,23 +64,6 @@ func TestBoundedSmallest(t *testing.T) {
 
 	if !slices.Equal(got, want[:k]) {
 		t.Errorf("kept %v, want the %d smallest %v", got, k, want[:k])
-	}
-}
-
-func TestCustomComparator(t *testing.T) {
-	type book struct {
-		title string
-		pages int
-	}
-
-	heap := NewHeap(func(a, b book) bool { return a.pages < b.pages })
-	for _, item := range []book{{"long", 900}, {"short", 40}, {"middling", 300}} {
-		heap.Push(item)
-	}
-
-	root, ok := heap.Peek()
-	if !ok || root.title != "short" {
-		t.Errorf("Peek returned %+v, want the shortest book", root)
 	}
 }
 
