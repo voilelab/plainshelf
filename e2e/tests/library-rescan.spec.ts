@@ -70,8 +70,7 @@ async function expectBackdropBesidePage(reader: Page): Promise<void> {
 
   await reader.mouse.move(margin.x, margin.y);
   await reader.mouse.wheel(0, 600);
-  await expect.poll(scrollTop).toBeGreaterThan(300);
-  const before = await scrollTop();
+  await expect.poll(scrollTop, 'the wheel scrolls its full distance').toBe(600);
 
   await showReaderControls(reader);
   await reader.getByRole('button', { name: 'Choose reading font, theme and layout' }).click();
@@ -82,11 +81,11 @@ async function expectBackdropBesidePage(reader: Page): Promise<void> {
   await expect(toggle).toBeChecked();
   expect(await fill()).toBe(sage);
   await reader.getByRole('button', { name: 'Done' }).click();
-  expect(await scrollTop(), 'switching keeps the reading position').toBe(before);
+  expect(await scrollTop(), 'switching keeps the reading position').toBe(600);
 
   await reader.mouse.move(margin.x, margin.y);
   await reader.mouse.wheel(0, 600);
-  await expect.poll(scrollTop, 'the wheel works over the margin').toBeGreaterThan(before + 300);
+  await expect.poll(scrollTop, 'the wheel works over the margin').toBe(1200);
 
   await reader.evaluate(() => {
     localStorage.setItem('reader-reading-mode', 'pages');
