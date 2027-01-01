@@ -90,8 +90,10 @@ the `justfile`.
    they are part of the request.
 3. For behavior changes, extend an existing test first and add a new one only
    when R3 in `docs/development/testing-levels.md` calls for it; that page also
-   selects the level. Run the narrowest relevant check while iterating and the
-   full affected-area check before completion.
+   selects the level. A visible frontend change needs before and after screenshots
+   shown to the user; a UI-only change gets those and no new test. Run the
+   narrowest relevant check while iterating and the full affected-area check
+   before completion.
 4. For server API changes, read the matching
    contract package under `server/contract/` and preserve the `local_token`
    security boundary.
