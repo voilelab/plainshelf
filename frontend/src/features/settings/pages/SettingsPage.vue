@@ -40,7 +40,7 @@
 
       <TabsContent value="reading" class="settings-tab-content">
         <ReaderLaunchPanel
-          v-if="!isMobileRuntime()"
+          v-if="offersNewReader"
           :value="readerLaunchMode"
           :disabled="loading || saving"
           @change="onReaderLaunchModeChange"
@@ -111,7 +111,6 @@ import ThemePanel from '@/features/settings/components/ThemePanel.vue';
 import { spoilerScopeKey } from '@/components/spoilerScope';
 import { hasDesktopLANShareBinding } from '@/api/desktop';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
-import { isMobileRuntime } from '@/providers';
 import { useDeviceNsfwPreference } from '@/composables/useDeviceNsfwPreference';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useWriteAccess } from '@/composables/useWriteAccess';
@@ -124,6 +123,7 @@ const { t } = useI18n();
 const { serverSettingsEditable } = useWriteAccess();
 const wasmDemo = isWasmDemo();
 const lanShareAvailable = hasDesktopLANShareBinding();
+const { offersNewReader } = getPlatformCapabilities();
 const importNotificationsAvailable = getPlatformCapabilities().notifyImportFinished !== undefined;
 const pdfOpenAvailable = getPlatformCapabilities().openSourceExternally !== undefined;
 const { activeSettingsTab } = useSettingsTabs(serverSettingsEditable);

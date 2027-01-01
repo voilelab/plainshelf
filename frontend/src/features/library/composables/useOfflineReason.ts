@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useBookStore } from '@/composables/useBookStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
-import { isMobileRuntime } from '@/platform/runtime';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 
 type OfflineReason = 'downloadedOnly' | 'sourceUnreachable';
 
@@ -13,7 +13,7 @@ export function useOfflineReason() {
     if (downloadedOnly.value) {
       return 'downloadedOnly';
     }
-    if (!isMobileRuntime() || error.value || shelfInitializing.value || shelfUnreachable.value) {
+    if (!getPlatformCapabilities().readingNeedsDownload || error.value || shelfInitializing.value || shelfUnreachable.value) {
       return null;
     }
     return selectedShelf.value?.sourceUnreachable ? 'sourceUnreachable' : null;

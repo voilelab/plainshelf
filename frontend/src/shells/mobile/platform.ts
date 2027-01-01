@@ -29,6 +29,7 @@ async function openSourceExternally(bookId: string, sourceId: string): Promise<E
 export function createMobilePlatform(): PlatformCapabilities {
   return {
     coversMustBeFetchedAsBlob: true,
+    readingNeedsDownload: true,
     openExternalUrl: Capacitor.isNativePlatform()
       ? async (url) => { await Browser.open({ url }); }
       : createBrowserPlatform().openExternalUrl,

@@ -14,7 +14,7 @@
 import { computed } from 'vue';
 import type { DownloadState } from '@/types/book';
 import { useI18n } from '@/i18n';
-import { isMobileRuntime } from '@/platform/runtime';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 
 const props = defineProps<{ state?: DownloadState }>();
 
@@ -29,7 +29,7 @@ const LABEL_KEYS: Record<DownloadState, string> = {
 };
 
 const shownState = computed(() =>
-  props.state === 'not_downloaded' && !isMobileRuntime() ? undefined : props.state
+  props.state === 'not_downloaded' && !getPlatformCapabilities().readingNeedsDownload ? undefined : props.state
 );
 
 const label = computed(() => (shownState.value ? t(LABEL_KEYS[shownState.value]) : ''));

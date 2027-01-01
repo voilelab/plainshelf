@@ -2,11 +2,8 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { useBookStore } from '@/composables/useBookStore';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 
-const h = vi.hoisted(() => ({ mobile: true }));
-vi.mock('@/platform/runtime', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@/platform/runtime')>(),
-  isMobileRuntime: () => h.mobile
-}));
+const platform = vi.hoisted(() => ({ readingNeedsDownload: true }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => platform }));
 import { useOfflineReason } from './useOfflineReason';
 
 const books = useBookStore();
@@ -18,16 +15,16 @@ function selectVirtualShelf(sourceUnreachable: boolean): void {
 }
 
 beforeEach(() => {
-  h.mobile = true;
+  platform.readingNeedsDownload = true;
   books.downloadedOnly.value = false;
   books.error.value = '';
   selectVirtualShelf(false);
 });
 
-it('names an unreachable source on the phone only', () => {
+it('names an unreachable source only where reading needs a download', () => {
   selectVirtualShelf(true);
   expect(useOfflineReason().offlineReason.value).toBe('sourceUnreachable');
-  h.mobile = false;
+  platform.readingNeedsDownload = false;
   expect(useOfflineReason().offlineReason.value).toBeNull();
 });
 

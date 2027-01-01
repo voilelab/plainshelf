@@ -26,7 +26,7 @@
           </div>
         </section>
 
-        <IgnoredDirsPanel v-if="!isMobileRuntime()" @notices="notices = $event" />
+        <IgnoredDirsPanel v-if="editsIgnoredDirs" @notices="notices = $event" />
       </div>
     </details>
 
@@ -47,7 +47,7 @@ import { computed, ref } from 'vue';
 import { exportShelfBookCache } from '@/api/shelves';
 import IgnoredDirsPanel from '@/features/settings/components/IgnoredDirsPanel.vue';
 import { useI18n } from '@/i18n';
-import { isMobileRuntime } from '@/providers';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 
 interface ExportableShelf {
   id: string;
@@ -58,6 +58,8 @@ interface ExportableShelf {
 const props = defineProps<{ shelves: readonly ExportableShelf[] }>();
 
 const { t } = useI18n();
+
+const { editsIgnoredDirs } = getPlatformCapabilities();
 
 const expanded = ref(false);
 const notices = ref<string[]>([]);

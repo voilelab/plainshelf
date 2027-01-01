@@ -61,6 +61,14 @@ it('keeps browser preview downloads on the browser path', () => {
   expect(createMobilePlatform().openSourceExternally).toBeUndefined();
   expect(createMobilePlatform().coversMustBeFetchedAsBlob).toBe(true);
 });
+it.each([true, false])('native %s needs a download to read and leaves out desktop-only settings', (native) => {
+  mocks.native = native;
+  const platform = createMobilePlatform();
+  expect(platform.readingNeedsDownload).toBe(true);
+  expect(platform.offersNewReader).toBeUndefined();
+  expect(platform.editsIgnoredDirs).toBeUndefined();
+  expect(platform.setsShelfBackdrop).toBeUndefined();
+});
 it.each([[true, true], [false, undefined]])('native %s sets MIME matching to %s', (native, expected) => {
   mocks.native = native;
   expect(createMobilePlatform().filePickerMatchesByMime).toBe(expected);
