@@ -331,8 +331,8 @@ not a preference either: an image does not fit the 4 KB value limit of
 `preferences.json`. It is kept in the WebView's IndexedDB under the shelf ID, on
 the desktop too, by `frontend/src/storage/shelfBackdrops.ts`, and images are
 capped at 8 MB. The same record holds where it shows (the sidebar by default, the
-library pages, or both) and how strong it is there; a page opts in with the
-`shelfBackdrop` route meta. The desktop text reader shows it beside the page when the
+pages, or both) and how strong it is there; `MainLayout` draws it behind every
+page it holds. The desktop text reader shows it beside the page when the
 `reader-margin-backdrop` preference is on. Nothing is written to the shelf, so it does not follow the shelf
 to another device; the Android shell offers no control for it.
 

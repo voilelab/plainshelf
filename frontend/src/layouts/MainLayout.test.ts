@@ -53,7 +53,7 @@ async function mountLayout(path = '/books'): Promise<{ host: HTMLElement; router
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/books', name: 'library', component: page, meta: { shelfBackdrop: true } },
+      { path: '/books', name: 'library', component: page },
       { path: '/settings', name: 'settings', component: page, meta: { shelfOptional: true } },
       { path: '/:rest(.*)*', component: page }
     ]

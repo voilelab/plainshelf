@@ -898,7 +898,7 @@ const zhHant = {
       },
       placements: {
         sidebar: '側欄',
-        content: '書庫內容',
+        content: '頁面內容',
         both: '兩者'
       },
       strength: '內容區濃度',
