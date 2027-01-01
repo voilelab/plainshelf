@@ -5,7 +5,7 @@ import BookDownloadBadge from './BookDownloadBadge.vue';
 import { mount } from '#testing/mount';
 
 const runtime = vi.hoisted(() => ({ mobile: true }));
-vi.mock('@/providers/runtime', () => ({ isMobileRuntime: () => runtime.mobile }));
+vi.mock('@/platform/runtime', () => ({ isMobileRuntime: () => runtime.mobile }));
 
 beforeEach(() => {
   runtime.mobile = true;

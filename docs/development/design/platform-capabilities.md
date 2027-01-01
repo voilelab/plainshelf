@@ -63,8 +63,8 @@ answer to "may I show write controls", and `kind` never stands in for it: a
 local shelf can be read-only too.
 
 The fields are in `ShelfInfo` (`server/handle_shelf.go`), and
-`server/contract/shelves` tests them. The source configuration itself is never part of the
-response, as [the source design](../../concepts/shelf-sources.md#rules) requires.
+`server/contract/shelves` tests them. The source configuration itself is never
+part of the response, as [the source design](../../concepts/shelf-sources.md#rules) requires.
 
 ### `/api/mode` is not a shelf capability
 

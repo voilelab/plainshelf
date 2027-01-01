@@ -14,8 +14,10 @@ const shelfUnreachable = ref(false);
 const downloadedOnly = ref(false);
 
 const initRetry = createShelfInitRetry();
+let listGeneration = 0;
 
 async function fetchBooks(_isAutoRetry = false): Promise<void> {
+  const generation = ++listGeneration;
   if (_isAutoRetry) {
     initRetry.cancel();
   } else {
@@ -27,6 +29,7 @@ async function fetchBooks(_isAutoRetry = false): Promise<void> {
   shelfInitializing.value = false;
   try {
     const data = await getBookshelfProvider().listBooks(1, Number.MAX_SAFE_INTEGER);
+    if (generation !== listGeneration) return;
     books.value = data.items;
     downloadedOnly.value = data.downloaded_only === true;
     loaded.value = true;
@@ -34,6 +37,7 @@ async function fetchBooks(_isAutoRetry = false): Promise<void> {
     shelfInitializing.value = false;
     shelfUnreachable.value = false;
   } catch (err) {
+    if (generation !== listGeneration) return;
     downloadedOnly.value = false;
     if (isShelfInitializing(err)) {
       if (initRetry.schedule(() => void fetchBooks(true), err)) {
@@ -49,7 +53,7 @@ async function fetchBooks(_isAutoRetry = false): Promise<void> {
       : err instanceof Error ? err.message : t('library.loadFailed');
     error.value = msg;
   } finally {
-    if (!initRetry.pending) {
+    if (generation === listGeneration && !initRetry.pending) {
       loading.value = false;
     }
   }

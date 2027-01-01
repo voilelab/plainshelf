@@ -14,7 +14,7 @@
 import { computed } from 'vue';
 import type { DownloadState } from '@/types/book';
 import { useI18n } from '@/i18n';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 
 const props = defineProps<{ state?: DownloadState }>();
 

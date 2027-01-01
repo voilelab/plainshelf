@@ -1,4 +1,5 @@
 import type { Component } from 'vue';
+import type { FolderIconName } from '@/utils/folderIconNames';
 import IconAlien from '~icons/tabler/alien';
 import IconAtom from '~icons/tabler/atom';
 import IconBolt from '~icons/tabler/bolt';
@@ -40,7 +41,7 @@ import IconSun from '~icons/tabler/sun';
 import IconSword from '~icons/tabler/sword';
 import IconWorld from '~icons/tabler/world';
 
-const FOLDER_ICONS: Readonly<Record<string, Component>> = {
+const FOLDER_ICONS: Readonly<Record<FolderIconName, Component>> = {
   alien: IconAlien,
   atom: IconAtom,
   bolt: IconBolt,
@@ -83,14 +84,16 @@ const FOLDER_ICONS: Readonly<Record<string, Component>> = {
   world: IconWorld
 };
 
-export const FOLDER_ICON_NAMES: readonly string[] = Object.keys(FOLDER_ICONS);
-
 export const DEFAULT_FOLDER_ICON = 'folder';
 
-export function shownFolderIcon(name: string | undefined): string {
-  return name !== undefined && Object.hasOwn(FOLDER_ICONS, name) ? name : DEFAULT_FOLDER_ICON;
+function isFolderIconName(name: string): name is FolderIconName {
+  return Object.hasOwn(FOLDER_ICONS, name);
 }
 
-export function folderIconComponent(shown: string): Component {
-  return FOLDER_ICONS[shown] ?? FOLDER_ICONS[DEFAULT_FOLDER_ICON];
+export function shownFolderIcon(name: string | undefined): FolderIconName {
+  return name !== undefined && isFolderIconName(name) ? name : DEFAULT_FOLDER_ICON;
+}
+
+export function folderIconComponent(shown: FolderIconName): Component {
+  return FOLDER_ICONS[shown];
 }

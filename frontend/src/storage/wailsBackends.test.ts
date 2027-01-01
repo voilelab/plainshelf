@@ -6,16 +6,16 @@ const runtime = vi.hoisted(() => ({ preview: false, reader: false }));
 vi.mock('@/api/client', () => ({
   getActiveShelfID: () => 'shelf-1',
   getApiBase: () => '',
-  isMockApiMode: () => false
+  USE_MOCK_API: false
 }));
 
-vi.mock('@/providers/runtime', () => ({
+vi.mock('@/platform/runtime', () => ({
   isWailsRuntime: () => true,
   isDesktopHost: () => !runtime.preview && !runtime.reader,
   isReaderRuntime: () => runtime.reader
 }));
 
-vi.mock('@/providers/shell', () => ({ getShell: () => undefined }));
+vi.mock('@/platform/shell', () => ({ getShell: () => undefined }));
 
 vi.mock('@wailsio/runtime', () => import('#testing/wailsRuntime'));
 

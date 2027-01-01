@@ -65,3 +65,16 @@ describe('?design-catalog=1', () => {
     expect(app.querySelector('.design-catalog')).toBeNull();
   });
 });
+
+describe('server error reference', () => {
+  it('shows the incident of a failed API request', async () => {
+    await bootAt('/');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('boom', { status: 500, headers: { 'X-Request-Id': 'ABCD2345' } })));
+    const { fetchJson } = await import('@/api/client');
+    const { useErrorIncident } = await import('@/composables/useErrorIncident');
+
+    await expect(fetchJson('/api/mode')).rejects.toThrow('boom');
+
+    expect(useErrorIncident().incident.value).toBe('ABCD2345');
+  });
+});

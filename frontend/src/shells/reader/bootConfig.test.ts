@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { readerBootConfig } from './bootConfig';
 import { activeReaderShelfInfo } from './shelfInfo';
-import { isReaderRuntime } from '@/providers/runtime';
+import { isReaderRuntime } from '@/platform/runtime';
 
 function setInjected(value: unknown): void {
   (window as { __PLAINSHELF_READER__?: unknown }).__PLAINSHELF_READER__ = value;

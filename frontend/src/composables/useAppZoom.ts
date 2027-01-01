@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue';
-import { isWailsRuntime } from '@/providers/runtime';
+import { isWailsRuntime } from '@/platform/runtime';
 import { getPreference, setPreference } from '@/storage/preferences';
 
 const STORAGE_KEY = 'app-zoom-level';

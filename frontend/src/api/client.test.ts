@@ -4,7 +4,7 @@ const { isMobileRuntimeMock } = vi.hoisted(() => ({
   isMobileRuntimeMock: vi.fn()
 }));
 
-vi.mock('@/providers/runtime', () => ({
+vi.mock('@/platform/runtime', () => ({
   isMobileRuntime: isMobileRuntimeMock
 }));
 
@@ -21,9 +21,10 @@ Object.defineProperty(globalThis, 'window', {
   }
 });
 
-const { ApiError, fetchFile, fetchJson, InterruptedDownloadError, NetworkError, setActiveShelfID, setApiTransport } = await import('./client');
-const { useErrorIncident } = await import('@/composables/useErrorIncident');
+const { ApiError, fetchFile, fetchJson, InterruptedDownloadError, NetworkError, setActiveShelfID, setApiTransport, setIncidentReporter } = await import('./client');
+const { reportIncident, useErrorIncident } = await import('@/composables/useErrorIncident');
 const { incident: shownIncident, dismissIncident } = useErrorIncident();
+setIncidentReporter(reportIncident);
 
 const SHELF = 'main';
 

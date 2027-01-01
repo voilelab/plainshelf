@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { useBookStore } from '@/composables/useBookStore';
 import { getBookshelfProvider } from '@/providers';
-import { isReaderRuntime } from '@/providers/runtime';
+import { isReaderRuntime } from '@/platform/runtime';
 import type { Book } from '@/types/book';
 import { seriesPosition } from '@/utils/series';
 

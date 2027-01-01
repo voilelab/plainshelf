@@ -1,10 +1,11 @@
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
+import { setIncidentReporter } from '@/api/client';
 import { initAppPalette } from '@/composables/useAppPalette';
 import { initAppTheme } from '@/composables/useAppTheme';
 import { initAppZoom } from '@/composables/useAppZoom';
-import { reportUnhandledError } from '@/composables/useErrorIncident';
+import { reportIncident, reportUnhandledError } from '@/composables/useErrorIncident';
 import {
   bookshelfWriter,
   getBookshelfProvider,
@@ -38,6 +39,7 @@ export async function bootstrap(): Promise<void> {
     return;
   }
 
+  setIncidentReporter(reportIncident);
   initAppTheme();
   initAppPalette();
   initAppZoom();

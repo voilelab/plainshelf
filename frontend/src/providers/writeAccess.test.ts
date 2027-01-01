@@ -7,7 +7,7 @@ const writer = { listBooks: vi.fn(), writable: true } as unknown as BookshelfPro
 
 async function loadProviders(active: BookshelfProvider) {
   vi.resetModules();
-  vi.doMock('./runtime', () => ({
+  vi.doMock('@/platform/runtime', () => ({
     isMobileRuntime: () => false,
     isWailsRuntime: () => false
   }));
@@ -20,7 +20,7 @@ async function loadProviders(active: BookshelfProvider) {
 }
 
 afterEach(() => {
-  vi.doUnmock('./runtime');
+  vi.doUnmock('@/platform/runtime');
   vi.doUnmock('./serverBookshelfProvider');
   vi.resetModules();
 });

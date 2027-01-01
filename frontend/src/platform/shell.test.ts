@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ServerBookshelfProvider } from './serverBookshelfProvider';
-import { createBookshelfProvider } from './index';
+import { createBookshelfProvider } from '@/providers';
+import { ServerBookshelfProvider } from '@/providers/serverBookshelfProvider';
 import { getShell, registerShell, type RuntimeShell } from './shell';
 
 afterEach(() => {

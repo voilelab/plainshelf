@@ -21,7 +21,7 @@
 import { computed } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 import { useI18n } from '@/i18n';
-import { serializeFilterField, serializeFilterFieldOp, filterFieldOpKey } from '@/utils/bookFilters/codec';
+import { serializeFilterField, serializeFilterFieldOp, filterFieldOpKey } from '@/composables/bookFilters/codec';
 
 const props = defineProps<{
   tagCounts: Record<string, number>;

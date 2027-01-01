@@ -16,7 +16,7 @@ vi.mock('@/composables/useShelvesStore', () => ({
   })
 }));
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => platform.value }));
-vi.mock('@/providers/shell', () => ({ getShell: () => undefined }));
+vi.mock('@/platform/shell', () => ({ getShell: () => undefined }));
 
 const { setLocale } = await import('@/i18n');
 const { useShelfPicker } = await import('./useShelfPicker');

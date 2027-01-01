@@ -2,11 +2,8 @@
  * @vitest-environment jsdom
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  getShowNsfwOnDevice,
-  setShowNsfwOnDevice,
-  useDeviceNsfwPreference
-} from './useDeviceNsfwPreference';
+import { getShowNsfwOnDevice, setShowNsfwOnDevice } from '@/storage/deviceNsfw';
+import { useDeviceNsfwPreference } from './useDeviceNsfwPreference';
 
 describe('useDeviceNsfwPreference', () => {
   beforeEach(() => {
@@ -24,6 +21,7 @@ describe('useDeviceNsfwPreference', () => {
     setShowNsfwOnDevice(true);
 
     expect(getShowNsfwOnDevice()).toBe(true);
+    expect(useDeviceNsfwPreference().showNsfw.value).toBe(true);
     expect(window.localStorage.getItem('show-nsfw-device')).toBe('true');
 
     setShowNsfwOnDevice(false);

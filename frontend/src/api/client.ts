@@ -1,7 +1,7 @@
-import { isRefusalStatus, reportIncident } from '@/composables/useErrorIncident';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 import { getPreference, setPreference } from '@/storage/preferences';
 import { nameFromContentDisposition } from '@/utils/downloadName';
+import { isRefusalStatus } from './incident';
 
 export class ApiError extends Error {
   status?: number;
@@ -51,7 +51,6 @@ export class NetworkError extends TypeError {
   }
 }
 
-type ApiMode = 'live' | 'mock';
 
 declare global {
   interface Window {
@@ -77,9 +76,9 @@ if (USE_MOCK_OPT_IN && !IS_DEV) {
   throw new Error('VITE_USE_MOCK_API=true is development-only and cannot be enabled in production.');
 }
 
-const API_MODE: ApiMode = IS_DEV && USE_MOCK_OPT_IN ? 'mock' : 'live';
+export const USE_MOCK_API: boolean = IS_DEV && USE_MOCK_OPT_IN;
 
-if (IS_DEV && API_MODE === 'mock') {
+if (USE_MOCK_API) {
   console.info('[api] MOCK API mode enabled (VITE_USE_MOCK_API=true).');
 }
 
@@ -105,16 +104,12 @@ if (storedShelfID) {
   activeShelfID = storedShelfID;
 }
 
-export function isMockApiMode(): boolean {
-  return API_MODE === 'mock';
-}
-
 export function isInsecurePublicAccess(): boolean {
   return typeof window !== 'undefined' && window.__PLAINSHELF_SECURITY__?.insecurePublicAccess === true;
 }
 
 function assertApiMode(): void {
-  if (API_MODE === 'mock' && !IS_DEV) {
+  if (USE_MOCK_API && !IS_DEV) {
     throw new Error('Mock API mode is only allowed in development.');
   }
 }
@@ -126,6 +121,14 @@ let mobileWritesAllowed = false;
 export function setApiTransport(transport: { fetch: typeof fetch; allowMobileWrites: boolean }): void {
   apiFetch = transport.fetch;
   mobileWritesAllowed = transport.allowMobileWrites;
+}
+
+type IncidentReporter = (incident: string) => void;
+
+let reportIncident: IncidentReporter = () => {};
+
+export function setIncidentReporter(reporter: IncidentReporter): void {
+  reportIncident = reporter;
 }
 
 function assertWritableRequest(init?: RequestInit, options?: FetchJsonOptions): void {

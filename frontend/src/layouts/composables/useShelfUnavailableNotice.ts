@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue';
 import { useRoute, type RouteLocationRaw } from 'vue-router';
 import { useI18n } from '@/i18n';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 
 export function useShelfUnavailableNotice(loading: Ref<boolean>) {
   const { t } = useI18n();

@@ -3,8 +3,8 @@ import type {
   BookshelfProvider,
   WritableBookshelfProvider
 } from './bookshelfProvider';
-import { isWailsRuntime } from './runtime';
-import { getShell } from './shell';
+import { isWailsRuntime } from '@/platform/runtime';
+import { getShell } from '@/platform/shell';
 import { ServerBookshelfProvider } from './serverBookshelfProvider';
 import { WailsBookshelfProvider } from './wailsBookshelfProvider';
 
@@ -52,6 +52,6 @@ export type {
   BookshelfWriter,
   WritableBookshelfProvider
 } from './bookshelfProvider';
-export { isDesignCatalog, isMobileRuntime, isMobileShellPreview, isReaderRuntime, isWailsRuntime, isWebRuntime } from './runtime';
-export type { RuntimeShell } from './shell';
-export { getShell, registerShell } from './shell';
+export { isDesignCatalog, isMobileRuntime, isMobileShellPreview, isReaderRuntime, isWailsRuntime, isWebRuntime } from '@/platform/runtime';
+export type { RuntimeShell } from '@/platform/shell';
+export { getShell, registerShell } from '@/platform/shell';
