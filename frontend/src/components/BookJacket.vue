@@ -84,7 +84,7 @@ const volume = computed(() => {
   padding-top: 4cqi;
 }
 
-@container (max-width: 72px) {
+@container (max-width: 71px) {
   .book-jacket-title,
   .book-jacket-volume {
     display: none;
