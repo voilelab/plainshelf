@@ -1,6 +1,6 @@
 import { currentCacheScopeKey } from './cacheScope';
 import type { MobileBookCache, CachedBookManifest } from './mobileBookCache';
-import { ShelfVisibility } from './shelfVisibility';
+import { ShelfVisibility } from '../shelfVisibility';
 import { getShowNsfwOnDevice } from '@/storage/deviceNsfw';
 import type { Book, BookContent, DownloadState, NsfwMarks } from '@/types/book';
 import type { SourceMeta } from '@/types/source';

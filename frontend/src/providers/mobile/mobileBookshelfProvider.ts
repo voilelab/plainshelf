@@ -20,27 +20,27 @@ import { mapWithConcurrency } from '@/utils/concurrency';
 import { sanitizeDownloadName } from '@/utils/downloadName';
 import { referencedAssetNames } from '@/utils/markdownLineSyntax';
 import { currentCacheScopeKey } from './cacheScope';
-import { collectReadHistoryBooks } from './readHistoryBooks';
+import { collectReadHistoryBooks } from '../readHistoryBooks';
 import { VisibleMobileBookCache } from './visibleMobileBookCache';
 import type {
   BookshelfReader,
   DownloadedBookEntry,
   ListBooksOptions,
   ShelfRefreshResult
-} from './bookshelfProvider';
+} from '../bookshelfProvider';
 import {
   downloadedBookFromManifest,
   InMemoryMobileBookCache,
   type MobileBookCache
 } from './mobileBookCache';
 import { InMemoryMobileCoverCache, type MobileCoverCache } from './mobileCoverCache';
-import { ServerBookshelfProvider } from './serverBookshelfProvider';
+import { ServerBookshelfProvider } from '../serverBookshelfProvider';
 import {
   BookNotDownloadedError,
   isMissingResponseError,
   isServerUnreachableError,
   ServerUnreachableError
-} from './serverUnreachableError';
+} from '../serverUnreachableError';
 
 export const DOWNLOAD_SHELF_CHANGED_ERROR =
   'The shelf changed while the book was downloading; the download was discarded';

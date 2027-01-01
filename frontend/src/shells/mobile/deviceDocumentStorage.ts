@@ -1,6 +1,6 @@
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 
-import { isMissingError } from '@/providers/mobileCacheFs';
+import { isMissingError } from '@/providers/mobile/mobileCacheFs';
 import type { DeviceDocumentStorage } from '@/storage/deviceDocument';
 
 // Capacitor Filesystem 8.1.3 maps Directory.Data to Android context.filesDir, using app-private files without external-storage permission.

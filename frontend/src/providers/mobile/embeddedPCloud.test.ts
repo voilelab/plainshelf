@@ -227,7 +227,7 @@ describe('Go offline downloads', () => {
   it('uses the read-only engine for shelf operations', async () => {
     const { setApiTransport } = await import('@/api/client');
     window.__PLAINSHELF_READ_ONLY__ = true;
-    const { isWritableProvider } = await import('./index');
+    const { isWritableProvider } = await import('../index');
     setApiTransport({ fetch: mod.embeddedPCloudFetch, allowMobileWrites: false });
     await mod.openEmbeddedPCloudShelf(entry);
     const reader = new mod.EmbeddedPCloudReader();

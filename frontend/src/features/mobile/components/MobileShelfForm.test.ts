@@ -21,8 +21,8 @@ vi.mock('@capacitor/core', () => ({
   })
 }));
 vi.mock('@capacitor/browser', () => ({ Browser: { open: vi.fn(), close: vi.fn() } }));
-vi.mock('@/providers/localShelf', () => ({ LocalShelf: { checkSource: mocks.checkSource } }));
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/localShelf', () => ({ LocalShelf: { checkSource: mocks.checkSource } }));
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   getShelfEntryToken: vi.fn(() => Promise.resolve('')),
   newShelfEntry: (type: string) => ({ id: 'new-entry', type, name: '' }),
   upsertShelfEntry: mocks.upsertShelfEntry
@@ -33,7 +33,7 @@ vi.mock('@/features/mobile/utils/reloadIntoApp', () => ({ reloadIntoApp: vi.fn()
 import MobileShelfForm from './MobileShelfForm.vue';
 import { ApiError } from '@/api/client';
 import { setLocale } from '@/i18n';
-import type { ShelfEntry } from '@/providers/mobileConfig';
+import type { ShelfEntry } from '@/providers/mobile/mobileConfig';
 
 let mounted: { app: App; host: HTMLElement } | null = null;
 

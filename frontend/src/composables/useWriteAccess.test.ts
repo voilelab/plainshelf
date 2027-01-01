@@ -13,9 +13,9 @@ const { useServerMode } = await import('./useServerMode');
 const { useShelvesStore } = await import('./useShelvesStore');
 const { ServerBookshelfProvider } = await import('@/providers/serverBookshelfProvider');
 const { WailsBookshelfProvider } = await import('@/providers/wailsBookshelfProvider');
-const { MobileBookshelfProvider } = await import('@/providers/mobileBookshelfProvider');
-const { InMemoryMobileBookCache } = await import('@/providers/mobileBookCache');
-const { EmbeddedPCloudReader } = await import('@/providers/embeddedPCloud');
+const { MobileBookshelfProvider } = await import('@/providers/mobile/mobileBookshelfProvider');
+const { InMemoryMobileBookCache } = await import('@/providers/mobile/mobileBookCache');
+const { EmbeddedPCloudReader } = await import('@/providers/mobile/embeddedPCloud');
 const { useWriteAccess } = await import('./useWriteAccess');
 
 const { readOnly } = useServerMode();

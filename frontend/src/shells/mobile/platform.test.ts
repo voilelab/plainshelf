@@ -9,9 +9,9 @@ vi.mock('@capacitor/filesystem', () => ({
     writeFile: mocks.writeFile, appendFile: mocks.appendFile, deleteFile: mocks.deleteFile, rename: mocks.rename
   }
 }));
-vi.mock('@/providers/localShelf', () => ({ LocalShelf: { freeSpace: mocks.freeSpace } }));
+vi.mock('@/providers/mobile/localShelf', () => ({ LocalShelf: { freeSpace: mocks.freeSpace } }));
 vi.mock('./externalOpen', () => ({ openMobileFileExternally: mocks.openFile }));
-vi.mock('@/providers/mobileConfig', () => ({ getActiveShelfEntry: () => ({ type: mocks.shelfType }) }));
+vi.mock('@/providers/mobile/mobileConfig', () => ({ getActiveShelfEntry: () => ({ type: mocks.shelfType }) }));
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ downloadSource: mocks.content, downloadBookPackage: mocks.packed }) }));
 vi.mock('@/providers/platformCapabilities', () => ({ createBrowserPlatform: () => ({}) }));
 import { ApiError } from '@/api/client';

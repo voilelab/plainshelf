@@ -60,12 +60,12 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BookCollectionPage from '@/components/BookCollectionPage.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
-import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
+import MetaEditorModal from '@/components/metadataEditor/MetaEditorModal.vue';
 import { getBookshelfProvider } from '@/providers';
 import { useBookCollectionActions } from '@/composables/useBookCollectionActions';
 import { useBookCollectionRoute } from '@/composables/useBookCollectionRoute';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
-import { useMetadataEditorModal } from '@/features/library/composables/useMetadataEditorModal';
+import { useMetadataEditorModal } from '@/composables/useMetadataEditorModal';
 import type { Book } from '@/types/book';
 import { useI18n } from '@/i18n';
 

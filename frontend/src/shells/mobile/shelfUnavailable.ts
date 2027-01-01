@@ -6,7 +6,7 @@ import {
   isPairableEntry,
   isShelfEntryConfigured,
   type ShelfEntry
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 
 export const MANAGE_SHELVES_ROUTE = { path: '/settings', query: { tab: 'shelves' } };
 

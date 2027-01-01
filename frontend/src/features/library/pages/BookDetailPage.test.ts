@@ -206,7 +206,7 @@ vi.mock('@/providers', () => ({
   })
 }));
 
-vi.mock('@/features/library/components/MetaEditorModal.vue', async () => {
+vi.mock('@/components/metadataEditor/MetaEditorModal.vue', async () => {
   const { defineComponent, h } = await import('vue');
   return {
     default: defineComponent({

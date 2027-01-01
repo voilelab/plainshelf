@@ -1,5 +1,5 @@
-import type { ShareComparison } from '@/providers/localShelf';
-import { isPairableEntry, type DavShelfEntry, type ShelfEntry } from '@/providers/mobileConfig';
+import type { ShareComparison } from '@/providers/mobile/localShelf';
+import { isPairableEntry, type DavShelfEntry, type ShelfEntry } from '@/providers/mobile/mobileConfig';
 
 interface SharedShelf {
   id: string;

@@ -1,20 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DavShelfEntry, ShelfEntry } from '@/providers/mobileConfig';
+import type { DavShelfEntry, ShelfEntry } from '@/providers/mobile/mobileConfig';
 
 const mocks = vi.hoisted(() => ({
   scope: vi.fn(), move: vi.fn(), save: vi.fn(), settle: vi.fn(), open: vi.fn(),
   entries: [] as unknown[], active: null as unknown
 }));
-vi.mock('@/providers/localShelf', () => ({
+vi.mock('@/providers/mobile/localShelf', () => ({
   LocalShelf: { sourceShelfOfflineScope: mocks.scope, moveShareOffline: mocks.move }
 }));
-vi.mock('@/providers/embeddedPCloud', () => ({ openEmbeddedPCloudShelf: mocks.open }));
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/embeddedPCloud', () => ({ openEmbeddedPCloudShelf: mocks.open }));
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   getShelfEntries: () => mocks.entries,
   getActiveShelfEntry: () => mocks.active,
   moveDavShelfEntries: mocks.save
 }));
-vi.mock('@/providers/movedReadingData', () => ({ settleMovedReadingData: mocks.settle }));
+vi.mock('@/providers/mobile/movedReadingData', () => ({ settleMovedReadingData: mocks.settle }));
 import { moveSharedShelf } from './moveSharedShelf';
 
 const oldUrl = 'http://192.168.1.20/dav/one';

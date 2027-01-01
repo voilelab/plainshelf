@@ -5,7 +5,7 @@ const h = vi.hoisted(() => ({
   usable: false
 }));
 
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   getActiveShelfEntry: () => h.entry,
   isActiveShelfEntryUsable: () => h.usable,
   isPairableEntry: (entry: { pairable?: boolean }) => entry.pairable === true,

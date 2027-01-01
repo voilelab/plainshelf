@@ -1,8 +1,8 @@
 import { registerPlugin } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import type { DownloadedFile } from '@/types/source';
-import { writeBlobInChunks } from '@/providers/mobileBookExport';
-import { isMissingError } from '@/providers/mobileCacheFs';
+import { writeBlobInChunks } from '@/providers/mobile/mobileBookExport';
+import { isMissingError } from '@/providers/mobile/mobileCacheFs';
 import type { ExternalOpenResult } from '@/providers/platformCapabilities';
 
 const OPENED_COPIES_DIR = 'opened';

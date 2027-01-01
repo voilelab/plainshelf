@@ -368,7 +368,7 @@ connects to another PlainShelf's full API, is client-side connection state and
 does not become a `ShelfConf`.
 
 **Cache scope.** Downloaded books are keyed by where the shelf lives, not by the
-entry's name (`frontend/src/providers/cacheScope.ts`). The Go offline layer for
+entry's name (`frontend/src/providers/mobile/cacheScope.ts`). The Go offline layer for
 virtual shelves derives the same identity from the same fields, so everything a
 shelf keeps on a device, on either side, is filed under one identity that a
 rename does not change:

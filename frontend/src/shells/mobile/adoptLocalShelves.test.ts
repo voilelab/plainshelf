@@ -9,8 +9,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => h.native } }));
-vi.mock('@/providers/localShelf', () => ({ LocalShelf: { listShelves: h.listShelves } }));
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/localShelf', () => ({ LocalShelf: { listShelves: h.listShelves } }));
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   getShelfEntries: () => h.entries,
   addShelfEntry: h.addShelfEntry,
   setActiveShelfEntry: h.setActiveShelfEntry,

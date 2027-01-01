@@ -2,8 +2,8 @@ import { Preferences } from '@capacitor/preferences';
 import { shallowRef, type ShallowRef } from 'vue';
 
 import { normalizeApiBase, setActiveShelfID, setApiBase } from '@/api/client';
-import { LOCAL_API_BASE } from '@/providers/localShelf';
-import { SecureStorage } from '@/providers/secureStorage';
+import { LOCAL_API_BASE } from '@/providers/mobile/localShelf';
+import { SecureStorage } from '@/providers/mobile/secureStorage';
 import { shelfSourceNeedsSecret, type ShelfSourceKind } from '@/utils/shelfSourceCheck';
 
 const KEY_ENTRIES = 'plainshelf.mobile.shelves';

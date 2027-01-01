@@ -97,7 +97,7 @@
 import { ref, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
-import EditBook from '@/features/library/components/EditBook.vue';
+import EditBook from '@/components/metadataEditor/EditBook.vue';
 import { ApiError } from '@/api/client';
 import { bookshelfWriter, getBookshelfProvider } from '@/providers';
 import {
@@ -105,7 +105,7 @@ import {
   changedBookFields,
   type BookFormField,
   type BookFormFields
-} from '@/features/library/utils/bookFormFields';
+} from '@/utils/bookFormFields';
 import type { Book, BookUpdateRequest } from '@/types/book';
 import { formatLanguage } from '@/utils/language';
 import { useI18n } from '@/i18n';

@@ -1,5 +1,5 @@
 import { Encoding, Filesystem } from '@capacitor/filesystem';
-import { currentCacheScopeKey } from '@/providers/cacheScope';
+import { currentCacheScopeKey } from '@/providers/mobile/cacheScope';
 import {
   CACHE_DIRECTORY,
   deleteFileIgnoringMissing,
@@ -9,8 +9,8 @@ import {
   scopeDir,
   SCOPES_DIR,
   UNSCOPED_DIR_NAME
-} from '@/providers/mobileCacheFs';
-import { getActiveShelfEntry } from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileCacheFs';
+import { getActiveShelfEntry } from '@/providers/mobile/mobileConfig';
 import { mergeLocalReadingProgress, type ProgressEntry } from '@/storage/readingProgress';
 import { parseProgressEntry } from '@/storage/readingProgress/document';
 

@@ -9,7 +9,7 @@ import {
   isReadableWhenDownloadRequired
 } from '@/features/mobile/utils/readerDownloadGate';
 import { getBookshelfProvider } from '@/providers';
-import { isShelfEntryUsable, loadShelfEntries } from '@/providers/mobileConfig';
+import { isShelfEntryUsable, loadShelfEntries } from '@/providers/mobile/mobileConfig';
 import type { DownloadState } from '@/types/book';
 
 // Vue Router 5.3.1 installation starts the initial browser navigation; guards must be registered before installation.

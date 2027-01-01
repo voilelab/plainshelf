@@ -25,7 +25,7 @@ import {
   loadShelfEntries,
   shelfEntryDisplayName,
   type DavShelfEntry
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 
 const { t } = useI18n();
 const route = useRoute();

@@ -1,11 +1,11 @@
 import { Capacitor } from '@capacitor/core';
-import { LocalShelf } from '@/providers/localShelf';
+import { LocalShelf } from '@/providers/mobile/localShelf';
 import {
   addShelfEntry,
   getShelfEntries,
   newShelfEntry,
   setActiveShelfEntry
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 
 export async function adoptLocalShelves(): Promise<void> {
   if (getShelfEntries().length > 0 || !Capacitor.isNativePlatform()) {

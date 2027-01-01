@@ -188,9 +188,9 @@ import {
 } from 'reka-ui';
 import BaseSwitch from '@/components/BaseSwitch.vue';
 import SafeHtml from '@/components/SafeHtml.vue';
-import IdentifierRows, { type IdentifierRow } from '@/features/library/components/IdentifierRows.vue';
-import StarRatingInput from '@/features/library/components/StarRatingInput.vue';
-import TagInput from '@/features/library/components/TagInput.vue';
+import IdentifierRows, { type IdentifierRow } from '@/components/metadataEditor/IdentifierRows.vue';
+import StarRatingInput from '@/components/metadataEditor/StarRatingInput.vue';
+import TagInput from '@/components/metadataEditor/TagInput.vue';
 import { useBookStore } from '@/composables/useBookStore';
 import {
   bookFormFields,
@@ -199,7 +199,7 @@ import {
   toFormDateValue,
   trimIdentifierKeys,
   type BookFormFields
-} from '@/features/library/utils/bookFormFields';
+} from '@/utils/bookFormFields';
 import type { Book, BookSeries, BookUpdateRequest } from '@/types/book';
 import {
   CUSTOM_LANGUAGE_VALUE,

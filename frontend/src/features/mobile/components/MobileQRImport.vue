@@ -99,7 +99,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useI18n } from '@/i18n';
-import { LocalShelf, localShelfErrorKey } from '@/providers/localShelf';
+import { LocalShelf, localShelfErrorKey } from '@/providers/mobile/localShelf';
 import {
   getShelfEntries,
   getShelfEntryToken,
@@ -108,7 +108,7 @@ import {
   setActiveShelfEntry,
   upsertShelfEntry,
   type DavShelfEntry
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 import { lanShareParseErrorKey } from '@/utils/lanShareParseError';
 import { shelfSourceCheckMessageKey } from '@/utils/shelfSourceCheck';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';

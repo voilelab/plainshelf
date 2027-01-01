@@ -24,7 +24,7 @@ vi.mock('@capacitor/preferences', () => ({
   Preferences: { get: prefGet, set: prefSet, remove: prefRemove }
 }));
 
-vi.mock('@/providers/secureStorage', () => ({
+vi.mock('@/providers/mobile/secureStorage', () => ({
   SecureStorage: { get: secureGet, set: secureSet, remove: secureRemove }
 }));
 

@@ -203,7 +203,7 @@ describe('findViolations', () => {
       await check({
         'src/shells/mobile/index.ts': "import { callWails } from '@/api/wailsBindings';\n",
         'src/api/pcloud/probe.ts': "import { openDesktopReader } from '../desktop';\n",
-        'src/providers/mobileConfig.ts': "import { openDesktopReader } from '../api/desktop';\n",
+        'src/providers/mobile/mobileConfig.ts': "import { openDesktopReader } from '../../api/desktop';\n",
         'src/shells/mobile/pages/probe.ts': "import { callWails } from '../../../api/wailsBindings';\n",
         'src/shells/reader/openBook.ts': "import { callWails } from '@/api/wailsBindings';\n",
         'src/providers/wailsBookshelfProvider.ts': "import { addDesktopShelf } from '@/api/desktop';\n"
@@ -213,7 +213,7 @@ describe('findViolations', () => {
       [],
       [
         'src/api/pcloud/probe.ts imports ../desktop',
-        'src/providers/mobileConfig.ts imports ../api/desktop',
+        'src/providers/mobile/mobileConfig.ts imports ../../api/desktop',
         'src/shells/mobile/index.ts imports @/api/wailsBindings',
         'src/shells/mobile/pages/probe.ts imports ../../../api/wailsBindings'
       ],
@@ -250,14 +250,14 @@ describe('findViolations', () => {
     const results = await check({
       'src/api/client.ts': "import { reportIncident } from '@/composables/useErrorIncident';\n",
       'src/platform/shell.ts': "import '@/layouts/AppShell.vue';\n",
-      'src/providers/embeddedPCloud.ts': "import { useX } from '../composables/useX';\n",
+      'src/providers/mobile/embeddedPCloud.ts': "import { useX } from '../../composables/useX';\n",
       'src/storage/readHistory/index.ts': "export { useX } from '../../features/library/useX';\n",
       'src/utils/icons.ts': "import type { IconName } from '@/components/icons/folderIcons';\n"
     });
     expect(results.at(5)).toEqual([
       'src/api/client.ts imports @/composables/useErrorIncident',
       'src/platform/shell.ts imports @/layouts/AppShell.vue',
-      'src/providers/embeddedPCloud.ts imports ../composables/useX',
+      'src/providers/mobile/embeddedPCloud.ts imports ../../composables/useX',
       'src/storage/readHistory/index.ts imports ../../features/library/useX',
       'src/utils/icons.ts imports @/components/icons/folderIcons'
     ]);
@@ -290,5 +290,60 @@ describe('findViolations', () => {
       'src/api/pcloud/probe.ts imports ../../providers/shell',
       'src/platform/runtime.ts imports @/providers/index'
     ]);
+  });
+
+  it('refuses imports of any feature from outside it', async () => {
+    const results = await check({
+      'src/features/dashboard/pages/DashboardPage.vue':
+        "import BookCover from '@/features/library/components/BookCover.vue';\n",
+      'src/features/trash/pages/TrashPage.vue':
+        "import { useBookFilters } from '../../library/composables/useBookFilters';\n",
+      'src/features/settings/index.ts': "import type { Shelf } from '@/features/mobile/utils/serverSetup';\n",
+      'src/pages/ReadHistoryPage.vue': "import '@/features/sources';\n",
+      'src/components/X.vue': "export { x } from '../features/maintenance/x';\n",
+      'src/shells/reader/index.ts': "import { y } from '@/features/mobile/utils/y';\n"
+    });
+    expect(results.at(1).sort()).toEqual([
+      'src/components/X.vue imports ../features/maintenance/x',
+      'src/features/dashboard/pages/DashboardPage.vue imports @/features/library/components/BookCover.vue',
+      'src/features/settings/index.ts imports @/features/mobile/utils/serverSetup',
+      'src/features/trash/pages/TrashPage.vue imports ../../library/composables/useBookFilters',
+      'src/pages/ReadHistoryPage.vue imports @/features/sources',
+      'src/shells/reader/index.ts imports @/features/mobile/utils/y'
+    ]);
+  });
+
+  it('lets a feature import itself and the mobile shell import the mobile feature', async () => {
+    const results = await check({
+      'src/features/library/pages/LibraryPage.vue':
+        "import BookCover from '@/features/library/components/BookCover.vue';\nimport { x } from '../utils/x';\n",
+      'src/shells/mobile/routerGuard.ts': "import { blocked } from '@/features/mobile/utils/blockedRoutes';\n",
+      'src/features/settings/components/ShelvesPanel.vue':
+        "const load = () => import('@/features/mobile/components/MobileShelvesPanel.vue');\n"
+    });
+    expect(results.flat()).toEqual([]);
+  });
+
+  it('protects every file under providers/mobile, by alias or relative path', async () => {
+    const results = await check({
+      'src/providers/index.ts': "import { added } from './mobile/addedLater';\n",
+      'src/composables/useX.ts': "import { added } from '@/providers/mobile/addedLater';\n",
+      'src/components/Y.vue': "import { Shelf } from '../features/mobile/z';\n",
+      'src/providers/mobile/addedLater.ts':
+        "import { Preferences } from '@capacitor/preferences';\nimport { other } from './other';\n",
+      'src/shells/mobile/index.ts': "import { added } from '@/providers/mobile/addedLater';\n"
+    });
+    expect(results.at(0).sort()).toEqual([
+      'src/components/Y.vue imports ../features/mobile/z',
+      'src/composables/useX.ts imports @/providers/mobile/addedLater',
+      'src/providers/index.ts imports ./mobile/addedLater'
+    ]);
+  });
+
+  it('keeps the Wails bindings out of a file added to providers/mobile', async () => {
+    const results = await check({
+      'src/providers/mobile/addedLater.ts': "import { callWails } from '@/api/wailsBindings';\n"
+    });
+    expect(results.at(2)).toEqual(['src/providers/mobile/addedLater.ts imports @/api/wailsBindings']);
   });
 });
