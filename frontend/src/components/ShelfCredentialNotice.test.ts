@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import type { ShelfInfo } from '@/api/shelves';
-import { registerShell, type RuntimeShell } from '@/providers/shell';
+import { registerShell, type RuntimeShell } from '@/platform/shell';
 import { mount } from '../../testing/mount';
 
 const h = vi.hoisted(() => ({ fetchShelves: vi.fn() }));

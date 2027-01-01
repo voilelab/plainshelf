@@ -1,6 +1,6 @@
 import { DEFAULT_EPUB_IMPORT_STRATEGY, type EpubImportStrategy } from '@/types/book';
 import { normalizeEpubImportStrategy } from '@/utils/epubStrategy';
-import { fetchJson, isMockApiMode } from './client';
+import { fetchJson, USE_MOCK_API } from './client';
 
 interface SettingResponse {
   value?: unknown;
@@ -18,7 +18,7 @@ function toBoolean(value: unknown): boolean {
 }
 
 export async function getCoverToJpgSetting(): Promise<boolean> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockCoverToJpg;
   }
 
@@ -27,7 +27,7 @@ export async function getCoverToJpgSetting(): Promise<boolean> {
 }
 
 export async function setCoverToJpgSetting(enabled: boolean): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     mockCoverToJpg = enabled;
     return;
   }
@@ -42,7 +42,7 @@ export async function setCoverToJpgSetting(enabled: boolean): Promise<void> {
 }
 
 export async function getShowNsfwSetting(): Promise<boolean> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockShowNsfw;
   }
 
@@ -51,7 +51,7 @@ export async function getShowNsfwSetting(): Promise<boolean> {
 }
 
 export async function setShowNsfwSetting(enabled: boolean): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     mockShowNsfw = enabled;
     return;
   }
@@ -66,7 +66,7 @@ export async function setShowNsfwSetting(enabled: boolean): Promise<void> {
 }
 
 export async function getEpubImportStrategySetting(): Promise<EpubImportStrategy> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockEpubImportStrategy;
   }
 
@@ -77,7 +77,7 @@ export async function getEpubImportStrategySetting(): Promise<EpubImportStrategy
 export async function setEpubImportStrategySetting(strategy: EpubImportStrategy): Promise<void> {
   const payload = normalizeEpubImportStrategy(strategy);
 
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     mockEpubImportStrategy = payload;
     return;
   }
@@ -92,7 +92,7 @@ export async function setEpubImportStrategySetting(strategy: EpubImportStrategy)
 }
 
 export async function getLogRetentionDaysSetting(): Promise<number> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockLogRetentionDays;
   }
 
@@ -102,7 +102,7 @@ export async function getLogRetentionDaysSetting(): Promise<number> {
 }
 
 export async function setLogRetentionDaysSetting(days: number): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     mockLogRetentionDays = days;
     return;
   }

@@ -1,7 +1,7 @@
 import type { Book } from '@/types/book';
 import type { t } from '@/i18n';
-import type { AnyBookFilterDef, MultiFieldValue } from '@/utils/bookFilters/registry';
-import type { FilterFieldValue } from '@/utils/bookFilters/codec';
+import type { AnyBookFilterDef, MultiFieldValue } from '@/composables/bookFilters/registry';
+import type { FilterFieldValue } from '@/composables/bookFilters/codec';
 import type { CharCountRange } from '@/utils/charCountFilter';
 
 type Translator = typeof t;

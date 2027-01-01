@@ -265,16 +265,13 @@ Recheck the local-network runtime permission requirements before raising the
 target SDK to 37. QR import does not change cleartext-network configuration;
 validate the merged manifest and actual HTTP LAN reachability on a device.
 
-### L5 verification record (required before claiming device validation)
+### Checking QR import on a device
 
-Status for this change: **not run**. The development environment has no Android
-SDK, emulator or attached physical device. No camera, permission-dialog or LAN
-connection result, or device screenshot, has been collected.
-
-Record device/model, Android API, WebView version, build commit, Play services
-presence, LAN topology and publisher version in the PR. Run these steps and
-attach screenshots of the preview/results and native scan/permission screens
-with tokens and QR contents redacted:
+This is L5 work ([Testing levels](testing-levels.md#l5-manual-on-device)): CI has
+no camera, permission dialog or LAN. After changing the scanner or the import,
+run these steps on a device. Record the device, Android API, WebView version,
+build commit, Play services presence, LAN topology and publisher version in the
+pull request, with screenshots that hide tokens and QR contents:
 
 1. On the same Wi-Fi as a desktop publisher, scan a v:1 QR containing multiple
    shelves. Check the preview, confirm, open the imported shelf and read a book.

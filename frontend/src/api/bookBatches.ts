@@ -1,4 +1,4 @@
-import { buildShelfApiPath, fetchJson, isMockApiMode } from './client';
+import { buildShelfApiPath, fetchJson, USE_MOCK_API } from './client';
 import { mockStartBookBatch } from './mocks/books';
 import type { BookBatchRequest } from '@/types/task';
 
@@ -7,7 +7,7 @@ interface BookBatchResponse {
 }
 
 export async function startBookBatch(request: BookBatchRequest): Promise<string> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockStartBookBatch(request);
   }
 

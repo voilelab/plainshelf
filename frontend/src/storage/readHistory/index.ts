@@ -1,4 +1,4 @@
-import { getActiveShelfID, getApiBase, isMockApiMode } from '@/api/client';
+import { getActiveShelfID, getApiBase, USE_MOCK_API } from '@/api/client';
 import {
   clearDesktopReadHistory,
   hasDesktopReadHistoryBinding,
@@ -7,7 +7,7 @@ import {
   setDesktopReadHistoryLimit
 } from '@/api/desktop';
 import { mockBooks } from '@/api/mocks/books';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 import {
   buildDeviceDocumentKey,
   DeviceDocumentStore
@@ -124,7 +124,7 @@ function createMockReadHistoryStorage(): ReadHistoryStorage {
 }
 
 function createReadHistoryBackend(): ReadHistoryBackend {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return new ReadHistoryStore(createMockReadHistoryStorage());
   }
 

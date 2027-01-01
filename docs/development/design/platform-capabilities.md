@@ -107,7 +107,7 @@ local shelf can be read-only too.
 | Former caller | Implemented behavior |
 |---|---|
 | `features/library/composables/useShelfRefresh.ts` asks `supportsShelfRefresh` and `getShelfFetchedAt` | reads `capabilities.rescan` and `offline.snapshot_at` |
-| `features/library/pages/LibraryPage.vue`, `features/maintenance/pages/SimilarContentPage.vue` and `utils/bookFilters/registry.ts` ask `supportsCharCountListing` | read `capabilities.char_count` |
+| `features/library/pages/LibraryPage.vue`, `features/maintenance/pages/SimilarContentPage.vue` and `composables/bookFilters/registry.ts` ask `supportsCharCountListing` | read `capabilities.char_count` |
 | `features/maintenance/pages/SimilarContentPage.vue` calls `getFingerprintStatus` and handles an empty answer | checks `capabilities.fingerprint` first |
 | `features/mobile/pages/DownloadsPage.vue` and the book actions use the mobile download methods | check `capabilities.download`, then call the shelf interface |
 | `composables/useServerMode.ts` asks `/api/mode` directly | Already implemented; pCloud entries query the embedded server |

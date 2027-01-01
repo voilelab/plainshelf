@@ -13,7 +13,7 @@ vi.mock('./client', async () => {
     fetchBlob: vi.fn(),
     fetchJson: fetchJsonMock,
     fetchText: vi.fn(),
-    isMockApiMode: () => false
+    USE_MOCK_API: false
   };
 });
 

@@ -1,5 +1,5 @@
-import { fetchJson, isMockApiMode } from './client';
-import { getShell } from '@/providers/shell';
+import { fetchJson, USE_MOCK_API } from './client';
+import { getShell } from '@/platform/shell';
 
 interface ModeResponse {
   read_only?: unknown;
@@ -10,7 +10,7 @@ function toBoolean(value: unknown): boolean {
 }
 
 export async function getReadOnlyMode(): Promise<boolean> {
-  if (isMockApiMode() || getShell()?.shelfUnavailable?.()) {
+  if (USE_MOCK_API || getShell()?.shelfUnavailable?.()) {
     return false;
   }
 

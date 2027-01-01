@@ -8,7 +8,7 @@ vi.mock('./client', async () => {
     ApiError: actual.ApiError,
     fetchJson: fetchJsonMock,
     buildShelfApiPath: (path: string) => `/api/shelves/s1${path}`,
-    isMockApiMode: () => false
+    USE_MOCK_API: false
   };
 });
 

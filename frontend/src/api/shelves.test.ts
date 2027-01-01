@@ -11,14 +11,14 @@ vi.mock('./client', async () => {
     buildShelfApiPath: (path: string) => path,
     getActiveShelfID: () => '',
     setActiveShelfID: vi.fn(),
-    isMockApiMode: () => false,
+    USE_MOCK_API: false,
     normalizeApiBase: actual.normalizeApiBase
   };
 });
 
 const { ShelfScanInProgressError, ShelfScanRateLimitedError, listServerShelves, listShelves, rescanShelf } =
   await import('./shelves');
-const { registerShell } = await import('@/providers/shell');
+const { registerShell } = await import('@/platform/shell');
 
 function installShelfProvidingShell(
   shelf: { id: string; name: string; readOnly?: boolean } | null

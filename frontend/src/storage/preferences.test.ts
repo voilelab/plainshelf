@@ -6,7 +6,7 @@ import { bindWails, unbindWails } from '#testing/wailsRuntime';
 
 const runtime = vi.hoisted(() => ({ host: 'browser' as 'browser' | 'desktop' | 'reader' | 'preview' }));
 
-vi.mock('@/providers/runtime', () => ({
+vi.mock('@/platform/runtime', () => ({
   isDesktopHost: () => runtime.host === 'desktop',
   isReaderRuntime: () => runtime.host === 'reader',
   isWailsRuntime: () => runtime.host !== 'browser'

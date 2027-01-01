@@ -1,4 +1,4 @@
-import { isDesktopHost, isReaderRuntime } from '@/providers/runtime';
+import { isDesktopHost, isReaderRuntime } from '@/platform/runtime';
 import { guardFileDrops } from './wailsDropGuard';
 
 type WailsApp = 'DesktopApp' | 'ReaderApp';

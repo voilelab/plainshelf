@@ -1,5 +1,5 @@
 import { createBrowserPlatform } from '@/providers/platformCapabilities';
-import { registerShell } from '@/providers/shell';
+import { registerShell } from '@/platform/shell';
 import { ServerBookshelfProvider } from '@/providers/serverBookshelfProvider';
 import { activeReaderShelfInfo } from './shelfInfo';
 import { installReaderRouterGuards } from './routerGuard';

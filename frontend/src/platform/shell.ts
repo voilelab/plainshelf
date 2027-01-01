@@ -1,7 +1,7 @@
-import type { PlatformCapabilities } from './platformCapabilities';
+import type { PlatformCapabilities } from '@/providers/platformCapabilities';
 import type { RouteLocationRaw, Router } from 'vue-router';
 
-import type { BookshelfProvider } from './bookshelfProvider';
+import type { BookshelfProvider } from '@/providers/bookshelfProvider';
 import type { ShelfInfo } from '@/api/shelves';
 import type { ShelfPicker } from '@/types/shelfPicker';
 import type { DeviceDocumentStorage } from '@/storage/deviceDocument';

@@ -71,11 +71,11 @@ const MOBILE_STACK = [
 ];
 
 /**
- * providers/runtime.ts is the one shared module that may touch Capacitor: it
+ * platform/runtime.ts is the one shared module that may touch Capacitor: it
  * answers "are we in a native shell?", which bootstrap.ts must ask before it can
  * decide whether to load the shell at all. It imports only @capacitor/core.
  */
-const CAPACITOR_EXEMPT = new Map([['src/providers/runtime.ts', new Set(['@capacitor/core'])]]);
+const CAPACITOR_EXEMPT = new Map([['src/platform/runtime.ts', new Set(['@capacitor/core'])]]);
 
 /**
  * The reader feature is private to itself. Its Markdown rendering and its
@@ -138,6 +138,16 @@ function blankComments(source) {
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, keep) => blank(m, keep));
 }
 
+const LOWER_LAYERS = [/^src\/(api|storage|providers|utils|platform)\//];
+const UI_LAYERS = [/^(@|src)\/(composables|components|layouts|features)(\/|$)/];
+
+const BELOW_PROVIDERS = [/^src\/(api|platform)\//];
+const PROVIDERS = [/^(@|src)\/providers(\/|$)/];
+
+const SIDE_EFFECT_IMPORT_PATTERN = /(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g;
+const TYPE_ONLY_IMPORT =
+  /^\s*(?:import|export)\s+type\s+(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?|[\w$]+)\s*from\b/;
+
 /** Static imports in `source` that a file on the wrong side of `rule` must not make. */
 function importViolations(rule, file, source) {
   if (rule.side.some((pattern) => pattern.test(file))) {
@@ -150,9 +160,13 @@ function importViolations(rule, file, source) {
   const exempt = rule.exempt.get(file) ?? new Set();
   const violations = [];
 
-  for (const match of source.matchAll(STATIC_IMPORT_PATTERN)) {
+  const imports = [
+    ...source.matchAll(STATIC_IMPORT_PATTERN),
+    ...source.matchAll(SIDE_EFFECT_IMPORT_PATTERN)
+  ];
+  for (const match of imports) {
     const specifier = match[1];
-    if (exempt.has(specifier)) {
+    if (exempt.has(specifier) || (rule.typeImportsAllowed && TYPE_ONLY_IMPORT.test(match[0]))) {
       continue;
     }
     const target = specifier.startsWith('.')
@@ -187,7 +201,6 @@ function readerRouteViolations(rule, file, source) {
 const WAILS_RUNTIME = '@wailsio/runtime';
 const WAILS_RUNTIME_SIDE = 'src/api/wailsBindings.ts';
 const WAILS_RUNTIME_REFERENCE = /['"]@wailsio\/runtime['"]/;
-const SIDE_EFFECT_IMPORT_PATTERN = /(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g;
 
 function wailsRuntimeViolations(rule, file, source) {
   const code = blankComments(source);
@@ -210,7 +223,7 @@ const RULES = [
     problem: 'Shared code must not import mobile-only modules:',
     hint:
       'Reach the mobile stack through src/shells/mobile instead — add a RuntimeShell\n' +
-      'member (src/providers/shell.ts) and let the shell register it.'
+      'member (src/platform/shell.ts) and let the shell register it.'
   },
   {
     restricted: READER_PRIVATE,
@@ -232,7 +245,7 @@ const RULES = [
     problem: 'The mobile stack must not import the Wails bindings:',
     hint:
       'The Android app never runs inside Wails. Reach platform behaviour through a\n' +
-      'RuntimeShell member (src/providers/shell.ts) instead of src/api/desktop.ts or\n' +
+      'RuntimeShell member (src/platform/shell.ts) instead of src/api/desktop.ts or\n' +
       'src/api/wailsBindings.ts.'
   },
   {
@@ -252,6 +265,30 @@ const RULES = [
       'Importing @wailsio/runtime starts the v3 runtime and its DOM listeners. A static\n' +
       'import, or one from another module, puts it in the web and mobile bundles. Call\n' +
       'callWails or startWailsRuntime (src/api/wailsBindings.ts) instead.'
+  },
+  {
+    restricted: UI_LAYERS,
+    side: [],
+    only: LOWER_LAYERS,
+    exempt: new Map(),
+    find: importViolations,
+    problem: 'api, storage, providers, utils and platform must not import the UI layers:',
+    hint:
+      'Move the shared part down (src/utils, src/storage, src/platform), move the\n' +
+      'module up into src/composables, or let src/bootstrap.ts inject a callback, as\n' +
+      'setIncidentReporter (src/api/client.ts) does.'
+  },
+  {
+    restricted: PROVIDERS,
+    side: [],
+    only: BELOW_PROVIDERS,
+    exempt: new Map(),
+    typeImportsAllowed: true,
+    find: importViolations,
+    problem: 'api and platform must not import values from providers:',
+    hint:
+      'Providers are built on the API client. Ask src/platform/runtime.ts or\n' +
+      'src/platform/shell.ts about the environment; `import type` is allowed.'
   }
 ];
 

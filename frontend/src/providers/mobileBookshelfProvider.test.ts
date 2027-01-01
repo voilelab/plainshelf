@@ -21,7 +21,7 @@ import type { SourceMeta } from '@/types/source';
 import { getLocalReadingEntries } from '@/storage/readingProgress';
 import type { BookshelfReader } from './bookshelfProvider';
 import { InMemoryMobileBookCache } from './mobileBookCache';
-import { setShowNsfwOnDevice } from '@/composables/useDeviceNsfwPreference';
+import { setShowNsfwOnDevice } from '@/storage/deviceNsfw';
 import { InMemoryMobileCoverCache } from './mobileCoverCache';
 import { DOWNLOAD_SHELF_CHANGED_ERROR, MobileBookshelfProvider } from './mobileBookshelfProvider';
 import { ServerUnreachableError } from './serverUnreachableError';

@@ -18,7 +18,7 @@ vi.mock('@/providers', () => ({
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import DownloadsPage from './DownloadsPage.vue';
-import { setShowNsfwOnDevice } from '@/composables/useDeviceNsfwPreference';
+import { setShowNsfwOnDevice } from '@/storage/deviceNsfw';
 
 function book(id: string): Book {
   return { id, title: id, authors: [], tags: [], folders: [] };
