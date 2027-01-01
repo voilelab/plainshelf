@@ -62,7 +62,7 @@
   let nextId = 0;
 
   function call(r) {
-    if (serving) return serving.then(() => callLocal(r));
+    if (serving) return serving.then(() => callLocal(r), () => call(r));
     return new Promise((resolve) => {
       const id = `${tabId}:${nextId++}`;
       const entry = { r, resolve, acked: false };
@@ -101,9 +101,10 @@
       channel.postMessage({ type: 'ack', id: data.id });
       if (receivedIds.has(data.id)) return;
       receivedIds.add(data.id);
+      const started = await serving.then(() => true, () => false);
+      if (!started) return;
       let res;
       try {
-        await serving;
         res = await callLocal(data.r);
       } catch (err) {
         console.error('plainshelf: forwarded request failed', data.r.url, err);
@@ -124,6 +125,7 @@
     } else if (data.type === 'server-down') {
       for (const resolve of serverDownWaiters.splice(0)) resolve();
     } else if (data.type === 'server-up' && !serving) {
+      announceStartupEnd({ failed: false });
       resendPending();
     }
   };
@@ -134,8 +136,23 @@
     window.plainshelfServing = true;
   }
 
+  const announceStartupEnd = (detail) => dispatchEvent(new CustomEvent(STARTUP_END_EVENT, { detail }));
+
+  function giveUpServerRole() {
+    worker.terminate();
+    worker = null;
+    serving = null;
+  }
+
   function takeServerRole() {
-    serving = runServer().finally(() => dispatchEvent(new CustomEvent(STARTUP_END_EVENT)));
+    serving = runServer().then(
+      () => announceStartupEnd({ failed: false }),
+      (err) => {
+        giveUpServerRole();
+        announceStartupEnd({ failed: true });
+        throw err;
+      },
+    );
     serving.then(() => {
       channel.postMessage({ type: 'server-up' });
       servePendingLocally();

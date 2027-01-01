@@ -15,6 +15,7 @@ export function useShelfPicker(options: {
   const {
     shelves,
     loading: shelvesLoading,
+    loaded: shelvesLoaded,
     error: shelvesError,
     selectedShelfID,
     selectShelf
@@ -58,7 +59,8 @@ export function useShelfPicker(options: {
     loading: shelvesLoading,
     error: computed(() => shelvesError.value),
     placeholder: computed(() => {
-      if (shelvesLoading.value) {
+      const awaitingFirstLoad = !shelvesLoaded.value && !shelvesError.value;
+      if (shelvesLoading.value || awaitingFirstLoad) {
         return t('layout.shelf.loading');
       }
       return shelves.value.length === 0 ? t('layout.shelf.empty') : '';
