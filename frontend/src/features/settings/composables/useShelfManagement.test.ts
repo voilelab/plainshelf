@@ -782,6 +782,19 @@ describe('useShelfManagement shelf selection', () => {
     vi.unstubAllGlobals();
   });
 
+  it('explains that a shelf in use was left unchanged', async () => {
+    stubShelves([demo, novels]);
+    const busy = vi.fn(() => Promise.reject(new Error('SHELF_BUSY')));
+    Object.assign(provider.value, { removeDesktopShelf: busy });
+    const management = useShelfForm();
+    await management.fetchShelves();
+    const message = 'This shelf is still in use, for example by a background task. Nothing was changed. Please try again shortly.';
+
+    management.requestRemoveShelf(novels);
+    await management.confirmRemoveShelf();
+    expect(management.shelfOpError.value).toBe(message);
+  });
+
   it('switches to the added shelf, and back once it is removed', async () => {
     const { listBooks, listFolders } = stubShelves([demo]);
     const store = useShelvesStore();

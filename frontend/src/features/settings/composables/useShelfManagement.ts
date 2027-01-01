@@ -23,6 +23,7 @@ type AddShelfStep = 'pick' | 'form';
 
 const SHELF_FOLDER_NOT_FOUND = 'SHELF_FOLDER_NOT_FOUND';
 const SHELF_FOLDER_LOCKED = 'SHELF_FOLDER_LOCKED';
+const SHELF_BUSY = 'SHELF_BUSY';
 const SHELF_FOLDER_LISTED = /SHELF_FOLDER_LISTED:([\w-]+)/;
 
 export function useShelfManagement() {
@@ -283,6 +284,11 @@ export function useShelfManagement() {
     shelfRemoveModalError.value = '';
   }
 
+  function closeShelfFailure(err: unknown, fallback: string): string {
+    if (!(err instanceof Error)) return fallback;
+    return err.message.includes(SHELF_BUSY) ? t('settings.shelves.shelfBusy') : err.message;
+  }
+
   async function confirmRemoveShelf(): Promise<void> {
     const shelf = pendingRemoveShelf.value;
     if (!shelf) {
@@ -300,7 +306,7 @@ export function useShelfManagement() {
       await platform.shelves!.removeShelf(shelf.id);
       await fetchShelves();
     } catch (err) {
-      shelfOpError.value = err instanceof Error ? err.message : t('settings.shelves.removeFailed');
+      shelfOpError.value = closeShelfFailure(err, t('settings.shelves.removeFailed'));
     } finally {
       const next = new Set(removingShelfIDs.value);
       next.delete(shelf.id);
@@ -555,8 +561,7 @@ export function useShelfManagement() {
       pendingModifyShelf.value = null;
       resetModifyShelfForm();
     } catch (err) {
-      modifyShelfError.value =
-        err instanceof Error ? err.message : t('settings.shelves.modifyShelfFailed');
+      modifyShelfError.value = closeShelfFailure(err, t('settings.shelves.modifyShelfFailed'));
     } finally {
       modifyingShelf.value = false;
     }

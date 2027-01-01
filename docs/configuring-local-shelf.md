@@ -222,6 +222,11 @@ Shelves** — in the dialog that adds a shelf, and in **Modify** for a shelf tha
 already exists. Switching it closes that shelf and opens it again in the new
 mode, without restarting the app.
 
+A shelf closes only once nothing uses it. When you switch the toggle or remove a
+shelf while a background task, such as a folder transfer, still works on it, the
+app waits for up to 30 seconds. If the task is still running then, the app says
+so and leaves the shelf as it was.
+
 The toggle works in both directions, including on a shelf that is already
 read-only: what `read_only` stops is writing to the *shelf*, and the desktop
 shelf list lives outside every shelf.

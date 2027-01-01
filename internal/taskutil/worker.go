@@ -78,6 +78,8 @@ type TaskChain struct {
 
 	Tasks []Task
 
+	OnFinish func()
+
 	mu     sync.Mutex
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -226,6 +228,9 @@ func (w *Worker) work() {
 			}
 		}
 		chain.Cancel()
+		if chain.OnFinish != nil {
+			chain.OnFinish()
+		}
 		w.logger.Info("Worker finished task chain")
 	}
 }

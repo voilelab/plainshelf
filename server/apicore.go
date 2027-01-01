@@ -43,13 +43,7 @@ func (c *apiCore) resolveShelf(w http.ResponseWriter, r *http.Request) (*shelf.S
 		return nil, false
 	}
 
-	shelfData, ok := c.shelves.GetShelf(shelfID)
-	if !ok {
-		http.Error(w, "shelf not found", http.StatusNotFound)
-		return nil, false
-	}
-
-	return shelfData, true
+	return c.useShelf(w, r, shelfID, "shelf not found")
 }
 
 func (c *apiCore) rejectReadOnlyShelf(w http.ResponseWriter, r *http.Request, shelfData *shelf.ShelfData) bool {
