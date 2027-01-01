@@ -32,9 +32,22 @@ describe('EPUB section markup', () => {
     expect(doc.body.innerHTML).toBe('<p>Text</p>');
   });
 
+  it('puts a policy that allows only the unpacked book ahead of everything in the section', () => {
+    const doc = clean('<head><link rel="stylesheet" href="http://x/a.css"/></head><body><img src="http://x/a.png"></body>');
+    const policy = doc.head.firstElementChild as HTMLMetaElement;
+    expect(policy.httpEquiv).toBe('Content-Security-Policy');
+    expect(policy.content.split('; ')).toEqual([
+      "default-src 'none'",
+      'img-src data: blob:',
+      "style-src 'unsafe-inline' blob:",
+      'font-src data: blob:'
+    ]);
+  });
+
   it('keeps only links inside the book that the viewer can follow', () => {
     const doc = clean(
       '<body><a href="ch2.xhtml#x">1</a><a href="#note">2</a><a href="https://x">3</a><a href="//x">4</a><a href=" javascript:x">5</a>' +
+        '<a href="\\\\x">6</a><a href="/\\x">7</a><a href="ht&#9;tps://x">8</a><a href="&#1;https://x">9</a>' +
         '<map><area href="ch3.xhtml"></map><svg><a xlink:href="ch4.xhtml"></a></svg></body>'
     );
     expect([...doc.querySelectorAll('a[href]')].map((link) => link.getAttribute('href'))).toEqual(['ch2.xhtml#x', '#note']);

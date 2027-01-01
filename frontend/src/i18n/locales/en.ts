@@ -481,6 +481,14 @@ const en = {
       builtIn: 'Built-in reader',
       defaultApp: 'Default program'
     },
+    epubOpen: {
+      title: 'EPUB files',
+      label: 'How to open original EPUBs',
+      description:
+        'What the original EPUB button on a book page does. The built-in viewer never changes the file. The default program opens the EPUB in your shelf, so changes saved there change it; a read-only shelf opens a copy. Read always opens the converted text. This preference is stored only on this device.',
+      builtIn: 'Built-in viewer',
+      defaultApp: 'Default program'
+    },
     language: {
       title: 'Language',
       label: 'Display language',

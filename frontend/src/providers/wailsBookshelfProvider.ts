@@ -163,6 +163,7 @@ export function createWailsPlatform(): PlatformCapabilities {
     saveSourceToFile: host.saveSourceToFile.bind(host),
     saveBookPackageToFile: (bookId) => namingMissingDownload(saveDesktopBookPackage(bookId)),
     openSourceExternally: openDesktopSourceExternally,
+    viewsEpubOriginals: true,
     openExternalUrl: openDesktopExternalURL
   };
 }

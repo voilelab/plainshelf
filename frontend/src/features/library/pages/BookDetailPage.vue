@@ -476,9 +476,9 @@ function readBook(...section: [index?: number]): void {
 }
 
 const {
-  canOpenExternally,
   alwaysOpensCopy,
   opensPdfExternally,
+  opensEpubExternally,
   openExternally,
   isOpeningExternally
 } = useExternalOpen();
@@ -488,9 +488,9 @@ const newestEpub = computed(() =>
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .at(0)
 );
-const epubOriginal = computed(() => (canOpenExternally.value ? newestEpub.value : undefined));
+const epubOriginal = computed(() => (opensEpubExternally.value ? newestEpub.value : undefined));
 const viewableEpub = computed(() =>
-  getPlatformCapabilities().viewsEpubOriginals ? newestEpub.value : undefined
+  getPlatformCapabilities().viewsEpubOriginals && !opensEpubExternally.value ? newestEpub.value : undefined
 );
 
 function viewEpubOriginal(sourceId: string): void {

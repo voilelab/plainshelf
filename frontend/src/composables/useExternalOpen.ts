@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { usePdfOpenPreference } from '@/composables/usePdfOpenPreference';
+import { useEpubOpenPreference, usePdfOpenPreference } from '@/composables/useFileOpenPreferences';
 import { useToasts } from '@/composables/useToasts';
 import { t } from '@/i18n';
 import { getPlatformCapabilities, type ExternalOpenResult } from '@/providers/platformCapabilities';
@@ -19,10 +19,14 @@ function errorText(err: unknown): string {
 export function useExternalOpen() {
   const { showToast, dismissToast } = useToasts();
   const { pdfOpenMode } = usePdfOpenPreference();
+  const { epubOpenMode } = useEpubOpenPreference();
 
   const canOpenExternally = computed(() => Boolean(getPlatformCapabilities().openSourceExternally));
   const alwaysOpensCopy = computed(() => getPlatformCapabilities().externalOpenUsesCopy === true);
   const opensPdfExternally = computed(() => canOpenExternally.value && pdfOpenMode.value === 'default-app');
+  const opensEpubExternally = computed(
+    () => canOpenExternally.value && (epubOpenMode.value === 'default-app' || !getPlatformCapabilities().viewsEpubOriginals)
+  );
 
   function reportFailure(message: string, bookId: string, sourceId: string): void {
     const save = getPlatformCapabilities().saveSourceToFile;
@@ -75,5 +79,5 @@ export function useExternalOpen() {
     return openingSources.value.has(`${bookId}/${sourceId}`);
   }
 
-  return { canOpenExternally, alwaysOpensCopy, opensPdfExternally, openExternally, isOpeningExternally };
+  return { alwaysOpensCopy, opensPdfExternally, opensEpubExternally, openExternally, isOpeningExternally };
 }

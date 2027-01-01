@@ -180,42 +180,45 @@ one. The last book offers **View series** instead.
 The standalone `.bookpkg` reader has no shelf, so it shows no card. To change the order
 of a series, see [Series](library.md#series).
 
-## Viewing an original EPUB in the browser
+## Viewing an original EPUB
 
 In a web browser, a book with a kept EPUB original has **View original EPUB** on
-its page. It shows the publisher's layout, fonts and pictures, including
-vertical and right-to-left books. **Read** still opens the converted text.
+its page. The desktop app has it too once you choose **Settings → Reading → How to
+open original EPUBs → Built-in viewer**. It shows the publisher's layout, fonts
+and pictures, including vertical and right-to-left books. **Read** still opens the converted text.
 
 Turn pages with **Prev** and **Next** or the arrow keys, and jump with
 **Contents** or the links inside the book. The view reopens where you left it on
-this browser. That position is separate from the book's reading progress, which
-it does not change, and it adds nothing to read history or reading time.
+this browser or computer. That position is separate from the book's reading
+progress, which it does not change, and it adds nothing to read history or
+reading time.
 
 The layout is not guaranteed to match an EPUB program, so **Download original**
 is always there. In particular:
 
 - Scripts in the book do not run, and nothing is loaded from other websites.
   Links to websites do nothing.
-- In some versions of Safari and other WebKit browsers, links inside the book do
-  nothing. Use **Contents** instead. The arrow keys may not work there after you
-  click the page; the buttons always do.
+- In some versions of Safari and other WebKit browsers, and in the desktop app on
+  some systems, links inside the book do nothing. Use **Contents** instead. The
+  arrow keys may not work there after you click the page; the buttons always do.
 - Annotations, search and read-along audio are not available.
 
-The desktop and Android apps open the original [in another
-program](#opening-a-file-in-another-program) instead. The browser demo does not
-have this view.
+The desktop app opens the original [in another
+program](#opening-a-file-in-another-program) unless you choose the built-in
+viewer, and the Android app always does. The browser demo does not have this view.
 
 ## Opening a file in another program
 
 The desktop app can open an EPUB or PDF in the program your computer uses for
 that kind of file. A book with a kept EPUB original has **Open original EPUB**
-on its page; **Read** still opens the converted text. For PDFs, choose
+on its page, unless you chose the [built-in viewer](#viewing-an-original-epub);
+**Read** still opens the converted text. For PDFs, choose
 **Settings → Reading → How to open PDFs → Default program**, and **Read** opens
 them there instead of in the built-in reader, which stays the default. The
 choice is saved on the device.
 
-The Android app has the same button and setting, but always opens a read-only
-copy; see [Android app](android-app.md#opening-a-file-in-another-app). The rest
+The Android app has the same button and the PDF setting, but always opens a
+read-only copy; see [Android app](android-app.md#opening-a-file-in-another-app). The rest
 of this section is about the desktop app.
 
 What the program opens depends on the shelf:
