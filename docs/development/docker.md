@@ -4,7 +4,7 @@ PlainShelf ships an Ubuntu 24.04-based container image that bundles the server
 and the embedded frontend. Tagged releases publish it as
 `ghcr.io/voilelab/plainshelf`; see [Installation](../installation.md#option-3-docker)
 for the available tags. To build it from source, see
-[Local Development Setup](setup.md#docker-image).
+[Local development setup](setup.md#docker-image).
 
 ## Run the container
 

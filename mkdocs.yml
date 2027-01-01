@@ -60,8 +60,8 @@ nav:
       - Share shelves between devices: guide/sharing-shelves.md
       - Android app: guide/android-app.md
   - Shelves and configuration:
-      - Local shelf file source: configuring-local-shelf.md
-      - SMB shelf file source: configuring-smb-shelf.md
+      - Set up a local shelf: configuring-local-shelf.md
+      - Set up an SMB shelf: configuring-smb-shelf.md
       - Configuration reference: reference/configuration.md
   - Running PlainShelf:
       - Docker: development/docker.md
@@ -80,10 +80,10 @@ nav:
       - Shelf sources and credentials: concepts/shelf-sources.md
       - Similarity fingerprints: concepts/similarity-fingerprints.md
   - Development:
-      - Local Setup: development/setup.md
+      - Local setup: development/setup.md
       - Android: development/android.md
       - HTTP API behavior: development/http-api.md
-      - Testing Levels: development/testing-levels.md
+      - Testing levels: development/testing-levels.md
       - Releasing: development/releasing.md
       - Design records:
           - Shelf and platform capabilities: development/design/platform-capabilities.md

@@ -458,7 +458,7 @@ credential model nor the export changes `allowed_origins` replacement semantics.
 
 SMB remains an OS-mounted filesystem: PlainShelf receives a mount path and does
 not handle the SMB account or password. See
-[Configure an SMB shelf file source](configuring-smb-shelf.md).
+[Set up an SMB shelf](configuring-smb-shelf.md).
 
 Shelf files, host configuration, secret stores and export-token files are
 separate storage. Copying a shelf or a `host:` reference does not copy its

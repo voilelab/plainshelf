@@ -328,7 +328,7 @@ therefore not the way to disable the export — the server fills it back in.
 
 For what these tuning keys cost and buy on each kind of filesystem, see
 [Shelf cache and disk I/O](../concepts/shelf-cache-and-io.md#tuning-options)
-and [Configure an SMB shelf file source](../configuring-smb-shelf.md).
+and [Set up an SMB shelf](../configuring-smb-shelf.md).
 
 Scan settings held in the shelf's own `shelf.json` are a separate mechanism and
 are not listed here; see [Data model](../concepts/data-model.md).

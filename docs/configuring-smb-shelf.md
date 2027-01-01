@@ -1,4 +1,4 @@
-# Configure an SMB shelf file source
+# Set up an SMB shelf
 
 PlainShelf reads and writes shelf data through the local filesystem. To store a
 shelf on an SMB/CIFS share, mount the share on the host first, then point the
