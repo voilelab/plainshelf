@@ -667,14 +667,16 @@ async function folderSmoke() {
   await new Promise((ok) => front.listen(0, '127.0.0.1', ok));
   const slowApp = `http://127.0.0.1:${front.address().port}${base}`;
 
+  const waitHalfway = (tab) => tab.waitForFunction(() => {
+    const bar = document.querySelector('#plainshelf-demo-loading [role=progressbar]');
+    return ['49', '50'].includes(bar?.getAttribute('aria-valuenow')) && document.documentElement.lang === 'zh-Hant';
+  }, null, { timeout: 15000 }).then(() => true, () => false);
+  const waitGone = (card) => card.waitFor({ state: 'detached', timeout: 30000 }).then(() => true, () => false);
   const openStalled = async () => {
     const ctx = await browser.newContext({ locale: 'zh-TW' });
     const tab = await ctx.newPage();
     await tab.goto(slowApp);
-    const halfway = await tab.waitForFunction(() => {
-      const bar = document.querySelector('#plainshelf-demo-loading [role=progressbar]');
-      return ['49', '50'].includes(bar?.getAttribute('aria-valuenow')) && document.documentElement.lang === 'zh-Hant';
-    }, null, { timeout: 15000 }).then(() => true, () => false);
+    const halfway = await waitHalfway(tab);
     const card = tab.locator('#plainshelf-demo-loading');
     return { ctx, tab, card, halfway, text: halfway ? (await card.innerText()).replace(/\s+/g, ' ') : '' };
   };
@@ -683,14 +685,33 @@ async function folderSmoke() {
   check('a slow download shows its progress in the interface language', slow.halfway && slow.text.includes('正在下載'), slow.text);
   if (process.argv[3]) await slow.tab.screenshot({ path: process.argv[3].replace(/(\.\w+)?$/, '-loading$1') });
   stalled.end(wasm.subarray(half));
-  const finished = await slow.card.waitFor({ state: 'detached', timeout: 30000 }).then(() => true, () => false);
+  const finished = await waitGone(slow.card);
   check('the progress goes away once the server runs', finished && await slow.tab.evaluate(() => window.plainshelfServing === true));
   await slow.ctx.close();
 
   const broken = await openStalled();
   stalled.destroy();
-  const removed = await broken.card.waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false);
-  check('the progress goes away when the download fails', broken.halfway && removed);
+  const retry = broken.card.getByRole('button', { name: '再試一次' });
+  const offered = await retry.waitFor({ timeout: 10000 }).then(() => true, () => false);
+  const brokenText = (await broken.tab.innerText('body')).replace(/\s+/g, ' ');
+  check('a failed download offers a retry instead of shelf setup',
+    offered && brokenText.includes('Demo 載入失敗') && !brokenText.includes('尚未設定書架') && !brokenText.includes('請先設定至少一個書架'),
+    brokenText);
+  if (process.argv[3]) await broken.tab.screenshot({ path: process.argv[3].replace(/(\.\w+)?$/, '-failed$1') });
+  await retry.click();
+  const retried = await waitHalfway(broken.tab);
+
+  const waiting = await broken.ctx.newPage();
+  await waiting.goto(slowApp);
+  stalled.destroy();
+  await retry.waitFor({ timeout: 10000 });
+  const tookOver = await waitHalfway(waiting);
+  stalled.end(wasm.subarray(half));
+  const recovered = await waitGone(broken.card);
+  const shelfShown = (tab) => tab.getByText('Demo Shelf').first().waitFor({ timeout: 10000 }).then(() => true, () => false);
+  check('retry downloads again, and a waiting tab takes over for one that failed',
+    retried && tookOver && recovered && await shelfShown(broken.tab) && await shelfShown(waiting),
+    `retried=${retried}, tookOver=${tookOver}, recovered=${recovered}`);
   await broken.ctx.close();
   front.close();
 }

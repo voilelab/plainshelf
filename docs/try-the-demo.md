@@ -8,8 +8,8 @@ app's files. Books you import are converted in the browser and are never
 uploaded.
 
 The first visit downloads the whole app, which can take a while on a slow
-connection; a progress bar shows how far it is. Later visits are faster while
-the browser keeps the download.
+connection; a progress bar shows how far it is, and **Try again** appears if the
+download fails. Later visits are faster while the browser keeps the download.
 
 The demo is rebuilt with every release, so it matches the latest
 [release](installation.md).

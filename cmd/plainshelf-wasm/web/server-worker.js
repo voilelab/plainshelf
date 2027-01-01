@@ -19,6 +19,7 @@ importScripts('memfs.js', 'opfs.js', 'shelves-db.js', 'shelves-server.js', 'wasm
 
   async function downloadWasm() {
     const res = await fetch('plainshelf.wasm');
+    if (!res.ok) throw new Error(`plainshelf.wasm: HTTP ${res.status}`);
     let received = 0;
     let reported = -1;
     const report = (percent) => {
