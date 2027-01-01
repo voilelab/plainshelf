@@ -25,6 +25,7 @@ plugins:
         library-and-reader.md: guide/library-and-reader.md
         finding-similar-books.md: guide/finding-similar-books.md
         android-app.md: guide/android-app.md
+        development/mutation-testing.md: development/testing-levels.md
 
 markdown_extensions:
   - admonition
@@ -81,7 +82,6 @@ nav:
       - Local Setup: development/setup.md
       - Android: development/android.md
       - Testing Levels: development/testing-levels.md
-      - Mutation Testing: development/mutation-testing.md
       - Releasing: development/releasing.md
       - Design records:
           - Shelf and platform capabilities: development/design/platform-capabilities.md

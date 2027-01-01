@@ -11,7 +11,7 @@ vi.mock('./client', async () => {
     buildShelfApiPath: (path: string) => path,
     getActiveShelfID: () => '',
     setActiveShelfID: vi.fn(),
-    isMockApiMode: () => false,
+    USE_MOCK_API: false,
     normalizeApiBase: actual.normalizeApiBase
   };
 });

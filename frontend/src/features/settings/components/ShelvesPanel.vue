@@ -396,7 +396,7 @@ import { isReconnectable, type ReconnectableShelf } from '@/features/settings/ut
 import ShelfReadOnlyField from '@/features/settings/components/ShelfReadOnlyField.vue';
 import ServerAccessSection from '@/features/settings/components/ServerAccessSection.vue';
 import ShelvesAdvancedSection from '@/features/settings/components/ShelvesAdvancedSection.vue';
-import { isMockApiMode } from '@/api/client';
+import { USE_MOCK_API } from '@/api/client';
 import { useI18n } from '@/i18n';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
@@ -417,7 +417,7 @@ const browserStorage = computed(() => getPlatformCapabilities().shelves?.browser
 const canReconnectShelf = computed(() => Boolean(getPlatformCapabilities().shelves?.reconnectShelf));
 const canOpenShelfFolder = computed(() => Boolean(getPlatformCapabilities().openShelfFolder));
 const isMobileEnv = computed(() => isMobileRuntime());
-const showServerAccess = computed(() => !isDesktopEnv.value && !isMobileEnv.value && !isMockApiMode());
+const showServerAccess = computed(() => !isDesktopEnv.value && !isMobileEnv.value && !USE_MOCK_API);
 
 const addShelfQRId = `shelf-add-qr-${useId()}`;
 const addShelfNameId = `shelf-add-name-${useId()}`;

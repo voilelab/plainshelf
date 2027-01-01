@@ -6,7 +6,7 @@ const runtime = vi.hoisted(() => ({ preview: false, reader: false }));
 vi.mock('@/api/client', () => ({
   getActiveShelfID: () => 'shelf-1',
   getApiBase: () => '',
-  isMockApiMode: () => false
+  USE_MOCK_API: false
 }));
 
 vi.mock('@/platform/runtime', () => ({

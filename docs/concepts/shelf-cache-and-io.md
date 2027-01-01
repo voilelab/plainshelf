@@ -424,22 +424,11 @@ Saving a source's text uses `TMPDIR` too: the whole text, up to 100 MiB, is
 received there before it is written to the shelf, so a slow upload does not hold
 up other work on the shelf.
 
-Measured on 2026-12-01 with generated CBZ files of 1.29 MiB JPEG pages, a local
-server and a loopback upload:
-
-| Archive | Pages | Import time | Server peak RSS | Peak temporary and shelf disk |
-|---:|---:|---:|---:|---:|
-| 31 MiB | 24 | 0.2 s | 22 MiB | 32 MiB |
-| 95 MiB | 74 | 0.5 s | 22 MiB | 236 MiB |
-| 310 MiB | 240 | 2.8 s | 26 MiB | 845 MiB |
-
-The 310 MiB row was measured on a build whose upload cap was raised for the
-test. A CBZ, PDF, FB2 or
-[only kept](../importing/index.md#files-that-are-only-kept) upload may now be up to 512 MiB, and a TXT, Markdown or EPUB file up
-to 100 MiB; anything larger is refused with `413`
-([limits](../importing/cbz.md#limits)). At 512 MiB, plan for about 1 GiB free in
-`TMPDIR`. Before the upload was spooled at 1 MiB, the server held the first
-32 MiB in memory and peaked near 206 MiB for every upload over that size.
+A CBZ, PDF, FB2 or
+[only kept](../importing/index.md#files-that-are-only-kept) upload may be up to
+512 MiB, and a TXT, Markdown or EPUB file up to 100 MiB; anything larger is
+refused with `413` ([limits](../importing/cbz.md#limits)). At 512 MiB, plan for
+about 1 GiB free in `TMPDIR`.
 
 The upload is bounded by `read_timeout` in
 [`server_conf`](../reference/configuration.md#server_conf), which covers the

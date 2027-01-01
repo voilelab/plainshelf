@@ -121,28 +121,18 @@ cold start. A source with no usable export is walked at first open (or restored
 from an existing offline snapshot); later interval checks look for an export,
 and manual rescan can walk it again.
 
-## Folder metadata I/O measurement
+## What folder metadata costs to read
 
-Measured on Linux with local temporary files and a counting `ReadFS`, 2026-10-19:
-40 folder directories, five with `folder.json`, and no books in the remote case.
-The local rescan case also holds one book per folder. Counts describe metadata
-costs; they are not measured SMB or pCloud latency.
+- **Local shelf:** each full scan reads every `folder.json` once, even when the
+  scan skips listing a folder that did not change, because a folder's
+  modification time says nothing about an edit inside a file. Listings between
+  scans read nothing.
+- **Remote shelf with an export:** the metadata comes with the export, so opening
+  or refreshing the shelf reads nothing under `books/`, however many folders have
+  metadata.
 
-| Operation | Observed I/O | Folder metadata cost |
-|---|---|---|
-| Local cold scan | 41 folder directory listings | Five `folder.json` opens/reads, each also checking the opened file's stat |
-| Local warm rescan | 41 directory snapshots reused, zero directory listings | The same five opens/reads; directory mtime never substitutes for reading existing metadata |
-| Warm folder and metadata listings | Zero `ReadFS` calls within the intervals | Zero |
-| Remote cold open from one export | Open `shelf.json`, list `app/`, open one export | Zero accesses under `books/` |
-| Remote export refresh | List `app/`, open one export | Zero accesses under `books/` |
-
-The tests are `TestFolderMetaScanReadsOnlyItsFolders` and
-`TestFolderMetaRemoteListingIO` in `shelf/shelf_folder_meta_cache_test.go`.
-On SMB, each metadata open/read/stat may require network round trips depending
-on the OS and mount cache; five files do not imply exactly five wire requests.
-On a request-metered backend an export read may require a link lookup and a
-download, but the number does not grow per folder. Actual SMB/NAS, pCloud, LAN,
-Windows, macOS and Android transport timings were not measured here.
+`TestFolderMetaScanReadsOnlyItsFolders` and `TestFolderMetaRemoteListingIO` pin
+this.
 
 ## Several machines, one shelf
 

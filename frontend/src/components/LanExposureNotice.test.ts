@@ -14,7 +14,7 @@ vi.mock('@/providers/platformCapabilities', () => ({
   getPlatformCapabilities: () => ({ shelves: state.shelves })
 }));
 vi.mock('@/api/client', () => ({
-  isMockApiMode: () => false,
+  USE_MOCK_API: false,
   isInsecurePublicAccess: () => state.insecure
 }));
 vi.mock('@/storage/preferences', () => ({

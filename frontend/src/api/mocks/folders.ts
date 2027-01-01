@@ -18,7 +18,7 @@ function replaceFolderPrefix(path: string, oldPrefix: string, newPrefix: string)
   return path;
 }
 
-function deriveMockFoldersFromBooks(): string[] {
+function deriveMockFoldersFromBooks(): Set<string> {
   const set = new Set<string>();
   set.add('/');
 
@@ -34,10 +34,10 @@ function deriveMockFoldersFromBooks(): string[] {
     }
   }
 
-  return Array.from(set).sort((a, b) => a.localeCompare(b));
+  return set;
 }
 
-const mockFolders = new Set<string>(deriveMockFoldersFromBooks());
+const mockFolders = /* @__PURE__ */ deriveMockFoldersFromBooks();
 
 const mockFolderIcons = new Map<string, { icon: string; version: string; sort_key?: number }>();
 let mockFolderMetaVersion = 0;

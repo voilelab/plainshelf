@@ -29,10 +29,8 @@ var (
 )
 
 var docRefExempt = map[string]string{
-	"docs/development/mutation-testing.md parseMarkdownBlocks.ts": "former name, kept in the pilot's results table",
-	"docs/development/mutation-testing.md sanitizeReaderHtml.ts":  "former name, kept in the pilot's results table",
-	"docs/development/testing-levels.md vitest.config.ts":         "named to say it does not exist",
-	"docs/development/android.md frontend/android/app/libs/":      "build output directory of just android-lib",
+	"docs/development/testing-levels.md vitest.config.ts":    "named to say it does not exist",
+	"docs/development/android.md frontend/android/app/libs/": "build output directory of just android-lib",
 }
 
 type repoIndex struct {

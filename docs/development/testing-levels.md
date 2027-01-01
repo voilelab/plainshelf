@@ -25,10 +25,11 @@ When measuring, `server/contract/apitest` counts as L2 even though it holds no
 `_test.go` files: the harness is L2 code that happens to be a package.
 `frontend/testing/` is L3 code in the same way.
 
-This page keeps no suite counts. They went stale without changing a conclusion,
-so measure when a decision needs the numbers: a `find` per level and the two
-runners' own summaries. The E2E limits under [Budgets](#budgets) are the
-exception, and a test checks those rather than this page.
+This page keeps no suite counts or timings. They went stale without changing a
+conclusion, so measure when a decision needs the numbers: a `find` per level, the
+two runners' own summaries, and the workflow runs on GitHub. The E2E limits under
+[Budgets](#budgets) are the exception, and a test checks those rather than this
+page.
 
 ## The five levels
 
@@ -226,8 +227,7 @@ the least comfortable part of that change. A handful of E2E cases asserted
 things only a layout engine can answer — that a control clears the fold, that a
 row does not overflow its container, that a form taller than the screen still
 scrolls to its Save button. jsdom resolves no layout and no `var()`, so those
-cannot go to L3; and with the total at 39 of a 40-case budget there was no E2E
-slot to keep them in either (the budget has since freed three). They are
+cannot go to L3; and the E2E budget had no room for them. They are
 checked by eye when the surface around them changes:
 
 | Surface | What to look at | Was |
@@ -304,132 +304,38 @@ automation for it. A step done once is not a process.
 
 ## Budgets
 
-| Budget | Limit | Today |
+| Budget | Limit | Checked by |
 |---|---|---|
-| PR gate wall clock (`ci.yml`) | ≤ 10 minutes | 5:28 median, 7:52 worst (2026-09-03) |
-| E2E cases in total | ≤ 40 | checked by `TestE2ECaseBudgets` |
-| E2E cases in the PR gate (`@smoke`) | ≤ 20 | checked by `TestE2ECaseBudgets` |
-| E2E cases in one spec | ≤ 5 | checked by `TestE2ECaseBudgets` |
+| PR gate wall clock (`ci.yml`) | ≤ 10 minutes | Nobody automatically; look at recent runs |
+| E2E cases in total | ≤ 40 | `TestE2ECaseBudgets` |
+| E2E cases in the PR gate (`@smoke`) | ≤ 20 | `TestE2ECaseBudgets` |
+| E2E cases in one spec | ≤ 5 | `TestE2ECaseBudgets` |
 
 **When a budget is exceeded, the answer is to delete tests, not to raise the
 budget.** A budget that moves whenever it binds is a description, not a limit.
+Being under one is the normal state, not slack to spend, so R4 still holds: a new
+E2E case means deleting or merging another in the same pull request.
 
-All four rows are green since the change that moved down everything a stubbed
-server could not have broken, and the deletion of the L2-duplicate
-`security-headers` cases. Green is the normal state, not slack to spend, so R4
-still holds: a new E2E case means deleting or merging another in the same pull
-request.
+## Job time limits
 
-The rows are green for different reasons. The three E2E rows are limits that
-were chosen, and `internal/repocheck` fails every pull request that crosses
-one, so nobody has to watch them. The wall-clock row is cheap because the
-expensive level was moved off the gate first (the smoke/nightly split) and then shrunk; "about two times' headroom",
-which this page claimed before either change, was optimistic, and the table
-below is where the number comes from now.
+Each job's cap is its `timeout-minutes` in `.github/workflows/ci.yml` and
+`nightly.yml`. To choose one, take the slowest of the job's last three green runs
+on `main`, double it, round up to a whole minute, and never go under 5.
 
-## The time budget per job
-
-Measured 2026-09-03 over the three most recent `dev` runs of `ci.yml`:
-[#1382](https://github.com/voilelab/plainshelf/actions/runs/33656639070),
-[#1383](https://github.com/voilelab/plainshelf/actions/runs/33656678606) and
-[#1385](https://github.com/voilelab/plainshelf/actions/runs/33699956726). All
-three were green. "Wall clock" is the job's own start to its own finish, so the
-three columns do not add up to the run: every job but `frontend` runs in
-parallel behind it.
-
-| Job | #1382 | #1383 | #1385 | Median | `timeout-minutes` |
-|---|---:|---:|---:|---:|---:|
-| Frontend build | 1:30 | 1:19 | 1:23 | **1:23** | 5 |
-| Go lint | 0:30 | 0:26 | 0:49 | **0:30** | 10 ‖ |
-| Go tests | 0:28 | 0:36 | 0:35 | **0:35** | 10 ‖ |
-| Frontend E2E | 3:34 | 6:27 | 3:22 | **3:34** | 10 † |
-| Wasm demo smoke | — | — | — | — | 10 ‡ |
-| Docs build | — | — | — | — | 5 ¶ |
-| Android build | 1:29 | 1:24 | 1:05 | **1:24** | 5 |
-| Android Go library | — | — | — | — | 10 § |
-| Go vulnerability scan | 0:43 | 0:42 | 0:45 | **0:43** | 10 ‖ |
-| Docker image (per platform) | — | — | — | — | 20 ※ |
-| **Whole run** | 5:09 | 7:52 | 5:28 | **5:28** | — |
-
-† The E2E row measures the job as it was: the whole suite, one worker. The
-smoke/nightly split left it the smoke tier at two workers, which ran in 20s on a
-4-core container against 2:47–2:55 for the whole suite on CI, so both the
-measurement and the cap above it are stale in the same direction. The cap is
-provisionally 10, enough for a 3:05 browser-cache miss plus setup, and has to be
-re-measured over three `main` runs and tightened, along with this row.
-`nightly.yml` now carries the rest of the suite; it has no measured
-baseline either and starts at 25.
-
-‡ Added after this measurement, so it has no baseline. It shares the E2E job's
-setup (`npm ci` in `e2e/` and the Playwright browser install), then builds the
-server for `js/wasm` and runs `cmd/plainshelf-wasm/web/smoke.mjs`, whose
-checks took about 10s in the cloud container. It then installs the frontend's
-dependencies, rebuilds the demo under `/demo/` as `docs.yml` deploys it, and
-runs the smoke again there. The cap is provisional on the same terms as E2E's.
-
-§ Added after this measurement, with no baseline. It installs gomobile and binds `mobile/`
-for `android/arm64` with the runner's NDK; the cap is provisional on the same
-terms as E2E's.
-
-※ Added after this measurement, with no baseline. It builds `Dockerfile`
-without pushing, once per platform `release.yml` publishes, each on a native
-runner (`ubuntu-24.04`, `ubuntu-24.04-arm`) instead of the release's QEMU
-emulation, and runs when the `go` or `frontend` area changes. The cap is
-provisional on the same terms as E2E's.
-
-¶ Added after this measurement, with no baseline. It installs
-`requirements.txt` and runs `mkdocs build --strict`, which took about 1s in the
-cloud container; unlike the others it does not wait on `frontend`.
-
-‖ Raised from 5 when the reader moved to Wails v3, which needs GTK 4 and
-WebKitGTK 6.0 to compile on Linux; the desktop module needs them too since it
-moved. Installing them took 1:55 on one run and
-was cancelled at the 5-minute cap after over four minutes on the next, so the
-measured medians above no longer describe these jobs. The reader's and the
-desktop's darwin vulnerability scans run in the same Linux job with
-`-tags purego`; on `macos-15` they were often cancelled after about 15 minutes
-without a runner, which failed the nightly and blocked the release.
-
-One caveat before reading the two kinds of row together: `timeout-minutes`
-counts a job's *execution*, while the whole-run row also counts its wait for a
-runner. The pull request that added these caps ran for 10:00, the budget's whole
-limit, with its `frontend` job executing for 1:23, five minutes of the rest
-being queue. A run near the budget therefore says nothing about how close a job
-is to its cap.
-
-`frontend` is the `needs` of every other job but `docs`, so its time is on the critical
-path twice over — once as itself, once as the delay before anything else starts.
-The cumulative time from the run starting to the E2E job starting was 1:35 /
-1:25 / 2:06; to the E2E *tests* starting, 2:20 / 4:54 / 2:43.
-
-The gap between those two rows is setup, not testing, and it is worth keeping
-separate: installing the Playwright browser took 23s, **3:05** and 21s across
-the same three runs. The 3:05 is a browser-cache miss, and it is the whole
-difference between #1383's 7:52 and the other two. The E2E test step itself was
-steady at 2:47 / 2:55 / 2:42 — so an improvement there (the smoke/nightly split) would be
-invisible in the job total if the install were folded into it.
-
-### How the caps were chosen
-
-`timeout-minutes` is **twice the slowest of the three runs, rounded up to a
-whole minute, and never under 5**.
-
-This is not the 1.5×-median rule proposed earlier, and the measurement is why:
-1.5 × the E2E median is 5:21, which #1383 would have failed on a browser-cache
-miss alone. A cap that turns a cold cache into a red build teaches people to
-re-run CI, which is the opposite of what a cap is for. The floor of 5 minutes
-does the same job for the short jobs, where `npm ci` on a cold cache is a larger
-share of the total than anything the tests do.
-
-The footnotes to the table say which caps do not follow this rule yet.
-
-Every value is still far tighter than GitHub's 360-minute default, and tight
-enough to fail on a real regression: the frontend job has to grow 3.3× before it
-hits 5 minutes.
+- Base it on the slowest run, not the median. A run that misses the Playwright
+  browser cache takes much longer, and a cap that turns a cold cache into a red
+  build teaches people to re-run CI.
+- The jobs that compile the desktop or reader module on Linux install GTK and
+  WebKitGTK first, and that install varies a lot between runs. Leave room for it.
+- A cap counts only the time a job executes. The wall clock of the whole run also
+  includes waiting for a runner, so a run near the budget says nothing about how
+  close a job is to its cap.
+- A new job has no runs to go by, so start it with a generous cap and tighten it
+  this way later.
+- Most jobs wait for `frontend`, so time added there delays all of them.
 
 **A job that hits its cap is a regression to explain, not a number to raise.**
-Re-measure, update this table with the date, and change the cap only when the
-new time is one the project has decided to accept.
+Change the cap only when the new time is one the project has decided to accept.
 
 ### Where the time goes
 
@@ -449,7 +355,7 @@ which is the outcome R6 exists to prevent.
 
 `go test` has no equivalent here on purpose: getting per-test durations out of
 it means `-json`, and that trades readable failure output for a report on a job
-whose tests take 10 seconds. It gets `-timeout 2m` per package binary instead,
+whose tests are quick. It gets `-timeout 2m` per package binary instead,
 which is what makes a hung test panic with its goroutine dump while the runner
 is still alive — a job killed by `timeout-minutes` leaves no stack at all.
 
@@ -459,5 +365,3 @@ is still alive — a job killed by `timeout-minutes` leaves no stack at all.
 - `docs/development/agent/judgment.md` holds the minimum checks per area — which
   commands to run, as opposed to which level to write at.
 - `docs/development/agent/lessons.md` holds the verified traps per level.
-- The [mutation testing pilot](mutation-testing.md) records gaps found in the
-  reader and Markdown unit tests.
