@@ -24,7 +24,7 @@ The default layout for EPUB and FB2 is in **Settings → Import & covers**.
 [Choosing the layout](epub.md#choosing-the-layout).
 
 The formats of the files you get back are in
-[Downloading a book's files](../guide/library-and-reader.md#downloading-a-books-files).
+[Downloading a book's files](../guide/library.md#downloading-a-books-files).
 
 ## Files that are only kept
 

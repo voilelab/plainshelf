@@ -80,7 +80,7 @@ The optional JSON body takes:
 **One source.** `GET …/sources/{source_id}/download` returns a source as one file,
 named in `Content-Disposition`. The server picks the file type, so clients do not
 branch on the format; see
-[Downloading a book's files](../guide/library-and-reader.md#downloading-a-books-files).
+[Downloading a book's files](../guide/library.md#downloading-a-books-files).
 
 **A whole book.** `GET …/package.zip` streams the `.bookpkg` folder as a zip,
 leaving out only PlainShelf's own unfinished temporary files.

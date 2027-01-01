@@ -77,8 +77,8 @@ Open the library, choose **Import**, and select a `.txt`, `.md`, `.epub`, `.fb2`
 format, and which other files it can keep but not read.
 
 You can then edit the book's details, add a cover, and place it in a folder.
-[Library and reader](guide/library-and-reader.md) covers search, the book page and the
-reader's controls.
+[Library](guide/library.md) covers search and the book page, and
+[Reader](guide/reader.md) the reader's controls.
 
 ## 4. Back up before experimenting
 
@@ -90,7 +90,7 @@ shelf and the application store before upgrading or editing files by hand;
 
 - [Installation and upgrades](installation.md)
 - [Importing books](importing/index.md)
-- [Library and reader](guide/library-and-reader.md)
+- [Library](guide/library.md) and [Reader](guide/reader.md)
 - [Share shelves between devices](guide/sharing-shelves.md)
 - [Local shelf configuration](configuring-local-shelf.md)
 - [SMB shelf configuration](configuring-smb-shelf.md)

@@ -185,8 +185,8 @@ If you choose **Skip**, use **Import from zip** later.
 ## Export a book
 
 **Export file** on a book's page saves the
-[version you choose](library-and-reader.md#downloading-a-books-files), or the
-[whole book](library-and-reader.md#downloading-a-whole-book) as a zip, to
+[version you choose](library.md#downloading-a-books-files), or the
+[whole book](library.md#downloading-a-whole-book) as a zip, to
 `Documents/PlainShelf/` on the phone. You can open it there with the Files app.
 
 - On Android 10 and earlier, the app needs access to storage for this.

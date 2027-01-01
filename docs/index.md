@@ -24,8 +24,8 @@ app, with nothing to install and nothing uploaded.
 1. [Install a release](installation.md) with Homebrew, a server archive, or Docker.
 2. [Start a library](getting-started.md) and import your first book.
    [Importing books](importing/index.md) compares what happens to each format,
-   and [Library and reader](guide/library-and-reader.md) covers search, the book detail
-   page and the reader.
+   [Library](guide/library.md) covers search and the book page, and
+   [Reader](guide/reader.md) covers reading.
 3. Configure a [local shelf](configuring-local-shelf.md), or review the
    best-effort [SMB setup](configuring-smb-shelf.md). Every key the config file
    accepts is listed in the

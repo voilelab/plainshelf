@@ -11,15 +11,15 @@ describes the layout.
 
 The title is the one entered in the import dialog, or the file name without
 `.pdf`. No cover is generated at import; use the first page or any other page as
-one [afterwards](../guide/library-and-reader.md), or add one as for any other book.
+one [afterwards](../guide/library.md#choosing-a-cover), or add one as for any other book.
 
 ## Downloading and reading
 
 **Download** on the book page saves the original file (see
-[Downloading a book's files](../guide/library-and-reader.md#downloading-a-books-files)).
+[Downloading a book's files](../guide/library.md#downloading-a-books-files)).
 
 The desktop app can open PDFs in
-[another program](../guide/library-and-reader.md#opening-a-file-in-another-program), and
+[another program](../guide/reader.md#opening-a-file-in-another-program), and
 the Android app in [another app](../guide/android-app.md#opening-a-file-in-another-app),
 instead of the reader described here.
 
@@ -53,7 +53,7 @@ offers **Download original**, which saves the file as the book page's button
 does.
 
 The original file cannot be edited or replaced in PlainShelf, but
-[another program](../guide/library-and-reader.md#opening-a-file-in-another-program) the
+[another program](../guide/reader.md#opening-a-file-in-another-program) the
 desktop app opens it in can change it. The sources editor shows a PDF
 source without an editor, and it cannot be converted to text.
 

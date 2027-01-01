@@ -348,7 +348,7 @@ shelf content, and it never includes the token.
 Reading a book never makes PlainShelf contact a website, whatever the text links
 to. The server fetches an address found in a book in one case only: you press
 **Download** under [External
-images](guide/library-and-reader.md#keeping-external-images-with-a-book) in the source
+images](guide/library.md#keeping-external-images-with-a-book) in the source
 editor. The page cannot fetch the images itself, because its content security
 policy limits it to its own server.
 

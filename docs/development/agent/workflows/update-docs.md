@@ -14,7 +14,8 @@ shared [maintenance policy](../maintenance.md) instead.
 | First library after installation | `docs/getting-started.md` |
 | Import formats at a glance and shared import behavior; per-format detail | `docs/importing/*.md` |
 | Sharing shelves between devices and reading shared ones | `docs/guide/sharing-shelves.md` |
-| Library search, book detail page, and reader behavior | `docs/guide/library-and-reader.md` |
+| Library search, book page, series, and downloads | `docs/guide/library.md` |
+| Reader controls, layout, and opening originals | `docs/guide/reader.md` |
 | Local and SMB storage configuration | `docs/configuring-*.md` |
 | Android app shelf sources and setup | `docs/guide/android-app.md` |
 | Running the container image | `docs/development/docker.md` (path fixed: the app's security banner links to it) |
