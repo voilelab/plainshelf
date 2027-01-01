@@ -3,6 +3,7 @@ package shelf
 import (
 	"io/fs"
 	"path"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -84,6 +85,55 @@ func TestEditDuringScanIsKept(t *testing.T) {
 	}
 	if meta := onDisk.GetMeta(); meta.Title != newTitle || meta.Star != 4 {
 		t.Errorf("book.json has title %q and star %d, want %q and 4", meta.Title, meta.Star, newTitle)
+	}
+}
+
+type beforeFirstStatFS struct {
+	fsutil.FS
+	name   string
+	before func()
+	once   sync.Once
+}
+
+func (f *beforeFirstStatFS) Stat(name string) (fs.FileInfo, error) {
+	if name == f.name {
+		f.once.Do(f.before)
+	}
+	return f.FS.Stat(name)
+}
+
+func TestScanDuringBookCheckIsKept(t *testing.T) {
+	s, bookID := newScanEditShelf(t)
+	root := writeRootForTest(t, s)
+	book, err := s.GetBook(bookID)
+	if err != nil {
+		t.Fatalf("GetBook: %v", err)
+	}
+	oldPath := book.PackagePath()
+	newPath := path.Join(booksFolder, "moved"+bookExtension)
+
+	hooked := &beforeFirstStatFS{FS: root, name: path.Join(oldPath, BookMetaFile)}
+	s.dbRoot = hooked
+	hooked.before = func() {}
+	if err := s.scanToBookCache(t.Context()); err != nil {
+		t.Fatalf("scanToBookCache: %v", err)
+	}
+	hooked.once = sync.Once{}
+	hooked.before = func() {
+		if err := root.Rename(oldPath, newPath); err != nil {
+			t.Errorf("Rename: %v", err)
+		}
+		if err := s.scanToBookCache(t.Context()); err != nil {
+			t.Errorf("scanToBookCache during the book check: %v", err)
+		}
+	}
+	if err := s.onlyRefreshBooksInCache(t.Context()); err != nil {
+		t.Fatalf("onlyRefreshBooksInCache: %v", err)
+	}
+
+	listings := s.listBookListingsFromCache()
+	if len(listings) != 1 || listings[0].Book.PackagePath() != newPath {
+		t.Errorf("listings after the book check = %v, want only the book at %s", listings, newPath)
 	}
 }
 

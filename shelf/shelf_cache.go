@@ -248,11 +248,20 @@ func (s *Shelf) onlyRefreshBooksInCache(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	replacedSinceSnapshot := func(bookID string) bool {
+		published := s.bookCache.cache[bookID]
+		checked := snapshot[bookID]
+		return published == nil || published.book != checked.book || published.path != checked.path
+	}
 	for bookID, entry := range refreshed {
-		s.bookCache.cache[bookID] = keepNewerCharCount(entry, s.bookCache.cache[bookID])
+		if !replacedSinceSnapshot(bookID) {
+			s.bookCache.cache[bookID] = keepNewerCharCount(entry, s.bookCache.cache[bookID])
+		}
 	}
 	for _, bookID := range removed {
-		delete(s.bookCache.cache, bookID)
+		if !replacedSinceSnapshot(bookID) {
+			delete(s.bookCache.cache, bookID)
+		}
 	}
 	s.bookCache.lastBookCheck = time.Now()
 	return nil
