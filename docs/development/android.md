@@ -190,6 +190,50 @@ for the steps on the phone.
   because Android 11+ hides other apps from `resolveActivity` without a
   `<queries>` entry.
 
+## How storage and backup are wired
+
+- Downloads and reading data are in `Directory.Data`, the app's private storage,
+  which needs no runtime permission.
+- **Export file** writes to the shared `Documents/PlainShelf/`. On Android 11+ the
+  Filesystem plugin reaches its own files there with no permission. On Android 10
+  and below it needs `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`, declared
+  with `maxSdkVersion="29"`.
+- Shelf entries are in Capacitor Preferences; tokens and passwords are in
+  Keystore-backed storage, one per entry. Native code hands a pCloud token to the
+  embedded engine, so it never passes through the WebView.
+- Downloads are filed by where the shelf lives ([cache
+  scope](../concepts/shelf-sources.md#compatibility)). For pCloud that includes the
+  account. An entry authorized by an older build has no account recorded and keeps
+  its filing until it is authorized again, which leaves its earlier downloads
+  behind.
+- Requests to a server use Capacitor's native HTTP bridge, so the app's own origin
+  does not have to be in the server's `allowed_origins`.
+- `android:hasFragileUserData="true"` makes the uninstall dialog on Android 10+ offer
+  to keep the app's data.
+- Google cloud backup leaves `local-shelves/` out (`backup_rules.xml` and the
+  `cloud-backup` section of `data_extraction_rules.xml`): PlainShelf does no cloud
+  sync, and a shelf larger than Auto Backup's 25 MB quota would stop every later
+  backup of the app. Device-to-device transfer on Android 12+ includes it, with a
+  2 GB limit; past that the transfer is refused. On Android 11 and lower a transfer
+  follows the cloud rules.
+- Preferences are excluded from both, so a transferred app finds local shelves with
+  no entry. At startup it adds an entry for each and opens the first, instead of
+  offering a restore. **Skip** on that offer is a flag in Preferences.
+
+## Why there is no built-in pCloud app key
+
+pCloud's `poll_token` flow needs only an app key: no app secret and no redirect
+URL. The key is not a secret, but a shared one is a shared point of failure.
+Everyone using it would authorize through one pCloud application, so a single rate
+limit, suspension or policy change would disconnect every user at once, and the
+fix would be a new build rather than a setting. rclone bundles a pCloud key and has
+had that happen.
+
+The flow also has no redirect URL tying a token to the application that asked for
+it. A widely known key of a recognizable app is therefore more useful to somebody
+forging an approval link than a key nobody has seen. With your own key, the
+approval page and the revocation stay in your own account.
+
 ## How the LAN share is wired
 
 - Go binds and closes the listener (`StartLANShare`, `StopLANShare` in

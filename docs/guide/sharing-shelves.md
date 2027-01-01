@@ -153,7 +153,7 @@ sharing device shows.
 A book you download stays readable when the other device is off or you are on
 another network. On the desktop, use **Download to device** on the book's page,
 and **Remove download** to delete the copy. On Android, see
-[Shelf access and offline reading](android-app.md#shelf-access-and-offline-reading).
+[Download and read offline](android-app.md#download-and-read-offline).
 
 Books you have not downloaded stay in the list, but cannot be opened until the
 other device is back.
