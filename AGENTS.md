@@ -88,9 +88,10 @@ the `justfile`.
 1. Inspect the relevant code, tests, and nearby documentation before editing.
 2. Preserve unrelated working-tree changes and avoid broad refactors unless
    they are part of the request.
-3. Add or update tests for behavior changes, at the level
-   `docs/development/testing-levels.md` selects. Run the narrowest relevant
-   check while iterating and the full affected-area check before completion.
+3. For behavior changes, extend an existing test first and add a new one only
+   when R3 in `docs/development/testing-levels.md` calls for it; that page also
+   selects the level. Run the narrowest relevant check while iterating and the
+   full affected-area check before completion.
 4. For server API changes, read the matching
    contract package under `server/contract/` and preserve the `local_token`
    security boundary.

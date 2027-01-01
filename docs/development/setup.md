@@ -251,6 +251,7 @@ docs/                user and contributor documentation
 
 - Format Go with `gofmt` and keep `go test` green.
 - Validate Vue and TypeScript with the frontend build.
-- Add or update tests when behavior changes.
+- When behavior changes, extend an existing test first; add a new one only when
+  [R3](testing-levels.md#rules) calls for it.
 - Keep user-facing behavior in `docs/`; release notes come from pull request
   titles and labels (see [Releasing](releasing.md#release-notes-labels)).

@@ -1,8 +1,8 @@
 # Testing Levels
 
-`AGENTS.md` asks for a test with every behavior change. It does not say where
-that test goes, and the level is the expensive half of the decision: the
-cheapest place to *write* a test is rarely the cheapest place to *keep* one.
+`AGENTS.md` asks for existing tests to be extended before new ones are added.
+It does not say where a test goes, and the level is the expensive half of the
+decision: the cheapest place to *write* a test is rarely the cheapest place to *keep* one.
 Writing a UI assertion as an end-to-end case takes ten minutes and costs the
 project a browser, a server binary and a real shelf on every pull request,
 forever.
@@ -13,8 +13,8 @@ in about thirty seconds. Where it does not, the answer is usually [R2](#rules).
 
 ## Why this page exists
 
-The suite should grow at the bottom and hold at the top. L1 to L3 grow as
-features land; L4 is the only level in this repository's history to shrink. It
+The suite should grow at the bottom and hold at the top. L1 to L3 grow when a
+feature brings behavior no existing test can hold (R3). L4
 shrank when the assertions that never needed a browser moved down to L3,
 `mobile-reader.spec.ts` among them, and again when
 the `security-headers` cases that only issued `fetch` calls were deleted as
@@ -281,9 +281,18 @@ say why: the behavior is cosmetic, or it is L5, or the cost of pinning it
 exceeds what it protects. An honest refusal reviewed by a person beats a test
 nobody trusts.
 
-**R3 — A bug fix adds one regression test.** Exactly one, at the lowest level
-that reproduces the bug. A bug is evidence about one behavior, not a licence to
-cover its neighborhood.
+**R3 — Extend an existing test first; add one only when needed.** A ticket is
+not a reason for a test of its own. Look for a test that already covers the
+behavior and add the input or assertion there. Add a new test only when both hold:
+
+- no existing test can take the case without mixing unrelated behaviors;
+- a silent break would cost something: lost data, a race, a security boundary,
+  wrong parsing, or a main path that stops working.
+
+Wording, element order, styling, default values, and behavior a lower-level test
+already covers need no test of their own; R2 applies. A bug fix follows the same
+rule, with at most one new regression test, at the lowest level that reproduces
+the bug.
 
 **R4 — A new E2E case is net-zero.** Adding one means deleting or merging
 another in the same pull request. The E2E suite is a fixed-size budget, not a
