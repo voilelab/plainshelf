@@ -1,5 +1,5 @@
-import { cacheScopeKeyForEntry } from '@/providers/cacheScope';
-import { forgetPreviousDavUrls, getShelfEntries } from '@/providers/mobileConfig';
+import { cacheScopeKeyForEntry } from '@/providers/mobile/cacheScope';
+import { forgetPreviousDavUrls, getShelfEntries } from '@/providers/mobile/mobileConfig';
 import { moveReadHistory } from '@/storage/readHistory';
 import { moveLocalReadingProgress } from '@/storage/readingProgress';
 import { moveReadingStats } from '@/storage/readingStats';

@@ -1,5 +1,5 @@
 import { PCloudClient } from '@/api/pcloud/client';
-import { LocalShelf } from '@/providers/localShelf';
+import { LocalShelf } from '@/providers/mobile/localShelf';
 import type { PCloudFolderClient } from '@/features/mobile/composables/usePCloudFolderBrowser';
 
 export function pcloudFolderClient(host: string, accessToken: string): PCloudFolderClient {

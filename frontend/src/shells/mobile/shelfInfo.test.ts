@@ -4,9 +4,9 @@ const { getActiveShelfEntryMock } = vi.hoisted(() => ({
   getActiveShelfEntryMock: vi.fn()
 }));
 
-vi.mock('@/providers/mobileConfig', async () => {
-  const actual = await vi.importActual<typeof import('@/providers/mobileConfig')>(
-    '@/providers/mobileConfig'
+vi.mock('@/providers/mobile/mobileConfig', async () => {
+  const actual = await vi.importActual<typeof import('@/providers/mobile/mobileConfig')>(
+    '@/providers/mobile/mobileConfig'
   );
   return {
     ...actual,
@@ -15,7 +15,7 @@ vi.mock('@/providers/mobileConfig', async () => {
 });
 
 const { activeMobileShelfInfo } = await import('./shelfInfo');
-type ShelfEntry = import('@/providers/mobileConfig').ShelfEntry;
+type ShelfEntry = import('@/providers/mobile/mobileConfig').ShelfEntry;
 
 function serverEntry(overrides: Record<string, unknown> = {}): ShelfEntry {
   return {

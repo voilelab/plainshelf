@@ -22,7 +22,7 @@ vi.mock('@/composables/useBookCollectionActions', () => ({
     readOnly: ref(false)
   })
 }));
-vi.mock('@/features/library/components/MetaEditorModal.vue', () => ({ default: { render: () => null } }));
+vi.mock('@/components/metadataEditor/MetaEditorModal.vue', () => ({ default: { render: () => null } }));
 vi.mock('@/components/DeleteModal.vue', () => ({ default: { render: () => null } }));
 vi.mock('@/components/BookCollectionPage.vue', async () => {
   const { defineComponent, h } = await import('vue');

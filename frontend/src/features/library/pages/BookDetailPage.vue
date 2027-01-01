@@ -324,7 +324,7 @@ import {
 import BookCover from '@/features/library/components/BookCover.vue';
 import BookDownloadMenu from '@/features/library/components/BookDownloadMenu.vue';
 import BookDetail from '@/features/library/components/BookDetail.vue';
-import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
+import MetaEditorModal from '@/components/metadataEditor/MetaEditorModal.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';

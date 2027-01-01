@@ -289,7 +289,7 @@ import ConfirmModal from '@/components/ConfirmModal.vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import ImportBookModal from '@/features/library/components/ImportBookModal.vue';
-import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
+import MetaEditorModal from '@/components/metadataEditor/MetaEditorModal.vue';
 import NewEmptyBookModal from '@/features/library/components/NewEmptyBookModal.vue';
 import ShelfBackdropModal from '@/features/library/components/ShelfBackdropModal.vue';
 import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
@@ -316,7 +316,7 @@ import { useContentStatsRefresh } from '@/features/library/composables/useConten
 import { useLibraryImport } from '@/features/library/composables/useLibraryImport';
 import { useLibraryNavigation } from '@/features/library/composables/useLibraryNavigation';
 import { useLibrarySelection } from '@/features/library/composables/useLibrarySelection';
-import { useMetadataEditorModal } from '@/features/library/composables/useMetadataEditorModal';
+import { useMetadataEditorModal } from '@/composables/useMetadataEditorModal';
 import {
   BOOK_FILTERS,
   PANEL_BOOK_FILTERS,

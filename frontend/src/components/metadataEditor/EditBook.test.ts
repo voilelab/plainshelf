@@ -3,11 +3,11 @@ import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./FolderBreadcrumb.vue', () => ({
+vi.mock('@/features/library/components/FolderBreadcrumb.vue', () => ({
   default: { setup: () => () => h('nav') }
 }));
 
-import BookDetail from './BookDetail.vue';
+import BookDetail from '@/features/library/components/BookDetail.vue';
 import EditBook from './EditBook.vue';
 import { setLocale, t } from '@/i18n';
 import type { Book, BookUpdateRequest } from '@/types/book';

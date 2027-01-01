@@ -1,5 +1,5 @@
 import { Directory, Filesystem } from '@capacitor/filesystem';
-import { isMissingError } from '@/providers/mobileCacheFs';
+import { isMissingError } from '@/providers/mobile/mobileCacheFs';
 import type { DownloadedFile } from '@/types/source';
 
 const WRITE_CHUNK_BYTES = 768 * 1024;

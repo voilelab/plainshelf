@@ -8,7 +8,7 @@
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import MobileShelfForm from '@/features/mobile/components/MobileShelfForm.vue';
-import { loadShelfEntries, type ShelfEntry } from '@/providers/mobileConfig';
+import { loadShelfEntries, type ShelfEntry } from '@/providers/mobile/mobileConfig';
 
 const route = useRoute();
 const router = useRouter();

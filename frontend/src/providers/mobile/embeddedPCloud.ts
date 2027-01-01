@@ -1,14 +1,14 @@
 import { downloadOfflineBook, removeOfflineBook, listOfflineBooks } from '@/api/books';
 import { getActiveShelfID, getApiBase } from '@/api/client';
 import type { DownloadState } from '@/types/book';
-import type { BookshelfReader } from './bookshelfProvider';
-import { ShelfVisibility } from './shelfVisibility';
+import type { BookshelfReader } from '../bookshelfProvider';
+import { ShelfVisibility } from '../shelfVisibility';
 import { getShowNsfwOnDevice } from '@/storage/deviceNsfw';
 import type { NsfwMarks } from '@/types/book';
 import { currentCacheScopeKey } from './cacheScope';
 import { LOCAL_API_BASE, LocalShelf, localShelfFetch } from './localShelf';
 import type { DavShelfEntry, PCloudShelfEntry } from './mobileConfig';
-import { ServerBookshelfProvider } from './serverBookshelfProvider';
+import { ServerBookshelfProvider } from '../serverBookshelfProvider';
 
 
 export const EMBEDDED_PCLOUD_SHELF_ID = 'pcloud';

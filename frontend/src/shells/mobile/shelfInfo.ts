@@ -3,7 +3,7 @@ import {
   getActiveShelfEntry,
   shelfEntryDisplayName,
   shelfEntryTarget
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 
 export function activeMobileShelfInfo(): ShelfInfo | null {
   const entry = getActiveShelfEntry();

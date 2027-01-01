@@ -57,7 +57,7 @@ public class SecureStoragePlugin extends Plugin {
     /**
      * A shelf entry's token, for native code that hands it to Go without
      * passing it back through the bridge. Null when none is stored. The key
-     * matches secretKey() in frontend/src/providers/mobileConfig.ts.
+     * matches secretKey() in frontend/src/providers/mobile/mobileConfig.ts.
      */
     static String readShelfToken(Context context, String entryId) throws GeneralSecurityException {
         if (entryId == null || entryId.isEmpty()) {

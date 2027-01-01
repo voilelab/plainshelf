@@ -1,7 +1,7 @@
-import { openEmbeddedPCloudShelf } from '@/providers/embeddedPCloud';
-import { LocalShelf } from '@/providers/localShelf';
-import { getActiveShelfEntry, getShelfEntries, moveDavShelfEntries, type DavShelfEntry } from '@/providers/mobileConfig';
-import { settleMovedReadingData } from '@/providers/movedReadingData';
+import { openEmbeddedPCloudShelf } from '@/providers/mobile/embeddedPCloud';
+import { LocalShelf } from '@/providers/mobile/localShelf';
+import { getActiveShelfEntry, getShelfEntries, moveDavShelfEntries, type DavShelfEntry } from '@/providers/mobile/mobileConfig';
+import { settleMovedReadingData } from '@/providers/mobile/movedReadingData';
 
 async function offlineScope(entry: DavShelfEntry): Promise<string> {
   const { scope } = await LocalShelf.sourceShelfOfflineScope({

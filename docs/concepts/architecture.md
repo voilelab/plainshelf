@@ -170,7 +170,7 @@ per-shelf download folders, so removing a download or a shelf leaves them alone.
 Older builds kept positions in localStorage, and in a `progress.json` among the
 downloads for a PlainShelf server. The app reads the former until its own
 document exists and moves the latter at startup
-(`frontend/src/providers/progressFiles.ts`). A file it cannot read is left for the
+(`frontend/src/providers/mobile/progressFiles.ts`). A file it cannot read is left for the
 next start. Removing a download or a shelf first moves the positions still in it,
 and removes nothing when that fails.
 

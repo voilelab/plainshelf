@@ -11,8 +11,8 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true, isPluginAvailable: mocks.available },
   registerPlugin: () => ({ scan: mocks.scan })
 }));
-vi.mock('@/providers/localShelf', async (original) => ({
-  localShelfErrorKey: (await original<typeof import('@/providers/localShelf')>()).localShelfErrorKey,
+vi.mock('@/providers/mobile/localShelf', async (original) => ({
+  localShelfErrorKey: (await original<typeof import('@/providers/mobile/localShelf')>()).localShelfErrorKey,
   LocalShelf: { parseLANShareQR: mocks.parse, pairLANShare: mocks.pair, checkSource: mocks.check, compareShareBooks: mocks.compare }
 }));
 vi.mock('@/features/mobile/utils/moveSharedShelf', () => ({ moveSharedShelf: mocks.moveShelf }));
@@ -26,7 +26,7 @@ vi.mock('@/features/mobile/utils/lanShare', () => ({
     stopDiscovery: vi.fn(async () => {})
   }
 }));
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   getShelfEntries: () => mocks.entries,
   newShelfEntry: () => ({ id: 'new' }),
   upsertShelfEntry: mocks.save,

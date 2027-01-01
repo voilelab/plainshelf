@@ -27,7 +27,6 @@
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const SRC = 'src';
 
@@ -76,8 +75,8 @@ const ALLOWED = new Set([
   'src/layouts/composables/useFolderManagement.ts#movedFolderDestination',
   'src/layouts/composables/useFolderManagement.ts#renamedFolderDestination',
   'src/providers/index.ts#createBookshelfProvider',
-  'src/providers/mobileBookshelfProvider.ts#DOWNLOAD_SHELF_CHANGED_ERROR',
-  'src/providers/mobileConfig.ts#ServerShelfEntry',
+  'src/providers/mobile/mobileBookshelfProvider.ts#DOWNLOAD_SHELF_CHANGED_ERROR',
+  'src/providers/mobile/mobileConfig.ts#ServerShelfEntry',
   'src/shells/reader/routerGuard.ts#READER_EMPTY_ROUTE',
   'src/storage/readHistory/index.ts#ReadHistoryStore',
   'src/storage/readHistory/index.ts#buildReadHistoryKey',
@@ -143,10 +142,9 @@ async function* walk(dir) {
 
 /**
  * Exports under `base` that no other non-test file names, plus the allowlist
- * entries that no longer match one. `allowed` is a parameter so the rule can be
- * exercised against fixtures without the repository's own list.
+ * entries that no longer match one.
  */
-export async function findUnusedExports(base = '.', allowed = ALLOWED) {
+async function findUnusedExports(base = '.', allowed = ALLOWED) {
   const files = [];
   for await (const path of walk(join(base, SRC))) {
     const file = relative(base, path).replaceAll('\\', '/');
@@ -214,6 +212,4 @@ async function main() {
   console.log(`Exports OK (${ALLOWED.size} allowlisted).`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
-}
+await main();

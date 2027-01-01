@@ -153,7 +153,7 @@ for the steps on the phone.
   `Handle`, streaming the response file — the API client's reads and every
   `<img src>` alike. The WebView gives `shouldInterceptRequest` no request
   body, so every other method goes through the plugin: the frontend
-  (`providers/localShelf.ts`) stages the body into a cache file in 1 MiB chunks,
+  (`providers/mobile/localShelf.ts`) stages the body into a cache file in 1 MiB chunks,
   then asks the plugin to send it.
 - Export and import go through the Storage Access Framework
   (`ACTION_CREATE_DOCUMENT`, `ACTION_OPEN_DOCUMENT`). The plugin moves the zip

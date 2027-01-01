@@ -1,6 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const MARKERS = [
   { text: 'The Quiet River', source: 'src/api/mocks/books.ts' },
@@ -14,7 +13,7 @@ const MARKERS = [
   { text: '@eaDir', source: 'src/api/skippedDirs.ts' }
 ];
 
-export async function findStaleMarkers(base = '.', markers = MARKERS) {
+async function findStaleMarkers(base = '.', markers = MARKERS) {
   const stale = [];
   for (const { text, source } of markers) {
     const content = await readFile(join(base, source), 'utf8').catch(() => '');
@@ -23,7 +22,7 @@ export async function findStaleMarkers(base = '.', markers = MARKERS) {
   return stale;
 }
 
-export async function findMockContent(dist = 'dist', markers = MARKERS) {
+async function findMockContent(dist = 'dist', markers = MARKERS) {
   const entries = await readdir(dist, { recursive: true, withFileTypes: true });
   const scripts = entries
     .filter((entry) => entry.isFile() && /\.m?js$/.test(entry.name))
@@ -57,6 +56,4 @@ async function main() {
   console.log('Production build has no mock data.');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
-}
+await main();

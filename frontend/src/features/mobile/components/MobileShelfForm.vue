@@ -245,14 +245,14 @@ import { useI18n } from '@/i18n';
 import { listServerShelves, type ShelfInfo } from '@/api/shelves';
 import { buildAuthorizeUrl, generateRequestId, pollForToken } from '@/api/pcloud/auth';
 import { PCloudClient } from '@/api/pcloud/client';
-import { LocalShelf } from '@/providers/localShelf';
+import { LocalShelf } from '@/providers/mobile/localShelf';
 import {
   getShelfEntryToken,
   newShelfEntry,
   upsertShelfEntry,
   type ShelfEntry,
   type ShelfSourceType
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
 import { isServerUrl, normalizeServerUrl, serverSetupErrorKey } from '@/features/mobile/utils/serverSetup';
 import { checkPCloudShelf } from '@/features/mobile/utils/pcloudSetup';

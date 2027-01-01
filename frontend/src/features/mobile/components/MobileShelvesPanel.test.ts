@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, registerPlugin: () => ({}) }));
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   loadShelfEntries: mocks.loadShelfEntries,
   deleteShelfEntry: mocks.deleteShelfEntry,
   addShelfEntry: mocks.addShelfEntry,
@@ -36,8 +36,8 @@ vi.mock('@/providers/mobileConfig', () => ({
   shelfEntryDisplayName: (entry: { name: string }) => entry.name,
   SOURCE_TYPE_LABEL_KEYS: { dav: 'mobileShelfForm.modeWebDav', server: 'mobileShelfForm.modeServer', pcloud: 'mobileShelfForm.modePCloud', local: 'mobileShelfForm.modeLocal' }
 }));
-vi.mock('@/providers/localShelf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/providers/localShelf')>()),
+vi.mock('@/providers/mobile/localShelf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers/mobile/localShelf')>()),
   LocalShelf: {
     listShelves: mocks.listShelves,
     removeShelf: mocks.removeShelf,
@@ -47,9 +47,9 @@ vi.mock('@/providers/localShelf', async (importOriginal) => ({
     importShelf: mocks.importShelf
   }
 }));
-vi.mock('@/providers/mobileCacheFs', () => ({ removeCacheScope: mocks.removeCacheScope }));
-vi.mock('@/providers/progressFiles', () => ({ moveShelfProgressFiles: mocks.moveShelfProgressFiles }));
-vi.mock('@/providers/cacheScope', () => ({ cacheScopeKeyForEntry: (entry: { id: string; scope?: string }) => entry.scope ?? entry.id }));
+vi.mock('@/providers/mobile/mobileCacheFs', () => ({ removeCacheScope: mocks.removeCacheScope }));
+vi.mock('@/providers/mobile/progressFiles', () => ({ moveShelfProgressFiles: mocks.moveShelfProgressFiles }));
+vi.mock('@/providers/mobile/cacheScope', () => ({ cacheScopeKeyForEntry: (entry: { id: string; scope?: string }) => entry.scope ?? entry.id }));
 vi.mock('@/features/mobile/utils/reloadIntoApp', () => ({ reloadIntoApp: mocks.reloadIntoApp }));
 vi.mock('@/features/mobile/components/MobileLanSharePanel.vue', () => ({ default: { render: () => null } }));
 

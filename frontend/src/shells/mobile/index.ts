@@ -2,17 +2,17 @@ import { Capacitor } from '@capacitor/core';
 import { listServerShelves } from '@/api/shelves';
 import { createMobilePlatform } from './platform';
 import { setApiTransport } from '@/api/client';
-import { FilesystemMobileBookCache } from '@/providers/filesystemMobileBookCache';
-import { FilesystemMobileCoverCache } from '@/providers/filesystemMobileCoverCache';
+import { FilesystemMobileBookCache } from '@/providers/mobile/filesystemMobileBookCache';
+import { FilesystemMobileCoverCache } from '@/providers/mobile/filesystemMobileCoverCache';
 import {
   EmbeddedPCloudReader,
   EMBEDDED_PCLOUD_SHELF_ID,
   embeddedPCloudFetch,
   openEmbeddedPCloudShelf
-} from '@/providers/embeddedPCloud';
-import { localShelfFetch } from '@/providers/localShelf';
+} from '@/providers/mobile/embeddedPCloud';
+import { localShelfFetch } from '@/providers/mobile/localShelf';
 import { removeStaleOpenedCopies } from './externalOpen';
-import { MobileBookshelfProvider } from '@/providers/mobileBookshelfProvider';
+import { MobileBookshelfProvider } from '@/providers/mobile/mobileBookshelfProvider';
 import {
   getActiveShelfEntry,
   getActiveShelfEntryToken,
@@ -21,10 +21,10 @@ import {
   type DavShelfEntry,
   type PCloudShelfEntry,
   type ShelfEntry
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 import { shelfSourceNeedsSecret } from '@/utils/shelfSourceCheck';
-import { settleMovedReadingData } from '@/providers/movedReadingData';
-import { settleProgressFiles } from '@/providers/progressFiles';
+import { settleMovedReadingData } from '@/providers/mobile/movedReadingData';
+import { settleProgressFiles } from '@/providers/mobile/progressFiles';
 import { registerShell } from '@/platform/shell';
 import { installBackButton } from './backButton';
 import { installSystemBars } from './systemBars';

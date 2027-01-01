@@ -19,12 +19,12 @@ import { ApiError, InterruptedDownloadError, setActiveShelfID, setApiBase } from
 import type { Book, PaginatedBooks } from '@/types/book';
 import type { SourceMeta } from '@/types/source';
 import { getLocalReadingEntries } from '@/storage/readingProgress';
-import type { BookshelfReader } from './bookshelfProvider';
+import type { BookshelfReader } from '../bookshelfProvider';
 import { InMemoryMobileBookCache } from './mobileBookCache';
 import { setShowNsfwOnDevice } from '@/storage/deviceNsfw';
 import { InMemoryMobileCoverCache } from './mobileCoverCache';
 import { DOWNLOAD_SHELF_CHANGED_ERROR, MobileBookshelfProvider } from './mobileBookshelfProvider';
-import { ServerUnreachableError } from './serverUnreachableError';
+import { ServerUnreachableError } from '../serverUnreachableError';
 
 const SERVER_A = 'http://10.0.2.2:20000';
 const SERVER_B = 'http://192.168.1.50:20000';

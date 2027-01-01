@@ -9,12 +9,6 @@
  * import in shared code silently puts all of it back, and nothing else in the
  * toolchain notices.
  *
- * A feature directory is private to itself for a quieter reason: shared code
- * that happens to live under one is invisible as shared code. Nothing marks it
- * as having other callers, so it keeps the feature's assumptions in its name and
- * its allowlists, and the next caller inherits them. Only the reader is checked
- * today, because only the reader had grown that way.
- *
  * The last rule is not an import boundary at all: it pins the *reader launch
  * policy* to a single entrance. Opening a book obeys a device-local preference
  * (a fresh reader/new tab, or in-place navigation), and that choice lives only
@@ -40,25 +34,21 @@
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { join, posix, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const SRC = 'src';
 
-/** Modules only the mobile shell may reach. Matched against the import specifier. */
 const MOBILE_ONLY = [
   /^@capacitor\//,
-  /^@\/api\/pcloud\//,
-  /^@\/features\/mobile\//,
-  /^@\/providers\/(mobileConfig|movedReadingData|progressFiles|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)$/,
-  /^\.\/(mobileConfig|movedReadingData|progressFiles|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)$/
+  /^(@|src)\/api\/pcloud(\/|$)/,
+  /^(@|src)\/features\/mobile(\/|$)/,
+  /^(@|src)\/providers\/mobile(\/|$)/
 ];
 
-/** Files allowed to reach them: the shell itself, the mobile feature area, and the mobile modules. */
 const MOBILE_SIDE = [
   /^src\/shells\//,
   /^src\/features\/mobile\//,
   /^src\/api\/pcloud\//,
-  /^src\/providers\/(mobileConfig|movedReadingData|progressFiles|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)\.ts$/
+  /^src\/providers\/mobile\//
 ];
 
 const WAILS_ONLY = [/^(@|src)\/api\/(wailsBindings|desktop)(\.ts)?$/];
@@ -67,7 +57,7 @@ const MOBILE_STACK = [
   /^src\/shells\/mobile\//,
   /^src\/features\/mobile\//,
   /^src\/api\/pcloud\//,
-  /^src\/providers\/(mobileConfig|movedReadingData|progressFiles|mobileBookshelfProvider|mobileBookExport|mobileBookCache|mobileCacheFs|mobileCoverCache|filesystemMobileBookCache|filesystemMobileCoverCache|visibleMobileBookCache|secureStorage|cacheScope|localShelf|embeddedPCloud)\.ts$/
+  /^src\/providers\/mobile\//
 ];
 
 /**
@@ -77,15 +67,9 @@ const MOBILE_STACK = [
  */
 const CAPACITOR_EXEMPT = new Map([['src/platform/runtime.ts', new Set(['@capacitor/core'])]]);
 
-/**
- * The reader feature is private to itself. Its Markdown rendering and its
- * sanitizer were shared code living behind a feature path, and the next caller
- * that needs them would have deepened the mistake rather than moved them out.
- */
-const READER_PRIVATE = [/^@\/features\/reader\//];
+const FEATURE_OF = /^(?:@|src)\/features\/([^/]+)/;
 
-/** Files allowed to reach them: the reader feature itself. */
-const READER_SIDE = [/^src\/features\/reader\//];
+const FEATURE_ENTRANCES = new Map([['mobile', /^src\/shells\/mobile\//]]);
 
 /**
  * Files allowed to name the `/reader/:id` route target directly. Everything
@@ -148,6 +132,17 @@ const SIDE_EFFECT_IMPORT_PATTERN = /(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g;
 const TYPE_ONLY_IMPORT =
   /^\s*(?:import|export)\s+type\s+(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?|[\w$]+)\s*from\b/;
 
+function staticImports(file, source) {
+  return [
+    ...source.matchAll(STATIC_IMPORT_PATTERN),
+    ...source.matchAll(SIDE_EFFECT_IMPORT_PATTERN)
+  ].map(([statement, specifier]) => ({
+    statement,
+    specifier,
+    target: specifier.startsWith('.') ? posix.join(posix.dirname(file), specifier) : specifier
+  }));
+}
+
 /** Static imports in `source` that a file on the wrong side of `rule` must not make. */
 function importViolations(rule, file, source) {
   if (rule.side.some((pattern) => pattern.test(file))) {
@@ -158,26 +153,21 @@ function importViolations(rule, file, source) {
   }
 
   const exempt = rule.exempt.get(file) ?? new Set();
-  const violations = [];
+  return staticImports(file, source)
+    .filter(({ specifier }) => !exempt.has(specifier))
+    .filter(({ statement }) => !(rule.typeImportsAllowed && TYPE_ONLY_IMPORT.test(statement)))
+    .filter(({ target }) => rule.restricted.some((restricted) => restricted.test(target)))
+    .map(({ specifier }) => `${file} imports ${specifier}`);
+}
 
-  const imports = [
-    ...source.matchAll(STATIC_IMPORT_PATTERN),
-    ...source.matchAll(SIDE_EFFECT_IMPORT_PATTERN)
-  ];
-  for (const match of imports) {
-    const specifier = match[1];
-    if (exempt.has(specifier) || (rule.typeImportsAllowed && TYPE_ONLY_IMPORT.test(match[0]))) {
-      continue;
-    }
-    const target = specifier.startsWith('.')
-      ? posix.join(posix.dirname(file), specifier)
-      : specifier;
-    if (rule.restricted.some((restricted) => restricted.test(specifier) || restricted.test(target))) {
-      violations.push(`${file} imports ${specifier}`);
-    }
-  }
-
-  return violations;
+function featureViolations(rule, file, source) {
+  const home = FEATURE_OF.exec(file)?.[1];
+  return staticImports(file, source)
+    .filter(({ target }) => {
+      const feature = FEATURE_OF.exec(target)?.[1];
+      return feature && feature !== home && !FEATURE_ENTRANCES.get(feature)?.test(file);
+    })
+    .map(({ specifier }) => `${file} imports ${specifier}`);
 }
 
 /** Lines in `source` that point a route target at `/reader/…` outside the launch path. */
@@ -226,15 +216,12 @@ const RULES = [
       'member (src/platform/shell.ts) and let the shell register it.'
   },
   {
-    restricted: READER_PRIVATE,
-    side: READER_SIDE,
-    exempt: new Map(),
-    find: importViolations,
-    problem: 'Only the reader may import reader modules:',
+    find: featureViolations,
+    problem: 'A feature directory is private; nothing outside it may import its modules:',
     hint:
-      'The reader is a feature, not a library. Move what more than one feature needs\n' +
-      'into src/utils or src/components — safe HTML rendering lives in\n' +
-      'src/utils/safeHtml.ts and src/components/SafeHtml.vue.'
+      'Move what more than one caller needs into src/components, src/composables or\n' +
+      'src/utils. Pages load through a dynamic import() in src/router.ts, and only\n' +
+      'src/shells/mobile may import src/features/mobile.'
   },
   {
     restricted: WAILS_ONLY,
@@ -303,13 +290,7 @@ async function* walk(dir) {
   }
 }
 
-/**
- * Returns each rule alongside the imports or links that broke it, for `base`, the
- * directory holding `src`. Separated from the reporting below so the rules can
- * be exercised against fixtures: a boundary rule that matches nothing looks
- * exactly like a boundary nobody crosses.
- */
-export async function findViolations(base = '.') {
+async function findViolations(base = '.') {
   const sources = [];
   for await (const path of walk(join(base, SRC))) {
     sources.push([relative(base, path).replaceAll('\\', '/'), await readFile(path, 'utf8')]);
@@ -345,6 +326,4 @@ async function main() {
   console.log(`Module boundaries OK (${RULES.length} rules).`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
-}
+await main();

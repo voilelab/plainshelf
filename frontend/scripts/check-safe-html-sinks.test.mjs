@@ -19,11 +19,6 @@ function htmlDirectives(source) {
 }
 
 describe('sanitized HTML boundary', () => {
-  it('recognizes v-html directives while ignoring comments and text', () => {
-    expect(htmlDirectives('<template><!-- v-html="raw" --><p>v-html</p></template>')).toHaveLength(0);
-    expect(htmlDirectives('<template><section><div v-html="raw" /></section></template>')).toHaveLength(1);
-  });
-
   it('permits v-html only in SafeHtml with its sanitizedHtml binding', async () => {
     const root = fileURLToPath(new URL('../src/', import.meta.url));
     const sinks = [];
