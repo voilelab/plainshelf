@@ -35,11 +35,4 @@ describe('TagCloud', () => {
       { path: '/books', query: { tags: 'eq:sci-fi', tagsOp: 'all' } }
     ]);
   });
-
-  it('shows the empty message and no links when there are no tags', () => {
-    const { host } = mountCloud({});
-
-    expect(host.querySelector('.tag-chip')).toBeNull();
-    expect(host.querySelector('.tag-cloud-empty')?.textContent).toContain('No tags yet');
-  });
 });

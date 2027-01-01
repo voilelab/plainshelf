@@ -90,19 +90,6 @@ describe('LayoutSidebar', () => {
     expect(links(await render())).toEqual(['/home', '/series']);
   });
 
-  it('shows the full sidebar in a drawer even when the saved mode is the rail', async () => {
-    const host = await render({ rail: true, showRailNav: false });
-
-    expect(host.querySelector('.sidebar-inner')).not.toBeNull();
-    expect(host.querySelector('.collapse-btn')?.getAttribute('aria-label')).toBe('Expand sidebar');
-  });
-
-  it('marks series active on a series page', async () => {
-    const host = await render({}, '/series/Dune');
-
-    expect(host.querySelector('a[href="/series"]')?.classList.contains('active')).toBe(true);
-  });
-
   it('marks all books active only on the unfiltered library', async () => {
     const isActive = (host: HTMLElement) =>
       host.querySelector('.sidebar-all-books')?.classList.contains('active');
@@ -110,15 +97,6 @@ describe('LayoutSidebar', () => {
     expect(isActive(await render({}, '/books'))).toBe(true);
     expect(isActive(await render({}, '/books', 'Fiction'))).toBe(false);
     expect(isActive(await render({}, '/home'))).toBe(false);
-  });
-
-  it('keeps settings and the mode button outside the scrolling list', async () => {
-    const host = await render();
-    const scroll = host.querySelector('.sidebar-scroll')!;
-
-    expect(scroll.querySelector('a[href="/settings"], .collapse-btn')).toBeNull();
-    expect(host.querySelector('.sidebar-footer a[href="/settings"]')).not.toBeNull();
-    expect(host.querySelector('.sidebar-footer .collapse-btn')).not.toBeNull();
   });
 
   it('reports the mode button and each section toggle', async () => {

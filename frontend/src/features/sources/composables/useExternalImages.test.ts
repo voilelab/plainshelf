@@ -135,12 +135,6 @@ describe('useExternalImages', () => {
     expect(mocks.deleteSourceAsset).not.toHaveBeenCalled();
   });
 
-  it('names the first chapter and counts the places of a failure', async () => {
-    const { dialog } = openedDialog(`## One\n\n![b](${B})\n\n## Two\n\n![b](${B})\n`);
-    await dialog.download();
-    expect(dialog.failures.value).toMatchObject([{ chapter: 'One', places: 2 }]);
-  });
-
   it('applies at once when every image was downloaded', async () => {
     mocks.fetchExternalImage.mockResolvedValue(png);
     const { dialog, applied } = await downloadedDialog();

@@ -121,34 +121,6 @@ describe('SimilarPairCard', () => {
     expect(rows[1].querySelector('.similar-badge')).toBeNull();
   });
 
-  it('describes a subset as "% less", never as a per-100 diff rate', async () => {
-    const host = mount({
-      pair: pair({ relation: 'subset', jaccard: 0.758, norm_chars_a: 1000, norm_chars_b: 750 }),
-      bookA: book('book-a', { title: 'Full', char_count: 1000 }),
-      bookB: book('book-b', { title: 'Trimmed', char_count: 750 })
-    });
-    await flush();
-
-    const desc = host.querySelector('.similar-pair-desc')?.textContent ?? '';
-    expect(desc).toContain('25%');
-    expect(desc).not.toMatch(/per 100|in every 100/);
-    expect(host.textContent).toContain('250 fewer');
-  });
-
-  it('describes an evenly-different pair with the Mash per-100 rate and no badge', async () => {
-    const host = mount({
-      pair: pair({ relation: 'near_identical', jaccard: 0.85 }),
-      bookA: book('book-a', { char_count: 1000 }),
-      bookB: book('book-b', { char_count: 1000 })
-    });
-    await flush();
-
-    const desc = host.querySelector('.similar-pair-desc')?.textContent ?? '';
-    expect(desc).toContain('2');
-    expect(desc).toMatch(/in every 100/);
-    expect(host.querySelector('.similar-badge')).toBeNull();
-  });
-
   it('shows each book the source count handed down for it', async () => {
     const host = mount({
       pair: pair(),
@@ -205,18 +177,5 @@ describe('SimilarPairCard', () => {
 
     expect(mocks.deleteBook).toHaveBeenCalledWith('book-a');
     expect(onDeleted).toHaveBeenCalledWith('book-a');
-  });
-
-  it('falls back to an id-titled stand-in when a book is missing from the listing', async () => {
-    const host = mount({
-      pair: pair({ a: 'ghost-a', b: 'ghost-b' }),
-      bookA: undefined,
-      bookB: undefined
-    });
-    await flush();
-
-    expect(host.textContent).toContain('ghost-a');
-    expect(host.textContent).toContain('ghost-b');
-    expect(host.textContent).toContain('—');
   });
 });

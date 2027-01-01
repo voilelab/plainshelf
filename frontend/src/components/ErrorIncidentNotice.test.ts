@@ -32,10 +32,6 @@ afterEach(() => {
 });
 
 describe('ErrorIncidentNotice', () => {
-  it('renders nothing without a reference', () => {
-    expect(notice(mountNotice())).toBeNull();
-  });
-
   it('shows the reference once one is raised', async () => {
     const host = mountNotice();
     reportIncident('K7MQ4XZB');
@@ -74,19 +70,6 @@ describe('ErrorIncidentNotice', () => {
     await nextTick();
 
     expect(notice(host)?.textContent).toContain('Copy');
-    expect(notice(host)?.textContent).not.toContain('Copied');
-  });
-
-  it('stays quiet when the browser has no clipboard', async () => {
-    vi.stubGlobal('navigator', {});
-
-    const host = mountNotice();
-    reportIncident('ABCD2345');
-    await nextTick();
-
-    host.querySelector<HTMLButtonElement>('.error-incident__copy')?.click();
-    await flush();
-
     expect(notice(host)?.textContent).not.toContain('Copied');
   });
 

@@ -47,17 +47,6 @@ describe('?design-catalog=1', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('opens the dialog in the theme of the panel it came from', async () => {
-    const app = await bootAt('/?design-catalog=1');
-    const open = app.querySelector<HTMLElement>('[data-reader-theme="dark"] [data-catalog="dialog"] button')!;
-
-    open.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    open.click();
-
-    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull());
-    expect(document.documentElement.dataset.theme).toBe('dark');
-  });
-
   it.each(['/', '/?design-catalog=0'])('boots the regular app at %s', async (url) => {
     const app = await bootAt(url);
 

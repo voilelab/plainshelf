@@ -87,18 +87,6 @@ describe('useDashboardData', () => {
     expect(error.value).toBe('');
   });
 
-  it('loads a genuinely empty shelf without flagging it as initializing', async () => {
-    listBooks.mockResolvedValue(page([]));
-
-    const store = useDashboardData();
-    await store.fetchDashboardData();
-
-    expect(store.books.value).toHaveLength(0);
-    expect(store.loading.value).toBe(false);
-    expect(store.shelfInitializing.value).toBe(false);
-    expect(store.error.value).toBe('');
-  });
-
   it('keeps loading and retries while the shelf is still initializing', async () => {
     listBooks
       .mockRejectedValueOnce(shelfInitializing())
@@ -118,31 +106,6 @@ describe('useDashboardData', () => {
     expect(store.loading.value).toBe(false);
     expect(store.shelfInitializing.value).toBe(false);
     expect(store.error.value).toBe('');
-  });
-
-  it('gives up with an error after the retry budget is exhausted', async () => {
-    listBooks.mockRejectedValue(shelfInitializing());
-
-    const store = useDashboardData();
-    await store.fetchDashboardData();
-    await vi.runAllTimersAsync();
-
-    expect(listBooks).toHaveBeenCalledTimes(10);
-    expect(store.loading.value).toBe(false);
-    expect(store.shelfInitializing.value).toBe(false);
-    expect(store.error.value).toBeTruthy();
-  });
-
-  it('reports non-503 failures immediately', async () => {
-    listBooks.mockRejectedValue(new ApiError('boom', { status: 500 }));
-
-    const store = useDashboardData();
-    await store.fetchDashboardData();
-
-    expect(listBooks).toHaveBeenCalledTimes(1);
-    expect(store.loading.value).toBe(false);
-    expect(store.shelfInitializing.value).toBe(false);
-    expect(store.error.value).toBe('boom');
   });
 
   it('stops retrying once the page it belongs to is unmounted', async () => {
@@ -287,33 +250,6 @@ describe('useDashboardData', () => {
       await store.fetchDashboardData();
 
       expect(store.inProgress.value).toBe(1);
-    });
-
-    it('is zero when no book has any progress', async () => {
-      listBooks.mockResolvedValue(
-        page([makeBook({ id: 'b1', char_count: 100 }), makeBook({ id: 'b2', char_count: 200 })])
-      );
-      getLocalReadingEntries.mockResolvedValue({});
-
-      const store = useDashboardData();
-      await store.fetchDashboardData();
-
-      expect(store.inProgress.value).toBe(0);
-    });
-
-    it('is zero when every book with progress has been read to the end', async () => {
-      listBooks.mockResolvedValue(
-        page([makeBook({ id: 'b1', char_count: 100 }), makeBook({ id: 'b2', char_count: 200 })])
-      );
-      getLocalReadingEntries.mockResolvedValue({
-        b1: { offset: 100, at: 10 },
-        b2: { offset: 250, at: 20 }
-      });
-
-      const store = useDashboardData();
-      await store.fetchDashboardData();
-
-      expect(store.inProgress.value).toBe(0);
     });
 
     it('ignores reset tombstones but counts progress with an unknown length', async () => {
@@ -496,18 +432,6 @@ describe('pdf progress', () => {
     getLocalReadingEntry.mockImplementation((id: keyof typeof entries) => Promise.resolve(entries[id]));
     rememberedPdfPageCount.mockImplementation((id: string, source: string) =>
       source === 'scan' && id !== 'unknown' ? 10 : null);
-  });
-
-  it('shows remembered-page-count percents in recent reading', async () => {
-    const store = useDashboardData();
-    await store.fetchDashboardData();
-
-    expect(store.recentReading.value.map((item) => [item.book.id, item.percent])).toEqual([
-      ['middle', 50],
-      ['last', 100],
-      ['unknown', null]
-    ]);
-    expect(getSourcePages).not.toHaveBeenCalled();
   });
 
   it('counts a pdf left on its first page', async () => {

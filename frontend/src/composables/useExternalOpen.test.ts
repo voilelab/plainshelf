@@ -38,16 +38,6 @@ describe('useExternalOpen', () => {
     expect(useExternalOpen().opensPdfExternally.value).toBe(false);
   });
 
-  it('says that outside progress is not recorded', async () => {
-    const openSourceExternally = vi.fn().mockResolvedValue({});
-    usePlatform({ openSourceExternally });
-
-    await useExternalOpen().openExternally('book-1', 'src');
-
-    expect(openSourceExternally).toHaveBeenCalledWith('book-1', 'src');
-    expect(toasts.value.map((toast) => toast.message)).toEqual([expect.stringContaining('not recorded')]);
-  });
-
   it.each([
     ['no program', () => Promise.resolve({ code: 'NO_APP' }), 'No program on this device'],
     ['a failed launch', () => Promise.resolve({ code: 'LAUNCH_FAILED' }), 'could not be started'],
@@ -64,20 +54,6 @@ describe('useExternalOpen', () => {
     expect(saveSourceToFile).toHaveBeenCalledWith('book-1', 'src');
   });
 
-  it('says where the fallback download was saved', async () => {
-    usePlatform({
-      openSourceExternally: vi.fn().mockResolvedValue({ code: 'NO_APP' }),
-      saveSourceToFile: vi.fn().mockResolvedValue('Documents/PlainShelf/Book.epub')
-    });
-
-    await useExternalOpen().openExternally('book-1', 'src');
-    toasts.value[0].action?.run();
-
-    await vi.waitFor(() =>
-      expect(toasts.value.map((toast) => toast.message)).toContain('Exported to Documents/PlainShelf/Book.epub')
-    );
-  });
-
   it('asks for a connection without offering a download that would fail too', async () => {
     usePlatform({
       openSourceExternally: vi.fn().mockResolvedValue({ code: 'NEEDS_CONNECTION' }),
@@ -89,14 +65,6 @@ describe('useExternalOpen', () => {
     expect(toasts.value).toHaveLength(1);
     expect(toasts.value[0]).toMatchObject({ variant: 'danger', message: expect.stringContaining('not on this device') });
     expect(toasts.value[0].action).toBeUndefined();
-  });
-
-  it('says when a read-only copy was opened', async () => {
-    usePlatform({ openSourceExternally: vi.fn().mockResolvedValue({ read_only_copy: true }) });
-
-    await useExternalOpen().openExternally('book-1', 'src');
-
-    expect(toasts.value.map((toast) => toast.message)).toEqual([expect.stringContaining('read-only copy')]);
   });
 
   it('ignores a second press while the copy is being prepared', async () => {

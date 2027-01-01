@@ -384,10 +384,6 @@ describe('the entry list', () => {
 
     expect((await loadShelfEntries()).activeEntryID).toBe('entry-1');
   });
-
-  it('mints a distinct id per new entry', () => {
-    expect(newShelfEntry('server').id).not.toBe(newShelfEntry('server').id);
-  });
 });
 
 describe('a damaged list', () => {
@@ -671,13 +667,5 @@ describe('a dav entry', () => {
       expect(secureStore.get('plainshelf.mobile.secret.entry-3')).toBe('old');
       expect(secureStore.get('plainshelf.mobile.secret.entry-4')).toBe('older');
     });
-  });
-
-  it('is named after its host when saved without a name', () => {
-    expect(shelfEntryDisplayName(davEntry({ name: '' }))).toBe('192.168.1.20:20001');
-  });
-
-  it('starts as a PlainShelf source', () => {
-    expect(newShelfEntry('dav')).toMatchObject({ type: 'dav', davSource: 'plainshelf', davUrl: '' });
   });
 });

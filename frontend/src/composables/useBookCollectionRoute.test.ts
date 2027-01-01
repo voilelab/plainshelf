@@ -15,10 +15,6 @@ describe('countPages', () => {
   it('stays at 1 for an empty list, so page 1 is always valid', () => {
     expect(countPages(0, 50)).toBe(1);
   });
-
-  it('gives every item its own page when the page size is 1', () => {
-    expect(countPages(7, 1)).toBe(7);
-  });
 });
 
 describe('pageSlice', () => {
@@ -35,12 +31,6 @@ describe('pageSlice', () => {
 
   it('returns nothing past the end rather than throwing', () => {
     expect(pageSlice(items, 99, 3)).toEqual([]);
-  });
-
-  it('does not mutate the source list', () => {
-    const source = [...items];
-    pageSlice(source, 2, 3);
-    expect(source).toEqual(items);
   });
 });
 

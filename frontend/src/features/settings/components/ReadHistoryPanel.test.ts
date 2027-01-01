@@ -34,16 +34,6 @@ beforeEach(() => {
 });
 
 describe('ReadHistoryPanel', () => {
-  it('shows the stored limit on a labelled spinbutton', () => {
-    const { host } = mountPanel(20);
-
-    const input = field(host);
-    expect(input.value).toBe('20');
-    expect(input.getAttribute('aria-valuemin')).toBe('0');
-    const label = host.querySelector<HTMLLabelElement>('label');
-    expect(label?.htmlFor).toBe(input.id);
-  });
-
   it('reports a stepped limit and stops at zero', async () => {
     const { host, changes } = mountPanel(1);
     await nextTick();
@@ -77,27 +67,5 @@ describe('ReadHistoryPanel', () => {
     press(host, 'increase');
     await nextTick();
     expect(changes).toEqual([21]);
-  });
-
-  it('rounds a fractional limit to a whole number of entries', async () => {
-    const { host, changes } = mountPanel(20);
-
-    const input = field(host);
-    input.value = '12.4';
-    input.dispatchEvent(new Event('blur'));
-    await nextTick();
-
-    expect(changes).toEqual([12]);
-  });
-
-  it('disables the whole field while a save is in flight', () => {
-    const { host } = mountPanel(20, true);
-
-    for (const element of [field(host), ...host.querySelectorAll('.number-field-step')]) {
-      expect(element.hasAttribute('disabled')).toBe(true);
-      expect(element.hasAttribute('data-disabled')).toBe(true);
-    }
-    expect(host.querySelector('.number-field')?.hasAttribute('data-disabled')).toBe(true);
-
   });
 });

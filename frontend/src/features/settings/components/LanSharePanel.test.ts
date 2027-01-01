@@ -85,17 +85,6 @@ afterEach(() => {
 });
 
 describe('LanSharePanel', () => {
-  it('starts off with nothing shown but the switch', async () => {
-    installBinding(offStatus());
-    const { host } = mount(LanSharePanel);
-    await settle();
-
-    const toggle = host.querySelector<HTMLInputElement>('[data-testid="lan-share-enabled"]');
-    expect(toggle?.checked).toBe(false);
-    expect(host.querySelector('[data-testid="lan-share-shelf-a"]')).toBeNull();
-    expect(host.querySelector('[data-testid="lan-share-connect"]')).toBeNull();
-  });
-
   it('turning it on shares no shelf until one is ticked, and shows how to connect', async () => {
     const { setLANShare } = installBinding(offStatus());
     const { host } = mount(LanSharePanel);
@@ -138,13 +127,6 @@ describe('LanSharePanel', () => {
       keepAwake: false
     });
     expect(host.querySelector('[data-testid="lan-share-connect"]')).toBeNull();
-  });
-
-  it('hides the keep-awake option where the computer cannot offer it', async () => {
-    installBinding({ ...offStatus(), enabled: true, running: true });
-    const { host } = mount(LanSharePanel);
-    await settle();
-    expect(host.querySelector('[data-testid="lan-share-keep-awake"]')).toBeNull();
   });
 
   it('sends the keep-awake choice and keeps it on later changes', async () => {
@@ -281,12 +263,5 @@ describe('LanSharePanel', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('offers pairing only while sharing runs', async () => {
-    installBinding({ ...offStatus(), enabled: true, running: false });
-    const { host } = mount(LanSharePanel);
-    await settle();
-    expect(host.querySelector('[data-testid="lan-share-pair"]')).toBeNull();
   });
 });

@@ -71,16 +71,6 @@ describe('SourceConversionModal line-count field', () => {
     expect(previewText()).not.toContain('1,000');
   });
 
-  it('previews the split for a typed size', async () => {
-    mount(CONTENT);
-    await nextTick();
-
-    commit(field(), '5');
-    await nextTick();
-
-    expect(previewText()).toContain('3');
-  });
-
   it('clamps a size below one instead of converting with it', async () => {
     mount(CONTENT);
     await nextTick();

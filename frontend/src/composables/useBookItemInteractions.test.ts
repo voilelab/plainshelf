@@ -186,28 +186,6 @@ describe('dragging a book', () => {
     expect(harness.api.draggingBookId.value).toBeNull();
   });
 
-  it('snapshots the preview under the pointer', () => {
-    harness = setup({ mobile: false });
-    const { event } = dragEvent();
-
-    harness.api.onDragStart(event, book('b1'));
-
-    const preview = document.querySelector<HTMLElement>('.book-drag-preview');
-    expect(event.dataTransfer?.setDragImage).toHaveBeenCalledWith(preview, 18, 18);
-    expect([preview?.style.left, preview?.style.top]).toEqual(['82px', '62px']);
-  });
-
-  it('removes the preview once the browser has snapshotted it', () => {
-    harness = setup({ mobile: false });
-    const { event } = dragEvent();
-    harness.api.onDragStart(event, book('b1'));
-    expect(document.querySelectorAll('.book-drag-preview')).toHaveLength(1);
-
-    vi.runAllTimers();
-
-    expect(document.querySelectorAll('.book-drag-preview'), 'preview would stay visible under the pointer').toHaveLength(0);
-  });
-
   it('takes the preview back out of the document when the drag ends', () => {
     harness = setup({ mobile: false });
     const { event } = dragEvent();

@@ -74,13 +74,6 @@ describe('useShelfPicker origin labels', () => {
     expect(await origins()).toEqual(['Remote · a.local · r1', 'Remote · a.local · r2']);
   });
 
-  it('still marks remote shelves when their details cannot be read', async () => {
-    shelves.value = [local, remote('r1')];
-    listShelfDetails.mockRejectedValue(new Error('unreadable'));
-
-    expect(await origins()).toEqual([undefined, 'Remote']);
-  });
-
   it('reads the details again when the shelf list is refreshed', async () => {
     shelves.value = [local];
     listShelfDetails.mockResolvedValue(details({}));

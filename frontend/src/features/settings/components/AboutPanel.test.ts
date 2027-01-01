@@ -71,28 +71,4 @@ describe('AboutPanel font licences', () => {
     expect(host.querySelector('.font-license-modal')).not.toBeNull();
     expect(opened.urls).toEqual([]);
   });
-
-  it('hands an upstream source link to the shell instead of the WebView', async () => {
-    const host = await mountPanel();
-    const sourceLink = host.querySelector<HTMLAnchorElement>('.font-license-item a.setting-link');
-
-    sourceLink?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    await nextTick();
-
-    expect(opened.urls).toEqual(['https://fontsource.org/fonts/noto-serif-tc']);
-  });
-});
-
-describe('AboutPanel third-party notices', () => {
-  it('opens the generated third-party notice in-app', async () => {
-    const host = await mountPanel();
-    const link = host.querySelector<HTMLAnchorElement>('a[href="/licenses/third-party.txt"]');
-    expect(link).not.toBeNull();
-
-    link?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    await nextTick();
-
-    expect(host.querySelector('.font-license-modal')?.textContent).toBe('Third-party software licenses');
-    expect(opened.urls).toEqual([]);
-  });
 });

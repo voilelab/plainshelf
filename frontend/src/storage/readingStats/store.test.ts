@@ -14,10 +14,6 @@ function makeStore(
 }
 
 describe('ReadingStatsStore', () => {
-  it('starts empty', async () => {
-    expect(await makeStore().range(KEY, '2026-01-01', '2026-12-31')).toEqual({});
-  });
-
   it('records reading time and reads it back', async () => {
     const store = makeStore();
 

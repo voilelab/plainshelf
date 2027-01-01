@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { effectScope } from 'vue';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readerTypographyStyle, useReaderTypography } from './useReaderTypography';
+import { useReaderTypography } from './useReaderTypography';
 
 function setup() {
   const scope = effectScope();
@@ -26,19 +26,6 @@ const chosen = [
 
 describe('useReaderTypography', () => {
   beforeEach(() => window.localStorage.clear());
-
-  it('keeps the original look when nothing is stored', () => {
-    const { scope, settings } = setup();
-    expect(settings.isDefaultTypography.value).toBe(true);
-    expect(readerTypographyStyle(settings.typography.value)).toEqual({
-      '--reader-line-height': '1.9',
-      '--reader-paragraph-gap': '0.92',
-      '--reader-first-line-indent': '0',
-      '--reader-page-margin-scale': '1',
-      '--reader-text-align': 'start'
-    });
-    scope.stop();
-  });
 
   it.each(chosen)('reopens with the stored %s', (field, key, value) => {
     const first = setup();

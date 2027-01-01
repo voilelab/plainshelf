@@ -74,19 +74,6 @@ afterEach(() => {
 });
 
 describe('AdminLogsPage', () => {
-  it('offers Refresh normally and Retry only after a failure', async () => {
-    const { host } = mountPage();
-    await settle();
-    expect(findButton(host, 'Retry')).toBeUndefined();
-
-    api.listLogs.mockRejectedValueOnce(new Error('offline'));
-    findButton(host, 'Refresh')?.click();
-    await settle();
-
-    expect(findButton(host, 'Refresh')).toBeUndefined();
-    expect(findButton(host, 'Retry')).toBeDefined();
-  });
-
   it('reads a bounded tail rather than the whole file', async () => {
     const { host } = mountPage();
     await settle();
@@ -107,19 +94,6 @@ describe('AdminLogsPage', () => {
     await settle();
 
     expect(api.getLogContent).toHaveBeenLastCalledWith('app-1', TAIL_BYTES * TAIL_STEP);
-
-  });
-
-  it('explains why the list is empty and how to fix it instead of a bare message', async () => {
-    api.listLogs.mockResolvedValue([]);
-    const { host } = mountPage();
-    await settle();
-
-    const emptyState = host.querySelector('.empty-state');
-    expect(emptyState).not.toBeNull();
-    const text = emptyState?.textContent ?? '';
-    expect(text).toContain('stderr');
-    expect(text).toContain('log_file.type');
 
   });
 

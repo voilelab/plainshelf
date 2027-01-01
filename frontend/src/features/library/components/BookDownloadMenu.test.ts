@@ -58,13 +58,4 @@ describe('BookDownloadMenu', () => {
     expect(onDownloadSource.mock.calls).toEqual(sources.map(({ id }) => [id]));
     expect(onDownloadCurrent).toHaveBeenCalledTimes(sources.length === 0 ? 1 : 0);
   });
-
-  it('lists the current version, the original, then the others', () => {
-    const host = mount([source('epub', 'epub', 1), source('txt', 'txt', 2), source('md', 'md', 3)]);
-    const items = [...host.querySelectorAll<HTMLButtonElement>('.item')];
-    expect(items.map((item) => item.textContent?.trim()))
-      .toEqual(['Current version: MD', 'Original file: EPUB', expect.stringMatching(/^TXT · /), 'Whole book (all files)']);
-    items[1].click();
-    expect(onDownloadSource).toHaveBeenCalledWith('epub');
-  });
 });

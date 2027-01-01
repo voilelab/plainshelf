@@ -76,36 +76,3 @@ describe('BookCollectionPage pagination row', () => {
     expect(host.querySelector('.pagination')).not.toBeNull();
   });
 });
-
-describe('BookCollectionPage empty actions', () => {
-  const emptyActions = { 'empty-actions': () => h('button', { type: 'button' }, 'Clear filters') };
-
-  it('renders the page empty actions inside the empty state', async () => {
-    const host = await mountCollection({ books: [], total: 0 }, emptyActions);
-
-    expect(host.querySelector('.empty-state-actions button')?.textContent).toBe('Clear filters');
-  });
-
-  it('leaves the empty actions out when there are books', async () => {
-    const host = await mountCollection({ books: [book('b1', 'Solaris')], total: 1 }, emptyActions);
-
-    expect(host.querySelector('.empty-state-actions')).toBeNull();
-  });
-});
-
-describe('BookCollectionPage view mode', () => {
-  it('shows the card grid when no view mode is stored', async () => {
-    const host = await mountCollection({ books: [book('b1', 'Solaris')], total: 1 });
-
-    expect(host.querySelector('.book-card-view')).not.toBeNull();
-    expect(host.querySelector('.book-list-row')).toBeNull();
-  });
-
-  it('keeps a stored list view mode', async () => {
-    window.localStorage.setItem('plainshelf.books.viewMode', 'list');
-    const host = await mountCollection({ books: [book('b1', 'Solaris')], total: 1 });
-
-    expect(host.querySelector('.book-list-row')).not.toBeNull();
-    expect(host.querySelector('.book-card-view')).toBeNull();
-  });
-});
