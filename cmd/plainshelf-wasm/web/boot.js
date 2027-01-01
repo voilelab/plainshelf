@@ -4,6 +4,8 @@
   const route = new URLSearchParams(location.search).get('demo-route');
   if (route !== null) history.replaceState(null, '', new URL('..', base).pathname + route);
   const RESEND_MS = 1000;
+  const PROGRESS_EVENT = 'plainshelf-demo-progress';
+  const STARTUP_END_EVENT = 'plainshelf-demo-startup-end';
   const channel = new BroadcastChannel('plainshelf-demo');
   const tabId = crypto.randomUUID();
 
@@ -26,6 +28,10 @@
       worker.onmessage = ({ data }) => {
         if (data.type === 'ready') {
           resolve();
+          return;
+        }
+        if (data.type === 'progress') {
+          dispatchEvent(new CustomEvent(PROGRESS_EVENT, { detail: data.percent }));
           return;
         }
         if (data.type === 'failed') {
@@ -129,7 +135,7 @@
   }
 
   function takeServerRole() {
-    serving = runServer();
+    serving = runServer().finally(() => dispatchEvent(new CustomEvent(STARTUP_END_EVENT)));
     serving.then(() => {
       channel.postMessage({ type: 'server-up' });
       servePendingLocally();
@@ -184,6 +190,8 @@
   const PERSIST_EVENT = 'plainshelf-demo-persist';
   window.plainshelfDemo = {
     persistEvent: PERSIST_EVENT,
+    progressEvent: PROGRESS_EVENT,
+    startupEndEvent: STARTUP_END_EVENT,
 
     async hasStorage() {
       const res = await call({ method: 'GET', url: '/_demo/storage', headers: {} });
