@@ -106,6 +106,10 @@ func TestShelfManagerLifecycle(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("UpdateShelf(primary): %v", err)
 	}
+	if primary.Name != "primary" {
+		t.Fatalf("the update renamed data already handed out to %q", primary.Name)
+	}
+	primary, _ = sm.GetShelf("primary")
 	if primary.Name != "Main Shelf" {
 		t.Fatalf("updated shelf name = %q, want %q", primary.Name, "Main Shelf")
 	}
@@ -140,6 +144,7 @@ func TestShelfManagerLifecycle(t *testing.T) {
 	if bookCheckInterval != 5*time.Minute {
 		t.Fatalf("book check interval after rejected update = %v, want %v", bookCheckInterval, 5*time.Minute)
 	}
+	primary, _ = sm.GetShelf("primary")
 	if primary.conf.ScanInterval != "2m" || primary.conf.BookCheckInterval != "5m" || primary.Name != "Main Shelf" {
 		t.Fatalf("rejected update changed shelf configuration: %+v, name %q", primary.conf, primary.Name)
 	}
@@ -222,7 +227,7 @@ func waitShelfOpening(t *testing.T, sm *ShelfManager, id string) {
 		if !sm.lock.TryRLock() {
 			continue
 		}
-		opening := sm.opening[id]
+		_, opening := sm.opening[id]
 		sm.lock.RUnlock()
 		if opening {
 			return

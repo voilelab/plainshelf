@@ -755,6 +755,47 @@ func TestModifyShelfTogglesReadOnlyBothWays(t *testing.T) {
 	}
 }
 
+func TestBusyShelfIsLeftUnchanged(t *testing.T) {
+	const shelfID = "archive"
+	tempDir := t.TempDir()
+	serverApp, err := server.NewApp(&server.AppConf{
+		StorePath: filepath.Join(tempDir, "store"),
+		Security:  &server.SecurityConf{Mode: server.SecurityModeNone},
+	})
+	if err != nil {
+		t.Fatalf("NewApp: %v", err)
+	}
+	t.Cleanup(func() { serverApp.Close() })
+	a := &DesktopApp{app: serverApp, shelvesConfigPath: filepath.Join(tempDir, "shelves.json")}
+	if err := a.AddShelf(AddShelfParams{Name: "Archive", LibRoot: t.TempDir()}); err != nil {
+		t.Fatalf("AddShelf: %v", err)
+	}
+
+	lease, err := serverApp.ShelfManager().Acquire(shelfID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	serverApp.ShelfManager().DrainTimeout = time.Millisecond
+	if err := a.ModifyShelf(ModifyShelfParams{ShelfID: shelfID, Name: "Changed", ReadOnly: true}); err == nil || err.Error() != shelfBusyCode {
+		t.Fatalf("ModifyShelf = %v, want %s", err, shelfBusyCode)
+	}
+	if err := a.RemoveShelf(shelfID); err == nil || err.Error() != shelfBusyCode {
+		t.Fatalf("RemoveShelf = %v, want %s", err, shelfBusyCode)
+	}
+	details, err := a.GetShelfDetails(shelfID)
+	if err != nil {
+		t.Fatalf("GetShelfDetails: %v", err)
+	}
+	if details.Name != "Archive" || details.ReadOnly || details.OpenError != "" {
+		t.Fatalf("details after the refusals = %+v, want the shelf unchanged and open", details)
+	}
+
+	lease.Release()
+	if err := a.RemoveShelf(shelfID); err != nil {
+		t.Fatalf("RemoveShelf once the shelf is free: %v", err)
+	}
+}
+
 func TestAddShelfReadOnlyWritesNothing(t *testing.T) {
 	tempDir := t.TempDir()
 	configPath := filepath.Join(tempDir, "shelves.json")

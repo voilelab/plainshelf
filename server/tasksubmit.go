@@ -19,10 +19,14 @@ type taskChainSubmitResponse struct {
 }
 
 func (t *taskSubmitter) submitTaskChain(w http.ResponseWriter, r *http.Request, chain *taskutil.TaskChain, fallback string) {
-
+	leases := shelfLeasesOf(r).retain()
+	chain.OnFinish = leases.release
 	chain.RequestID = logutil.RequestIDFrom(r.Context())
 
 	submitted, err := t.pool.Submit(chain)
+	if err != nil {
+		leases.release()
+	}
 	switch {
 	case errors.Is(err, taskutil.ErrTaskChainRunning):
 		t.writeJSON(w, http.StatusConflict, taskChainSubmitResponse{TaskChainID: submitted.ID})

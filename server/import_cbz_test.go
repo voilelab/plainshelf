@@ -197,7 +197,10 @@ func TestImportSpoolsAndRemovesUpload(t *testing.T) {
 	req.SetPathValue("shelf_id", "default_shelf")
 	rec := httptest.NewRecorder()
 
-	app.handlers.imports.importBook(rec, req)
+	withShelfLeases(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		app.handlers.imports.importBook(w, r)
+		req = r
+	})).ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())

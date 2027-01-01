@@ -111,12 +111,13 @@ func (h *bookHandlers) folderPath(shelfID, bookID string) (string, error) {
 		return "", util.Errorf("book ID cannot be empty")
 	}
 
-	shelfData, ok := h.shelves.GetShelf(shelfID)
-	if !ok {
-		return "", util.Errorf("shelf with ID %q not found", shelfID)
+	lease, err := h.shelves.Acquire(shelfID)
+	if err != nil {
+		return "", util.Errorf("%w", err)
 	}
+	defer lease.Release()
 
-	book, err := shelfData.GetBook(bookID)
+	book, err := lease.Shelf.GetBook(bookID)
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}

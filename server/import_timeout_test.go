@@ -29,7 +29,7 @@ func TestImportSlowUploadTimeouts(t *testing.T) {
 			t.Setenv("TMPDIR", tmp)
 			mux := http.NewServeMux()
 			mux.HandleFunc("POST /api/shelves/{shelf_id}/books/import", app.handlers.imports.importBook)
-			srv := httptest.NewUnstartedServer(mux)
+			srv := httptest.NewUnstartedServer(withShelfLeases(mux))
 			srv.Config.ReadTimeout = tc.readTimeout
 			srv.Config.WriteTimeout = tc.writeTimeout
 			srv.Start()

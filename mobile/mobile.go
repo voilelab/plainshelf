@@ -208,6 +208,17 @@ func (rt *instance) waitForTasks() error {
 	return nil
 }
 
+func (rt *instance) closeShelf(id string) error {
+	err := rt.app.RemoveShelf(id)
+	if errors.Is(err, shelf.ErrShelfBusy) {
+		return ErrBusy
+	}
+	if err != nil {
+		return util.Errorf("%w", err)
+	}
+	return nil
+}
+
 // Handle serves one request. headerJSON is a JSON object of header values and
 // may be empty. The request body is read from bodyPath, none when empty, and
 // the response body is written to outPath: bodies cross JNI as paths, never as
@@ -462,16 +473,17 @@ func RemoveShelf(id string) (err error) {
 	if err != nil {
 		return err
 	}
+	removed := shelfConf(rt.dataDir, rt.conf.Shelves[i])
+	if err := rt.closeShelf(id); err != nil {
+		return err
+	}
 	next := rt.conf
 	next.Shelves = slices.Delete(slices.Clone(rt.conf.Shelves), i, i+1)
 	if err := saveConfig(rt.dataDir, &next); err != nil {
-		return err
+		return errors.Join(err, rt.app.AddShelf(removed))
 	}
 	rt.conf = next
 	rt.forgetShared(id)
-	if err := rt.app.RemoveShelf(id); err != nil {
-		return util.Errorf("%w", err)
-	}
 	if err := os.RemoveAll(libRootOf(rt.dataDir, id)); err != nil {
 		return util.Errorf("%w", err)
 	}

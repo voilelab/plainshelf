@@ -206,6 +206,34 @@ func TestRemoveDeletesTheShelf(t *testing.T) {
 	}
 }
 
+func TestRemoveKeepsAShelfInUse(t *testing.T) {
+	dataDir := t.TempDir()
+	startT(t, dataDir)
+	id := createShelf(t, "Shared")
+	rt, err := running()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lease, err := rt.app.ShelfManager().Acquire(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt.app.ShelfManager().DrainTimeout = time.Millisecond
+	if err := RemoveShelf(id); !errors.Is(err, ErrBusy) {
+		t.Fatalf("RemoveShelf = %v, want ErrBusy", err)
+	}
+	if got := listShelves(t); len(got) != 1 {
+		t.Fatalf("shelves after a refused removal: %+v", got)
+	}
+	if _, err := os.Stat(libRootOf(dataDir, id)); err != nil {
+		t.Fatalf("the refused removal touched the shelf directory: %v", err)
+	}
+	lease.Release()
+	if err := RemoveShelf(id); err != nil {
+		t.Fatalf("RemoveShelf once the shelf is free: %v", err)
+	}
+}
+
 func TestExportOpensNativeAndImportsBack(t *testing.T) {
 	dataDir := t.TempDir()
 	startT(t, dataDir)

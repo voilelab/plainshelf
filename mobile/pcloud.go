@@ -56,8 +56,8 @@ func (rt *instance) closeReplacedVirtual(id string) error {
 	if err := rt.waitForTasks(); err != nil {
 		return err
 	}
-	if err := rt.app.RemoveShelf(id); err != nil {
-		return util.Errorf("%w", err)
+	if err := rt.closeShelf(id); err != nil {
+		return err
 	}
 	delete(rt.virtual, id)
 	return nil
@@ -138,8 +138,8 @@ func CloseVirtualShelf(id string) (err error) {
 	if err := rt.waitForTasks(); err != nil {
 		return err
 	}
-	if err := rt.app.RemoveShelf(id); err != nil {
-		return util.Errorf("%w", err)
+	if err := rt.closeShelf(id); err != nil {
+		return err
 	}
 	delete(rt.virtual, id)
 	rt.app.ClearShelfShowNSFW(id)
@@ -232,8 +232,8 @@ func (rt *instance) closeScopes(scopes ...string) ([]virtualShelf, error) {
 		if !slices.Contains(scopes, opened.scope) {
 			continue
 		}
-		if err := rt.app.RemoveShelf(id); err != nil {
-			return closed, util.Errorf("%w", err)
+		if err := rt.closeShelf(id); err != nil {
+			return closed, err
 		}
 		delete(rt.virtual, id)
 		closed = append(closed, opened)

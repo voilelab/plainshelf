@@ -70,9 +70,8 @@ func (h *folderTransferHandlers) transferFolder(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	targetShelf, ok := h.shelves.GetShelf(targetShelfID)
+	targetShelf, ok := h.useShelf(w, r, targetShelfID, "target shelf not found")
 	if !ok {
-		http.Error(w, "target shelf not found", http.StatusNotFound)
 		return
 	}
 

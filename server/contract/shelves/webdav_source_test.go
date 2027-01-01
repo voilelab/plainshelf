@@ -1,6 +1,7 @@
 package shelves_test
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -322,5 +323,25 @@ func TestCheckSourceContract(t *testing.T) {
 
 	if _, err := server.CheckSource(shelf.SourceWebDAV, strings.Replace(url, "://", "://user:pw@", 1), "", ""); err == nil {
 		t.Error("CheckSource accepted a URL carrying credentials")
+	}
+}
+
+func TestOfflineScopeInUseByWebDAVShelf(t *testing.T) {
+	d := newDAVExporter(t)
+	d.seed(t, "Dune")
+	src := d.source("file:" + d.tokenFile)
+	env := apitest.New(t, withRemoteShelf(src))
+
+	if err := env.App.RemoveOfflineScope(src.Scope()); !errors.Is(err, server.ErrOfflineScopeInUse) {
+		t.Fatalf("RemoveOfflineScope with the shelf open = %v, want %v", err, server.ErrOfflineScopeInUse)
+	}
+	if err := env.App.MoveOfflineScope(src.Scope(), "elsewhere", nil); !errors.Is(err, server.ErrOfflineScopeInUse) {
+		t.Fatalf("MoveOfflineScope with the shelf open = %v, want %v", err, server.ErrOfflineScopeInUse)
+	}
+	if err := env.App.RemoveShelf(remoteShelfID); err != nil {
+		t.Fatal(err)
+	}
+	if err := env.App.RemoveOfflineScope(src.Scope()); err != nil {
+		t.Fatalf("RemoveOfflineScope after closing the shelf: %v", err)
 	}
 }

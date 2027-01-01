@@ -67,6 +67,7 @@ const (
 	shelfFolderNotFoundCode = "SHELF_FOLDER_NOT_FOUND"
 	shelfFolderLockedCode   = "SHELF_FOLDER_LOCKED"
 	shelfFolderListedCode   = "SHELF_FOLDER_LISTED"
+	shelfBusyCode           = "SHELF_BUSY"
 )
 
 func (a *DesktopApp) PreviewShelfID(name string) (ShelfIDPreview, error) {
@@ -357,6 +358,9 @@ func (a *DesktopApp) ModifyShelf(params ModifyShelfParams) error {
 	updated.ReadOnly = params.ReadOnly || updated.Source != nil
 
 	if err := a.app.UpdateShelf(toShelfConfWithID(updated)); err != nil {
+		if errors.Is(err, shelf.ErrShelfBusy) {
+			return errors.New(shelfBusyCode)
+		}
 		return util.Errorf("updating shelf: %w", err)
 	}
 
@@ -402,8 +406,29 @@ func (a *DesktopApp) RemoveShelf(shelfID string) error {
 		return util.Errorf("shelf with ID %q not found in config", shelfID)
 	}
 	source := removed.Source
+	closedShelf := toShelfConfWithID(*removed)
+
+	_, wasOpen := a.app.ShelfManager().GetShelf(shelfID)
+	if wasOpen {
+		if err := a.app.RemoveShelf(shelfID); err != nil {
+			if errors.Is(err, shelf.ErrShelfBusy) {
+				return errors.New(shelfBusyCode)
+			}
+			return util.Errorf("removing shelf from runtime: %w", err)
+		}
+	}
+	reopen := func(cause error) error {
+		if !wasOpen {
+			return cause
+		}
+		if err := a.app.AddShelf(closedShelf); err != nil {
+			return util.Errorf("%w; reopening the shelf: %v", cause, err)
+		}
+		return cause
+	}
+
 	if err := a.deleteShelfCredential(source); err != nil {
-		return err
+		return reopen(err)
 	}
 
 	isShelf := func(entry desktopShelfEntry) bool { return entry.ID == shelfID }
@@ -411,13 +436,7 @@ func (a *DesktopApp) RemoveShelf(shelfID string) error {
 	conf.VirtualShelves = slices.DeleteFunc(conf.VirtualShelves, isShelf)
 
 	if err := saveDesktopShelves(a.shelvesConfigPath, conf); err != nil {
-		return util.Errorf("saving shelf config: %w", err)
-	}
-
-	if _, open := a.app.ShelfManager().GetShelf(shelfID); open {
-		if err := a.app.RemoveShelf(shelfID); err != nil {
-			return util.Errorf("removing shelf from runtime: %w", err)
-		}
+		return reopen(util.Errorf("saving shelf config: %w", err))
 	}
 	a.openFailures.clear(shelfID)
 	offlineErr := a.removeOfflineCopies(conf, source)

@@ -244,10 +244,11 @@ func (h *importHandlers) fromLocalPath(shelfID string, localPath string, folderP
 		return nil, util.Errorf("shelf ID cannot be empty")
 	}
 
-	shelfData, ok := h.shelves.GetShelf(targetShelfID)
-	if !ok {
-		return nil, util.Errorf("shelf not found: %s", targetShelfID)
+	lease, err := h.shelves.Acquire(targetShelfID)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
 	}
+	defer lease.Release()
 
 	fp, err := os.Open(cleanPath)
 	if err != nil {
@@ -261,7 +262,7 @@ func (h *importHandlers) fromLocalPath(shelfID string, localPath string, folderP
 	}
 
 	format, _ := importFormatOf(cleanPath)
-	return format.create(h, shelfData, importFile{
+	return format.create(h, lease.Shelf, importFile{
 		File:         fp,
 		size:         info.Size(),
 		name:         filepath.Base(cleanPath),

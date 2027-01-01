@@ -726,6 +726,7 @@ const en = {
       modifyShelfSubmit: 'Save',
       modifyShelfSaving: 'Saving...',
       modifyShelfFailed: 'Failed to modify shelf',
+      shelfBusy: 'This shelf is still in use, for example by a background task. Nothing was changed. Please try again shortly.',
       modifyShelfIDLabel: 'ID',
       modifyShelfPathLabel: 'Path',
       modifyShelfNameLabel: 'Shelf name',
