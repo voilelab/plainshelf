@@ -16,6 +16,16 @@ async function freshStore() {
   };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
 beforeEach(() => {
   listBooks.mockReset();
   vi.useFakeTimers();
@@ -140,5 +150,81 @@ describe('useBookStore', () => {
     listBooks.mockRejectedValueOnce(new Error('boom'));
     await fetchBooks();
     expect(downloadedOnly.value).toBe(false);
+  });
+});
+
+describe('useBookStore overlapping loads', () => {
+  async function overlap() {
+    const store = await freshStore();
+    const older = deferred<unknown>();
+    const newer = deferred<unknown>();
+    listBooks.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+    const olderLoad = store.fetchBooks();
+    const newerLoad = store.fetchBooks();
+    return { ...store, older, newer, olderLoad, newerLoad };
+  }
+
+  it('keeps the newer listing when the older one arrives last', async () => {
+    const { books, downloadedOnly, loading, older, newer, olderLoad, newerLoad } = await overlap();
+
+    newer.resolve({ items: [{ id: 'b' }] });
+    await newerLoad;
+    older.resolve({ items: [{ id: 'a' }], downloaded_only: true });
+    await olderLoad;
+
+    expect(books.value).toEqual([{ id: 'b' }]);
+    expect(downloadedOnly.value).toBe(false);
+    expect(loading.value).toBe(false);
+  });
+
+  it('stays loading when the older listing arrives first', async () => {
+    const { books, loaded, loading, older, newer, olderLoad, newerLoad } = await overlap();
+
+    older.resolve({ items: [{ id: 'a' }] });
+    await olderLoad;
+    expect(books.value).toEqual([]);
+    expect(loaded.value).toBe(false);
+    expect(loading.value).toBe(true);
+
+    newer.resolve({ items: [{ id: 'b' }] });
+    await newerLoad;
+    expect(books.value).toEqual([{ id: 'b' }]);
+    expect(loading.value).toBe(false);
+  });
+
+  it.each(['boom', '503'])('ignores an older %s failure while the newer load runs', async (kind) => {
+    const store = await overlap();
+    store.older.reject(kind === '503' ? store.initializing() : new Error(kind));
+    await store.olderLoad;
+
+    expect(store.error.value).toBe('');
+    expect(store.loading.value).toBe(true);
+    expect(store.loaded.value).toBe(false);
+    expect(store.shelfInitializing.value).toBe(false);
+    expect(store.shelfUnreachable.value).toBe(false);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(listBooks).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['success', 'boom', '503'])('keeps the newer retry after an older %s', async (kind) => {
+    const store = await overlap();
+    store.newer.reject(store.initializing());
+    await store.newerLoad;
+    listBooks.mockResolvedValueOnce({ items: [{ id: 'b' }] });
+
+    await vi.advanceTimersByTimeAsync(2000);
+    if (kind === 'success') store.older.resolve({ items: [{ id: 'a' }] });
+    else store.older.reject(kind === '503' ? store.initializing() : new Error(kind));
+    await store.olderLoad;
+
+    expect(store.books.value).toEqual([]);
+    expect(store.error.value).toBe('');
+    expect(store.shelfInitializing.value).toBe(true);
+    expect(store.loading.value).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(listBooks).toHaveBeenCalledTimes(3);
+    expect(store.books.value).toEqual([{ id: 'b' }]);
+    expect(store.loading.value).toBe(false);
   });
 });
