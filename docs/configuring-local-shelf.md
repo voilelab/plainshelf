@@ -1,4 +1,4 @@
-# Configure a local shelf file source
+# Set up a local shelf
 
 A local shelf keeps the library on a disk directly attached to the machine
 running PlainShelf — an internal drive, an external USB drive, a local data

@@ -351,8 +351,8 @@ Network filesystems are the most sensitive case. The expensive part is often the
 number of round trips for stat, directory, and small-file reads rather than the
 number of bytes transferred.
 
-Prefer longer intervals here, and a finite `lock_timeout`; [Configure an SMB
-shelf file source](../configuring-smb-shelf.md#3-configure-lib_root) has the
+Prefer longer intervals here, and a finite `lock_timeout`; [Set up an SMB
+shelf](../configuring-smb-shelf.md#3-configure-lib_root) has the
 shelf entry to start from. If browsing is still slow, increase
 `book_check_interval` first. If external additions or moves do not need to
 appear immediately, increase `scan_interval` too.

@@ -1,4 +1,4 @@
-# Android Development
+# Android development
 
 This page covers building and running the experimental Android client from
 source, and how its native parts are wired. What the app does and how to set

@@ -169,7 +169,7 @@ rsync -a --delete /path/to/store/ /path/to/backup/store/
 ```
 
 `lib_root` and `app_conf.store_path` in your config file are the two paths to
-substitute. See [Local Shelf File Source](configuring-local-shelf.md). Copying
+substitute. See [Set up a local shelf](configuring-local-shelf.md). Copying
 the whole store directory also copies `offline/`, so downloaded books come with
 it.
 
