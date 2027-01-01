@@ -14,8 +14,9 @@ e2e/.server-bin/
 # local-only Playwright config that points Chromium at a preinstalled browser
 e2e/pw-local.config.ts
 
-# mkdocs build output
+# documentation build output and cache
 site/
+/.cache/
 
 # scripts/build-android-lib.sh output (just android-lib)
 /build/android-lib/

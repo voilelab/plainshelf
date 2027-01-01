@@ -258,6 +258,21 @@ docker build -t plainshelf .
 Run it as [Docker](docker.md) describes, with `plainshelf` in place of the
 published image name.
 
+## Documentation site
+
+The site is built with [Zensical](https://zensical.org/), which reads `mkdocs.yml`:
+
+```bash
+pip install -r requirements.txt
+zensical serve
+```
+
+`zensical build --strict` is the check CI runs. It fails on a broken link or anchor,
+but not on a navigation entry without a file; `internal/repocheck` catches that.
+Zensical is still in 0.x, so `requirements.txt` pins one version. Dependabot opens
+pull requests for it only for security fixes, so upgrade it by hand and compare the
+built pages.
+
 ## Repository layout
 
 ```text

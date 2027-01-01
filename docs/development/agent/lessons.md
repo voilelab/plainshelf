@@ -274,7 +274,7 @@ Read the relevant section before working in that area. Add entries according to
 - **Section inserted by text replacement:** replacing an existing heading with
   "new section + that heading" has dropped the heading twice. Only
   `configuration.md` has a test that notices (`server/conf_docs_test.go`).
-  `ci.yml`'s docs job runs `mkdocs build --strict`, which fails on a broken
-  in-page anchor since `validation.anchors: warn`, but a dropped heading that
+  `ci.yml`'s docs job runs `zensical build --strict`, which fails on a broken
+  in-page anchor, but a dropped heading that
   nothing links to still passes, so read every removed line with `git diff origin/main -- docs | grep
   '^-[^-]'`. (`mkdocs.yml`)

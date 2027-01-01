@@ -64,7 +64,7 @@ upstream or are added here.
     documentation style guides, and it spares a list of which small words stay
     lower case. Change the matching
     `mkdocs.yml` nav title in the same edit, and check that no link points at
-    the old anchor text (`mkdocs build --strict`).
+    the old anchor text (`zensical build --strict`).
 18. **Decorative emojis.** Remove them from headings and bullets.
 19. **Curly quotes.** Use straight quotes in prose and comments. Do not touch
     curly quotes inside string literals or fixtures (Scope, rule 2).
@@ -129,7 +129,7 @@ upstream or are added here.
 
 1. Read the diff with `git diff` and confirm every removed line's fact survives
    somewhere, or was deliberately cut as empty.
-2. For `docs/`, run `mkdocs build --strict` and follow the documentation lesson
+2. For `docs/`, run `zensical build --strict` and follow the documentation lesson
    on reading removed lines (`lessons.md`, Documentation).
 3. For Go or TypeScript comments, run the area's lint and format checks from
    `judgment.md`; a comment edit can still break `gofmt` or a doc-comment lint.
