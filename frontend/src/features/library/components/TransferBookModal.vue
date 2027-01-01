@@ -84,11 +84,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useShelvesStore } from '@/composables/useShelvesStore';
-import { bookshelfWriter } from '@/providers';
+import { useTransferForm } from '@/composables/useTransferForm';
 import type { BookTransferMode } from '@/api/books';
 import type { TaskStatus } from '@/types/task';
 import { useI18n } from '@/i18n';
@@ -112,23 +112,23 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const {
   transferDestinationShelves: destinationShelves,
-  selectedShelfReadOnly,
-  error: shelvesError,
-  ensureShelvesLoaded
+  error: shelvesError
 } = useShelvesStore();
 
-const targetShelfId = ref('');
-const targetFolder = ref('/');
-const mode = ref<BookTransferMode>('copy');
-const shelfFolders = ref<string[]>([]);
-const loadingFolders = ref(false);
-const folderError = ref('');
-let folderRequestGeneration = 0;
-
-const moveAvailable = computed(() => !selectedShelfReadOnly.value);
-const effectiveMode = computed<BookTransferMode>(() => (moveAvailable.value ? mode.value : 'copy'));
-
-const canSubmit = computed(() => targetShelfId.value !== '' && !loadingFolders.value);
+const {
+  targetShelfId,
+  targetFolder,
+  mode,
+  shelfFolders,
+  loadingFolders,
+  folderError,
+  moveAvailable,
+  effectiveMode,
+  canSubmit
+} = useTransferForm(
+  () => props.open,
+  () => t('bookDetail.transfer.foldersFailed')
+);
 
 const statusText = computed(() => {
   switch (props.status) {
@@ -144,56 +144,6 @@ const statusText = computed(() => {
       return t('bookDetail.transfer.running');
     default:
       return t('bookDetail.transfer.pending');
-  }
-});
-
-async function loadFolders(shelfID: string): Promise<void> {
-  const request = (folderRequestGeneration += 1);
-  loadingFolders.value = true;
-  folderError.value = '';
-  shelfFolders.value = [];
-  try {
-    const folders = await bookshelfWriter().listShelfFolders(shelfID);
-    if (request !== folderRequestGeneration) {
-      return;
-    }
-    shelfFolders.value = folders.filter((folder) => folder && folder !== '/');
-  } catch (err) {
-    if (request !== folderRequestGeneration) {
-      return;
-    }
-    folderError.value = err instanceof Error ? err.message : t('bookDetail.transfer.foldersFailed');
-  } finally {
-    if (request === folderRequestGeneration) {
-      loadingFolders.value = false;
-    }
-  }
-}
-
-watch(
-  () => props.open,
-  (open) => {
-    if (!open) {
-      return;
-    }
-    targetShelfId.value = '';
-    targetFolder.value = '/';
-    mode.value = 'copy';
-    shelfFolders.value = [];
-    folderError.value = '';
-    folderRequestGeneration += 1;
-    void ensureShelvesLoaded();
-  }
-);
-
-watch(targetShelfId, (shelfID) => {
-  targetFolder.value = '/';
-  shelfFolders.value = [];
-  folderError.value = '';
-  if (shelfID) {
-    void loadFolders(shelfID);
-  } else {
-    folderRequestGeneration += 1;
   }
 });
 

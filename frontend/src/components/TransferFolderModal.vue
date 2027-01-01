@@ -28,7 +28,7 @@
 
           <label class="transfer-field">
             <span>{{ t('layout.transferFolder.parentLabel') }}</span>
-            <select v-model="targetParentFolder" class="input" :disabled="!targetShelfId || loadingFolders">
+            <select v-model="targetFolder" class="input" :disabled="!targetShelfId || loadingFolders">
               <option value="/">{{ t('layout.transferFolder.rootFolder') }}</option>
               <option v-for="folder in shelfFolders" :key="folder" :value="folder">{{ folder }}</option>
             </select>
@@ -100,11 +100,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useShelvesStore } from '@/composables/useShelvesStore';
-import { bookshelfWriter } from '@/providers';
+import { useTransferForm } from '@/composables/useTransferForm';
 import type { BookTransferMode } from '@/api/books';
 import { folderTransferCounts, type TaskChain, type TaskStatus } from '@/types/task';
 import { useI18n } from '@/i18n';
@@ -129,26 +129,26 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const {
   transferDestinationShelves: destinationShelves,
-  selectedShelfReadOnly,
-  error: shelvesError,
-  ensureShelvesLoaded
+  error: shelvesError
 } = useShelvesStore();
 
-const targetShelfId = ref('');
-const targetParentFolder = ref('/');
-const mode = ref<BookTransferMode>('copy');
-const shelfFolders = ref<string[]>([]);
-const loadingFolders = ref(false);
-const folderError = ref('');
-let folderRequest = 0;
-
-const moveAvailable = computed(() => !selectedShelfReadOnly.value);
-const effectiveMode = computed<BookTransferMode>(() => (moveAvailable.value ? mode.value : 'copy'));
-
-const canSubmit = computed(() => targetShelfId.value !== '' && !loadingFolders.value);
+const {
+  targetShelfId,
+  targetFolder,
+  mode,
+  shelfFolders,
+  loadingFolders,
+  folderError,
+  moveAvailable,
+  effectiveMode,
+  canSubmit
+} = useTransferForm(
+  () => props.open,
+  () => t('layout.transferFolder.foldersFailed')
+);
 
 const destinationPreview = computed(() =>
-  targetParentFolder.value === '/' ? props.folderName : `${targetParentFolder.value}/${props.folderName}`
+  targetFolder.value === '/' ? props.folderName : `${targetFolder.value}/${props.folderName}`
 );
 
 const counts = computed(() => folderTransferCounts(props.chain));
@@ -170,63 +170,13 @@ const statusText = computed(() => {
   }
 });
 
-async function loadFolders(shelfID: string): Promise<void> {
-  const request = (folderRequest += 1);
-  loadingFolders.value = true;
-  folderError.value = '';
-  shelfFolders.value = [];
-  try {
-    const folders = await bookshelfWriter().listShelfFolders(shelfID);
-    if (request !== folderRequest) {
-      return;
-    }
-    shelfFolders.value = folders.filter((folder) => folder && folder !== '/');
-  } catch (err) {
-    if (request !== folderRequest) {
-      return;
-    }
-    folderError.value = err instanceof Error ? err.message : t('layout.transferFolder.foldersFailed');
-  } finally {
-    if (request === folderRequest) {
-      loadingFolders.value = false;
-    }
-  }
-}
-
-watch(
-  () => props.open,
-  (open) => {
-    if (!open) {
-      return;
-    }
-    targetShelfId.value = '';
-    targetParentFolder.value = '/';
-    mode.value = 'copy';
-    shelfFolders.value = [];
-    folderError.value = '';
-    folderRequest += 1;
-    void ensureShelvesLoaded();
-  }
-);
-
-watch(targetShelfId, (shelfID) => {
-  targetParentFolder.value = '/';
-  shelfFolders.value = [];
-  folderError.value = '';
-  if (shelfID) {
-    void loadFolders(shelfID);
-  } else {
-    folderRequest += 1;
-  }
-});
-
 function submit(): void {
   if (!canSubmit.value) {
     return;
   }
   emit('submit', {
     targetShelfId: targetShelfId.value,
-    targetParentFolder: targetParentFolder.value === '/' ? '' : targetParentFolder.value,
+    targetParentFolder: targetFolder.value === '/' ? '' : targetFolder.value,
     mode: effectiveMode.value
   });
 }

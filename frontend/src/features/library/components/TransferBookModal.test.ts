@@ -2,10 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, ref, type App } from 'vue';
 
-const { listFoldersMock } = vi.hoisted(() => ({ listFoldersMock: vi.fn() }));
+const { listFoldersMock, listShelfFoldersMock } = vi.hoisted(() => ({
+  listFoldersMock: vi.fn(),
+  listShelfFoldersMock: vi.fn()
+}));
 
 vi.mock('@/providers', () => ({
-  getBookshelfProvider: () => ({ listFolders: listFoldersMock })
+  getBookshelfProvider: () => ({ listFolders: listFoldersMock }),
+  bookshelfWriter: () => ({ listShelfFolders: listShelfFoldersMock })
 }));
 vi.mock('@/components/BaseDialog.vue', () => ({
   default: { props: ['open', 'title', 'busy'], setup: (_: unknown, { slots }: any) => () => h('div', slots.default?.()) }
@@ -19,6 +23,7 @@ const { shelves, selectedShelfID } = useShelvesStore();
 
 let mounted: App | null = null;
 const submitted = ref<unknown[]>([]);
+const open = ref(true);
 
 function mount(): HTMLElement {
   const host = document.createElement('div');
@@ -26,7 +31,7 @@ function mount(): HTMLElement {
   mounted = createApp({
     setup: () => () =>
       h(TransferBookModal, {
-        open: true,
+        open: open.value,
         bookTitle: 'Dune',
         busy: false,
         started: false,
@@ -52,6 +57,8 @@ function radioValues(host: HTMLElement): string[] {
 beforeEach(() => {
   setLocale('en');
   submitted.value = [];
+  open.value = true;
+  listShelfFoldersMock.mockReset().mockResolvedValue([]);
   listFoldersMock.mockReset().mockResolvedValue([]);
   shelves.value = [
     { id: 'archive', name: 'Archive', readOnly: true },
@@ -129,5 +136,30 @@ describe('TransferBookModal after a shelf switch', () => {
     await flush();
 
     expect(submitted.value).toEqual([{ targetShelfId: 'main', targetFolder: '', mode: 'copy' }]);
+  });
+});
+
+describe('TransferBookModal reopened mid-load', () => {
+  it('drops the loading hint and the late folders of the previous visit', async () => {
+    let resolveFolders: (folders: string[]) => void = () => {};
+    listShelfFoldersMock.mockReturnValue(new Promise((resolve) => (resolveFolders = resolve)));
+    const host = mount();
+    await flush();
+
+    const select = host.querySelector('select') as HTMLSelectElement;
+    select.value = 'other';
+    select.dispatchEvent(new Event('change'));
+    await flush();
+    expect(host.textContent).toContain('Loading folders');
+
+    open.value = false;
+    await flush();
+    open.value = true;
+    await flush();
+    expect(host.textContent).not.toContain('Loading folders');
+
+    resolveFolders(['Late']);
+    await flush();
+    expect(host.textContent).not.toContain('Late');
   });
 });
