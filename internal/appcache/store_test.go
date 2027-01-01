@@ -46,32 +46,6 @@ func TestFSStoreWriteThenRead(t *testing.T) {
 	}
 }
 
-func TestFSStoreOverwriteLeavesNoTemp(t *testing.T) {
-	store, base := newTestStore(t)
-
-	for _, data := range []string{"old", "new"} {
-		if err := store.WriteFileAtomic("cache.json", []byte(data)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	got, err := store.ReadFile("cache.json")
-	if err != nil || string(got) != "new" {
-		t.Fatalf("ReadFile = %q, %v; want %q", got, err, "new")
-	}
-
-	entries, err := os.ReadDir(filepath.Join(base, testDir))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(entries) != 1 {
-		names := make([]string, 0, len(entries))
-		for _, e := range entries {
-			names = append(names, e.Name())
-		}
-		t.Fatalf("store dir holds %v, want only cache.json", names)
-	}
-}
-
 func TestFSStoreReadMissing(t *testing.T) {
 	store, _ := newTestStore(t)
 

@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const REJECTED = new Set(['UNLICENSED', 'UNKNOWN']);
 
@@ -18,7 +17,7 @@ function declaredLicense(manifest) {
   return '';
 }
 
-export async function checkPackageLicenses(packageDirs) {
+async function checkPackageLicenses(packageDirs) {
   const checked = [];
   const rejected = [];
 
@@ -63,6 +62,4 @@ async function main() {
   console.log(`Production dependency licenses OK (${checked.length} packages).`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
-}
+await main();

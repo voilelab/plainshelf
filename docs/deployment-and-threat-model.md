@@ -205,14 +205,14 @@ limited to the shelves ticked on the settings page. It is turned on only through
 a Wails binding, never an HTTP route, so nothing on the network can switch it
 on; it binds one detected LAN address rather than `0.0.0.0`, and off it opens no
 port. See
-[Share shelves on your local network](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app).
+[Share from the desktop app](guide/sharing-shelves.md#share-from-the-desktop-app).
 
 The Android app's **Share on local network** opens it the same way for ticked
 local shelves, through a Capacitor plugin rather than an HTTP route. It runs only
 while a foreground service shows a notification, binds the phone's Wi-Fi IPv4
 address, and closes itself after 30 minutes without a request the token admitted
 or when that network changes. See
-[Share local shelves on the local network](android-app.md#share-local-shelves-on-the-local-network).
+[Share from an Android phone](guide/sharing-shelves.md#share-from-an-android-phone).
 
 Why the desktop share works this way, and the alternatives it rejected, are in
 the [desktop LAN sharing decision record](development/design/desktop-lan-sharing.md).
@@ -305,11 +305,12 @@ The rule is not "every POST." It is:
 | `/health` and anything outside `/api/` | No |
 | Reads of the shelf (`GET`) | Only with `protect_read: true` |
 | Refreshing the book list (`POST .../scans`) | Only with `protect_read: true` |
+| Downloading a book from a virtual shelf for offline reading (`PUT` or `DELETE …/download`) | Always; read-only mode allows it, because it writes only this installation's [offline copies](concepts/shelf-sources.md#offline-copies) |
 | Every other write | Always |
 | `/api/logs` | Always, whatever `protect_read` says |
 | `/api/server-access` | Always, whatever `protect_read` says |
 
-Two of those rows are deliberate exceptions rather than oversights.
+The exceptions are deliberate.
 
 **Refreshing the book list is a read.** It walks the shelf and rebuilds the
 server's cache; it changes nothing on disk, and its reply is two counts. So
@@ -336,7 +337,9 @@ button by hand. See [Rescanning on demand](concepts/shelf-cache-and-io.md#rescan
 the shelf's structure, together with access times and remote addresses. Turning
 `protect_read` off to let the household read books says nothing about publishing
 that, so the logs stay behind the token either way. It is not a setting, for the
-same reason a safe default is not a choice worth offering.
+same reason a safe default is not a choice worth offering. A browser reading them
+must also come from an allowed origin. Only `mode: none` opens them, along with
+everything else.
 
 **`/api/server-access` is the same kind of information.** It returns the config
 file path, the listen address, the server's private LAN addresses and the
@@ -348,7 +351,7 @@ shelf content, and it never includes the token.
 Reading a book never makes PlainShelf contact a website, whatever the text links
 to. The server fetches an address found in a book in one case only: you press
 **Download** under [External
-images](library-and-reader.md#keeping-external-images-with-a-book) in the source
+images](guide/library.md#keeping-external-images-with-a-book) in the source
 editor. The page cannot fetch the images itself, because its content security
 policy limits it to its own server.
 

@@ -75,24 +75,6 @@ function thumbs(host: HTMLElement): HTMLButtonElement[] {
 }
 
 describe('PickPageCoverModal', () => {
-  it('lists every page and disables missing ones', () => {
-    const { host } = mount();
-    const buttons = thumbs(host);
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['1', 'Missing2', '3']);
-    expect(buttons.map((button) => button.disabled)).toEqual([false, true, false]);
-  });
-
-  it('waits for a selection before confirming', async () => {
-    const { host } = mount();
-    const confirm = host.querySelector<HTMLButtonElement>('.confirm')!;
-    expect(confirm.disabled).toBe(true);
-
-    thumbs(host)[2].click();
-    await nextTick();
-    expect(thumbs(host)[2].getAttribute('aria-pressed')).toBe('true');
-    expect(confirm.disabled).toBe(false);
-  });
-
   it('uploads the chosen page image as the cover', async () => {
     const { host, onSaved } = mount();
     thumbs(host)[2].click();

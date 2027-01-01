@@ -403,6 +403,18 @@ whole without a version check, so when two clients save the same one, the later
 save replaces the earlier one. See [Concurrent change
 handling](../known-issue.md#concurrent-change-handling).
 
+### How an EPUB import uses the lock
+
+An EPUB is parsed and converted **before** the shelf lock is taken. Only the write
+step holds the exclusive lock, so converting a large EPUB does not block readers
+for the length of the conversion.
+
+![Swimlane diagram of the EPUB import pipeline: a client uploads an archive, the
+server reads the import strategy, internal/epub parses and renders it to Markdown
+or plain text, and only the final write step runs under the exclusive shelf lock,
+producing a book package that holds the converted text and keeps the original
+archive.](../assets/plainshelf-epub-import.svg)
+
 ---
 
 ## Importing a large book
@@ -424,22 +436,11 @@ Saving a source's text uses `TMPDIR` too: the whole text, up to 100 MiB, is
 received there before it is written to the shelf, so a slow upload does not hold
 up other work on the shelf.
 
-Measured on 2026-12-01 with generated CBZ files of 1.29 MiB JPEG pages, a local
-server and a loopback upload:
-
-| Archive | Pages | Import time | Server peak RSS | Peak temporary and shelf disk |
-|---:|---:|---:|---:|---:|
-| 31 MiB | 24 | 0.2 s | 22 MiB | 32 MiB |
-| 95 MiB | 74 | 0.5 s | 22 MiB | 236 MiB |
-| 310 MiB | 240 | 2.8 s | 26 MiB | 845 MiB |
-
-The 310 MiB row was measured on a build whose upload cap was raised for the
-test. A CBZ, PDF, FB2 or
-[only kept](../getting-started.md#files-that-are-only-kept) upload may now be up to 512 MiB, and a TXT, Markdown or EPUB file up
-to 100 MiB; anything larger is refused with `413`
-([limits](../cbz-import.md#limits)). At 512 MiB, plan for about 1 GiB free in
-`TMPDIR`. Before the upload was spooled at 1 MiB, the server held the first
-32 MiB in memory and peaked near 206 MiB for every upload over that size.
+A CBZ, PDF, FB2 or
+[only kept](../importing/index.md#files-that-are-only-kept) upload may be up to
+512 MiB, and a TXT, Markdown or EPUB file up to 100 MiB; anything larger is
+refused with `413` ([limits](../importing/cbz.md#limits)). At 512 MiB, plan for
+about 1 GiB free in `TMPDIR`.
 
 The upload is bounded by `read_timeout` in
 [`server_conf`](../reference/configuration.md#server_conf), which covers the
@@ -467,20 +468,9 @@ the lock file, the scan cache, and the exported book cache are all written under
 `app/`.
 
 `read_only` turns every one of those off, so the shelf is taken exactly as it is
-found:
-
-```yaml
-app_conf:
-  shelves:
-    - id: archive_shelf
-      name: Archive (read-only)
-      lib_root: /mnt/backup/plainshelf-shelf
-      read_only: true
-```
-
-Use it for a shelf this PlainShelf instance cannot or must not write to — a
-read-only mount or snapshot, a restored backup image, a share exported
-read-only.
+found. How to set it, for one shelf or for the whole server, and what the app then
+hides is in [Open a shelf
+read-only](../configuring-local-shelf.md#open-a-shelf-read-only).
 
 What changes:
 
@@ -502,19 +492,6 @@ What that costs:
   written, so a read-only shelf cannot get cheaper across restarts the way a
   writable one does. On a large or high-latency shelf, that is the cost of the
   guarantee.
-- **The refusal does not depend on the interface.** The app withdraws the
-  controls that would write and shows a read-only banner (see [Open a shelf
-  read-only](../configuring-local-shelf.md#open-a-shelf-read-only) for which
-  ones), but the write endpoints stay routed and answer 409 either way, so a
-  client that asks anyway is refused rather than obeyed.
-
-`read_only` is per shelf, so one server can serve a writable shelf and an
-archived one side by side. On the desktop app it is the **Read-only shelf**
-toggle in **Settings → Shelves**, which closes and reopens that one shelf so the
-change applies immediately.
-
-`app_conf.read_only` puts the whole server in that mode instead: every write
-request is refused, and every shelf, including one added after startup, is
-opened exactly as if it carried `read_only: true`, so nothing in the table above
-is written for any of them. Rescanning stays allowed, because a rescan only
-walks the shelf and rebuilds the in-memory cache.
+- **The refusal does not depend on the interface.** The app hides the controls that
+  would write, but the write endpoints stay routed and answer 409 either way, so a
+  client that asks anyway is refused.

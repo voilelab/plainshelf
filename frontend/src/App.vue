@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import { computed, onErrorCaptured, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { isMockApiMode } from '@/api/client';
+import { USE_MOCK_API } from '@/api/client';
 import ErrorIncidentNotice from '@/components/ErrorIncidentNotice.vue';
 import LanExposureNotice from '@/components/LanExposureNotice.vue';
 import SecurityWarningBanner from '@/components/SecurityWarningBanner.vue';
@@ -33,7 +33,7 @@ import { useI18n } from './i18n';
 const { t } = useI18n();
 const route = useRoute();
 const { dismissIncident } = useErrorIncident();
-const showMockModeBadge = computed(() => isMockApiMode());
+const showMockModeBadge = computed(() => USE_MOCK_API);
 
 const renderError = ref('');
 

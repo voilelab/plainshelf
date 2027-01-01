@@ -1,10 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { BookshelfReader } from './bookshelfProvider';
-
 const { getLocalReadingProgress, saveLocalReadingProgress } = vi.hoisted(() => ({
   getLocalReadingProgress: vi.fn(),
   saveLocalReadingProgress: vi.fn()
+}));
+
+const folderApi = vi.hoisted(() => ({
+  createFolder: vi.fn(),
+  renameFolder: vi.fn(),
+  moveFolder: vi.fn(),
+  deleteFolder: vi.fn(),
+  setFolderIcon: vi.fn(),
+  setFolderSortKey: vi.fn()
+}));
+
+vi.mock('@/api/folders', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/folders')>()),
+  ...folderApi
 }));
 
 vi.mock('@/storage/readingProgress', () => ({
@@ -33,10 +45,22 @@ describe('ServerBookshelfProvider reading progress', () => {
   });
 });
 
-describe('ServerBookshelfProvider shelf fallback', () => {
-  it('does not offer a persisted shelf to fall back to', () => {
-    const provider: BookshelfReader = new ServerBookshelfProvider();
+describe('ServerBookshelfProvider folder writes', () => {
+  const provider = new ServerBookshelfProvider();
 
-    expect(provider.getPersistedShelfID).toBeUndefined();
+  it.each([
+    ['createFolder', () => provider.createFolder('a/b'), ['a/b']],
+    ['renameFolder', () => provider.renameFolder('a', 'b', { confirm: true }), ['a', 'b', { confirm: true }]],
+    ['moveFolder', () => provider.moveFolder('a', '/', { confirm: true }), ['a', '/', { confirm: true }]],
+    ['deleteFolder', () => provider.deleteFolder('a'), ['a']],
+    ['setFolderIcon', () => provider.setFolderIcon('a', 'star', 'v1'), ['a', 'star', 'v1']],
+    ['setFolderSortKey', () => provider.setFolderSortKey('a', 1024, 'v1', 'main'), ['a', 1024, 'v1', 'main']]
+  ] as const)('%s passes its arguments on and surfaces the API error', async (name, write, args) => {
+    const failure = new Error('refused');
+    folderApi[name].mockReset().mockResolvedValueOnce(undefined).mockRejectedValueOnce(failure);
+
+    await write();
+    expect(folderApi[name]).toHaveBeenCalledExactlyOnceWith(...args);
+    await expect(write()).rejects.toBe(failure);
   });
 });

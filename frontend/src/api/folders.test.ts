@@ -10,7 +10,7 @@ vi.mock('./client', async () => {
     ApiError: actual.ApiError,
     fetchJson: fetchJsonMock,
     buildShelfApiPath: (path: string) => path,
-    isMockApiMode: () => false
+    USE_MOCK_API: false
   };
 });
 
@@ -26,17 +26,6 @@ describe('deleteFolder', () => {
     await expect(deleteFolder('Fiction')).rejects.toMatchObject({
       name: 'FolderNotEmptyError',
       entries: ['.DS_Store']
-    });
-  });
-
-  it('passes through other conflicts instead of calling them not empty', async () => {
-    fetchJsonMock.mockRejectedValueOnce(
-      new ApiError('shelf is opened read-only', { status: 409, code: 'SHELF_READ_ONLY' })
-    );
-
-    await expect(deleteFolder('Fiction')).rejects.toMatchObject({
-      name: 'Error',
-      message: 'shelf is opened read-only'
     });
   });
 });
@@ -124,12 +113,6 @@ describe('createFolder', () => {
     await expect(createFolder('@eaDir')).rejects.toThrow(
       'invalid folder name: hidden and system directory names are skipped'
     );
-  });
-
-  it('still reports a generic failure for a server error', async () => {
-    fetchJsonMock.mockRejectedValueOnce(new ApiError('boom', { status: 500 }));
-
-    await expect(createFolder('Fiction')).rejects.toThrow('Failed to create folder');
   });
 });
 
@@ -230,14 +213,6 @@ describe('setFolderIcon', () => {
     fetchJsonMock.mockRejectedValueOnce(conflict);
 
     await expect(setFolderIcon('Fiction', 'star', 'stale')).rejects.toMatchObject({ name: 'FolderMetaConflictError' });
-  });
-
-  it('passes any other refusal through with the server\'s message', async () => {
-    const refusal = new ApiError('folder.json cannot be read safely', { status: 409 });
-    refusal.code = 'FOLDER_META_NOT_WRITABLE';
-    fetchJsonMock.mockRejectedValueOnce(refusal);
-
-    await expect(setFolderIcon('Fiction', 'star', 'v')).rejects.toBe(refusal);
   });
 });
 

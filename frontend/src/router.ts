@@ -4,6 +4,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     shelfOptional?: boolean;
     shelfBackdrop?: boolean;
+    followsAppTheme?: boolean;
     backTo?: { path: string; query?: Record<string, string> };
   }
 }
@@ -202,7 +203,8 @@ const router = createRouter({
           path: '',
           name: 'book-sources-edit',
           component: EditBookSourcesPage,
-          props: true
+          props: true,
+          meta: { followsAppTheme: true }
         }
       ]
     },

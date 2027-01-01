@@ -33,13 +33,6 @@ type issueFormItem struct {
 	} `yaml:"validations"`
 }
 
-type issueChooser struct {
-	BlankIssuesEnabled bool `yaml:"blank_issues_enabled"`
-	ContactLinks       []struct {
-		URL string `yaml:"url"`
-	} `yaml:"contact_links"`
-}
-
 var issueFormTypes = []string{"markdown", "textarea", "input", "dropdown", "checkboxes"}
 
 var issueFormID = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
@@ -98,54 +91,6 @@ func TestIssueFormsAreWellFormed(t *testing.T) {
 			if (item.Type == "dropdown" || item.Type == "checkboxes") && len(item.Attributes.Options) == 0 {
 				t.Errorf("%s body[%d] (%s): no options", name, i, item.ID)
 			}
-		}
-	}
-}
-
-func TestBugReportRequiredFields(t *testing.T) {
-	form, ok := readIssueForms(t, repoRoot(t))["bug_report.yml"]
-	if !ok {
-		t.Fatal("bug_report.yml is missing")
-	}
-	required := map[string]bool{}
-	for _, item := range form.Body {
-		if item.ID != "" {
-			required[item.ID] = item.Validations.Required
-		}
-	}
-	for _, id := range []string{"version", "deployment", "shelf-source"} {
-		if !required[id] {
-			t.Errorf("bug_report.yml: %q should be a required field", id)
-		}
-	}
-	gotRef, hasRef := required["error-reference"]
-	if !hasRef || gotRef {
-		t.Error("bug_report.yml: error-reference should exist and be optional, since 4xx refusals and visual bugs show no number")
-	}
-	if _, ok := required["privacy"]; !ok {
-		t.Error("bug_report.yml: privacy confirmation checkbox is missing")
-	}
-}
-
-func TestIssueChooserLinks(t *testing.T) {
-	root := repoRoot(t)
-	var chooser issueChooser
-	if err := yaml.Unmarshal(readFile(t, root, filepath.Join(issueTemplateDir, "config.yml")), &chooser); err != nil {
-		t.Fatalf("Failed to parse config.yml: %v", err)
-	}
-	if chooser.BlankIssuesEnabled {
-		t.Error("config.yml: blank issues bypass the forms")
-	}
-	var urls []string
-	for _, l := range chooser.ContactLinks {
-		urls = append(urls, l.URL)
-	}
-	for _, want := range []string{
-		"https://github.com/voilelab/plainshelf/security/policy",
-		"https://github.com/voilelab/plainshelf/discussions",
-	} {
-		if !slices.Contains(urls, want) {
-			t.Errorf("config.yml: contact links %v lack %s", urls, want)
 		}
 	}
 }

@@ -22,7 +22,7 @@
       </div>
     </ContextMenuTrigger>
     <ContextMenuPortal>
-      <ContextMenuContent class="reka-menu">
+      <ContextMenuContent class="reka-menu" :collision-padding="SAFE_AREA_PADDING">
         <ContextMenuItem class="reka-menu-item" @select="emit('create-folder')">
           {{ t('layout.createFolder.add') }}
         </ContextMenuItem>
@@ -44,6 +44,7 @@ import SidebarNavIcon from '@/components/SidebarNavIcon.vue';
 import { useBookStore } from '@/composables/useBookStore';
 import { useI18n } from '@/i18n';
 import { FOLDER_DRAG_MIME, isDragLeavingElement, readDraggedBookIDs } from '@/utils/sidebarDrop';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const props = defineProps<{
   active: boolean;

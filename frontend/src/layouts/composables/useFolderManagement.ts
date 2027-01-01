@@ -1,15 +1,7 @@
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  createFolder,
-  deleteFolder,
-  FolderTransferConflictError,
-  moveFolder,
-  NsfwRevealConfirmationError,
-  renameFolder,
-  setFolderIcon
-} from '@/api/folders';
+import { FolderTransferConflictError, NsfwRevealConfirmationError } from '@/api/folders';
 import { FolderMetaConflictError, FolderNotEmptyError } from '@/api/folderErrors';
 import { useBookStore } from '@/composables/useBookStore';
 import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
@@ -27,7 +19,8 @@ import {
   normalizeFolderPath
 } from '@/utils/folders';
 import { useI18n } from '@/i18n';
-import { folderRouteKeepingSearch } from '@/utils/folderRoute';
+import { planFolderOrder, type FolderOrderRequest } from '@/utils/folderOrder';
+import { folderRouteKeepingSearch } from '@/composables/folderRoute';
 import { splitListedEntries } from '@/utils/listedEntries';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
 import type { Book } from '@/types/book';
@@ -89,7 +82,14 @@ export function useFolderManagement() {
   const router = useRouter();
   const { t } = useI18n();
   const { books, fetchBooks } = useBookStore();
-  const { folders, folderMeta, fetchFolders, fetchFolderMeta } = useFolderStore();
+  const {
+    folders,
+    folderMeta,
+    folderMetaError,
+    error: folderLoadError,
+    fetchFolders,
+    fetchFolderMeta
+  } = useFolderStore();
   const { writesEnabled, writeDisabledMessageKey, outgoingCopyEnabled } = useWriteAccess();
   const readOnly = computed(() => !writesEnabled.value);
   const batchOperations = useBookBatchOperations();
@@ -111,6 +111,8 @@ export function useFolderManagement() {
   const pendingIconFolderPath = ref('');
   const savingFolderIcon = ref(false);
   const folderIconError = ref('');
+  const savingFolderOrder = ref(false);
+  const folderOrderError = ref('');
 
   const pendingNsfwReveal = ref<{ hiddenBooks: number; retry: () => Promise<void> } | null>(null);
 
@@ -160,6 +162,7 @@ export function useFolderManagement() {
     folderOperationError.value = '';
     moveBookError.value = '';
     createFolderError.value = '';
+    folderOrderError.value = '';
   }
 
   function normalizeFolderSelectionPath(path: string): string | undefined {
@@ -222,11 +225,11 @@ export function useFolderManagement() {
     createFolderError.value = '';
 
     try {
-      await createFolder(normalized);
+      await bookshelfWriter().createFolder(normalized);
 
       if (payload.icon) {
         try {
-          await setFolderIcon(normalized, payload.icon, '');
+          await bookshelfWriter().setFolderIcon(normalized, payload.icon, '');
         } catch (err) {
           const message = err instanceof Error ? err.message : t('layout.folderIcon.failed');
           folderOperationError.value = t('layout.createFolder.iconFailed', { message });
@@ -324,7 +327,7 @@ export function useFolderManagement() {
     folderOperationError.value = '';
 
     try {
-      await renameFolder(path, nextName, { confirm: confirmReveal });
+      await bookshelfWriter().renameFolder(path, nextName, { confirm: confirmReveal });
       await Promise.all([fetchFolders(), fetchBooks()]);
 
       const destination = renamedFolderDestination(currentFolder.value, path, nextName);
@@ -362,7 +365,7 @@ export function useFolderManagement() {
     const shelfID = getActiveShelfID();
 
     try {
-      await moveFolder(payload.folderPath, payload.targetFolder, { confirm: confirmReveal });
+      await bookshelfWriter().moveFolder(payload.folderPath, payload.targetFolder, { confirm: confirmReveal });
       await Promise.all([fetchFolders(), fetchBooks()]);
 
       const destination = movedFolderDestination(currentFolder.value, payload.folderPath, payload.targetFolder);
@@ -407,6 +410,36 @@ export function useFolderManagement() {
         }
       }
     });
+  }
+
+  async function onReorderFolder({ siblings, source, target, placement }: FolderOrderRequest): Promise<void> {
+    if (readOnly.value || savingFolderOrder.value) {
+      return;
+    }
+    const shelfID = getActiveShelfID();
+    const plan = planFolderOrder(siblings, source, target, folderMeta.value, placement);
+    if (plan.length === 0) {
+      return;
+    }
+
+    savingFolderOrder.value = true;
+    folderOrderError.value = '';
+    try {
+      for (const change of plan) {
+        if (readOnly.value || shelfID !== getActiveShelfID()) {
+          throw new Error('Shelf changed');
+        }
+        await bookshelfWriter().setFolderSortKey(change.path, change.key, change.version, shelfID);
+      }
+    } catch {
+      folderOrderError.value = t('layout.folderOrder.failed');
+    } finally {
+      await fetchFolders();
+      if (folderLoadError.value || folderMetaError.value) {
+        folderOrderError.value = t('layout.folderOrder.reloadFailed');
+      }
+      savingFolderOrder.value = false;
+    }
   }
 
   async function onOpenFolder(path: string): Promise<void> {
@@ -559,7 +592,7 @@ export function useFolderManagement() {
     savingFolderIcon.value = true;
     folderIconError.value = '';
     try {
-      await setFolderIcon(path, payload.icon, folderMeta.value[path]?.version ?? '');
+      await bookshelfWriter().setFolderIcon(path, payload.icon, folderMeta.value[path]?.version ?? '');
       await fetchFolderMeta();
       pendingIconFolderPath.value = '';
     } catch (err) {
@@ -621,7 +654,7 @@ export function useFolderManagement() {
     };
 
     try {
-      await deleteFolder(path);
+      await bookshelfWriter().deleteFolder(path);
       await Promise.all([fetchFolders(), fetchBooks()]);
 
       if (currentFolder.value === path) {
@@ -683,6 +716,9 @@ export function useFolderManagement() {
     cancelNsfwReveal,
     confirmNsfwReveal,
     onMoveFolder,
+    savingFolderOrder,
+    folderOrderError,
+    onReorderFolder,
     onOpenFolder,
     canTransferFolder,
     transferFolderTarget,

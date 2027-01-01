@@ -16,7 +16,7 @@
         <Icon class="sidebar-shelf-chevron" name="chevron-down" />
       </SelectTrigger>
       <SelectPortal>
-        <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+        <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
           <SelectViewport>
             <SelectItem v-for="item in picker.items.value" :key="item.id" class="reka-menu-item" :value="item.id">
               <SelectItemText>{{ item.name }}</SelectItemText>
@@ -54,6 +54,7 @@ import Icon from '@/components/Icon.vue';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useI18n } from '@/i18n';
 import type { ShelfPicker } from '@/types/shelfPicker';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const props = defineProps<{ picker: ShelfPicker }>();
 

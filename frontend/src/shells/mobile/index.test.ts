@@ -21,33 +21,33 @@ vi.mock('./externalOpen', () => ({ removeStaleOpenedCopies: h.removeStaleOpenedC
 
 vi.mock('@/api/shelves', () => ({ listServerShelves: h.listServerShelves }));
 vi.mock('@/api/client', () => ({ setApiTransport: h.setApiTransport }));
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   initMobileConfig: vi.fn(),
   getActiveShelfEntry: () => h.entry,
   getActiveShelfEntryToken: () => h.token,
   isShelfEntryConfigured: (entry: Record<string, unknown> | null) =>
     entry?.type !== 'pcloud' || Boolean(entry.pcloudHost && entry.pcloudShelfRoot)
 }));
-vi.mock('@/providers/embeddedPCloud', () => ({
+vi.mock('@/providers/mobile/embeddedPCloud', () => ({
   EMBEDDED_PCLOUD_SHELF_ID: 'pcloud',
   EmbeddedPCloudReader: class EmbeddedPCloudReader {},
   embeddedPCloudFetch: 'embeddedPCloudFetch',
   openEmbeddedPCloudShelf: h.openShelf
 }));
-vi.mock('@/providers/localShelf', () => ({ localShelfFetch: 'localShelfFetch' }));
+vi.mock('@/providers/mobile/localShelf', () => ({ localShelfFetch: 'localShelfFetch' }));
 vi.mock('@/providers/serverBookshelfProvider', () => ({ ServerBookshelfProvider: class ServerBookshelfProvider {} }));
-vi.mock('@/providers/mobileBookshelfProvider', () => ({
+vi.mock('@/providers/mobile/mobileBookshelfProvider', () => ({
   MobileBookshelfProvider: class {
     constructor(remote: unknown) {
       h.mobileProvider(remote);
     }
   }
 }));
-vi.mock('@/providers/filesystemMobileBookCache', () => ({ FilesystemMobileBookCache: class {} }));
-vi.mock('@/providers/filesystemMobileCoverCache', () => ({ FilesystemMobileCoverCache: class {} }));
-vi.mock('@/providers/movedReadingData', () => ({ settleMovedReadingData: h.settle }));
-vi.mock('@/providers/progressFiles', () => ({ settleProgressFiles: h.settleFiles }));
-vi.mock('@/providers/shell', () => ({ registerShell: h.registerShell }));
+vi.mock('@/providers/mobile/filesystemMobileBookCache', () => ({ FilesystemMobileBookCache: class {} }));
+vi.mock('@/providers/mobile/filesystemMobileCoverCache', () => ({ FilesystemMobileCoverCache: class {} }));
+vi.mock('@/providers/mobile/movedReadingData', () => ({ settleMovedReadingData: h.settle }));
+vi.mock('@/providers/mobile/progressFiles', () => ({ settleProgressFiles: h.settleFiles }));
+vi.mock('@/platform/shell', () => ({ registerShell: h.registerShell }));
 vi.mock('./deviceDocumentStorage', () => ({ createMobileDeviceDocumentStorage: vi.fn() }));
 vi.mock('./systemBars', () => ({ installSystemBars: h.installSystemBars }));
 vi.mock('./backButton', () => ({ installBackButton: vi.fn() }));

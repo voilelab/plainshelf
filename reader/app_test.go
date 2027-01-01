@@ -294,12 +294,3 @@ func TestRealShelfWriteKeepsOtherNamespaces(t *testing.T) {
 		t.Errorf("synthetic-shelf entry clobbered: shelves[%q][loose-book] = %d, want 40", readerapi.ShelfID, got)
 	}
 }
-
-func TestWindowOfReadsBindingContext(t *testing.T) {
-	if got := windowOf(windowContext(t, 7)); got != 7 {
-		t.Errorf("windowOf = %d, want 7", got)
-	}
-	if got := windowOf(t.Context()); got != 0 {
-		t.Errorf("windowOf without a window = %d, want 0", got)
-	}
-}

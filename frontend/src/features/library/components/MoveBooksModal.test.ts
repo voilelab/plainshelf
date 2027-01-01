@@ -23,6 +23,7 @@ vi.mock('@/composables/useFolderStore', () => ({ useFolderStore: () => ({ fetchF
 
 import MoveBooksModal from './MoveBooksModal.vue';
 import { setLocale } from '@/i18n';
+import { getBookshelfProvider } from '@/providers';
 
 const apps: App[] = [];
 const flush = async () => { await Promise.resolve(); await nextTick(); await nextTick(); };
@@ -65,6 +66,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   apps.splice(0).forEach((app) => app.unmount());
   document.body.innerHTML = '';
 });
@@ -128,18 +130,17 @@ describe('MoveBooksModal new folder', () => {
     expect(host.querySelector<HTMLSelectElement>('select')!.value).toBe('');
   });
 
-  it('closes the create form with the × button without creating', async () => {
+  it('refuses to create a folder through a read-only provider', async () => {
+    vi.spyOn(getBookshelfProvider() as { writable: boolean }, 'writable', 'get').mockReturnValue(false);
     const { host } = mountModal();
     await nextTick();
     button(host, 'New folder…').click();
     await nextTick();
     await typeFolderName(host, 'Drafts');
+    button(host, 'Create').click();
+    await flush();
 
-    host.querySelector<HTMLButtonElement>('button[aria-label="Cancel new folder"]')!.click();
-    await nextTick();
-
-    expect(host.querySelector('.move-books-new-folder')).toBeNull();
     expect(mocks.createFolder).not.toHaveBeenCalled();
-    expect([...host.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Cancel')).toHaveLength(1);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('read-only');
   });
 });

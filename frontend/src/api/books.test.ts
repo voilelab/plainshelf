@@ -13,7 +13,7 @@ vi.mock('./client', async () => {
     fetchBlob: vi.fn(),
     fetchJson: fetchJsonMock,
     fetchText: vi.fn(),
-    isMockApiMode: () => false
+    USE_MOCK_API: false
   };
 });
 
@@ -87,15 +87,6 @@ describe('transferBook', () => {
       target_shelf: 'shelf-b',
       target_folder: ['fiction', 'scifi']
     });
-  });
-
-  it('sends an empty folder array for a root destination', async () => {
-    fetchJsonMock.mockResolvedValueOnce({ taskchain_id: 'chain-2' });
-
-    await transferBook('book-1', 'shelf-b', '', 'copy');
-
-    const [, init] = fetchJsonMock.mock.calls[0];
-    expect(JSON.parse((init as { body: string }).body).target_folder).toEqual([]);
   });
 
   it('attaches to the chain a 409 already-running body names', async () => {

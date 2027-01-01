@@ -64,7 +64,7 @@ template default; the identifier changed before `1.0.0-rc1` to match the
 reader's `com.voilelab.plainshelf-reader`. macOS keys permissions to the
 identifier, so after upgrading from one of those releases macOS asks again for
 **Local Network** access the first time you turn on
-[Share on local network](configuring-local-shelf.md#share-shelves-on-your-local-network-desktop-app).
+[Share on local network](guide/sharing-shelves.md#share-from-the-desktop-app).
 Your library, settings, and saved SMB and pCloud passwords are unaffected:
 they are stored under `PlainShelf`, not under the bundle identifier.
 `brew zap --cask plainshelf` removes the caches and preferences of both
@@ -188,6 +188,9 @@ cp config.sample.yaml config.yaml
 ./plainshelf-srv -conf config.yaml
 ```
 
+Relative paths in `config.yaml` are resolved from the directory where the server
+starts; use absolute paths for a service.
+
 The server has no window of its own. Once it is running it prints the address to
 open:
 
@@ -218,43 +221,13 @@ docker pull ghcr.io/voilelab/plainshelf:latest
     `latest` only follows stable releases. Pre-release tags (those containing
     a `-`, e.g. `v1.0.0-rc1`) are published but do **not** update `latest`.
 
-Run the server on <http://localhost:20000> with data persisted in a volume:
-
-```bash
-docker run --rm \
-  --name plainshelf \
-  -p 127.0.0.1:20000:20000 \
-  -v plainshelf-data:/data \
-  ghcr.io/voilelab/plainshelf:latest
-```
-
-!!! warning "Keep it local"
-    The default container config protects writes with `local_token`, which is a
-    CSRF boundary and not a login: anything that can reach the port can read the
-    token out of the served page. Publish the port on the loopback address
-    (`127.0.0.1`) only, and do not expose `0.0.0.0:20000` to an untrusted
-    network without a real boundary (reverse proxy auth or a VPN edge) in front
-    of the container. See [Deployment and threat
-    model](deployment-and-threat-model.md). Reaching the UI through any other
-    origin (another host port, a NAS LAN IP, a custom domain) needs that exact
-    origin in `app_conf.security.allowed_origins` too, or the Origin check
-    rejects writes; the [Docker](development/docker.md) page has both settings.
-
-!!! tip "Stop timeout on a network shelf"
-    `docker stop` and Compose wait 10 seconds before killing the container. A
-    killed server loses its unsaved shelf caches and rescans on the next start,
-    which is slow over SMB. With a network shelf, allow more time:
-    `docker stop -t 30 plainshelf`, or `stop_grace_period: 30s` in Compose. See
-    [`server_conf`](reference/configuration.md#server_conf) for what shutdown does.
-
-For custom configuration and the bundled defaults, see the
-[Docker](development/docker.md) page.
+To start it, see [Run the container](development/docker.md#run-the-container).
 
 ---
 
 ## Option 4 — Android APK (experimental)
 
-The Android client is experimental; see [Android app](android-app.md) for what
+The Android client is experimental; see [Android app](guide/android-app.md) for what
 it does. It needs **Android 7.0 or later on a 64-bit ARM (`arm64-v8a`)
 device**, which covers current phones. x86_64 emulators, most Chromebooks and
 32-bit phones are not supported.

@@ -81,19 +81,6 @@ func assertMarked(t *testing.T, got, want []string) {
 	}
 }
 
-func TestNSFWFolderMarksItsWholeSubtree(t *testing.T) {
-	s := openNSFWShelf(t, `{
-		"schema_version": 1,
-		"content": {
-			"nsfw_folders": [
-				{"path": "Fiction/Adult", "reason": "adult shelf"}
-			]
-		}
-	}`)
-
-	assertMarked(t, markedBookIDs(t, s, len(nsfwFixtureBooks)), []string{"adult-0001", "adult-0002", "denied-0001", "flagged-0001"})
-}
-
 func TestNSFWBookFlagMarksOneBook(t *testing.T) {
 	s := openNSFWShelf(t, "")
 

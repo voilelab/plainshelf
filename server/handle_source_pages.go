@@ -17,8 +17,6 @@ import (
 
 const maxPagePixels = 100_000_000
 
-const maxPageListRequestSize = 2 << 20
-
 var pageImageExts = map[string]string{
 	"jpeg": ".jpg",
 	"png":  ".png",
@@ -41,7 +39,6 @@ func (h *sourceHandlers) replacePages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxPageListRequestSize)
 	var request replacePagesRequest
 	if !decodeStrictJSON(w, r, &request) {
 		return
@@ -111,7 +108,6 @@ func (h *sourceHandlers) setPageDirection(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxPageListRequestSize)
 	var request pageDirectionRequest
 	if !decodeStrictJSON(w, r, &request) {
 		return

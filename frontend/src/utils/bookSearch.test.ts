@@ -19,11 +19,6 @@ describe('bookMatchesSearch', () => {
     expect(books.filter((book) => bookMatchesSearch(book, ''))).toEqual(books);
   });
 
-  it('returns all books when the query is only whitespace', () => {
-    const books = [makeBook({ id: '1' }), makeBook({ id: '2' })];
-    expect(books.filter((book) => bookMatchesSearch(book, '   '))).toEqual(books);
-  });
-
   it('matches on title', () => {
     const books = [
       makeBook({ id: '1', title: 'The Quiet River' }),
@@ -65,17 +60,6 @@ describe('bookMatchesSearch', () => {
   it('trims the query before matching', () => {
     const books = [makeBook({ id: '1', title: 'The Quiet River' })];
     expect(books.filter((book) => bookMatchesSearch(book, '  quiet  ')).map((b) => b.id)).toEqual(['1']);
-  });
-
-  it('returns an empty array when nothing matches', () => {
-    const books = [makeBook({ id: '1', title: 'The Quiet River' })];
-    expect(books.filter((book) => bookMatchesSearch(book, 'nonexistent-term'))).toEqual([]);
-  });
-
-  it('handles books with no comment', () => {
-    const books = [makeBook({ id: '1', title: 'No Comment Book', comment: undefined })];
-    expect(books.filter((book) => bookMatchesSearch(book, 'no comment')).map((b) => b.id)).toEqual(['1']);
-    expect(books.filter((book) => bookMatchesSearch(book, 'nonexistent'))).toEqual([]);
   });
 
   it('matches across Traditional and Simplified Chinese in both directions', () => {

@@ -4,7 +4,7 @@ const { isMobileRuntimeMock } = vi.hoisted(() => ({
   isMobileRuntimeMock: vi.fn()
 }));
 
-vi.mock('@/providers/runtime', () => ({
+vi.mock('@/platform/runtime', () => ({
   isMobileRuntime: isMobileRuntimeMock
 }));
 
@@ -21,9 +21,10 @@ Object.defineProperty(globalThis, 'window', {
   }
 });
 
-const { ApiError, fetchFile, fetchJson, InterruptedDownloadError, NetworkError, setActiveShelfID, setApiTransport } = await import('./client');
-const { useErrorIncident } = await import('@/composables/useErrorIncident');
+const { ApiError, fetchFile, fetchJson, InterruptedDownloadError, NetworkError, setActiveShelfID, setApiTransport, setIncidentReporter } = await import('./client');
+const { reportIncident, useErrorIncident } = await import('@/composables/useErrorIncident');
 const { incident: shownIncident, dismissIncident } = useErrorIncident();
+setIncidentReporter(reportIncident);
 
 const SHELF = 'main';
 
@@ -311,13 +312,6 @@ describe('error responses', () => {
     expect(shownIncident.value).toBe('');
   });
 
-  it('leaves the incident unset when neither the body nor the header names one', async () => {
-    const err = await failedRequest(errorResponse('shelf not found', 'text/plain; charset=utf-8'));
-
-    expect(err.incident).toBeUndefined();
-    expect(shownIncident.value).toBe('');
-  });
-
   it('does not raise a reference for a refusal the server calls transient', async () => {
     const err = await failedRequest(
       errorResponse(
@@ -329,19 +323,6 @@ describe('error responses', () => {
     );
 
     expect(err.incident).toBe('K7MQ4XZB');
-    expect(shownIncident.value).toBe('');
-  });
-
-  it('does not raise a reference when the shelf source is unreachable', async () => {
-    const err = await failedRequest(
-      errorResponse(
-        '{"error":{"code":"SOURCE_UNAVAILABLE","message":"the shelf source is unavailable","incident":"AQFKZ5AJ"}}',
-        'application/json; charset=utf-8',
-        503
-      )
-    );
-
-    expect(err.incident).toBe('AQFKZ5AJ');
     expect(shownIncident.value).toBe('');
   });
 

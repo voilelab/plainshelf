@@ -16,7 +16,7 @@ import {
   fetchBlob,
   fetchJson,
   fetchText,
-  isMockApiMode
+  USE_MOCK_API
 } from './client';
 import { delay } from './mocks/latency';
 import {
@@ -165,7 +165,7 @@ export interface ListBooksOptions {
 }
 
 export async function listBooks(page = 1, pageSize = PAGE_SIZE_DEFAULT, opts?: ListBooksOptions): Promise<PaginatedBooks> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(mockListBooks(page, pageSize));
   }
 
@@ -177,7 +177,7 @@ export async function listBooks(page = 1, pageSize = PAGE_SIZE_DEFAULT, opts?: L
 }
 
 export async function getBook(id: string): Promise<Book> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(mockGetBook(id));
   }
 
@@ -186,7 +186,7 @@ export async function getBook(id: string): Promise<Book> {
 }
 
 export async function getDuplicateBookGroups(): Promise<string[][]> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay([]);
   }
 
@@ -209,7 +209,7 @@ export interface ComicOverlapReport {
 }
 
 export async function getComicOverlaps(): Promise<ComicOverlapReport> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(mockComicOverlaps());
   }
 
@@ -279,7 +279,7 @@ export class FingerprintSweepBusyError extends Error {
 const SIMILAR_COMPARISON_TIMEOUT_MS = 300_000;
 
 export async function getSimilarBookPairs(floor?: number, confirm = false): Promise<SimilarBookPair[]> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay([]);
   }
 
@@ -310,7 +310,7 @@ export async function getSimilarBookPairs(floor?: number, confirm = false): Prom
 }
 
 export async function getFingerprintStatus(): Promise<FingerprintStatus> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay({ total: 0, fingerprinted: 0, missing: 0, algo: { normalize: '', shingle: '', hash: '', k: 0 } });
   }
 
@@ -318,7 +318,7 @@ export async function getFingerprintStatus(): Promise<FingerprintStatus> {
 }
 
 export async function updateBook(id: string, payload: BookUpdateRequest): Promise<Book> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(mockUpdateBook(id, payload));
   }
 
@@ -338,7 +338,7 @@ export async function updateBookFolder(bookId: string, folder: string): Promise<
     .map((segment) => segment.trim())
     .filter((segment) => segment.length > 0);
 
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     await delay(mockUpdateBookFolder(bookId, folder));
     return;
   }
@@ -360,7 +360,7 @@ export async function copyBook(bookId: string, folder: string): Promise<Book> {
     .map((segment) => segment.trim())
     .filter((segment) => segment.length > 0);
 
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(mockCopyBook(bookId, folder));
   }
 
@@ -394,7 +394,7 @@ export async function transferBook(
   targetFolder: string,
   mode: BookTransferMode
 ): Promise<string> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockTransferBook(bookId, targetShelfId, targetFolder, mode);
   }
 
@@ -427,7 +427,7 @@ export async function transferBook(
 }
 
 export async function getBookContent(id: string): Promise<BookContent> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(mockGetBookContent(id));
   }
 
@@ -436,7 +436,7 @@ export async function getBookContent(id: string): Promise<BookContent> {
 }
 
 export async function importBook(payload: BookCreateRequest): Promise<Book> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(mockImportBook(payload));
   }
 
@@ -482,7 +482,7 @@ export async function uploadBookCoverBlob(id: string, blob: Blob): Promise<void>
 }
 
 export async function getBookCover(id: string): Promise<Blob> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return await mockGetBookCover(id);
   }
 
@@ -494,7 +494,7 @@ export async function deleteBookCover(id: string): Promise<void> {
 }
 
 export async function deleteBook(id: string): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     mockDeleteBook(id);
     await delay(undefined);
     return;
@@ -508,7 +508,7 @@ export async function deleteBook(id: string): Promise<void> {
 const TRASH_PARTIAL_HEADER = 'X-PlainShelf-Trash-Partial';
 
 export async function listTrashedBooks(): Promise<TrashedBookListing> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay({ books: mockListTrashedBooks(), complete: true });
   }
 
@@ -536,7 +536,7 @@ export async function listTrashedBooks(): Promise<TrashedBookListing> {
 }
 
 export async function restoreTrashedBook(id: string): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     mockRestoreTrashedBook(id);
     await delay(undefined);
     return;
@@ -548,7 +548,7 @@ export async function restoreTrashedBook(id: string): Promise<void> {
 }
 
 export async function deleteTrashedBook(id: string): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     mockDeleteTrashedBook(id);
     await delay(undefined);
     return;
@@ -564,7 +564,7 @@ interface BackendTaskChainSubmitResponse {
 }
 
 export async function emptyTrash(): Promise<string> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockEmptyTrash();
   }
 
@@ -577,7 +577,7 @@ export async function emptyTrash(): Promise<string> {
 }
 
 export async function refreshContentStats(): Promise<string> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockRefreshContentStats();
   }
 
@@ -590,7 +590,7 @@ export async function refreshContentStats(): Promise<string> {
 }
 
 export async function startFingerprintSources(force = false): Promise<string> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockStartFingerprintSources(force);
   }
 
@@ -617,7 +617,7 @@ export async function startFingerprintSources(force = false): Promise<string> {
 }
 
 export async function startHashComicPages(): Promise<string> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockStartHashComicPages();
   }
 

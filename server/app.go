@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"sync"
 	"time"
 
 	"github.com/voilelab/plainshelf/frontend"
@@ -30,9 +29,6 @@ type App struct {
 
 	bookCacheWriterID string
 
-	virtualScopesMu sync.Mutex
-	virtualScopes   map[string]string
-
 	conf     *AppConf
 	security *Security
 
@@ -40,7 +36,7 @@ type App struct {
 	requestDrain time.Duration
 }
 
-var ErrOfflineScopeInUse = util.NewError("an open virtual shelf still uses this offline scope")
+var ErrOfflineScopeInUse = shelf.ErrOfflineDirInUse
 
 func NewApp(conf *AppConf) (*App, error) {
 	if conf == nil {
@@ -131,7 +127,6 @@ func NewApp(conf *AppConf) (*App, error) {
 		security:     security,
 
 		bookCacheWriterID: writerID,
-		virtualScopes:     map[string]string{},
 		requestDrain:      requestDrainTimeout,
 	}
 
@@ -187,13 +182,7 @@ func (app *App) AddVirtualShelf(conf shelf.ShelfConfWithID, root fsutil.ReadFS, 
 	}
 
 	conf.ReadOnly = true
-	if err := app.shelfManager.AddVirtualShelf(app.resolveShelfConf(conf), root, offlineDir(app.conf.StorePath, scope)); err != nil {
-		return err
-	}
-	app.virtualScopesMu.Lock()
-	app.virtualScopes[conf.ID] = scope
-	app.virtualScopesMu.Unlock()
-	return nil
+	return app.shelfManager.AddVirtualShelf(app.resolveShelfConf(conf), root, offlineDir(app.conf.StorePath, scope))
 }
 
 func (app *App) SetShelfShowNSFW(shelfID string, show bool) {
@@ -213,28 +202,16 @@ func (app *App) RemoveOfflineScope(scope string) error {
 	if scope == "" {
 		return util.NewError("virtual shelf scope cannot be empty")
 	}
-	app.virtualScopesMu.Lock()
-	defer app.virtualScopesMu.Unlock()
-	for _, open := range app.virtualScopes {
-		if open == scope {
-			return util.Errorf("%w", ErrOfflineScopeInUse)
-		}
-	}
-	return os.RemoveAll(offlineDir(app.conf.StorePath, scope))
+	dir := offlineDir(app.conf.StorePath, scope)
+	return app.shelfManager.WithUnusedOfflineDirs(func() error { return os.RemoveAll(dir) }, dir)
 }
 
 func (app *App) MoveOfflineScope(from, to string, owners []string) error {
 	if from == "" || to == "" {
 		return util.NewError("virtual shelf scope cannot be empty")
 	}
-	app.virtualScopesMu.Lock()
-	defer app.virtualScopesMu.Unlock()
-	for _, open := range app.virtualScopes {
-		if open == from || open == to {
-			return util.Errorf("%w", ErrOfflineScopeInUse)
-		}
-	}
-	return shelf.MoveOffline(offlineDir(app.conf.StorePath, from), offlineDir(app.conf.StorePath, to), owners)
+	fromDir, toDir := offlineDir(app.conf.StorePath, from), offlineDir(app.conf.StorePath, to)
+	return app.shelfManager.WithUnusedOfflineDirs(func() error { return shelf.MoveOffline(fromDir, toDir, owners) }, fromDir, toDir)
 }
 
 func (app *App) SettleOfflineMove(scope, owner string) error {
@@ -264,13 +241,7 @@ func (app *App) UpdateShelf(conf shelf.ShelfConfWithID) error {
 }
 
 func (app *App) RemoveShelf(id string) error {
-	if err := app.shelfManager.RemoveShelf(id); err != nil {
-		return err
-	}
-	app.virtualScopesMu.Lock()
-	delete(app.virtualScopes, id)
-	app.virtualScopesMu.Unlock()
-	return nil
+	return app.shelfManager.RemoveShelf(id)
 }
 
 func (app *App) Close() error {
@@ -292,6 +263,7 @@ func (app *App) Close() error {
 func (app *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	app.handlers.serve(mux)
+	routes := withShelfLeases(mux)
 
 	loggerHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
@@ -303,7 +275,7 @@ func (app *App) Handler() http.Handler {
 		if app.rejectReadOnlyWrite(w, r) {
 			return
 		}
-		mux.ServeHTTP(w, r)
+		routes.ServeHTTP(w, r)
 	})
 
 	return app.requests.wrap(compressResponses(app.security.Middleware(loggerHandler)))

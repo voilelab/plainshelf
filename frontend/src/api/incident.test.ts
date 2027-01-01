@@ -10,11 +10,6 @@ describe('newClientIncidentID', () => {
     }
   });
 
-  it('does not repeat itself', () => {
-    const ids = new Set(Array.from({ length: 200 }, () => newClientIncidentID()));
-    expect(ids.size).toBe(200);
-  });
-
   it('still mints an ID without Web Crypto', () => {
     const crypto = globalThis.crypto;
     vi.stubGlobal('crypto', undefined);

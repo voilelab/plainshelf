@@ -112,10 +112,10 @@ import { Capacitor } from '@capacitor/core';
 import { useBackHandler } from '@/composables/useBackHandler';
 import { useI18n } from '@/i18n';
 import MobileLanSharePanel from '@/features/mobile/components/MobileLanSharePanel.vue';
-import { LocalShelf, localShelfErrorKey, localShelfExportFileName } from '@/providers/localShelf';
-import { removeCacheScope } from '@/providers/mobileCacheFs';
-import { moveShelfProgressFiles } from '@/providers/progressFiles';
-import { cacheScopeKeyForEntry } from '@/providers/cacheScope';
+import { LocalShelf, localShelfErrorKey, localShelfExportFileName } from '@/providers/mobile/localShelf';
+import { removeCacheScope } from '@/providers/mobile/mobileCacheFs';
+import { moveShelfProgressFiles } from '@/providers/mobile/progressFiles';
+import { cacheScopeKeyForEntry } from '@/providers/mobile/cacheScope';
 import {
   addShelfEntry,
   deleteShelfEntry,
@@ -129,7 +129,7 @@ import {
   SOURCE_TYPE_LABEL_KEYS,
   upsertShelfEntry,
   type ShelfEntry
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
 
 const { t, locale } = useI18n();

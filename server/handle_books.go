@@ -3,7 +3,6 @@ package server
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -112,12 +111,13 @@ func (h *bookHandlers) folderPath(shelfID, bookID string) (string, error) {
 		return "", util.Errorf("book ID cannot be empty")
 	}
 
-	shelfData, ok := h.shelves.GetShelf(shelfID)
-	if !ok {
-		return "", util.Errorf("shelf with ID %q not found", shelfID)
+	lease, err := h.shelves.Acquire(shelfID)
+	if err != nil {
+		return "", util.Errorf("%w", err)
 	}
+	defer lease.Release()
 
-	book, err := shelfData.GetBook(bookID)
+	book, err := lease.Shelf.GetBook(bookID)
 	if err != nil {
 		return "", util.Errorf("%w", err)
 	}
@@ -169,16 +169,7 @@ func (h *bookHandlers) createBook(w http.ResponseWriter, r *http.Request) {
 		Folder shelf.FolderPath `json:"folder"`
 	}
 
-	bs, err := io.ReadAll(r.Body)
-	if err != nil {
-		h.Error("failed to read request body", "error", err)
-		http.Error(w, "failed to read request body", http.StatusInternalServerError)
-		return
-	}
-
-	err = json.Unmarshal(bs, &req)
-	if err != nil {
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
+	if !decodeStrictJSON(w, r, &req) {
 		return
 	}
 

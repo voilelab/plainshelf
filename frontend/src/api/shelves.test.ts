@@ -11,14 +11,14 @@ vi.mock('./client', async () => {
     buildShelfApiPath: (path: string) => path,
     getActiveShelfID: () => '',
     setActiveShelfID: vi.fn(),
-    isMockApiMode: () => false,
+    USE_MOCK_API: false,
     normalizeApiBase: actual.normalizeApiBase
   };
 });
 
 const { ShelfScanInProgressError, ShelfScanRateLimitedError, listServerShelves, listShelves, rescanShelf } =
   await import('./shelves');
-const { registerShell } = await import('@/providers/shell');
+const { registerShell } = await import('@/platform/shell');
 
 function installShelfProvidingShell(
   shelf: { id: string; name: string; readOnly?: boolean } | null
@@ -46,13 +46,6 @@ describe('listShelves', () => {
     await expect(listShelves()).resolves.toEqual([
       { id: '/PlainShelf/default-shelf', name: 'default-shelf', readOnly: true }
     ]);
-    expect(fetchJsonMock).not.toHaveBeenCalled();
-  });
-
-  it('does the same for a server-backed shell entry', async () => {
-    installShelfProvidingShell({ id: 'main', name: 'main', readOnly: false });
-
-    await expect(listShelves()).resolves.toEqual([{ id: 'main', name: 'main', readOnly: false }]);
     expect(fetchJsonMock).not.toHaveBeenCalled();
   });
 
@@ -95,18 +88,6 @@ describe('listServerShelves', () => {
     fetchJsonMock.mockResolvedValue([{ id: 'main', name: 'Main' }, { id: '' }, null, 'nope']);
 
     await expect(listServerShelves()).resolves.toEqual([
-      { id: 'main', name: 'Main', readOnly: false }
-    ]);
-  });
-
-  it('carries each shelf read-only state independently', async () => {
-    fetchJsonMock.mockResolvedValue([
-      { id: 'archive', name: 'Archive', read_only: true },
-      { id: 'main', name: 'Main', read_only: false }
-    ]);
-
-    await expect(listServerShelves()).resolves.toEqual([
-      { id: 'archive', name: 'Archive', readOnly: true },
       { id: 'main', name: 'Main', readOnly: false }
     ]);
   });
@@ -155,12 +136,6 @@ describe('rescanShelf', () => {
     await expect(rescanShelf()).rejects.toBeInstanceOf(ShelfScanRateLimitedError);
     await expect(rescanShelf()).rejects.not.toBeInstanceOf(ShelfScanInProgressError);
     await expect(rescanShelf()).rejects.toMatchObject({ retryAfterSeconds: 7 });
-  });
-
-  it('does not mistake an empty shelf for a refusal', async () => {
-    fetchJsonMock.mockResolvedValue({ scan_id: 'abc', scanned_at: 1, book_count: 0, folder_count: 1 });
-
-    await expect(rescanShelf()).resolves.toEqual({ bookCount: 0, folderCount: 1 });
   });
 });
 

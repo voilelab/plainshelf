@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DavShelfEntry } from '@/providers/mobileConfig';
+import type { DavShelfEntry } from '@/providers/mobile/mobileConfig';
 import { judgeMove, matchReconnect, planLanShareImport } from './lanShareImport';
 
 const entry: DavShelfEntry = {

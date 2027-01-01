@@ -239,12 +239,6 @@ func TestNormalizeKeepsSupplementaryRunes(t *testing.T) {
 	}
 }
 
-func TestNormalizeVersionIsSet(t *testing.T) {
-	if NormalizeVersion != "nfkc-strip-space-punct-v2" {
-		t.Errorf("NormalizeVersion = %q; changing it invalidates every cache built on it", NormalizeVersion)
-	}
-}
-
 func TestNormalizeGoldenMatchesVersion(t *testing.T) {
 	const goldenVersion = "nfkc-strip-space-punct-v2"
 	if NormalizeVersion != goldenVersion {

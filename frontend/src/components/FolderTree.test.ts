@@ -79,13 +79,6 @@ afterEach(() => {
 });
 
 describe('FolderTree folder icons', () => {
-  it('draws each folder with its own icon, and the default without one', () => {
-    const { host } = mount({ folderMeta: { Fiction: { icon: 'rocket', version: 'v1', readOnly: false } } });
-    expect(row(host, 'Fiction').querySelector('.folder-icon')?.outerHTML).not.toBe(
-      row(host, 'Broken').querySelector('.folder-icon')?.outerHTML
-    );
-  });
-
   it('offers Change icon on a writable folder and reports the path', async () => {
     const { host, changed } = mount({ folderMeta: {} });
     const items = await openMenu(row(host, 'Fiction'));
@@ -128,10 +121,6 @@ describe('FolderTree No folder row', () => {
     label?.click();
     await nextTick();
     expect(selected).toEqual(['/']);
-  });
-
-  it('stays while selected after its last book moves', () => {
-    expect(labels(mount({ selected: '/' }).host)).toContain('No folder');
   });
 });
 

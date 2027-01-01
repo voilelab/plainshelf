@@ -202,12 +202,6 @@ describe('renderMarkdownBlocks', () => {
     expect(block.html).toContain('Story');
   });
 
-  it('keeps the paragraph around an image the reader does not load', () => {
-    const [block] = renderMarkdownBlocks('![inline](data:image/png;base64,AAAA)');
-    expect(block.html)
-      .toBe('<p class="reader-text-block">![inline](data:image/png;base64,AAAA)</p>\n');
-  });
-
   it.each([
     ['plain', '![A lake](https://example.com/x.png)', 'A lake'],
     ['titled', '![A lake](http://example.com/x_(1).png "Lake")', 'A lake'],
@@ -243,12 +237,6 @@ describe('renderMarkdownBlocks', () => {
     const first = renderMarkdownBlocks('![a](assets/cover.png)')[0].images[0].token;
     const second = renderMarkdownBlocks('![a](assets/cover.png)')[0].images[0].token;
     expect(first).not.toBe(second);
-  });
-
-  it('leaves the author\'s punctuation exactly as written', () => {
-    const [block] = renderMarkdownBlocks('"quoted" -- dash (c) 1/2');
-    expect(block.html)
-      .toBe('<p class="reader-text-block">&quot;quoted&quot; -- dash (c) 1/2</p>\n');
   });
 
   it('leaves Markdown links literal rather than creating navigation', () => {

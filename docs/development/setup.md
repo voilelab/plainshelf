@@ -50,6 +50,13 @@ VITE_USE_MOCK_API=true npm --prefix frontend run dev
 
 Vite serves the UI at <http://localhost:5173>.
 
+Mock data is development-only. Put it behind `if (USE_MOCK_API)`, a constant
+from `src/api/client.ts` that is `false` in a production build, so the bundler
+drops the branch and everything only it uses. After a build,
+`npm --prefix frontend run check-mock-content` fails if mock data reached
+`frontend/dist`. A new mock needs a distinctive string in that script's
+`MARKERS` list.
+
 ### Design catalog
 
 Open `/?design-catalog=1` on any running frontend to see the color tokens, font
@@ -63,6 +70,33 @@ component or a state to one, add it to
 `src/features/design-catalog/components/DesignCatalogPanel.vue`. A dialog or
 menu opens in the theme of the column you open it from. Escape dismisses the
 toasts; reload to bring them back.
+
+### Before and after screenshots
+
+A change to what the user sees is compared
+[by screenshot](testing-levels.md#frontend-changes-unit-tests-or-screenshots).
+Run the base commit and your branch side by side on mock data:
+
+```bash
+git worktree add --detach /tmp/plainshelf-before "$(git merge-base origin/main HEAD)"
+npm --prefix /tmp/plainshelf-before/frontend ci
+VITE_USE_MOCK_API=true npm --prefix /tmp/plainshelf-before/frontend run dev -- --port 5181 --strictPort
+# In a second terminal:
+VITE_USE_MOCK_API=true npm --prefix frontend run dev -- --port 5182 --strictPort
+```
+
+Capture the same path on both ports with the same window size. Add
+`?desktop-shell-preview=1` for the desktop shell. The mobile shell
+(`?mobile-shell-preview=1`) has no shelf in mock mode, so add one from a
+[local server](#run-the-local-server) that holds made-up books.
+
+Remove the worktree afterwards with
+`git worktree remove --force /tmp/plainshelf-before`.
+
+To put the images in the pull request, drag them into the description on GitHub,
+or run `gh pr edit <number> --attach ./before.png --attach ./after.png` with `gh`
+2.99.0 or newer. Claude Code cloud sessions can do neither, so they post the
+images in the conversation.
 
 ## Run the local server
 
@@ -104,7 +138,8 @@ build.
 Run the narrowest relevant check while iterating, then run the full check for
 every area changed before opening a pull request.
 
-Continuous integration adds three frontend gates to that list:
+Continuous integration adds four frontend gates to that list:
+`npm --prefix frontend run check-mock-content`,
 `npm --prefix frontend run check-boundaries`,
 `npm --prefix frontend run check-exports`, and
 `npm --prefix frontend run check-licenses`. The export check fails on an `export`
@@ -124,9 +159,6 @@ The Go shelf is the only reader of the book package format, the Android app's
 pCloud shelf included, and `shelf/testdata/conformance/` pins what it reads. A
 change to how a shelf is read belongs in that dataset; the dataset's own README
 explains the contract.
-
-See the [mutation testing pilot results](mutation-testing.md) for the historical
-reader and Markdown measurements.
 
 Dependency vulnerability scanning is CI-only and not in the table either.
 `.github/workflows/vulncheck.yml` runs `govulncheck ./...` in each of the three
@@ -213,7 +245,7 @@ progress and closes only that book; closing the last window quits the reader.
 The Android client is experimental and reuses the Vue frontend through
 Capacitor. It reads from a PlainShelf server, a shelf folder on pCloud, another
 device or WebDAV server, or a local shelf inside the app. See [Android Development](android.md) to build and run it, and
-[Android app](../android-app.md) for its shelf sources and setup.
+[Android app](../guide/android-app.md) for its shelf sources and setup.
 
 ## Docker image
 
@@ -246,6 +278,7 @@ docs/                user and contributor documentation
 
 - Format Go with `gofmt` and keep `go test` green.
 - Validate Vue and TypeScript with the frontend build.
-- Add or update tests when behavior changes.
+- When behavior changes, extend an existing test first; add a new one only when
+  [R3](testing-levels.md#rules) calls for it.
 - Keep user-facing behavior in `docs/`; release notes come from pull request
   titles and labels (see [Releasing](releasing.md#release-notes-labels)).

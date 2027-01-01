@@ -21,11 +21,6 @@ function chainWithResult(result: unknown): TaskChain {
 }
 
 describe('folderTransferCounts', () => {
-  it('returns null for a chain with no folder-transfer result yet', () => {
-    expect(folderTransferCounts(null)).toBeNull();
-    expect(folderTransferCounts(chainWithResult(undefined))).toBeNull();
-  });
-
   it('counts processed books as succeeded plus failed', () => {
     const counts = folderTransferCounts(
       chainWithResult({

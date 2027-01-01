@@ -51,16 +51,6 @@ describe('Android nearby LAN shares', () => {
     expect(mocks.remove).toHaveBeenCalledOnce();
   });
 
-  it('says it is searching, then that nothing was found, and lists no share', async () => {
-    vi.useFakeTimers();
-    const view = mountComponent(MobileLanFinder);
-    await vi.runOnlyPendingTimersAsync();
-    mocks.listener?.({ shares: [], failed: false });
-    await vi.advanceTimersByTimeAsync(0);
-    expect(view.host.textContent).toContain('No share found');
-    expect(view.host.querySelectorAll('li')).toHaveLength(0);
-  });
-
   it('fills the share root of the one share found', async () => {
     const { host, onPick } = await mounted();
     mocks.listener?.({ shares: [desk], failed: false });

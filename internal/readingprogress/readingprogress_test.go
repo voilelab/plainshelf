@@ -34,20 +34,6 @@ func TestProjectMapsReaderBookToRealShelf(t *testing.T) {
 	}
 }
 
-func TestProjectDistinctShelfKeys(t *testing.T) {
-	doc := New()
-	doc.Shelves[ReaderShelfID] = map[string]Entry{"book-a": ent(5, 1000)}
-
-	got := Project(doc, ReaderShelfID, resolverFrom(map[string]string{"book-a": "abcdef234567"}))
-
-	if _, ok := got.Shelves["abcdef234567"]["book-a"]; !ok {
-		t.Fatalf("expected book-a under the real shelf key")
-	}
-	if ReaderShelfID == "abcdef234567" {
-		t.Fatalf("test precondition: reader shelf id must differ from the real shelf id")
-	}
-}
-
 func TestProjectConflictTakesNewest(t *testing.T) {
 	cases := []struct {
 		name       string

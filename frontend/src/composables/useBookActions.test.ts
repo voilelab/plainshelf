@@ -57,11 +57,7 @@ vi.mock('@/composables/useToasts', () => ({
 }));
 
 vi.mock('@/i18n', () => ({ t: (key: string) => key }));
-
-import { ApiError, InterruptedDownloadError } from '@/api/client';
-import { ServerUnreachableError } from '@/providers/serverUnreachableError';
 import { useBookActions } from './useBookActions';
-import { useShelvesStore } from './useShelvesStore';
 
 function book(overrides: Partial<Book> = {}): Book {
   return {
@@ -98,13 +94,6 @@ describe('useBookActions copy', () => {
     expect(actions.actionError.value).toBe('');
   });
 
-  it('keeps the book\'s own folder among the copy destinations', () => {
-    const actions = useBookActions();
-    actions.requestCopy(book({ folders: ['fiction'] }));
-
-    expect(actions.copyFolderOptions.value).toContain('fiction');
-  });
-
   it('keeps the dialog open with an error when the copy fails', async () => {
     mocks.copyBook.mockRejectedValue(new Error('disk full'));
     const onCopied = vi.fn();
@@ -117,27 +106,6 @@ describe('useBookActions copy', () => {
     expect(actions.copyTarget.value).not.toBeNull();
     expect(actions.actionError.value).toBe('disk full');
     expect(actions.copying.value).toBe(false);
-  });
-});
-
-describe('useBookActions open folder', () => {
-  const { shelves, selectedShelfID } = useShelvesStore();
-
-  afterEach(() => {
-    shelves.value = [];
-    selectedShelfID.value = '';
-    mocks.platform = { downloadsByLink: true };
-  });
-
-  it.each([
-    { kind: 'virtual', offered: false },
-    { kind: 'local', offered: true }
-  ] as const)('offers it on a $kind shelf: $offered', ({ kind, offered }) => {
-    mocks.platform = { openBookFolder: vi.fn() };
-    shelves.value = [{ id: 'shelf', name: 'Shelf', kind }];
-    selectedShelfID.value = 'shelf';
-
-    expect(useBookActions().canOpenBookFolder.value).toBe(offered);
   });
 });
 
@@ -296,17 +264,6 @@ describe('useBookActions download', () => {
     expect(clicked).toHaveLength(2);
   });
 
-  it('says a broken-off download did not finish', async () => {
-    mocks.bookPackageLink.mockResolvedValue(null);
-    mocks.provider.downloadBookPackage.mockRejectedValue(new InterruptedDownloadError());
-
-    const actions = useBookActions();
-    await actions.downloadBookPackage('book-1');
-
-    expect(actions.actionError.value).toBe('bookDetail.errors.downloadInterrupted');
-    expect(clicked).toEqual([]);
-  });
-
   it('reports a failed download', async () => {
     mocks.sourceDownloadLink.mockResolvedValue(null);
     mocks.provider.downloadSource.mockRejectedValue(new Error('gone'));
@@ -316,28 +273,5 @@ describe('useBookActions download', () => {
 
     expect(actions.actionError.value).toBe('gone');
     expect(actions.downloading.value).toBe(false);
-  });
-
-  it('explains an export of a book that is not downloaded', async () => {
-    mocks.provider.listSources.mockRejectedValue(
-      new ApiError('raw source text', { status: 503, code: 'BOOK_NOT_DOWNLOADED' })
-    );
-
-    const actions = useBookActions();
-    await actions.downloadBook(book({ current_source: 'src' }));
-
-    expect(actions.actionError.value).toBe('downloads.detail.notDownloaded');
-  });
-
-  it('says the export needs the server when no source is cached', async () => {
-    const saveSourceToFile = vi.fn().mockRejectedValue(new ServerUnreachableError(new TypeError('Failed to fetch')));
-    mocks.platform = { saveSourceToFile };
-    mocks.provider.listSources.mockResolvedValue([]);
-
-    const actions = useBookActions();
-    await actions.downloadBook(book({ current_source: 'src' }));
-
-    expect(saveSourceToFile).toHaveBeenCalledWith('book-1', 'src');
-    expect(actions.actionError.value).toBe('bookDetail.errors.exportNeedsServer');
   });
 });

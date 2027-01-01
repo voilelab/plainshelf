@@ -1,5 +1,5 @@
 <template>
-  <div class="layout-root" :class="[shelfBackdropClass, pageBackdropClass]" :style="shelfBackdropStyle">
+  <div class="layout-root" :class="[shelfBackdropClass, pageBackdropClass, { 'keyboard-open': keyboardOpen }]" :style="shelfBackdropStyle">
     <FolderDialogs :folder-management="folderManagement" />
     <BookBatchProgressModal />
 
@@ -63,12 +63,12 @@
       </SplitterPanel>
     </SplitterGroup>
 
-    <MobileTabBar v-if="isMobileShell" />
+    <MobileTabBar v-if="isMobileShell && !keyboardOpen" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
 import { useRoute } from 'vue-router';
 import BookBatchProgressModal from '@/components/BookBatchProgressModal.vue';
@@ -78,6 +78,7 @@ import { useFolderStore } from '@/composables/useFolderStore';
 import { useServerMode } from '@/composables/useServerMode';
 import { useShelfBackdrop } from '@/composables/useShelfBackdrop';
 import { useShelvesStore } from '@/composables/useShelvesStore';
+import { useSoftKeyboard } from '@/composables/useSoftKeyboard';
 import FolderDialogs from '@/layouts/components/FolderDialogs.vue';
 import LayoutMain from '@/layouts/components/LayoutMain.vue';
 import LayoutSidebar from '@/layouts/components/LayoutSidebar.vue';
@@ -101,6 +102,15 @@ const {
 } = useSidebarLayout();
 
 const isMobileShell = isMobileRuntime();
+const keyboardOpen = useSoftKeyboard(isMobileShell);
+
+watch(
+  keyboardOpen,
+  (open) => {
+    if (open) document.activeElement?.scrollIntoView({ block: 'nearest' });
+  },
+  { flush: 'post' }
+);
 
 const { books, loading, fetchBooks } = useBookStore();
 const { loading: foldersLoading, loaded: foldersLoaded, fetchFolders } = useFolderStore();
@@ -142,6 +152,10 @@ onMounted(async () => {
   height: calc(100vh / var(--app-zoom, 1));
   width: calc(100vw / var(--app-zoom, 1));
   overflow: hidden;
+}
+
+.keyboard-open {
+  --mobile-tab-bar-height: 0px;
 }
 
 .layout-splitter {

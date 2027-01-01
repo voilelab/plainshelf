@@ -277,7 +277,7 @@ write an incomplete backup.
 
 **Download → Whole book (all files)** on a book's page saves that book as a zip
 with its `.bookpkg` folder inside; see
-[Downloading a whole book](library-and-reader.md#downloading-a-whole-book).
+[Downloading a whole book](guide/library.md#downloading-a-whole-book).
 PlainShelf does not need to be stopped for it.
 
 To restore the book or move it to another shelf, unzip it, put the `.bookpkg`
@@ -548,31 +548,3 @@ write](concepts/data-format-versioning.md#when-plainshelf-refuses-to-write) for
 what the refusal looks like, and
 [Data format versioning](concepts/data-format-versioning.md) for which formats
 have changed.
-
----
-
-## Verified
-
-The backup and restore procedures on this page were run end to end on the `dev`
-branch at commit `dae5b8f`, after v0.10.0, on Linux, in the server
-configuration. What was checked:
-
-- A full backup (`cp -a` of the shelf and store with the server stopped),
-  followed by deleting both directories and restoring them, returned an
-  identical library: the same book IDs, titles, folder placement, and source
-  content; the folder tree including a folder that held no book; the trashed
-  book with its `original_path`; and both stored settings.
-- Restoring the shelf alone, without the store, returned the same books, IDs,
-  folders and trash, and silently reverted the two stored settings to their
-  config and built-in defaults — the loss described in
-  [What a shelf-only backup loses](#what-a-shelf-only-backup-loses).
-- Restoring without `app/` returned the identical library and rebuilt `app/` at
-  startup.
-- Web reading progress was recorded in a browser, confirmed absent after a full
-  server restore in a fresh browser profile, and restored to the same offset by
-  restoring that profile's local storage.
-- Opening a backup with `read_only: true` listed every book, its ID, and the
-  trashed book, and left the backup byte-identical.
-
-Docker and macOS desktop commands follow the same procedure against the paths
-those installations use; they were not executed on this run.

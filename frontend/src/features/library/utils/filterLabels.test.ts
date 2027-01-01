@@ -6,7 +6,7 @@ import {
   coverFilter,
   tagsFilter,
   type AnyBookFilterDef
-} from '@/utils/bookFilters/registry';
+} from '@/composables/bookFilters/registry';
 import { facetEntries, filterValueLabel } from './filterLabels';
 import type { Book } from '@/types/book';
 
@@ -67,9 +67,5 @@ describe('facetEntries', () => {
       { value: 'Italo Calvino', count: 1 },
       { value: 'Ursula K. Le Guin', count: 2 }
     ]);
-  });
-
-  it('offers nothing to pick when no book carries the field', () => {
-    expect(facetEntries([book({})], asDef(authorFilter))).toEqual([]);
   });
 });

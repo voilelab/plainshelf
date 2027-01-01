@@ -39,7 +39,7 @@
             <SelectValue>{{ scopeLabel }}</SelectValue>
           </SelectTrigger>
           <SelectPortal>
-            <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+            <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
               <SelectViewport>
                 <SelectItem class="reka-menu-item" value="section">
                   <SelectItemText>{{ t('sources.editor.find.scopeSection') }}</SelectItemText>
@@ -109,6 +109,7 @@ import type {
   SourceFindScope
 } from '@/features/sources/types/editorAdapter';
 import { useI18n } from '@/i18n';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const { t } = useI18n();
 

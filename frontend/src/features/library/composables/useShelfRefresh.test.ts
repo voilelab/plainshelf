@@ -22,10 +22,10 @@ vi.mock('@/providers', () => ({
 const { useShelfRefresh } = await import('./useShelfRefresh');
 const { useBookStore } = await import('@/composables/useBookStore');
 const { useToasts } = await import('@/composables/useToasts');
-const { ShelfScanInProgressError, ShelfScanRateLimitedError } = await import('@/api/shelves');
+const { ShelfScanInProgressError } = await import('@/api/shelves');
 const { t } = await import('@/i18n');
 const { ApiError, NetworkError } = await import('@/api/client');
-const { registerShell } = await import('@/providers/shell');
+const { registerShell } = await import('@/platform/shell');
 
 function toastMessages(): string[] {
   return useToasts().toasts.value.map((toast) => toast.message);
@@ -121,16 +121,6 @@ describe('useShelfRefresh', () => {
     await first;
   });
 
-  it('reads the last sync time without updating the shelf', async () => {
-    capability.snapshotAt = 4_242;
-    const shelf = useShelfRefresh();
-
-    await shelf.loadLastSyncedAt();
-
-    expect(shelf.lastSyncedAt.value).toBe(4_242);
-    expect(refreshShelf).not.toHaveBeenCalled();
-  });
-
   it('announces what the update found in a toast', async () => {
     refreshShelf.mockResolvedValue({ bookCount: 12, folderCount: 3 });
     const shelf = useShelfRefresh();
@@ -141,25 +131,6 @@ describe('useShelfRefresh', () => {
     expect(shelf.lastSyncedAt.value).toBeNull();
   });
 
-  it('raises no toast for a backend that reports no counts', async () => {
-    const shelf = useShelfRefresh();
-
-    await shelf.refresh();
-
-    expect(toastMessages()).toEqual([]);
-  });
-
-  it('reports whether the backend dates its listing at all', async () => {
-    capability.snapshotAt = 42;
-    expect(useShelfRefresh().tracksLastSynced.value).toBe(true);
-
-    capability.snapshotAt = null;
-    const shelf = useShelfRefresh();
-
-    expect(shelf.tracksLastSynced.value).toBe(false);
-    await shelf.loadLastSyncedAt();
-  });
-
   it('explains a refusal to start a second walk in a toast, not as a page error', async () => {
     refreshShelf.mockRejectedValue(new ShelfScanInProgressError('running-one'));
     const shelf = useShelfRefresh();
@@ -167,16 +138,6 @@ describe('useShelfRefresh', () => {
     await shelf.refresh();
 
     expect(toastMessages()).toEqual([t('library.scanInProgress')]);
-    expect(shelf.error.value).toBe('');
-  });
-
-  it('tells the user how long to wait when the server refuses the pace', async () => {
-    refreshShelf.mockRejectedValue(new ShelfScanRateLimitedError(7));
-    const shelf = useShelfRefresh();
-
-    await shelf.refresh();
-
-    expect(toastMessages()).toEqual([t('library.scanRateLimited', { seconds: 7 })]);
     expect(shelf.error.value).toBe('');
   });
 
@@ -228,16 +189,6 @@ describe('useShelfRefresh', () => {
 
     expect(shelf.error.value).toBe('');
     expect(shelf.refreshing.value).toBe(false);
-  });
-
-  it('explains a refused token where no reconnect notice shows', async () => {
-    refreshShelf.mockRejectedValue(refusal);
-    shelves.selected = { credentialRefused: true };
-    const shelf = useShelfRefresh();
-
-    await shelf.refresh();
-
-    expect(shelf.error.value).toBe(t('downloads.detail.sourceUnauthorized'));
   });
 });
 

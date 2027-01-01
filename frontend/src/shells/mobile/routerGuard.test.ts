@@ -14,7 +14,7 @@ const { loadShelfEntriesMock, isShelfEntryUsableMock, getDownloadStateMock, prov
     providerMock: {} as { getDownloadState?: (id: string) => Promise<DownloadState> }
   }));
 
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   loadShelfEntries: loadShelfEntriesMock,
   isShelfEntryUsable: isShelfEntryUsableMock
 }));

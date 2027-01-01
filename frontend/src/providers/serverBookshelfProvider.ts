@@ -49,7 +49,19 @@ import {
   setSourcePageDirection,
   updateSourceContent
 } from '@/api/sources';
-import { type FolderChangeOptions, type FolderMetaListing, getFolderMeta, getFolders, transferFolder } from '@/api/folders';
+import {
+  createFolder,
+  deleteFolder,
+  type FolderChangeOptions,
+  type FolderMetaListing,
+  getFolderMeta,
+  getFolders,
+  moveFolder,
+  renameFolder,
+  setFolderIcon,
+  setFolderSortKey,
+  transferFolder
+} from '@/api/folders';
 import { sortFolderPaths } from '@/utils/folders';
 import { rescanShelf } from '@/api/shelves';
 import { getTaskChain } from '@/api/taskchains';
@@ -132,6 +144,30 @@ export class ServerBookshelfProvider implements BookshelfReader, BookshelfWriter
     options?: FolderChangeOptions
   ): Promise<string> {
     return transferFolder(sourceFolder, targetShelfID, targetFolder, mode, options);
+  }
+
+  createFolder(folderPath: string): Promise<void> {
+    return createFolder(folderPath);
+  }
+
+  renameFolder(folderPath: string, nextName: string, options?: FolderChangeOptions): Promise<void> {
+    return renameFolder(folderPath, nextName, options);
+  }
+
+  moveFolder(folderPath: string, targetFolder: string, options?: FolderChangeOptions): Promise<void> {
+    return moveFolder(folderPath, targetFolder, options);
+  }
+
+  deleteFolder(folderPath: string): Promise<void> {
+    return deleteFolder(folderPath);
+  }
+
+  setFolderIcon(folderPath: string, icon: string, version: string): Promise<void> {
+    return setFolderIcon(folderPath, icon, version);
+  }
+
+  setFolderSortKey(folderPath: string, sortKey: number, version: string, shelfID: string): Promise<void> {
+    return setFolderSortKey(folderPath, sortKey, version, shelfID);
   }
 
   deleteBook(bookId: string): Promise<void> {

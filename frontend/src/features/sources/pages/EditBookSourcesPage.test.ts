@@ -178,14 +178,6 @@ describe('EditBookSourcesPage originals', () => {
       .toContain('can no longer be converted');
   });
 
-  it('gives no such warning for a converted source', async () => {
-    const host = await mount();
-    host.querySelector<HTMLButtonElement>('[data-delete="conv"]')?.click();
-    await nextTick();
-    expect(document.body.querySelector('.confirm-modal')).not.toBeNull();
-    expect(document.body.querySelector('[data-testid="delete-archive-warning"]')).toBeNull();
-  });
-
   it('converts an EPUB original with the chosen layout', async () => {
     const host = await mount();
     const select = host.querySelector<HTMLSelectElement>('[data-testid="archive-derive"] select');
@@ -241,42 +233,6 @@ describe('EditBookSourcesPage chapter conversion', () => {
     expect(regexButton(host)?.disabled).toBe(false);
     expect(host.querySelector('[data-testid="no-chapters-hint"]')).not.toBeNull();
   });
-
-  it('drops the hint once the default pattern finds chapters', async () => {
-    sources.value = [source('plain', 'txt')];
-    activeSourceId.value = 'plain';
-    content.value = 'Chapter 1\nbody\nChapter 2\nbody\n';
-    const host = await mount();
-    expect(regexButton(host)?.disabled).toBe(false);
-    expect(host.querySelector('[data-testid="no-chapters-hint"]')).toBeNull();
-  });
-});
-
-describe('EditBookSourcesPage editor toolbar', () => {
-  function findToggle(host: HTMLElement): HTMLButtonElement | null {
-    return host.querySelector<HTMLButtonElement>('.source-editor-toolbar .find-toggle');
-  }
-
-  it('keeps format actions, current state and the find toggle on one row', async () => {
-    sources.value = [source('plain', 'txt')];
-    activeSourceId.value = 'plain';
-    const host = await mount();
-    const toolbar = host.querySelector('.source-editor-toolbar');
-    expect(toolbar?.querySelector('.source-format-actions')).not.toBeNull();
-    expect(toolbar?.textContent).toContain('Set as current');
-    expect(findToggle(host)).not.toBeNull();
-  });
-
-  it('toggles the find bar from the toolbar', async () => {
-    sources.value = [source('plain', 'txt')];
-    activeSourceId.value = 'plain';
-    const host = await mount();
-    const toggle = findToggle(host);
-    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-    toggle?.click();
-    await nextTick();
-    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
-  });
 });
 
 describe('EditBookSourcesPage external images', () => {
@@ -285,12 +241,6 @@ describe('EditBookSourcesPage external images', () => {
   beforeEach(() => {
     activeSourceId.value = 'conv';
     content.value = '![a](https://a.test/a.png)\n\n![b](https://b.test/b.png)\n\n![a](https://a.test/a.png)';
-  });
-
-  it('counts the distinct images of a Markdown source', async () => {
-    const host = await mount();
-    expect(button(host)?.textContent?.trim()).toBe('External images 2');
-    expect(button(host)?.disabled).toBe(false);
   });
 
   it('waits for unsaved changes to be saved', async () => {

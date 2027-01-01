@@ -83,6 +83,10 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      - name: Check mock data stays out of the build
+        if: steps.changes.outputs.frontend == 'true'
+        run: npm run check-mock-content
+
       - name: Check module boundaries
         if: steps.changes.outputs.frontend == 'true'
         run: npm run check-boundaries

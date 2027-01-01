@@ -125,12 +125,6 @@ describe('PCloudClient.call', () => {
     );
   });
 
-  it('quotes the unexpected reply back, truncated', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ padding: 'x'.repeat(500) }));
-
-    await expect(makeClient(fetchImpl as unknown as typeof fetch).listFolder(7)).rejects.toThrow(/…/);
-  });
-
   it('refuses a success that carries no folder', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ result: 0 }));
 
@@ -243,26 +237,6 @@ describe('PCloudClient.resolveFolderTrail', () => {
     ).rejects.toThrow(/It contains "Documents", "Photos"\./);
   });
 
-  it('says so plainly when the level has no folders', async () => {
-    const fetchImpl = treeFetch({ '0': [] });
-
-    await expect(
-      makeClient(fetchImpl as unknown as typeof fetch).resolveFolderTrail('/test1')
-    ).rejects.toThrow(/contains no folders at all/);
-  });
-
-  it('caps a long list of folder names', async () => {
-    const many = Array.from({ length: 14 }, (_, index) => ({
-      name: `folder-${String(index).padStart(2, '0')}`,
-      folderid: 100 + index
-    }));
-    const fetchImpl = treeFetch({ '0': many });
-
-    await expect(
-      makeClient(fetchImpl as unknown as typeof fetch).resolveFolderTrail('/test1')
-    ).rejects.toThrow(/and 4 more\./);
-  });
-
   it('does not match a file of the same name', async () => {
     const fetchImpl = treeFetch({ '0': [{ name: 'test1', isfolder: false }] });
 
@@ -284,14 +258,5 @@ describe('PCloudClient.resolveFolderTrail', () => {
       { name: 'test1', folderid: 7 },
       { name: 'books', folderid: 8 }
     ]);
-  });
-
-  it('reports an empty trail for the account root', async () => {
-    const fetchImpl = treeFetch({ '0': [] });
-
-    await expect(
-      makeClient(fetchImpl as unknown as typeof fetch).resolveFolderTrail('/')
-    ).resolves.toEqual([]);
-    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

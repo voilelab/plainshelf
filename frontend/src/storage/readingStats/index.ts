@@ -1,10 +1,10 @@
-import { getActiveShelfID, getApiBase, isMockApiMode } from '@/api/client';
+import { getActiveShelfID, getApiBase, USE_MOCK_API } from '@/api/client';
 import {
   addDesktopReadingSeconds,
   hasDesktopReadingStatsBinding,
   readDesktopReadingStats
 } from '@/api/desktop';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 import {
   buildDeviceDocumentKey,
   DeviceDocumentStore
@@ -93,7 +93,7 @@ function createMockReadingStatsStorage(): ReadingStatsStorage {
 }
 
 function createReadingStatsBackend(): ReadingStatsBackend {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return new ReadingStatsStore(createMockReadingStatsStorage());
   }
 

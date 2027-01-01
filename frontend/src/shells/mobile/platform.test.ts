@@ -9,9 +9,9 @@ vi.mock('@capacitor/filesystem', () => ({
     writeFile: mocks.writeFile, appendFile: mocks.appendFile, deleteFile: mocks.deleteFile, rename: mocks.rename
   }
 }));
-vi.mock('@/providers/localShelf', () => ({ LocalShelf: { freeSpace: mocks.freeSpace } }));
+vi.mock('@/providers/mobile/localShelf', () => ({ LocalShelf: { freeSpace: mocks.freeSpace } }));
 vi.mock('./externalOpen', () => ({ openMobileFileExternally: mocks.openFile }));
-vi.mock('@/providers/mobileConfig', () => ({ getActiveShelfEntry: () => ({ type: mocks.shelfType }) }));
+vi.mock('@/providers/mobile/mobileConfig', () => ({ getActiveShelfEntry: () => ({ type: mocks.shelfType }) }));
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ downloadSource: mocks.content, downloadBookPackage: mocks.packed }) }));
 vi.mock('@/providers/platformCapabilities', () => ({ createBrowserPlatform: () => ({}) }));
 import { ApiError } from '@/api/client';
@@ -60,6 +60,14 @@ it('keeps browser preview downloads on the browser path', () => {
   expect(createMobilePlatform().saveSourceToFile).toBeUndefined();
   expect(createMobilePlatform().openSourceExternally).toBeUndefined();
   expect(createMobilePlatform().coversMustBeFetchedAsBlob).toBe(true);
+});
+it.each([true, false])('native %s needs a download to read and leaves out desktop-only settings', (native) => {
+  mocks.native = native;
+  const platform = createMobilePlatform();
+  expect(platform.readingNeedsDownload).toBe(true);
+  expect(platform.offersNewReader).toBeUndefined();
+  expect(platform.editsIgnoredDirs).toBeUndefined();
+  expect(platform.setsShelfBackdrop).toBeUndefined();
 });
 it.each([[true, true], [false, undefined]])('native %s sets MIME matching to %s', (native, expected) => {
   mocks.native = native;

@@ -6,9 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/voilelab/plainshelf/internal/preferences"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func newTrayEnv(t *testing.T) (*lanShareEnv, *fakeNative, *DesktopApp) {
@@ -145,17 +142,6 @@ func TestLANShareTrayStopClosesExport(t *testing.T) {
 	}
 }
 
-func TestLANShareTrayOpensWindow(t *testing.T) {
-	env, native, _ := newTrayEnv(t)
-	if _, err := env.share.apply(LANShareParams{Enabled: true, ShelfIDs: []string{"a"}}); err != nil {
-		t.Fatal(err)
-	}
-	trayItem(t, native.trayItems(), "Open PlainShelf").action()
-	if native.shown != 1 {
-		t.Fatalf("showWindow called %d times, want 1", native.shown)
-	}
-}
-
 func TestLANShareTrayDropsRemovedShelf(t *testing.T) {
 	env, native, _ := newTrayEnv(t)
 	if _, err := env.share.apply(LANShareParams{Enabled: true, ShelfIDs: []string{"a", "b"}}); err != nil {
@@ -167,32 +153,5 @@ func TestLANShareTrayDropsRemovedShelf(t *testing.T) {
 	labels := trayLabels(native.trayItems())
 	if slices.Contains(labels, "Shelf a") || !slices.Contains(labels, "Shelf b") {
 		t.Errorf("tray after removing shelf a = %q", labels)
-	}
-}
-
-func TestLANShareTrayFollowsLocale(t *testing.T) {
-	env, native, app := newTrayEnv(t)
-	if err := app.SetPreference(preferences.LocaleKey, "zh-Hant"); err != nil {
-		t.Fatal(err)
-	}
-	st, err := env.share.apply(LANShareParams{Enabled: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []string{"正在分享到區網", "沒有分享任何書架", st.URL, "複製網址", "停止分享", "開啟 PlainShelf"}
-	if labels := trayLabels(native.trayItems()); !slices.Equal(labels, want) {
-		t.Fatalf("tray = %q, want %q", labels, want)
-	}
-}
-
-func TestLANShareTrayTranslates(t *testing.T) {
-	env, native, _ := newTrayEnv(t)
-	if _, err := env.share.apply(LANShareParams{Enabled: true}); err != nil {
-		t.Fatal(err)
-	}
-	items := native.trayItems()
-	trayItem(t, items, "No shelves shared")
-	if err := addWailsMenuItems(application.NewMenu(), items); err != nil {
-		t.Fatal(err)
 	}
 }

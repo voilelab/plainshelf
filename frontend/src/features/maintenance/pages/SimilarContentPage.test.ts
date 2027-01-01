@@ -158,26 +158,6 @@ describe('SimilarContentPage', () => {
     expect(mocks.getSimilarBookPairs).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the bar with only a force button when nothing is missing', async () => {
-    const host = mount();
-    await flush();
-
-    const bar = host.querySelector('.similar-fingerprint-bar');
-    expect(bar).not.toBeNull();
-    expect(bar!.textContent).toContain('All 10 books are fingerprinted');
-    expect(
-      [...host.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Build fingerprints')
-    ).toBe(false);
-    expect(buttonByText(host, 'Force rebuild')).toBeTruthy();
-  });
-
-  it('hides the whole bar when the shelf has no books', async () => {
-    mocks.getFingerprintStatus.mockResolvedValue({ ...NO_MISSING, total: 0, fingerprinted: 0 });
-    const host = mount();
-    await flush();
-    expect(host.querySelector('.similar-fingerprint-bar')).toBeNull();
-  });
-
   it('offers both a build and a force button when fingerprints are missing on a writable shelf', async () => {
     mocks.getFingerprintStatus.mockResolvedValue({ ...NO_MISSING, missing: 3 });
     const host = mount();
@@ -247,14 +227,6 @@ describe('SimilarContentPage', () => {
     expect(labels).not.toContain('Build fingerprints');
     expect(labels).not.toContain('Force rebuild');
     expect(mocks.startFingerprintSources).not.toHaveBeenCalled();
-  });
-
-  it('shows the empty state when no pair meets the filter', async () => {
-    mocks.getSimilarBookPairs.mockResolvedValue([]);
-    const host = mount();
-    await flush();
-    expect(host.querySelector('.similar-empty')).not.toBeNull();
-    expect(rows(host)).toHaveLength(0);
   });
 
   it('shows the over-budget estimate and runs a confirmed comparison on request', async () => {

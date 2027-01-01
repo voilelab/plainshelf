@@ -4,8 +4,8 @@ import type {
   DesktopReconnectShelfParams, DesktopReconnectShelfResult
 } from '@/api/desktop';
 import type { ShelfSourceCheck } from '@/utils/shelfSourceCheck';
-import { getShell } from './shell';
-import { isWailsRuntime } from './runtime';
+import { getShell } from '@/platform/shell';
+import { isWailsRuntime } from '@/platform/runtime';
 import { createWailsPlatform } from './wailsBookshelfProvider';
 
 export interface DesktopImportBookResult {
@@ -54,6 +54,10 @@ export interface PlatformCapabilities {
   externalOpenUsesCopy?: boolean;
   downloadsByLink?: boolean;
   viewsEpubOriginals?: boolean;
+  offersNewReader?: boolean;
+  editsIgnoredDirs?: boolean;
+  setsShelfBackdrop?: boolean;
+  readingNeedsDownload?: boolean;
   openReader?(id: string, section?: number): Promise<void>;
   openExternalUrl?(url: string): Promise<void>;
   getFreeStorageBytes?(): Promise<number>;
@@ -71,6 +75,9 @@ export function createBrowserPlatform(): PlatformCapabilities {
   return {
     downloadsByLink: true,
     viewsEpubOriginals: true,
+    offersNewReader: true,
+    editsIgnoredDirs: true,
+    setsShelfBackdrop: true,
     async openExternalUrl(url) {
       window.open(url, '_blank', 'noopener,noreferrer');
     }

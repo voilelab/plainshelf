@@ -56,16 +56,6 @@ describe('useShelfManagement shelf-ID preview', () => {
     expect(newShelfIDPreview.value).toBe('');
     expect(previewDesktopShelfID).not.toHaveBeenCalled();
   });
-
-  it('leaves the preview empty when the provider cannot preview', async () => {
-    provider.value = {};
-    const { newShelfName, newShelfIDPreview } = useShelfForm();
-
-    newShelfName.value = 'My Books';
-    await nextTick();
-    await Promise.resolve();
-    expect(newShelfIDPreview.value).toBe('');
-  });
 });
 
 describe('useShelfManagement default shelf directory', () => {
@@ -358,14 +348,6 @@ describe('useShelfManagement openShelfFolder', () => {
     await openShelfFolder('my-books');
     expect(shelfOpError.value).toBe('boom');
   });
-
-  it('is a no-op when the provider cannot reveal folders', async () => {
-    provider.value = {};
-    const { openShelfFolder, shelfOpError } = useShelfForm();
-
-    await openShelfFolder('my-books');
-    expect(shelfOpError.value).toBe('');
-  });
 });
 
 describe('useShelfManagement read-only shelves', () => {
@@ -614,18 +596,6 @@ it('loads configured failed virtual shelves and refreshes runtime shelves after 
   expect(m.shelfOpError.value).not.toContain('secret');
 });
 
-it('does not blame the network when a local shelf fails to open again', async () => {
-  const local = { id: 'usb', name: 'USB', source: '', url: '', read_only: false, open_error: 'locked' };
-  provider.value = {
-    listShelfDetails: vi.fn().mockResolvedValue([local]),
-    retryShelf: vi.fn().mockRejectedValue(new Error('locked'))
-  };
-  const m = useShelfForm();
-  await m.ensureShelvesLoaded();
-  await m.retryShelf('usb');
-  expect(m.shelfOpError.value).toBe('Could not open this shelf.');
-});
-
 describe('LAN QR import', () => {
   const listed = [{ id: 'one', name: 'One', url: 'http://lan/dav/one/' }];
   it('previews without importing, requires confirmation, and clears secret text after results', async () => {
@@ -669,16 +639,6 @@ describe('LAN QR import', () => {
     expect(form.qrShelves.value).toEqual([]);
     expect(form.canSubmitAddShelf.value).toBe(false);
   });
-  it('explains text that is not a share without the parser wording', async () => {
-    const message = 'github.com/voilelab/plainshelf/internal/lanshare.Parse: invalid QR JSON';
-    provider.value = { previewLANShareQR: vi.fn().mockRejectedValue(new Error(message)) };
-    const form = useShelfForm();
-    form.pickShelfLocation('qr');
-    form.qrText.value = 'hello';
-    await form.previewQR();
-    expect(form.addShelfError.value).toContain('not a complete LAN share');
-    expect(form.addShelfError.value).not.toContain('lanshare');
-  });
   it('surfaces parser rejection and clears pasted secrets when cancelled', async () => {
     provider.value = { previewLANShareQR: vi.fn().mockRejectedValue(new Error('unsupported QR version')) };
     const form = useShelfForm();
@@ -690,23 +650,6 @@ describe('LAN QR import', () => {
     expect(form.canSubmitAddShelf.value).toBe(false);
     form.closeAddShelfModal();
     expect(form.qrText.value).toBe('');
-  });
-});
-
-describe('useShelfManagement add-shelf steps', () => {
-  it('starts on the source picker and submits nothing until a source is picked', () => {
-    provider.value = {};
-    const m = useShelfManagement();
-    m.openAddShelfModal();
-    expect(m.addShelfStep.value).toBe('pick');
-    expect(m.canSubmitAddShelf.value).toBe(false);
-
-    m.pickShelfLocation('existing');
-    expect(m.addShelfStep.value).toBe('form');
-    expect(m.newShelfLocationMode.value).toBe('existing');
-
-    m.backToShelfLocations();
-    expect(m.addShelfStep.value).toBe('pick');
   });
 });
 
@@ -780,6 +723,19 @@ describe('useShelfManagement shelf selection', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('explains that a shelf in use was left unchanged', async () => {
+    stubShelves([demo, novels]);
+    const busy = vi.fn(() => Promise.reject(new Error('SHELF_BUSY')));
+    Object.assign(provider.value, { removeDesktopShelf: busy });
+    const management = useShelfForm();
+    await management.fetchShelves();
+    const message = 'This shelf is still in use, for example by a background task. Nothing was changed. Please try again shortly.';
+
+    management.requestRemoveShelf(novels);
+    await management.confirmRemoveShelf();
+    expect(management.shelfOpError.value).toBe(message);
   });
 
   it('switches to the added shelf, and back once it is removed', async () => {

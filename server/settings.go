@@ -1,10 +1,8 @@
 package server
 
 import (
-	"bytes"
 	"encoding/json/v2"
 	"fmt"
-	"io"
 	"net/http"
 
 	"github.com/voilelab/plainshelf/internal/epub"
@@ -59,17 +57,8 @@ func readJSONSetting[T any](s *settings, key string, validate func(T) error) (T,
 type settingValidator[T any] func(T) (message string, err error)
 
 func setJSONSetting[T any](s *settings, w http.ResponseWriter, r *http.Request, key string, validate settingValidator[T]) bool {
-	bs, err := io.ReadAll(r.Body)
-	if err != nil {
-		s.Error("read request body:", "err", err)
-		http.Error(w, "invalid request body", http.StatusBadRequest)
-		return false
-	}
-	defer r.Body.Close()
-
 	var value T
-	if err := decodeRequestJSON(bytes.NewReader(bs), &value, false); err != nil {
-		http.Error(w, jsonDecodeMessage(err), http.StatusBadRequest)
+	if !decodeStrictJSON(w, r, &value) {
 		return false
 	}
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="reader-layout reading-surface">
+  <div class="reader-layout" :class="{ 'reading-surface': !followsAppTheme }">
     <RouterView v-if="hasActiveShelf" />
     <section v-else class="reader-no-shelf" role="status">
       <h2 v-if="!shelfPending">{{ t('layout.shelf.unavailableTitle') }}</h2>
@@ -11,14 +11,17 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useScreenBackdrop } from '@/composables/useScreenBackdrop';
+import { useRoute } from 'vue-router';
+import { appBackdrop, useScreenBackdrop } from '@/composables/useScreenBackdrop';
 import { useServerMode } from '@/composables/useServerMode';
 import { useShelvesStore } from '@/composables/useShelvesStore';
 import { useShelfUnavailableNotice } from '@/layouts/composables/useShelfUnavailableNotice';
 import { useI18n } from '@/i18n';
 
 const { t } = useI18n();
-useScreenBackdrop(() => 'light');
+const route = useRoute();
+const followsAppTheme = computed(() => route.meta.followsAppTheme === true);
+useScreenBackdrop(() => (followsAppTheme.value ? appBackdrop.value : 'light'));
 const { loading: shelvesLoading, loaded: shelvesLoaded, selectedShelfID, ensureShelvesLoaded } =
   useShelvesStore();
 const { fetchServerMode } = useServerMode();

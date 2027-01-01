@@ -76,7 +76,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import BookCollectionPage from '@/components/BookCollectionPage.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
-import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
+import MetaEditorModal from '@/components/metadataEditor/MetaEditorModal.vue';
 import SeriesOrderEditor from '@/features/library/components/SeriesOrderEditor.vue';
 import { booksInSeries } from '@/utils/series';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
@@ -84,7 +84,7 @@ import { useBookCollectionActions } from '@/composables/useBookCollectionActions
 import { useBookCollectionRoute } from '@/composables/useBookCollectionRoute';
 import { useBookStore } from '@/composables/useBookStore';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
-import { useMetadataEditorModal } from '@/features/library/composables/useMetadataEditorModal';
+import { useMetadataEditorModal } from '@/composables/useMetadataEditorModal';
 import { useI18n } from '@/i18n';
 import { MAX_BOOK_BATCH_SIZE } from '@/types/task';
 

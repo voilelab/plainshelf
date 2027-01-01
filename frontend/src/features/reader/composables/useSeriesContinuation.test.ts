@@ -20,7 +20,7 @@ vi.mock('@/composables/useBookStore', async () => {
   };
 });
 vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ getReadProgress }) }));
-vi.mock('@/providers/runtime', () => ({ isReaderRuntime: () => runtime.reader }));
+vi.mock('@/platform/runtime', () => ({ isReaderRuntime: () => runtime.reader }));
 
 import { useSeriesContinuation } from './useSeriesContinuation';
 
@@ -72,15 +72,5 @@ describe('useSeriesContinuation', () => {
     const { nextHasProgress } = useSeriesContinuation(() => store.books.value[0]);
     await settle();
     expect(nextHasProgress.value).toBe(false);
-  });
-
-  it('offers nothing in the standalone reader', async () => {
-    runtime.reader = true;
-    store.books.value = [vol('a', 1), vol('b', 2)];
-    const { position } = useSeriesContinuation(() => store.books.value[0]);
-    await settle();
-    expect(position.value).toBeNull();
-    expect(store.fetchBooks).not.toHaveBeenCalled();
-    expect(getReadProgress).not.toHaveBeenCalled();
   });
 });

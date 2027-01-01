@@ -22,9 +22,16 @@ type SourceDownload struct {
 
 	base string
 	file *shelf.SourceDownload
+
+	lease *shelf.ShelfLease
 }
 
-func (d *SourceDownload) Close() error { return d.file.Close() }
+func (d *SourceDownload) Close() error {
+	if d.lease != nil {
+		defer d.lease.Release()
+	}
+	return d.file.Close()
+}
 
 func (d *SourceDownload) Write(w io.Writer) error { return d.file.Write(w, d.base) }
 
@@ -88,35 +95,45 @@ func safeFileTitle(title string) string {
 	return cleaned
 }
 
-func (c *apiCore) visibleBook(shelfID, bookID string) (*shelf.ShelfData, *shelf.Book, error) {
-	shelfData, ok := c.shelves.GetShelf(shelfID)
-	if !ok {
-		return nil, nil, util.Errorf("shelf with ID %q not found", shelfID)
-	}
+func (c *apiCore) visibleBook(shelfData *shelf.ShelfData, bookID string) (*shelf.Book, error) {
 	listing, err := shelfData.GetBookListing(bookID)
 	if err != nil {
-		return nil, nil, util.Errorf("%w", err)
+		return nil, util.Errorf("%w", err)
 	}
 	if !c.visibility(shelfData).allowsListing(listing) {
-		return nil, nil, util.Errorf("%w", shelf.ErrBookNotFound)
+		return nil, util.Errorf("%w", shelf.ErrBookNotFound)
 	}
-	return shelfData, listing.Book, nil
+	return listing.Book, nil
 }
 
-func (h *sourceHandlers) visibleSource(shelfID, bookID, sourceID string) (*shelf.ShelfData, *shelf.Book, *shelf.Source, error) {
-	shelfData, book, err := h.visibleBook(shelfID, bookID)
+func (h *sourceHandlers) visibleSource(shelfData *shelf.ShelfData, bookID, sourceID string) (*shelf.Book, *shelf.Source, error) {
+	book, err := h.visibleBook(shelfData, bookID)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 	source, err := book.GetSource(sourceID)
 	if err != nil {
-		return nil, nil, nil, util.Errorf("%w", err)
+		return nil, nil, util.Errorf("%w", err)
 	}
-	return shelfData, book, source, nil
+	return book, source, nil
 }
 
 func (h *sourceHandlers) openDownload(shelfID, bookID, sourceID string) (*SourceDownload, error) {
-	_, book, source, err := h.visibleSource(shelfID, bookID, sourceID)
+	lease, err := h.shelves.Acquire(shelfID)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	download, err := h.openVisibleSource(lease.Shelf, bookID, sourceID)
+	if err != nil {
+		lease.Release()
+		return nil, err
+	}
+	download.lease = lease
+	return download, nil
+}
+
+func (h *sourceHandlers) openVisibleSource(shelfData *shelf.ShelfData, bookID, sourceID string) (*SourceDownload, error) {
+	book, source, err := h.visibleSource(shelfData, bookID, sourceID)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +141,13 @@ func (h *sourceHandlers) openDownload(shelfID, bookID, sourceID string) (*Source
 }
 
 func (h *sourceHandlers) editableOriginalPath(shelfID, bookID, sourceID string) (relPath string, editable bool, err error) {
-	shelfData, _, source, err := h.visibleSource(shelfID, bookID, sourceID)
+	lease, err := h.shelves.Acquire(shelfID)
+	if err != nil {
+		return "", false, util.Errorf("%w", err)
+	}
+	defer lease.Release()
+	shelfData := lease.Shelf
+	_, source, err := h.visibleSource(shelfData, bookID, sourceID)
 	if err != nil {
 		return "", false, err
 	}

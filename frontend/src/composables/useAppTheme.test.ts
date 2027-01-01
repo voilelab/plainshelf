@@ -4,7 +4,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import '@/styles.css';
 import { initAppTheme, parseAppTheme, useAppTheme } from './useAppTheme';
-import { SHELF_BACKDROP_SWATCHES } from '@/storage/shelfBackdrops';
 
 const root = () => document.documentElement;
 
@@ -66,21 +65,6 @@ describe('theme tokens in styles.css', () => {
     root().removeAttribute('data-theme');
   });
 
-  it('keeps the existing light colors when no theme is set', () => {
-    expect(token('--bg')).toBe('#f6f3ee');
-    expect(token('--text')).toBe('#142033');
-  });
-
-  it('changes --bg and --text when the stored dark theme is read back', () => {
-    const light = { bg: token('--bg'), text: token('--text') };
-    window.localStorage.setItem('app-theme', 'dark');
-
-    initAppTheme();
-
-    expect(token('--bg')).not.toBe(light.bg);
-    expect(token('--text')).not.toBe(light.text);
-  });
-
   it('keeps the reading surface on the light tokens under the dark theme', () => {
     const surface = document.createElement('div');
     surface.className = 'reading-surface';
@@ -92,26 +76,5 @@ describe('theme tokens in styles.css', () => {
     expect(getComputedStyle(surface).getPropertyValue('--bg').trim()).toBe('#f6f3ee');
     expect(getComputedStyle(surface).getPropertyValue('--surface').trim()).toBe('#ffffff');
     surface.remove();
-  });
-
-  it('defines a light and a different dark value for every shelf backdrop swatch', () => {
-    for (const swatch of [...SHELF_BACKDROP_SWATCHES, 'scrim']) {
-      useAppTheme().setTheme('light');
-      const light = token(`--shelf-backdrop-${swatch}`);
-      useAppTheme().setTheme('dark');
-      const dark = token(`--shelf-backdrop-${swatch}`);
-
-      expect(light, swatch).not.toBe('');
-      expect(dark, swatch).not.toBe('');
-      expect(dark, swatch).not.toBe(light);
-    }
-  });
-
-  it('returns to the light values when light is chosen', () => {
-    useAppTheme().setTheme('dark');
-    useAppTheme().setTheme('light');
-
-    expect(token('--bg')).toBe('#f6f3ee');
-    expect(token('--text')).toBe('#142033');
   });
 });

@@ -16,7 +16,7 @@ if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
 
 const { theme } = useAppTheme();
 
-const appBackdrop = computed<ScreenBackdrop>(() => {
+export const appBackdrop = computed<ScreenBackdrop>(() => {
   if (theme.value !== 'system') return theme.value;
   return systemPrefersDark.value ? 'dark' : 'light';
 });

@@ -88,7 +88,7 @@
               />
             </SelectTrigger>
             <SelectPortal>
-              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
                 <SelectViewport>
                   <SelectItem
                     v-for="shelf in shelves"
@@ -245,14 +245,14 @@ import { useI18n } from '@/i18n';
 import { listServerShelves, type ShelfInfo } from '@/api/shelves';
 import { buildAuthorizeUrl, generateRequestId, pollForToken } from '@/api/pcloud/auth';
 import { PCloudClient } from '@/api/pcloud/client';
-import { LocalShelf } from '@/providers/localShelf';
+import { LocalShelf } from '@/providers/mobile/localShelf';
 import {
   getShelfEntryToken,
   newShelfEntry,
   upsertShelfEntry,
   type ShelfEntry,
   type ShelfSourceType
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 import { reloadIntoApp } from '@/features/mobile/utils/reloadIntoApp';
 import { isServerUrl, normalizeServerUrl, serverSetupErrorKey } from '@/features/mobile/utils/serverSetup';
 import { checkPCloudShelf } from '@/features/mobile/utils/pcloudSetup';
@@ -266,6 +266,7 @@ import ShelfSourceStatus from '@/components/shelfSource/ShelfSourceStatus.vue';
 import type { IconName } from '@/components/icons/registry';
 import { useSourceCheck } from '@/composables/useSourceCheck';
 import PCloudFolderPicker from '@/features/mobile/components/PCloudFolderPicker.vue';
+import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const props = defineProps<{
   entry?: ShelfEntry | null;
@@ -573,6 +574,10 @@ async function onPickShelfRoot(path: string): Promise<void> {
   await onVerifyPCloudShelf();
 }
 
+function serverShelfName(): string {
+  return shelves.value.find((shelf) => shelf.id === shelfId.value)?.name ?? '';
+}
+
 function draftEntry(kind: 'server' | 'pcloud' | 'dav'): { entry: ShelfEntry; secret: string } {
   const base = entry.value ?? newShelfEntry(kind);
   if (kind === 'dav') {
@@ -608,7 +613,7 @@ function draftEntry(kind: 'server' | 'pcloud' | 'dav'): { entry: ShelfEntry; sec
     entry: {
       id: base.id,
       type: 'server',
-      name: name.value.trim(),
+      name: name.value.trim() || (entry.value ? '' : serverShelfName()),
       serverUrl: serverUrl.value,
       shelfId: shelfId.value
     },

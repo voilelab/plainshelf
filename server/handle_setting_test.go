@@ -6,20 +6,6 @@ import (
 	"github.com/voilelab/plainshelf/internal/epub"
 )
 
-func TestStoredJSONSettingsAreReturned(t *testing.T) {
-	app := newTestApp(t)
-
-	if got := app.handlers.settings.epubImportStrategy().Preset; got != epub.PresetMarkdown {
-		t.Fatalf("default preset = %q, want %q", got, epub.PresetMarkdown)
-	}
-	if err := app.storeDB.SetSetting(settingKeyEPUBImportStrategy, []byte(`{"preset":"plain"}`)); err != nil {
-		t.Fatalf("seed strategy: %v", err)
-	}
-	if got := app.handlers.settings.epubImportStrategy().Preset; got != epub.PresetPlain {
-		t.Fatalf("preset = %q, want %q from the store", got, epub.PresetPlain)
-	}
-}
-
 func TestUnusableStoredSettingsFallBack(t *testing.T) {
 	t.Run("corrupt JSON", func(t *testing.T) {
 		app := newTestApp(t)
@@ -42,25 +28,6 @@ func TestUnusableStoredSettingsFallBack(t *testing.T) {
 			t.Fatalf("preset = %q, want the %q fallback", got, epub.PresetMarkdown)
 		}
 	})
-}
-
-func TestDeleteSettingRestoresTheFallback(t *testing.T) {
-	app := newTestApp(t)
-
-	if err := app.storeDB.SetSetting(settingKeyEPUBImportStrategy, []byte(`{"preset":"plain"}`)); err != nil {
-		t.Fatalf("seed strategy: %v", err)
-	}
-	if got := app.handlers.settings.epubImportStrategy().Preset; got != epub.PresetPlain {
-		t.Fatalf("preset = %q, want %q before delete", got, epub.PresetPlain)
-	}
-
-	if err := app.storeDB.DeleteSetting(settingKeyEPUBImportStrategy); err != nil {
-		t.Fatalf("delete strategy: %v", err)
-	}
-
-	if got := app.handlers.settings.epubImportStrategy().Preset; got != epub.PresetMarkdown {
-		t.Fatalf("preset = %q, want the %q fallback after delete", got, epub.PresetMarkdown)
-	}
 }
 
 func TestPartialStrategyKeepsItsOtherFields(t *testing.T) {

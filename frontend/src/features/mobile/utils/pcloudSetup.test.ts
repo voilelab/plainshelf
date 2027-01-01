@@ -5,8 +5,8 @@ const mocks = vi.hoisted(() => ({
   listPCloudFolder: vi.fn()
 }));
 
-vi.mock('@/providers/localShelf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/providers/localShelf')>()),
+vi.mock('@/providers/mobile/localShelf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers/mobile/localShelf')>()),
   LocalShelf: {
     checkPCloudShelf: mocks.checkPCloudShelf,
     listPCloudFolder: mocks.listPCloudFolder

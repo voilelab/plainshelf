@@ -1,9 +1,9 @@
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
-import { exportMobileFile } from '@/providers/mobileBookExport';
+import { exportMobileFile } from '@/providers/mobile/mobileBookExport';
 import { openMobileFileExternally } from './externalOpen';
-import { LocalShelf } from '@/providers/localShelf';
-import { getActiveShelfEntry } from '@/providers/mobileConfig';
+import { LocalShelf } from '@/providers/mobile/localShelf';
+import { getActiveShelfEntry } from '@/providers/mobile/mobileConfig';
 import { isServerUnreachableError } from '@/providers/serverUnreachableError';
 import { getBookshelfProvider } from '@/providers';
 import {
@@ -29,6 +29,7 @@ async function openSourceExternally(bookId: string, sourceId: string): Promise<E
 export function createMobilePlatform(): PlatformCapabilities {
   return {
     coversMustBeFetchedAsBlob: true,
+    readingNeedsDownload: true,
     openExternalUrl: Capacitor.isNativePlatform()
       ? async (url) => { await Browser.open({ url }); }
       : createBrowserPlatform().openExternalUrl,

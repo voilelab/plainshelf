@@ -11,7 +11,7 @@ import {
   shelfEntryDisplayName,
   SOURCE_TYPE_LABEL_KEYS,
   watchedShelfEntries
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 
 export function createMobileShelfPicker(): ShelfPicker {
   const { loading: shelvesLoading } = useShelvesStore();

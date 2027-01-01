@@ -1,5 +1,5 @@
 import { getActiveShelfID } from './client';
-import { isWailsRuntime } from '@/providers/runtime';
+import { isWailsRuntime } from '@/platform/runtime';
 import { callWails, onWailsEvent, wailsHost } from './wailsBindings';
 import type { ShelfSourceCheck, ShelfSourceKind } from '@/utils/shelfSourceCheck';
 

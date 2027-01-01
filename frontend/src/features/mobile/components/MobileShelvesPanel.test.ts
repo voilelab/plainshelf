@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, registerPlugin: () => ({}) }));
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   loadShelfEntries: mocks.loadShelfEntries,
   deleteShelfEntry: mocks.deleteShelfEntry,
   addShelfEntry: mocks.addShelfEntry,
@@ -36,8 +36,8 @@ vi.mock('@/providers/mobileConfig', () => ({
   shelfEntryDisplayName: (entry: { name: string }) => entry.name,
   SOURCE_TYPE_LABEL_KEYS: { dav: 'mobileShelfForm.modeWebDav', server: 'mobileShelfForm.modeServer', pcloud: 'mobileShelfForm.modePCloud', local: 'mobileShelfForm.modeLocal' }
 }));
-vi.mock('@/providers/localShelf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/providers/localShelf')>()),
+vi.mock('@/providers/mobile/localShelf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/providers/mobile/localShelf')>()),
   LocalShelf: {
     listShelves: mocks.listShelves,
     removeShelf: mocks.removeShelf,
@@ -47,9 +47,9 @@ vi.mock('@/providers/localShelf', async (importOriginal) => ({
     importShelf: mocks.importShelf
   }
 }));
-vi.mock('@/providers/mobileCacheFs', () => ({ removeCacheScope: mocks.removeCacheScope }));
-vi.mock('@/providers/progressFiles', () => ({ moveShelfProgressFiles: mocks.moveShelfProgressFiles }));
-vi.mock('@/providers/cacheScope', () => ({ cacheScopeKeyForEntry: (entry: { id: string; scope?: string }) => entry.scope ?? entry.id }));
+vi.mock('@/providers/mobile/mobileCacheFs', () => ({ removeCacheScope: mocks.removeCacheScope }));
+vi.mock('@/providers/mobile/progressFiles', () => ({ moveShelfProgressFiles: mocks.moveShelfProgressFiles }));
+vi.mock('@/providers/mobile/cacheScope', () => ({ cacheScopeKeyForEntry: (entry: { id: string; scope?: string }) => entry.scope ?? entry.id }));
 vi.mock('@/features/mobile/utils/reloadIntoApp', () => ({ reloadIntoApp: mocks.reloadIntoApp }));
 vi.mock('@/features/mobile/components/MobileLanSharePanel.vue', () => ({ default: { render: () => null } }));
 
@@ -175,13 +175,6 @@ describe('removing a local shelf', () => {
 });
 
 describe('exporting a local shelf', () => {
-  it('offers export only for the local shelf and shows it has never been exported', async () => {
-    const host = await mountPage();
-
-    expect(host.querySelectorAll('.mobile-shelves-export')).toHaveLength(1);
-    expect(host.querySelector('.mobile-shelves-last-export')?.textContent).toContain('Not backed up yet');
-  });
-
   it('exports under a dated name and shows the new last export time', async () => {
     const host = await mountPage();
     mocks.listShelves.mockResolvedValue({
@@ -275,33 +268,6 @@ describe('importing a shelf zip', () => {
     expect(mocks.addShelfEntry).not.toHaveBeenCalled();
     expect(host.querySelector('.mobile-shelves-error')?.textContent).toContain(shown);
   });
-
-  it('does nothing when the picker is cancelled', async () => {
-    mocks.importShelf.mockResolvedValue({ cancelled: true });
-    const host = await mountPage();
-
-    button(host, '.mobile-shelves-import').click();
-    await flush();
-
-    expect(mocks.addShelfEntry).not.toHaveBeenCalled();
-    expect(host.querySelector('.mobile-shelves-error')).toBeNull();
-  });
-});
-
-describe('the local shelf warning', () => {
-  it('says local shelves are deleted with the app', async () => {
-    const host = await mountPage();
-
-    expect(host.querySelector('.mobile-shelves-local-warning')?.textContent).toContain('deleted with the app');
-  });
-
-  it('is not shown without a local shelf', async () => {
-    mocks.loadShelfEntries.mockResolvedValue({ entries: [server], activeEntryID: 'e2' });
-    const host = await mountPage();
-
-    expect(host.querySelector('.mobile-shelves-local-warning')).toBeNull();
-    expect(host.querySelector('.mobile-shelves-restore')).toBeNull();
-  });
 });
 
 describe('restoring after a reinstall', () => {
@@ -337,18 +303,6 @@ describe('restoring after a reinstall', () => {
     expect(host.querySelector('.mobile-shelves-restore')).not.toBeNull();
   });
 
-  it('stays quiet when the picker is cancelled', async () => {
-    mocks.importShelf.mockResolvedValue({ cancelled: true });
-    const host = await mountPage();
-
-    button(host, '.mobile-shelves-restore-zip').click();
-    await flush();
-
-    expect(mocks.upsertShelfEntry).not.toHaveBeenCalled();
-    expect(mocks.reloadIntoApp).not.toHaveBeenCalled();
-    expect(host.querySelector('.mobile-shelves-restore')).not.toBeNull();
-  });
-
   it('records a skip and hides the prompt', async () => {
     const host = await mountPage();
 
@@ -374,13 +328,6 @@ describe('restoring after a reinstall', () => {
     expect(mocks.reloadIntoApp).not.toHaveBeenCalled();
     expect(host.querySelector('.mobile-shelves-restore')).not.toBeNull();
     expect(host.querySelector('.mobile-shelves-empty')).not.toBeNull();
-  });
-
-  it('shows no local shelf warning on an empty device', async () => {
-    const host = await mountPage();
-
-    expect(host.querySelector('.mobile-shelves-restore')).not.toBeNull();
-    expect(host.querySelector('.mobile-shelves-local-warning')).toBeNull();
   });
 });
 

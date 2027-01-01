@@ -1,12 +1,12 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { ShelfUnavailable } from '@/providers/shell';
+import type { ShelfUnavailable } from '@/platform/shell';
 import {
   getActiveShelfEntry,
   isActiveShelfEntryUsable,
   isPairableEntry,
   isShelfEntryConfigured,
   type ShelfEntry
-} from '@/providers/mobileConfig';
+} from '@/providers/mobile/mobileConfig';
 
 export const MANAGE_SHELVES_ROUTE = { path: '/settings', query: { tab: 'shelves' } };
 

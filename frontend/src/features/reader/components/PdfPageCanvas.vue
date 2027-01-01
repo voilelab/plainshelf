@@ -19,7 +19,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { useI18n } from '@/i18n';
 import type { SourcePage } from '@/types/source';
 import { comicPageSize, type ComicFit } from '@/features/reader/utils/comicPageSize';
-import { renderPdfPage } from '@/features/reader/utils/pdfDocument';
+import { renderPdfPage } from '@/utils/pdfDocument';
 
 const MAX_CANVAS_PIXELS = 16_000_000;
 

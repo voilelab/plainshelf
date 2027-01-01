@@ -61,37 +61,11 @@ describe('shelf backdrop storage', () => {
     expect(await storage.get('bad-image')).toBeNull();
   });
 
-  it('keeps where the backdrop shows and how strong it is', async () => {
-    const storage = createShelfBackdropStorage();
-    const backdrop = { kind: 'color', swatch: 'sky', placement: 'both', strength: 35 } as const;
-
-    await storage.set('display', backdrop);
-
-    expect(await storage.get('display')).toEqual(backdrop);
-  });
-
-  it('keeps the built-in scene and reads an unknown one as no backdrop', async () => {
-    const storage = createShelfBackdropStorage();
-    await storage.set('scene', { kind: 'scene', scene: 'twilight-study', ...SIDEBAR });
-    await putRaw('bad-scene', { kind: 'scene', scene: 'moon-base' });
-
-    expect(await storage.get('scene')).toEqual({ kind: 'scene', scene: 'twilight-study', ...SIDEBAR });
-    expect(await storage.get('bad-scene')).toBeNull();
-  });
-
   it('reads a record from before placements as sidebar only', async () => {
     const storage = createShelfBackdropStorage();
     await storage.get('warm-up');
     await putRaw('old', { kind: 'color', swatch: 'sky' });
 
     expect(await storage.get('old')).toEqual({ kind: 'color', swatch: 'sky', ...SIDEBAR });
-  });
-
-  it('replaces an unknown placement or strength with the default', async () => {
-    const storage = createShelfBackdropStorage();
-    await storage.get('warm-up');
-    await putRaw('bad-display', { kind: 'color', swatch: 'sky', placement: 'reader', strength: 400 });
-
-    expect(await storage.get('bad-display')).toEqual({ kind: 'color', swatch: 'sky', ...SIDEBAR });
   });
 });

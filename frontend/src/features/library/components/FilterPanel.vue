@@ -5,7 +5,7 @@
       <span v-if="activeCount > 0" class="filter-badge">{{ activeCount }}</span>
     </PopoverTrigger>
     <PopoverPortal>
-      <PopoverContent class="filter-popover" align="end" :side-offset="6" :collision-padding="12">
+      <PopoverContent class="filter-popover" align="end" :side-offset="6" :collision-padding="FILTER_COLLISION_PADDING">
         <header class="filter-popover-head">
           <h2 class="filter-popover-title">{{ t('library.filters.title') }}</h2>
           <PopoverClose class="filter-popover-close" :aria-label="t('library.filters.close')">✕</PopoverClose>
@@ -75,8 +75,9 @@ import {
 import type { Book } from '@/types/book';
 import FilterPanelBody from './FilterPanelBody.vue';
 import { useBookFilters } from '../composables/useBookFilters';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
 import { useI18n } from '@/i18n';
+import { collisionPaddingWithGap } from '@/utils/safeArea';
 
 defineProps<{
   books: Book[];
@@ -94,6 +95,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const FILTER_COLLISION_PADDING = collisionPaddingWithGap(12);
 const { activeCount } = useBookFilters();
 const open = ref(false);
 const isMobileEnv = computed(() => isMobileRuntime());

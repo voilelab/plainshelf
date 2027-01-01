@@ -2,7 +2,7 @@
 
 This page covers building and running the experimental Android client from
 source, and how its native parts are wired. What the app does and how to set
-up each kind of shelf is in [Android app](../android-app.md).
+up each kind of shelf is in [Android app](../guide/android-app.md).
 
 ## Prerequisites
 
@@ -86,7 +86,7 @@ a different key. A debug build is signed with the build machine's own
 `~/.android/debug.keystore`, which differs from machine to machine and from
 one CI run to the next, so a debug APK cannot be upgraded to a release one: the
 user uninstalls first, which deletes local shelves unless the uninstall dialog
-keeps the app's data ([Uninstalling](../android-app.md#uninstalling)).
+keeps the app's data ([Uninstalling](../guide/android-app.md#uninstalling)).
 
 A release APK is signed with one long-lived key. Gradle signs `release` builds
 when these variables are set, and leaves the APK unsigned otherwise:
@@ -133,14 +133,14 @@ entered into the shelf entry when the server sets `protect_read: true`.
 ## Connect a physical device
 
 The server must listen on a LAN-reachable address instead of `127.0.0.1`; see
-[Connect to a PlainShelf server](../android-app.md#connect-to-a-plainshelf-server)
+[Connect to a PlainShelf server](../guide/android-app.md#connect-to-a-plainshelf-server)
 for the steps on the phone.
 
 ## How local shelves are wired
 
 - `mobile/` is the server as a library, bound with gomobile into
   `lab.voile.plainshelf.gobind.mobile`. The UI reaches it through no port;
-  the only listener is the [LAN share](../android-app.md#share-local-shelves-on-the-local-network),
+  the only listener is the [LAN share](../guide/sharing-shelves.md#share-from-an-android-phone),
   open only while the user runs it. Shelves are created,
   renamed and removed through the package's own functions, reached only from
   the `PlainShelfLocalShelf` Capacitor plugin; the HTTP API has no route for
@@ -153,7 +153,7 @@ for the steps on the phone.
   `Handle`, streaming the response file — the API client's reads and every
   `<img src>` alike. The WebView gives `shouldInterceptRequest` no request
   body, so every other method goes through the plugin: the frontend
-  (`providers/localShelf.ts`) stages the body into a cache file in 1 MiB chunks,
+  (`providers/mobile/localShelf.ts`) stages the body into a cache file in 1 MiB chunks,
   then asks the plugin to send it.
 - Export and import go through the Storage Access Framework
   (`ACTION_CREATE_DOCUMENT`, `ACTION_OPEN_DOCUMENT`). The plugin moves the zip
@@ -189,6 +189,50 @@ for the steps on the phone.
   the intent and catches `ActivityNotFoundException` instead of asking first,
   because Android 11+ hides other apps from `resolveActivity` without a
   `<queries>` entry.
+
+## How storage and backup are wired
+
+- Downloads and reading data are in `Directory.Data`, the app's private storage,
+  which needs no runtime permission.
+- **Export file** writes to the shared `Documents/PlainShelf/`. On Android 11+ the
+  Filesystem plugin reaches its own files there with no permission. On Android 10
+  and below it needs `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`, declared
+  with `maxSdkVersion="29"`.
+- Shelf entries are in Capacitor Preferences; tokens and passwords are in
+  Keystore-backed storage, one per entry. Native code hands a pCloud token to the
+  embedded engine, so it never passes through the WebView.
+- Downloads are filed by where the shelf lives ([cache
+  scope](../concepts/shelf-sources.md#compatibility)). For pCloud that includes the
+  account. An entry authorized by an older build has no account recorded and keeps
+  its filing until it is authorized again, which leaves its earlier downloads
+  behind.
+- Requests to a server use Capacitor's native HTTP bridge, so the app's own origin
+  does not have to be in the server's `allowed_origins`.
+- `android:hasFragileUserData="true"` makes the uninstall dialog on Android 10+ offer
+  to keep the app's data.
+- Google cloud backup leaves `local-shelves/` out (`backup_rules.xml` and the
+  `cloud-backup` section of `data_extraction_rules.xml`): PlainShelf does no cloud
+  sync, and a shelf larger than Auto Backup's 25 MB quota would stop every later
+  backup of the app. Device-to-device transfer on Android 12+ includes it, with a
+  2 GB limit; past that the transfer is refused. On Android 11 and lower a transfer
+  follows the cloud rules.
+- Preferences are excluded from both, so a transferred app finds local shelves with
+  no entry. At startup it adds an entry for each and opens the first, instead of
+  offering a restore. **Skip** on that offer is a flag in Preferences.
+
+## Why there is no built-in pCloud app key
+
+pCloud's `poll_token` flow needs only an app key: no app secret and no redirect
+URL. The key is not a secret, but a shared one is a shared point of failure.
+Everyone using it would authorize through one pCloud application, so a single rate
+limit, suspension or policy change would disconnect every user at once, and the
+fix would be a new build rather than a setting. rclone bundles a pCloud key and has
+had that happen.
+
+The flow also has no redirect URL tying a token to the application that asked for
+it. A widely known key of a recognizable app is therefore more useful to somebody
+forging an approval link than a key nobody has seen. With your own key, the
+approval page and the revocation stay in your own account.
 
 ## How the LAN share is wired
 
@@ -265,16 +309,13 @@ Recheck the local-network runtime permission requirements before raising the
 target SDK to 37. QR import does not change cleartext-network configuration;
 validate the merged manifest and actual HTTP LAN reachability on a device.
 
-### L5 verification record (required before claiming device validation)
+### Checking QR import on a device
 
-Status for this change: **not run**. The development environment has no Android
-SDK, emulator or attached physical device. No camera, permission-dialog or LAN
-connection result, or device screenshot, has been collected.
-
-Record device/model, Android API, WebView version, build commit, Play services
-presence, LAN topology and publisher version in the PR. Run these steps and
-attach screenshots of the preview/results and native scan/permission screens
-with tokens and QR contents redacted:
+This is L5 work ([Testing levels](testing-levels.md#l5-manual-on-device)): CI has
+no camera, permission dialog or LAN. After changing the scanner or the import,
+run these steps on a device. Record the device, Android API, WebView version,
+build commit, Play services presence, LAN topology and publisher version in the
+pull request, with screenshots that hide tokens and QR contents:
 
 1. On the same Wi-Fi as a desktop publisher, scan a v:1 QR containing multiple
    shelves. Check the preview, confirm, open the imported shelf and read a book.

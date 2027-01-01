@@ -8,7 +8,7 @@
     :percent="progress?.percent ?? 0" :loading="loading" :error="error" :save-error="saveError"
     :show-back-navigation="showBackNavigation"
     :pdf-document="pdfDocument" :immersive="isMobileReader"
-    :can-set-cover="writesEnabled && bookFormat === 'images'" :setting-cover="settingCover" :cover-status="coverStatus"
+    :can-set-cover="writesEnabled && isPagedFormat(bookFormat)" :setting-cover="settingCover" :cover-status="coverStatus"
     @back="goBack" @open-book-detail="openBookDetail" @retry="loadBookAndApplySectionDeepLink"
     @previous="goPrevSection" @next="goNextSection" @select="goToSection" @reach="reachPage"
     @set-cover="setCurrentPageAsCover"
@@ -210,6 +210,7 @@ import SeriesEndCard from '@/features/reader/components/SeriesEndCard.vue';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useScreenBackdrop } from '@/composables/useScreenBackdrop';
 import { setCoverFromPage } from '@/composables/setCoverFromPage';
+import { setCoverFromPdfPage } from '@/composables/setCoverFromPdf';
 import { useWriteAccess } from '@/composables/useWriteAccess';
 import { useSafeBackNavigation } from '@/composables/useSafeBackNavigation';
 import { useReader } from '@/features/reader/composables/useReader';
@@ -231,7 +232,7 @@ import type { ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { parseSectionQuery } from '@/features/reader/utils/sectionDeepLink';
 import { useI18n } from '@/i18n';
-import { isReaderRuntime } from '@/providers/runtime';
+import { isReaderRuntime } from '@/platform/runtime';
 import { isFileFormat, isPagedFormat } from '@/types/source';
 import { useBookActions } from '@/composables/useBookActions';
 
@@ -342,7 +343,11 @@ async function setCurrentPageAsCover(index: number): Promise<void> {
   settingCover.value = true;
   coverStatus.value = '';
   try {
-    await setCoverFromPage(id.value, currentSourceId.value, page.name);
+    if (pdfDocument.value) {
+      await setCoverFromPdfPage(id.value, pdfDocument.value, index);
+    } else {
+      await setCoverFromPage(id.value, currentSourceId.value, page.name);
+    }
     coverStatus.value = t('reader.comic.coverSet', { page: index + 1 });
   } catch (err) {
     coverStatus.value = err instanceof Error

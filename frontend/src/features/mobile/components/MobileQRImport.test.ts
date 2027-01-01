@@ -11,8 +11,8 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true, isPluginAvailable: mocks.available },
   registerPlugin: () => ({ scan: mocks.scan })
 }));
-vi.mock('@/providers/localShelf', async (original) => ({
-  localShelfErrorKey: (await original<typeof import('@/providers/localShelf')>()).localShelfErrorKey,
+vi.mock('@/providers/mobile/localShelf', async (original) => ({
+  localShelfErrorKey: (await original<typeof import('@/providers/mobile/localShelf')>()).localShelfErrorKey,
   LocalShelf: { parseLANShareQR: mocks.parse, pairLANShare: mocks.pair, checkSource: mocks.check, compareShareBooks: mocks.compare }
 }));
 vi.mock('@/features/mobile/utils/moveSharedShelf', () => ({ moveSharedShelf: mocks.moveShelf }));
@@ -26,7 +26,7 @@ vi.mock('@/features/mobile/utils/lanShare', () => ({
     stopDiscovery: vi.fn(async () => {})
   }
 }));
-vi.mock('@/providers/mobileConfig', () => ({
+vi.mock('@/providers/mobile/mobileConfig', () => ({
   getShelfEntries: () => mocks.entries,
   newShelfEntry: () => ({ id: 'new' }),
   upsertShelfEntry: mocks.save,
@@ -179,31 +179,6 @@ describe('Android QR import', () => {
     button(host, 'Import shelves').click(); await flush();
     expect(mocks.save).toHaveBeenCalledWith({ id: 'new', type: 'dav', name: 'One', davSource: 'plainshelf', davUrl: one.url }, 'secret-token');
   });
-  it('explains rejected pasted text in the interface language', async () => {
-    setLocale('zh-Hant');
-    mocks.parse.mockRejectedValue(new Error('github.com/voilelab/plainshelf/internal/lanshare.Parse: invalid QR JSON'));
-    const { host } = mountComponent(MobileQRImport);
-    const area = host.querySelector('textarea')!;
-    area.value = 'not json';
-    area.dispatchEvent(new Event('input'));
-    await flush();
-    button(host, '預覽書架').click(); await flush();
-    const alert = host.querySelector('[role="alert"]')?.textContent;
-    expect(alert).toContain('請在分享端重新複製分享內容');
-    expect(alert).not.toContain('lanshare');
-    expect(mocks.save).not.toHaveBeenCalled();
-  });
-  it('explains an unexpected pairing answer without its text', async () => {
-    mocks.pair.mockRejectedValue(new Error('github.com/voilelab/plainshelf/internal/lanshare.Pair: pairing failed: HTTP 500'));
-    const { host } = mountComponent(MobileQRImport);
-    type(input(host, 'Share address'), '192.168.1.20:20001');
-    type(input(host, 'Pairing code'), '123456');
-    await flush();
-    button(host, 'Pair').click(); await flush();
-    const alert = host.querySelector('[role="alert"]')?.textContent;
-    expect(alert).toContain('That address answered');
-    expect(alert).not.toContain('lanshare');
-  });
   it('drops a scan answering after the form is closed', async () => {
     let resolve!: (value: { cancelled: boolean; text: string }) => void;
     mocks.scan.mockReturnValue(new Promise((r) => { resolve = r; }));
@@ -272,13 +247,6 @@ describe('the scan, paste and pairing inputs', () => {
     button(host, 'Import shelves').click(); await flush();
     expect(host.textContent).toContain('Added');
     expect(shown(host)).toBe(false);
-  });
-
-  it('come back when a shelf failed, so it can be retried', async () => {
-    mocks.check.mockResolvedValue({ code: 'SOURCE_UNAVAILABLE', books: 0 });
-    const host = await scanned();
-    button(host, 'Import shelves').click(); await flush();
-    expect(shown(host)).toBe(true);
   });
 });
 

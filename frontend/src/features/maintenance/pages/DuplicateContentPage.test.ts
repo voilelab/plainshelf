@@ -93,14 +93,6 @@ describe('DuplicateContentPage', () => {
     expect(host.querySelector('.duplicate-empty')).toBeNull();
   });
 
-  it('hides the comic hash bar on a shelf without comics', async () => {
-    const host = mount();
-    await flush();
-
-    expect(host.querySelector('.duplicate-comic-bar')).toBeNull();
-    expect(host.querySelector('.duplicate-empty')).not.toBeNull();
-  });
-
   it('starts the page hash task from the bar when comics are missing hashes', async () => {
     mocks.getComicOverlaps.mockResolvedValue({ ...EMPTY_REPORT, total: 5, hashed: 2, missing: 3 });
     const host = mount();

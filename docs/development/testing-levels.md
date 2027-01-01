@@ -1,8 +1,8 @@
 # Testing Levels
 
-`AGENTS.md` asks for a test with every behavior change. It does not say where
-that test goes, and the level is the expensive half of the decision: the
-cheapest place to *write* a test is rarely the cheapest place to *keep* one.
+`AGENTS.md` asks for existing tests to be extended before new ones are added.
+It does not say where a test goes, and the level is the expensive half of the
+decision: the cheapest place to *write* a test is rarely the cheapest place to *keep* one.
 Writing a UI assertion as an end-to-end case takes ten minutes and costs the
 project a browser, a server binary and a real shelf on every pull request,
 forever.
@@ -13,8 +13,8 @@ in about thirty seconds. Where it does not, the answer is usually [R2](#rules).
 
 ## Why this page exists
 
-The suite should grow at the bottom and hold at the top. L1 to L3 grow as
-features land; L4 is the only level in this repository's history to shrink. It
+The suite should grow at the bottom and hold at the top. L1 to L3 grow when a
+feature brings behavior no existing test can hold (R3). L4
 shrank when the assertions that never needed a browser moved down to L3,
 `mobile-reader.spec.ts` among them, and again when
 the `security-headers` cases that only issued `fetch` calls were deleted as
@@ -25,10 +25,11 @@ When measuring, `server/contract/apitest` counts as L2 even though it holds no
 `_test.go` files: the harness is L2 code that happens to be a package.
 `frontend/testing/` is L3 code in the same way.
 
-This page keeps no suite counts. They went stale without changing a conclusion,
-so measure when a decision needs the numbers: a `find` per level and the two
-runners' own summaries. The E2E limits under [Budgets](#budgets) are the
-exception, and a test checks those rather than this page.
+This page keeps no suite counts or timings. They went stale without changing a
+conclusion, so measure when a decision needs the numbers: a `find` per level, the
+two runners' own summaries, and the workflow runs on GitHub. The E2E limits under
+[Budgets](#budgets) are the exception, and a test checks those rather than this
+page.
 
 ## The five levels
 
@@ -36,7 +37,7 @@ exception, and a test checks those rather than this page.
 |---|---|---|---|---|
 | **L1** | Go unit | Pure Go, `t.TempDir()`, in-process fakes, and in `server/` a started `App` — see below | Beside the code: `shelf/`, `internal/`, `server/`, `desktop/`, `reader/` | `go test ./...` |
 | **L2** | Go API contract | The real router over `httptest`, a real shelf in a temp dir, the `local_token` gate | `server/contract/<area>/*_test.go`, harness in `server/contract/apitest` | `go test ./...` |
-| **L3** | Frontend unit and component | jsdom, components mounted in process, a mocked API client | `frontend/src/**/*.test.ts` next to the module, plus `frontend/scripts/*.test.mjs` for the gate scripts; the mount helper is `frontend/testing/` | `npm --prefix frontend test` |
+| **L3** | Frontend unit and component | jsdom, components mounted in process, a mocked API client | `frontend/src/**/*.test.ts` next to the module; the mount helper is `frontend/testing/` | `npm --prefix frontend test` |
 | **L4** | End-to-end | Real Chromium, a real `plainshelf-srv`, a real shelf on disk, the embedded bundle | `e2e/tests/*.spec.ts`, helpers in `e2e/tests/support/` | `just test-e2e`, or `just test-e2e-smoke` for the pull request's subset |
 | **L5** | Manual on device | Anything CI cannot reach: a phone, a desktop window, an SMB share | No code. Steps in `docs/development/`, evidence in the pull request | A person |
 
@@ -110,6 +111,10 @@ certainly not one of them.
 
 `npm --prefix frontend run build` is `vue-tsc` plus Vite, not this suite. Type
 checking clean says nothing about whether these tests ran.
+
+The check scripts in `frontend/scripts/` are tests of the source themselves and get
+no unit tests of their own. `check-safe-html-sinks.test.mjs` is a check that runs
+in this suite.
 
 ### L4 — End-to-end
 
@@ -226,8 +231,7 @@ the least comfortable part of that change. A handful of E2E cases asserted
 things only a layout engine can answer — that a control clears the fold, that a
 row does not overflow its container, that a form taller than the screen still
 scrolls to its Save button. jsdom resolves no layout and no `var()`, so those
-cannot go to L3; and with the total at 39 of a 40-case budget there was no E2E
-slot to keep them in either (the budget has since freed three). They are
+cannot go to L3; and the E2E budget had no room for them. They are
 checked by eye when the surface around them changes:
 
 | Surface | What to look at | Was |
@@ -239,9 +243,9 @@ checked by eye when the surface around them changes:
 | Mobile reader at 320×844, toolbar open | The six controls stay thumb-sized rather than squeezing, and a recalled gesture hint clears the toolbar instead of sitting behind it | `mobile-reader.spec.ts` |
 | Mobile reader, a chapter with a wide code block | The block scrolls sideways on its own without turning the chapter, and does not stretch the column | `mobile-reader.spec.ts` |
 
-Two of these were regressions once, so this is a real cost, not a tidy-up. If
-one recurs, the answer is an E2E case *and* a deletion to pay for it (R4) —
-not a quiet raise of the 40.
+Two of these were regressions once, so this is a real cost, not a tidy-up. A
+change to one of these surfaces includes it in its
+[screenshots](#frontend-changes-unit-tests-or-screenshots).
 
 The last two rows keep less than they look like. Each had a *declaration* under
 it as well as a geometry (`min-height: 44px`, `touch-action: pan-x`), and a
@@ -281,9 +285,19 @@ say why: the behavior is cosmetic, or it is L5, or the cost of pinning it
 exceeds what it protects. An honest refusal reviewed by a person beats a test
 nobody trusts.
 
-**R3 — A bug fix adds one regression test.** Exactly one, at the lowest level
-that reproduces the bug. A bug is evidence about one behavior, not a licence to
-cover its neighborhood.
+**R3 — Extend an existing test first; add one only when needed.** A ticket is
+not a reason for a test of its own. Look for a test that already covers the
+behavior and add the input or assertion there. Add a new test only when both hold:
+
+- no existing test can take the case without mixing unrelated behaviors;
+- a silent break would cost something: lost data, a race, a security boundary,
+  wrong parsing, or a main path that stops working.
+
+Wording, element order, styling, default values, and behavior a lower-level test
+already covers need no test of their own; R2 applies, and a visible change is
+checked with [screenshots](#frontend-changes-unit-tests-or-screenshots). A bug fix follows the same
+rule, with at most one new regression test, at the lowest level that reproduces
+the bug.
 
 **R4 — A new E2E case is net-zero.** Adding one means deleting or merging
 another in the same pull request. The E2E suite is a fixed-size budget, not a
@@ -302,134 +316,78 @@ test, because it teaches people to ignore red. Tracking is manual today.
 requests.** Before that, repeating it by hand is cheaper than owning an
 automation for it. A step done once is not a process.
 
+## Frontend changes: unit tests or screenshots
+
+What a frontend change touches decides how it is checked:
+
+| The change touches | Unit tests | Before and after screenshots |
+|---|---|---|
+| Internal logic only: state, data, API calls, parsing, routing | Consider extending one, by R3 | No |
+| Internal logic that changes what the user sees | Always consider one for the logic, by R3 | Yes, as indirect evidence |
+| Only what the user sees: layout, styling, wording, icons, element order | None | Yes, and nothing else |
+
+A change is UI-only when it alters markup, CSS or text and leaves behavior alone.
+A new condition that shows, hides or disables something is logic, and so is a
+changed event handler.
+
+When logic changes what the user sees, the screenshots show its result for the
+states captured, not that the logic is right for other inputs. They do not settle
+whether a unit test is needed: decide that by R3, and say in the pull request
+which test was extended or added, or why none was.
+
+A UI-only change adds no test at any level, E2E and style contracts included.
+Existing tests and gates still run. When one fails only because it pinned the old
+look, update it or delete it under R5.
+
+The screenshots:
+
+- Take the before image from the base commit and the after image from the
+  branch, with the same page, data, viewport, theme and language. The
+  [setup guide](setup.md#before-and-after-screenshots) has the steps.
+- Cover each state the change affects: phone and desktop widths when the layout
+  differs between them, both themes when a color changes.
+- Use mock data. The repository is public, so no private titles, paths or tokens.
+- Show the images to the reviewer, in the conversation or in the pull request
+  description. A file path or "I compared them" does not count. When they are only
+  in the conversation, say so in the pull request's **截圖** line.
+
+A preview in a browser does not replace an [L5](#l5-manual-on-device) check for
+behavior only a device has.
+
 ## Budgets
 
-| Budget | Limit | Today |
+| Budget | Limit | Checked by |
 |---|---|---|
-| PR gate wall clock (`ci.yml`) | ≤ 10 minutes | 5:28 median, 7:52 worst (2026-09-03) |
-| E2E cases in total | ≤ 40 | checked by `TestE2ECaseBudgets` |
-| E2E cases in the PR gate (`@smoke`) | ≤ 20 | checked by `TestE2ECaseBudgets` |
-| E2E cases in one spec | ≤ 5 | checked by `TestE2ECaseBudgets` |
+| PR gate wall clock (`ci.yml`) | ≤ 10 minutes | Nobody automatically; look at recent runs |
+| E2E cases in total | ≤ 40 | `TestE2ECaseBudgets` |
+| E2E cases in the PR gate (`@smoke`) | ≤ 20 | `TestE2ECaseBudgets` |
+| E2E cases in one spec | ≤ 5 | `TestE2ECaseBudgets` |
 
 **When a budget is exceeded, the answer is to delete tests, not to raise the
 budget.** A budget that moves whenever it binds is a description, not a limit.
+Being under one is the normal state, not slack to spend, so R4 still holds: a new
+E2E case means deleting or merging another in the same pull request.
 
-All four rows are green since the change that moved down everything a stubbed
-server could not have broken, and the deletion of the L2-duplicate
-`security-headers` cases. Green is the normal state, not slack to spend, so R4
-still holds: a new E2E case means deleting or merging another in the same pull
-request.
+## Job time limits
 
-The rows are green for different reasons. The three E2E rows are limits that
-were chosen, and `internal/repocheck` fails every pull request that crosses
-one, so nobody has to watch them. The wall-clock row is cheap because the
-expensive level was moved off the gate first (the smoke/nightly split) and then shrunk; "about two times' headroom",
-which this page claimed before either change, was optimistic, and the table
-below is where the number comes from now.
+Each job's cap is its `timeout-minutes` in `.github/workflows/ci.yml` and
+`nightly.yml`. To choose one, take the slowest of the job's last three green runs
+on `main`, double it, round up to a whole minute, and never go under 5.
 
-## The time budget per job
-
-Measured 2026-09-03 over the three most recent `dev` runs of `ci.yml`:
-[#1382](https://github.com/voilelab/plainshelf/actions/runs/33656639070),
-[#1383](https://github.com/voilelab/plainshelf/actions/runs/33656678606) and
-[#1385](https://github.com/voilelab/plainshelf/actions/runs/33699956726). All
-three were green. "Wall clock" is the job's own start to its own finish, so the
-three columns do not add up to the run: every job but `frontend` runs in
-parallel behind it.
-
-| Job | #1382 | #1383 | #1385 | Median | `timeout-minutes` |
-|---|---:|---:|---:|---:|---:|
-| Frontend build | 1:30 | 1:19 | 1:23 | **1:23** | 5 |
-| Go lint | 0:30 | 0:26 | 0:49 | **0:30** | 10 ‖ |
-| Go tests | 0:28 | 0:36 | 0:35 | **0:35** | 10 ‖ |
-| Frontend E2E | 3:34 | 6:27 | 3:22 | **3:34** | 10 † |
-| Wasm demo smoke | — | — | — | — | 10 ‡ |
-| Docs build | — | — | — | — | 5 ¶ |
-| Android build | 1:29 | 1:24 | 1:05 | **1:24** | 5 |
-| Android Go library | — | — | — | — | 10 § |
-| Go vulnerability scan | 0:43 | 0:42 | 0:45 | **0:43** | 10 ‖ |
-| Docker image (per platform) | — | — | — | — | 20 ※ |
-| **Whole run** | 5:09 | 7:52 | 5:28 | **5:28** | — |
-
-† The E2E row measures the job as it was: the whole suite, one worker. The
-smoke/nightly split left it the smoke tier at two workers, which ran in 20s on a
-4-core container against 2:47–2:55 for the whole suite on CI, so both the
-measurement and the cap above it are stale in the same direction. The cap is
-provisionally 10, enough for a 3:05 browser-cache miss plus setup, and has to be
-re-measured over three `main` runs and tightened, along with this row.
-`nightly.yml` now carries the rest of the suite; it has no measured
-baseline either and starts at 25.
-
-‡ Added after this measurement, so it has no baseline. It shares the E2E job's
-setup (`npm ci` in `e2e/` and the Playwright browser install), then builds the
-server for `js/wasm` and runs `cmd/plainshelf-wasm/web/smoke.mjs`, whose
-checks took about 10s in the cloud container. It then installs the frontend's
-dependencies, rebuilds the demo under `/demo/` as `docs.yml` deploys it, and
-runs the smoke again there. The cap is provisional on the same terms as E2E's.
-
-§ Added after this measurement, with no baseline. It installs gomobile and binds `mobile/`
-for `android/arm64` with the runner's NDK; the cap is provisional on the same
-terms as E2E's.
-
-※ Added after this measurement, with no baseline. It builds `Dockerfile`
-without pushing, once per platform `release.yml` publishes, each on a native
-runner (`ubuntu-24.04`, `ubuntu-24.04-arm`) instead of the release's QEMU
-emulation, and runs when the `go` or `frontend` area changes. The cap is
-provisional on the same terms as E2E's.
-
-¶ Added after this measurement, with no baseline. It installs
-`requirements.txt` and runs `mkdocs build --strict`, which took about 1s in the
-cloud container; unlike the others it does not wait on `frontend`.
-
-‖ Raised from 5 when the reader moved to Wails v3, which needs GTK 4 and
-WebKitGTK 6.0 to compile on Linux; the desktop module needs them too since it
-moved. Installing them took 1:55 on one run and
-was cancelled at the 5-minute cap after over four minutes on the next, so the
-measured medians above no longer describe these jobs. The reader's and the
-desktop's darwin vulnerability scans run in the same Linux job with
-`-tags purego`; on `macos-15` they were often cancelled after about 15 minutes
-without a runner, which failed the nightly and blocked the release.
-
-One caveat before reading the two kinds of row together: `timeout-minutes`
-counts a job's *execution*, while the whole-run row also counts its wait for a
-runner. The pull request that added these caps ran for 10:00, the budget's whole
-limit, with its `frontend` job executing for 1:23, five minutes of the rest
-being queue. A run near the budget therefore says nothing about how close a job
-is to its cap.
-
-`frontend` is the `needs` of every other job but `docs`, so its time is on the critical
-path twice over — once as itself, once as the delay before anything else starts.
-The cumulative time from the run starting to the E2E job starting was 1:35 /
-1:25 / 2:06; to the E2E *tests* starting, 2:20 / 4:54 / 2:43.
-
-The gap between those two rows is setup, not testing, and it is worth keeping
-separate: installing the Playwright browser took 23s, **3:05** and 21s across
-the same three runs. The 3:05 is a browser-cache miss, and it is the whole
-difference between #1383's 7:52 and the other two. The E2E test step itself was
-steady at 2:47 / 2:55 / 2:42 — so an improvement there (the smoke/nightly split) would be
-invisible in the job total if the install were folded into it.
-
-### How the caps were chosen
-
-`timeout-minutes` is **twice the slowest of the three runs, rounded up to a
-whole minute, and never under 5**.
-
-This is not the 1.5×-median rule proposed earlier, and the measurement is why:
-1.5 × the E2E median is 5:21, which #1383 would have failed on a browser-cache
-miss alone. A cap that turns a cold cache into a red build teaches people to
-re-run CI, which is the opposite of what a cap is for. The floor of 5 minutes
-does the same job for the short jobs, where `npm ci` on a cold cache is a larger
-share of the total than anything the tests do.
-
-The footnotes to the table say which caps do not follow this rule yet.
-
-Every value is still far tighter than GitHub's 360-minute default, and tight
-enough to fail on a real regression: the frontend job has to grow 3.3× before it
-hits 5 minutes.
+- Base it on the slowest run, not the median. A run that misses the Playwright
+  browser cache takes much longer, and a cap that turns a cold cache into a red
+  build teaches people to re-run CI.
+- The jobs that compile the desktop or reader module on Linux install GTK and
+  WebKitGTK first, and that install varies a lot between runs. Leave room for it.
+- A cap counts only the time a job executes. The wall clock of the whole run also
+  includes waiting for a runner, so a run near the budget says nothing about how
+  close a job is to its cap.
+- A new job has no runs to go by, so start it with a generous cap and tighten it
+  this way later.
+- Most jobs wait for `frontend`, so time added there delays all of them.
 
 **A job that hits its cap is a regression to explain, not a number to raise.**
-Re-measure, update this table with the date, and change the cap only when the
-new time is one the project has decided to accept.
+Change the cap only when the new time is one the project has decided to accept.
 
 ### Where the time goes
 
@@ -449,7 +407,7 @@ which is the outcome R6 exists to prevent.
 
 `go test` has no equivalent here on purpose: getting per-test durations out of
 it means `-json`, and that trades readable failure output for a report on a job
-whose tests take 10 seconds. It gets `-timeout 2m` per package binary instead,
+whose tests are quick. It gets `-timeout 2m` per package binary instead,
 which is what makes a hung test panic with its goroutine dump while the runner
 is still alive — a job killed by `timeout-minutes` leaves no stack at all.
 
@@ -459,5 +417,3 @@ is still alive — a job killed by `timeout-minutes` leaves no stack at all.
 - `docs/development/agent/judgment.md` holds the minimum checks per area — which
   commands to run, as opposed to which level to write at.
 - `docs/development/agent/lessons.md` holds the verified traps per level.
-- The [mutation testing pilot](mutation-testing.md) records gaps found in the
-  reader and Markdown unit tests.

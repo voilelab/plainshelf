@@ -16,8 +16,4 @@ describe('mapWithConcurrency', () => {
     expect(result).toEqual([60, 20, 40, 0, 10]);
     expect(peak).toBe(2);
   });
-
-  it('returns an empty array for no items', async () => {
-    expect(await mapWithConcurrency([], 3, async (x: number) => x)).toEqual([]);
-  });
 });

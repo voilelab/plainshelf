@@ -55,6 +55,33 @@ func (v bookVisibility) keep(listings []shelf.BookListing) []shelf.BookListing {
 	return kept
 }
 
+func (v bookVisibility) keepDownloads(downloads []shelf.Download) ([]shelf.Download, error) {
+	if v.showNSFW {
+		return downloads, nil
+	}
+
+	listings, err := v.shelf.ListBooksWithCharCount()
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	listed := make(map[string]shelf.BookListing, len(listings))
+	for _, listing := range listings {
+		listed[listing.Book.ID()] = listing
+	}
+
+	kept := make([]shelf.Download, 0, len(downloads))
+	for _, download := range downloads {
+		allowed := v.allows(download.Folder, download.Meta)
+		if listing, ok := listed[download.BookID]; ok {
+			allowed = v.allowsListing(listing)
+		}
+		if allowed {
+			kept = append(kept, download)
+		}
+	}
+	return kept, nil
+}
+
 func (v bookVisibility) visibleBooks() (task.VisibleBooks, error) {
 	if v.showNSFW {
 		return task.AllBooks(), nil

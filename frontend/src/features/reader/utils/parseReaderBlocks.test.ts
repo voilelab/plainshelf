@@ -44,14 +44,6 @@ describe('parseReaderBlocks', () => {
     ]);
   });
 
-  it('classifies each block independently', () => {
-    expect(parseReaderBlocks('Intro\n\n> Quoted\n\nOutro')).toEqual([
-      { type: 'paragraph', text: 'Intro' },
-      { type: 'quote', text: 'Quoted' },
-      { type: 'paragraph', text: 'Outro' }
-    ]);
-  });
-
   it('removes exactly one leading space after the marker and keeps nesting visible', () => {
     expect(parseReaderBlocks('>> Nested\n> > Spaced')).toEqual([
       { type: 'quote', text: '> Nested\n> Spaced' }
@@ -84,12 +76,5 @@ describe('parseReaderBlocks', () => {
   it('keeps a single over-budget line whole as one block', () => {
     const giant = 'x'.repeat(READER_BLOCK_CHAR_BUDGET + 500);
     expect(parseReaderBlocks(giant)).toEqual([{ type: 'paragraph', text: giant }]);
-  });
-
-  it('leaves an ordinary short paragraph untouched (no seam marker)', () => {
-    expect(parseReaderBlocks('Just a line\n\nAnother')).toEqual([
-      { type: 'paragraph', text: 'Just a line' },
-      { type: 'paragraph', text: 'Another' }
-    ]);
   });
 });

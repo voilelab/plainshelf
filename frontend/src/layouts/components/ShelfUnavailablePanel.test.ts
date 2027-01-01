@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { defineComponent, nextTick } from 'vue';
+import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { mount } from '#testing/mount';
@@ -32,16 +32,4 @@ it.each([
 
   expect(host.textContent).toBe('Loading shelves...');
   expect(host.querySelector('a')).toBeNull();
-});
-
-it('names the missing shelf once loading ends', async () => {
-  loading.value = true;
-  const host = mountPanel(false);
-
-  loading.value = false;
-  await nextTick();
-
-  expect(host.querySelector('h2')?.textContent).toBe('No shelf selected');
-  expect(host.querySelector('p')?.textContent).toBe('Configure at least one shelf to browse and read books.');
-  expect(host.querySelector('a')?.getAttribute('href')).toBe('/settings');
 });

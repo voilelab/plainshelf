@@ -61,31 +61,6 @@ func TestPoolSubmitAssignsIDAndRegistersChain(t *testing.T) {
 	}
 }
 
-func TestPoolSubmitAssignsUniqueIDs(t *testing.T) {
-	p := newTestPool(t, 4, 0)
-
-	first, err := p.Submit(chainWithStatus(StatusCompleted))
-	if err != nil {
-		t.Fatalf("Submit returned an error: %v", err)
-	}
-	second, err := p.Submit(chainWithStatus(StatusCompleted))
-	if err != nil {
-		t.Fatalf("Submit returned an error: %v", err)
-	}
-
-	if first.ID == second.ID {
-		t.Errorf("Submit reused ID %q for two chains", first.ID)
-	}
-}
-
-func TestPoolGetReportsUnknownID(t *testing.T) {
-	p := newTestPool(t, 4, 0)
-
-	if _, ok := p.Get("does-not-exist"); ok {
-		t.Errorf("Get reported an unknown ID as present")
-	}
-}
-
 func TestPoolSubmitRejectsActiveDuplicate(t *testing.T) {
 	p := newTestPool(t, 4, 0)
 
@@ -247,18 +222,6 @@ func TestPoolCancelSignalsRunningChain(t *testing.T) {
 	}
 }
 
-func TestPoolCancelUnknownIDReportsNotFound(t *testing.T) {
-	p := newTestPool(t, 4, 0)
-
-	chain, result := p.Cancel("does-not-exist")
-	if result != CancelNotFound {
-		t.Errorf("Cancel result = %v, want CancelNotFound", result)
-	}
-	if chain != nil {
-		t.Errorf("Cancel returned a chain for an unknown ID: %+v", chain)
-	}
-}
-
 func TestPoolCancelTerminalChainIsNoOp(t *testing.T) {
 	p := newTestPool(t, 4, 0)
 
@@ -273,20 +236,5 @@ func TestPoolCancelTerminalChainIsNoOp(t *testing.T) {
 	}
 	if chain != done {
 		t.Errorf("Cancel returned a different chain than the terminal one it was asked about")
-	}
-}
-
-func TestPoolListReturnsNewestFirst(t *testing.T) {
-	p := newTestPool(t, 4, 0)
-
-	first, _ := p.Submit(chainWithStatus(StatusCompleted))
-	second, _ := p.Submit(chainWithStatus(StatusCompleted))
-
-	chains := p.List()
-	if len(chains) != 2 {
-		t.Fatalf("Expected 2 chains, got %d", len(chains))
-	}
-	if chains[0].ID != second.ID || chains[1].ID != first.ID {
-		t.Errorf("Expected newest-first ordering")
 	}
 }

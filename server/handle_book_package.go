@@ -13,8 +13,11 @@ const packageDownloadExt = ".bookpkg.zip"
 type BookPackageDownload struct {
 	Name string
 
-	pkg *shelf.PackageDownload
+	pkg   *shelf.PackageDownload
+	lease *shelf.ShelfLease
 }
+
+func (d *BookPackageDownload) Close() { d.lease.Release() }
 
 func (d *BookPackageDownload) Write(w io.Writer) error { return d.pkg.Write(w) }
 
@@ -27,7 +30,21 @@ func newBookPackageDownload(book *shelf.Book) (*BookPackageDownload, error) {
 }
 
 func (h *bookHandlers) openPackage(shelfID, bookID string) (*BookPackageDownload, error) {
-	_, book, err := h.visibleBook(shelfID, bookID)
+	lease, err := h.shelves.Acquire(shelfID)
+	if err != nil {
+		return nil, util.Errorf("%w", err)
+	}
+	download, err := h.openVisiblePackage(lease.Shelf, bookID)
+	if err != nil {
+		lease.Release()
+		return nil, err
+	}
+	download.lease = lease
+	return download, nil
+}
+
+func (h *bookHandlers) openVisiblePackage(shelfData *shelf.ShelfData, bookID string) (*BookPackageDownload, error) {
+	book, err := h.visibleBook(shelfData, bookID)
 	if err != nil {
 		return nil, err
 	}

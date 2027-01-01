@@ -1,24 +1,15 @@
 # Shelf sources and credentials
 
-!!! note "Implemented"
-    This page describes the source and credential model. The engine can
-    open a virtual shelf and keep it readable offline
-    ([Offline copies](#offline-copies)). The server reads the `source` block
-    and resolves `env:` and `file:` credentials, and opens `plainshelf` and
-    `webdav` sources; the desktop and Android hosts add them from their
-    settings and resolve `host:`. The `1.0.0-rc1` freeze does not cover the
-    `source` block or credential references: it covers the shelf's on-disk
-    files only (see [What the freeze
-    covers](compatibility-policy.md#what-the-freeze-covers)). Device
-    operations go through the separate
-    [platform interface](../development/design/platform-capabilities.md#the-platform-interface).
-
 A shelf is opened from a **source**: where its files are and how PlainShelf
 reaches them. A local shelf uses `lib_root` or an explicit local source;
 virtual shelves use remote sources opened by the same Go engine, including
 the one embedded in the Android app. This page describes the source format
 shared by the server, desktop, Android and wasm hosts, and how a source that
 needs a secret gets it.
+
+The `1.0.0-rc1` format freeze covers only the files in the shelf (see [What the
+freeze covers](compatibility-policy.md#what-the-freeze-covers)), so the `source`
+block and credential references may still change.
 
 ---
 
@@ -86,7 +77,7 @@ the copy is replaced only when the user downloads it again.
 |---|---|
 | `PUT /api/shelves/{shelf_id}/books/{book_id}/download` | Copy one book, replacing an earlier copy. Synchronous. |
 | `DELETE /api/shelves/{shelf_id}/books/{book_id}/download` | Delete the copy only. |
-| `GET /api/shelves/{shelf_id}/downloads` | Every copy with its size, and the total. |
+| `GET /api/shelves/{shelf_id}/downloads` | Every copy with its size, and the total. Leaves out [hidden adult content](folders.md#whether-a-marked-book-is-shown). |
 
 Book responses on such a shelf carry `download_state` (`not_downloaded`,
 `downloaded`, `update_available`) and `downloaded_at`. A download writes only
@@ -118,12 +109,15 @@ copies already kept for the new address.
 
 Nothing in it is ever written to the source.
 
+When the Android app removes an entry, or the desktop app deletes a virtual shelf,
+its offline copies go too, unless another entry has the same scope.
+
 ---
 
 ## The `source` block
 
-A shelf entry gains an optional `source` block. `lib_root` stays, as shorthand
-for a local source.
+A shelf entry takes an optional `source` block. `lib_root` is shorthand for a
+local source.
 
 ```yaml
 app_conf:
@@ -184,8 +178,7 @@ being ignored, so a typo cannot silently open the wrong thing.
 `plainshelf` is the `webdav` client with the export's token convention: another
 PlainShelf is read through its read-only
 [WebDAV export](../reference/configuration.md#dav_export), not its HTTP API. The
-Android app's `server` entry, which uses the full API, stays until virtual
-shelves replace it.
+Android app's `server` entry uses the full API instead.
 
 ### Rules
 
@@ -207,40 +200,10 @@ shelves replace it.
 ### From a LAN share QR code
 
 The desktop app's LAN share QR code
-([format](../configuring-local-shelf.md#the-qr-code)) holds one entry per
+([format](../guide/sharing-shelves.md#the-qr-code-format)) holds one entry per
 shared shelf. Each maps to a `plainshelf` source with `url` set to the entry's
 `url`; the code's `token` is stored as the secret behind `credential`, never
 written into the entry. A code whose `v` is not `1` is refused.
-
-### In Go
-
-```go
-type ShelfConf struct {
-	// ...existing fields unchanged...
-	LibRoot string      `yaml:"lib_root" json:"lib_root,omitzero"`
-	Source  *SourceConf `yaml:"source" json:"source,omitzero"`
-}
-
-type SourceConf struct {
-	Type       string `yaml:"type" json:"type"`
-	Path       string `yaml:"path" json:"path,omitzero"`
-	URL        string `yaml:"url" json:"url,omitzero"`
-	Host       string `yaml:"host" json:"host,omitzero"`
-	UserID     string `yaml:"user_id" json:"user_id,omitzero"`
-	ClientID   string `yaml:"client_id" json:"client_id,omitzero"`
-	Username   string `yaml:"username" json:"username,omitzero"`
-	Credential string `yaml:"credential" json:"credential,omitzero"`
-}
-```
-
-One flat struct rather than a block per type: it decodes the same way from YAML
-and JSON, and per-type validation rejects the fields a type does not use.
-Resolving the configuration turns `lib_root` into `Source{Type: "local", Path: …}`,
-so code past that point reads only `Source`.
-
-`ShelfConfWithID` gains `json:"id"` and `json:"name"` tags beside its YAML ones.
-The desktop and Android hosts pass shelf entries to Go as JSON, encoded through
-`internal/jsonopt` as everything on disk is.
 
 ---
 
@@ -278,19 +241,12 @@ plaintext secret to the source client so it can authenticate. For the current
 connection types, transmission destinations, and the separate locally generated
 UI / export tokens, see [Where credentials live](../deployment-and-threat-model.md#where-credentials-live).
 
-### The Go interface
+### How a reference is resolved
 
-```go
-// CredentialResolver turns a credential reference into the secret it names.
-type CredentialResolver interface {
-	Resolve(ctx context.Context, ref string) (string, error)
-}
-```
-
-`server.AppConf` gains a resolver field that YAML never sets (`yaml:"-"`). The
-engine's default resolver handles `env:` and `file:`, and refuses `host:`. A host
-that keeps secrets (desktop, Android, wasm) passes a resolver that handles
-`host:` itself and hands everything else to the default.
+`server.CredentialResolver` turns a reference into its secret. The default one
+handles `env:` and `file:` and refuses `host:`. The desktop and Android apps pass
+their own, which reads `host:` from the platform's secret store and hands
+everything else to the default.
 
 The secret is resolved when a source opens and again whenever the source client
 reports an authentication failure, so a rotated token is picked up without
@@ -368,7 +324,7 @@ connects to another PlainShelf's full API, is client-side connection state and
 does not become a `ShelfConf`.
 
 **Cache scope.** Downloaded books are keyed by where the shelf lives, not by the
-entry's name (`frontend/src/providers/cacheScope.ts`). The Go offline layer for
+entry's name (`frontend/src/providers/mobile/cacheScope.ts`). The Go offline layer for
 virtual shelves derives the same identity from the same fields, so everything a
 shelf keeps on a device, on either side, is filed under one identity that a
 rename does not change:
@@ -409,60 +365,3 @@ and only from a demo page served over plain HTTP: the export has no TLS, and a
 browser blocks an `https://` page from reading `http://` as mixed content. The
 published demo is served over HTTPS, so in practice this means a demo hosted on
 the LAN. Its shelf list is fixed today, so no demo reads a remote shelf yet.
-
----
-
-## How the rest of the system follows
-
-- **Android local shelf.** The app's local shelf is a `local` source
-  under the app's private directory, with `lock_mode: none`. Shelf entries reach
-  Go as JSON `ShelfConfWithID` through the plugin; the engine opens no listener
-  for the UI and has no shelf-management route.
-- **Remote read-only `ReadFS`.** Done as `shelf.NewShelfFromFS`, which
-  opens any read-only `ReadFS` whatever `read_only` says. Building that
-  `ReadFS` from `SourceConf` came with WebDAV, the first real remote source.
-- **pCloud in Go.** The pCloud client reads `host`, `user_id`, `path`
-  and resolves `credential` through the host resolver; the Keystore key does not
-  change. The offline layer's scope identity follows the table above. Done:
-  `internal/pcloud` is a
-  read-only `ReadFS` over the pCloud API, and the app opens its pCloud entry
-  with `mobile.OpenPCloudShelf`. The native side reads
-  the token from the Keystore and passes it on every start; Go holds it in
-  memory only. pCloud and dav downloads, listings, and download status now use
-  the Go offline layer exclusively. Reading progress and history remain
-  device-local in the app. Legacy TypeScript downloads are not migrated or
-  offered by this reader; download those books again. This is an intentional
-  single-user upgrade decision. Removing an entry closes its open
-  virtual shelf and deletes its Go offline scope only when no other entry
-  uses that scope; switching entries or closing
-  the app preserves it. External PlainShelf server entries retain the
-  TypeScript download cache. Adult content follows the device's own choice,
-  given to Go per shelf (`App.SetShelfShowNSFW`).
-- **Removing the TypeScript reader.** Done: the frontend parses no
-  shelf format. The app's pCloud setup asks Go whether a folder is a shelf and
-  how many books it holds (`mobile.CheckPCloudShelf`, `mobile.ListPCloudFolder`);
-  only authorization and the picker's path walk still call pCloud from
-  TypeScript.
-- **Offline copies.** Done as described in
-  [Offline copies](#offline-copies). The engine takes the offline directory as
-  a parameter; on the server the scope that names it comes from
-  `SourceConf.Scope`.
-- **WebDAV export and source.** The server-mode export is the top-level
-  [`dav_export`](../reference/configuration.md#dav_export) section; its token
-  file is what a `plainshelf` source's `credential: file:…` points at on the
-  other machine. Done on the server: `internal/davfs` is a read-only `ReadFS`
-  that lists with `PROPFIND` at Depth 1, stats at Depth 0 and reads with `GET`
-  (a seek becomes a `Range` request), retrying only transient failures. The
-  server builds it from `SourceConf`, resolves the credential through
-  `AppConf.Credentials`, and files offline copies under the scope above. A 401
-  answers `SOURCE_UNAUTHORIZED` and an unreachable remote `SOURCE_UNAVAILABLE`.
-  None of them adds configuration keys of its own for the same purpose.
-- **Desktop and Android hosts.** Done. The desktop resolves `host:<shelf
-  id>` from the OS keychain and the Android app `host:<entry id>` from the
-  Keystore through a native `mobile.SecretStore`; both hand every other scheme
-  to `server.DefaultCredentialResolver`. Their add-shelf forms check the source
-  first with `server.CheckSource`, a host call rather than a route, which
-  answers `SOURCE_UNAUTHORIZED`, `SOURCE_UNAVAILABLE` or `NOT_A_SHELF`. A
-  desktop virtual shelf whose secret cannot be read at startup is skipped and
-  reported instead of failing the app. Deleting one on the desktop also deletes
-  its offline directory, unless another entry has the same scope.

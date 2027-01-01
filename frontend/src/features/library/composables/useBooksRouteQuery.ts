@@ -8,7 +8,7 @@ import {
   charCountFilter,
   foldersFilter,
   searchFilter
-} from '@/utils/bookFilters/registry';
+} from '@/composables/bookFilters/registry';
 import {
   getStoredBookSort,
   getStoredSortOrder,

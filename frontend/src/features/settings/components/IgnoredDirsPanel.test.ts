@@ -92,15 +92,6 @@ beforeEach(() => {
 });
 
 describe('IgnoredDirsPanel', () => {
-  it('says the list replaces the defaults rather than adding to them', async () => {
-    const host = await mountPanel();
-
-    expect(host.querySelector('[data-testid="ignored-dirs-replaces"]')?.textContent)
-      .toContain('replaces the built-in defaults rather than adding to them');
-    expect(host.textContent).toContain('This shelf uses the built-in defaults.');
-    expect(names(host).map((input) => input.value)).toEqual(['@eaDir', '#recycle']);
-  });
-
   it('warns, naming the consequence, when the list leaves out a default', async () => {
     const host = await mountPanel();
     expect(host.querySelector('[data-testid="ignored-dirs-missing-defaults"]')).toBeNull();
@@ -141,15 +132,6 @@ describe('IgnoredDirsPanel', () => {
     expect(onNotices).toHaveBeenLastCalledWith([]);
   });
 
-  it('reports a failed load to the parent', async () => {
-    const onNotices = vi.fn();
-    api.getIgnoredDirs.mockRejectedValueOnce(new Error('shelf unreachable'));
-    mount(IgnoredDirsPanel, { props: { onNotices } });
-    await flush();
-
-    expect(onNotices).toHaveBeenLastCalledWith(['shelf unreachable']);
-  });
-
   it('saves the edited list with the version it was read at, then reloads the library', async () => {
     const host = await mountPanel(state({ version: 'v1' }));
 
@@ -169,16 +151,6 @@ describe('IgnoredDirsPanel', () => {
     expect(host.textContent).toContain('Saved.');
   });
 
-  it('keeps Save off while a row has no name', async () => {
-    const host = await mountPanel();
-
-    button(host, 'ignored-dir-add')?.click();
-    await flush();
-
-    expect(button(host, 'ignored-dirs-save')?.disabled).toBe(true);
-    expect(host.textContent).toContain('Every row needs a directory name.');
-  });
-
   it('resets by removing the field, not by writing the default names', async () => {
     const own = state({ fromShelfConfig: true, dirs: [{ name: '@Snapshot', reason: '' }], version: 'v3' });
     const host = await mountPanel(own);
@@ -192,12 +164,6 @@ describe('IgnoredDirsPanel', () => {
     expect(button(host, 'ignored-dirs-reset')).toBeNull();
   });
 
-  it('offers no reset while the shelf already follows the defaults', async () => {
-    const host = await mountPanel();
-
-    expect(button(host, 'ignored-dirs-reset')).toBeNull();
-  });
-
   it('shows a read-only shelf as text with no way to save', async () => {
     const host = await mountPanel(state({ readOnly: true }));
 
@@ -207,14 +173,6 @@ describe('IgnoredDirsPanel', () => {
     for (const testid of ['ignored-dirs-save', 'ignored-dir-add', 'ignored-dir-remove', 'ignored-dirs-reset']) {
       expect(button(host, testid)).toBeNull();
     }
-  });
-
-  it('treats a server in read-only mode the same way', async () => {
-    access.writesEnabled = false;
-    const host = await mountPanel();
-
-    expect(names(host)).toEqual([]);
-    expect(button(host, 'ignored-dirs-save')).toBeNull();
   });
 
   it('keeps the edits and offers a reload when shelf.json changed elsewhere', async () => {

@@ -51,6 +51,16 @@ async function expectTopbarFitsTwoRows(page: Page): Promise<void> {
   expect(new Set(centers).size, `centers ${centers.join(', ')}`).toBe(2);
 }
 
+async function expectToolbarReachableInOneRow(page: Page): Promise<void> {
+  const toolbar = page.locator('.source-editor-toolbar');
+  expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(48);
+  const buttons = toolbar.getByRole('button');
+  await expect(buttons).toHaveCount(4);
+  for (const button of await buttons.all()) {
+    await button.click({ trial: true });
+  }
+}
+
 async function openSourceEditor(
   page: Page,
   baseUrl: string,
@@ -83,8 +93,13 @@ test('should edit source content and see the change reflected in the reader', { 
   await expectTopbarFitsTwoRows(page);
   await page.setViewportSize({ width: 320, height: 760 });
   await expectTopbarFitsTwoRows(page);
+  await expectToolbarReachableInOneRow(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await expectSourceEditorFitsViewport(page);
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('.source-editor-page')).toHaveCSS('background-color', 'rgb(28, 26, 23)');
+  await expect(page.locator('.reader-layout')).toHaveCSS('color-scheme', 'dark');
 
   const original = await editorText(page);
   const wrappedOffscreenFiller = Array.from(
@@ -137,6 +152,8 @@ test('should edit source content and see the change reflected in the reader', { 
 
   const readerContent = reader.locator('.reader-content');
   await expect(readerContent).toBeVisible();
+  await reader.emulateMedia({ colorScheme: 'dark' });
+  await expect(reader.locator('.reader-layout')).toHaveCSS('color-scheme', 'light');
   await expect(async () => {
     await readerContent.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
     await expect(reader.getByText('Edited by E2E source editor.')).toBeVisible({ timeout: 1000 });

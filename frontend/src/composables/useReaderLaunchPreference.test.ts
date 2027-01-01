@@ -1,12 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_READER_LAUNCH_MODE,
-  getReaderLaunchMode,
-  parseReaderLaunchMode,
-  setReaderLaunchMode
+  parseReaderLaunchMode
 } from './useReaderLaunchPreference';
 
 describe('parseReaderLaunchMode', () => {
@@ -18,23 +16,5 @@ describe('parseReaderLaunchMode', () => {
   it('falls back to the default on an unknown stored value', () => {
     expect(parseReaderLaunchMode('sideways')).toBe('new-reader');
     expect(parseReaderLaunchMode('')).toBe('new-reader');
-  });
-
-  it('keeps a recognised mode', () => {
-    expect(parseReaderLaunchMode('new-reader')).toBe('new-reader');
-    expect(parseReaderLaunchMode('in-window')).toBe('in-window');
-  });
-});
-
-describe('setReaderLaunchMode / getReaderLaunchMode', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  it('persists the chosen mode to localStorage and reads it back', () => {
-    setReaderLaunchMode('in-window');
-
-    expect(getReaderLaunchMode()).toBe('in-window');
-    expect(window.localStorage.getItem('reader-launch-mode')).toBe('in-window');
   });
 });

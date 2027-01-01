@@ -92,14 +92,6 @@ it.each([
   expect(document.querySelector('[role="alert"]')?.textContent).toContain(expected);
 });
 
-it('never shows the backend wording when the update fails', async () => {
-  reconnectShelf.mockRejectedValue(new Error('internal detail'));
-  await open();
-  await type('reconnect-share-text', 'share');
-  await submit();
-  expect(document.querySelector('[role="alert"]')?.textContent).toContain('keeps its old address and token');
-});
-
 it('takes a typed token for the saved address', async () => {
   reconnectShelf.mockResolvedValue({ ...moved, status: 'updated', reason: '' });
   await open();

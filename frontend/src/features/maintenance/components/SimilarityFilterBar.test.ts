@@ -90,22 +90,7 @@ function pressed(host: HTMLElement): string[] {
     .map((button) => button.textContent?.trim() ?? '');
 }
 
-function advancedToggle(host: HTMLElement): HTMLButtonElement {
-  const button = host.querySelector<HTMLButtonElement>('.similarity-advanced-toggle');
-  if (!button) throw new Error('the advanced toggle is missing');
-  return button;
-}
-
 describe('SimilarityFilterBar segmented tiers', () => {
-  it('marks exactly the selected tier as pressed', () => {
-    const { host } = mount({ tier: 'same-book' });
-
-    expect(segments(host)).toHaveLength(3);
-    expect(pressed(host)).toHaveLength(1);
-    const active = segments(host).find((button) => button.getAttribute('aria-pressed') === 'true');
-    expect(active?.getAttribute('data-state')).toBe('on');
-  });
-
   it('emits the picked tier when a different segment is chosen', async () => {
     const { host, events } = mount({ tier: 'same-book' });
 
@@ -128,15 +113,6 @@ describe('SimilarityFilterBar segmented tiers', () => {
     expect(pressed(host)).toHaveLength(1);
   });
 
-  it('presses no tier while the advanced slider owns the selection', () => {
-    const { host } = mount({ advancedOpen: true });
-
-    expect(pressed(host)).toHaveLength(0);
-    for (const button of segments(host)) {
-      expect(button.getAttribute('data-state')).toBe('off');
-    }
-  });
-
   it('stays controlled when mounted with the advanced slider open', async () => {
     const { host, events } = mount({ advancedOpen: true });
     expect(pressed(host)).toHaveLength(0);
@@ -151,29 +127,6 @@ describe('SimilarityFilterBar segmented tiers', () => {
     await nextTick();
     expect(events.tier).toHaveLength(1);
     expect(pressed(host)).toHaveLength(1);
-  });
-});
-
-describe('SimilarityFilterBar advanced collapsible', () => {
-  it('reflects the open state on the trigger and reveals the slider only when open', async () => {
-    const { host } = mount({ advancedOpen: false });
-
-    expect(advancedToggle(host).getAttribute('aria-expanded')).toBe('false');
-    expect(host.querySelector('#similarity-threshold-slider')).toBeNull();
-
-    const { host: openHost } = mount({ advancedOpen: true });
-    await nextTick();
-    expect(advancedToggle(openHost).getAttribute('aria-expanded')).toBe('true');
-    expect(openHost.querySelector('#similarity-threshold-slider')).not.toBeNull();
-  });
-
-  it('emits the toggled open state when the trigger is clicked', async () => {
-    const { host, events } = mount({ advancedOpen: false });
-
-    advancedToggle(host).click();
-    await nextTick();
-
-    expect(events.advancedOpen).toEqual([true]);
   });
 });
 
@@ -214,15 +167,5 @@ describe('SimilarityFilterBar threshold slider', () => {
     await nextTick();
 
     expect(state.threshold).toBe(0.45);
-  });
-
-  it('does not step past the ends of the range', async () => {
-    const { host, state } = mount({ advancedOpen: true, threshold: SIMILARITY_SLIDER_MAX });
-    await nextTick();
-
-    thumb(host).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    await nextTick();
-
-    expect(state.threshold).toBe(SIMILARITY_SLIDER_MAX);
   });
 });

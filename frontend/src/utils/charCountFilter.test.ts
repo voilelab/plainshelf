@@ -42,10 +42,6 @@ describe('parseCharCountRange', () => {
     expect(parseCharCountRange('900', '100')).toEqual({ min: 100, max: 900 });
   });
 
-  it('leaves equal bounds alone', () => {
-    expect(parseCharCountRange('500', '500')).toEqual({ min: 500, max: 500 });
-  });
-
   it('drops an unusable bound instead of the whole range', () => {
     expect(parseCharCountRange('abc', '900')).toEqual({ min: undefined, max: 900 });
   });

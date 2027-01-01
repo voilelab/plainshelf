@@ -104,6 +104,7 @@
             :read-only="readOnly"
             :page-source-id="currentSource?.page_list ? currentSource.id : ''"
             :pages="currentSource?.page_list?.pages"
+            :pdf-source-id="currentSource?.format === 'pdf' ? currentSource.id : ''"
             @cover-changed="onCoverChanged"
           />
         </div>
@@ -210,7 +211,7 @@
                     <span aria-hidden="true">···</span>
                   </DropdownMenuTrigger>
                   <DropdownMenuPortal>
-                    <DropdownMenuContent class="reka-menu detail-actions-menu" align="end" :side-offset="6">
+                    <DropdownMenuContent class="reka-menu detail-actions-menu" align="end" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
                       <DropdownMenuItem
                         v-if="!readOnly"
                         class="reka-menu-item"
@@ -323,7 +324,7 @@ import {
 import BookCover from '@/features/library/components/BookCover.vue';
 import BookDownloadMenu from '@/features/library/components/BookDownloadMenu.vue';
 import BookDetail from '@/features/library/components/BookDetail.vue';
-import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
+import MetaEditorModal from '@/components/metadataEditor/MetaEditorModal.vue';
 import DeleteModal from '@/components/DeleteModal.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
@@ -346,6 +347,7 @@ import { useI18n } from '@/i18n';
 import { isBookNsfw, type Book } from '@/types/book';
 import { isReadableFormat } from '@/types/source';
 import { resolveReadingFormat } from '@/utils/bookFormat';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const route = useRoute();
 const router = useRouter();

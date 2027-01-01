@@ -8,8 +8,8 @@ for the available tags. To build it from source, see
 
 ## Run the container
 
-Start the server on <http://localhost:20000> with persistent application data
-stored in a Docker volume:
+Start the server with its data in a Docker volume, then open
+<http://127.0.0.1:20000>:
 
 ```bash
 docker run --rm \
@@ -19,24 +19,30 @@ docker run --rm \
   ghcr.io/voilelab/plainshelf:latest
 ```
 
-!!! warning "Keep it local — `local_token` is not a boundary for an exposed port"
-    Publish the port on the loopback address (`127.0.0.1`) only. `local_token`
-    mode rejects cross-origin (CSRF) writes and lets the browser authenticate
-    with no manual setup, but it is **not** an authentication boundary for an
-    exposed port: any client that can reach the port may `GET /` and read the
-    token straight out of the served page, then write. Do not expose
-    `0.0.0.0:20000` to untrusted networks unless you put a real boundary
-    (reverse proxy auth or a VPN edge) in front of the container. [Deployment
-    and threat model](../deployment-and-threat-model.md) covers which
-    deployments that leaves.
+The volume keeps the shelf and the application store when the container is
+replaced. Without one, they are deleted with the container.
+
+!!! warning "Keep the port on `127.0.0.1`"
+    PlainShelf has no login: any device that can reach the port can read and change
+    your library. The container's `local_token` mode only stops other websites from
+    using your browser to do so. To open it to your home network or a VPN, follow
+    [Tier B](../deployment-and-threat-model.md#tier-b-home-lan-nas-including-vpn-remote).
+    Never put it on the public internet.
 
 !!! warning "`mode: none` on a non-loopback address"
-    With `app_conf.security.mode: "none"`, the API answers every request —
-    reads, writes, and deletes — without authentication. When the server is
-    also bound to a non-loopback address, any device that can reach it has full
-    access to your library. The Web UI shows a persistent, collapsible warning
-    in this case so the exposure is not forgotten. It does not appear when the
-    server is bound to loopback, which is the ordinary local-only setup.
+    With `app_conf.security.mode: "none"`, the API answers every request, writes and
+    deletes included, without the token or origin check. The Web UI shows a
+    persistent, collapsible warning when the server is also bound to a non-loopback
+    address. Use `mode: "none"` only when something in front of the container, such
+    as a reverse proxy that asks for a login, already decides who gets in.
+
+!!! tip "Stop timeout on a network shelf"
+    `docker stop` and Compose wait 10 seconds before killing the container. A
+    killed server loses its unsaved shelf caches and rescans on the next start,
+    which is slow over SMB. With a network shelf, allow more time:
+    `docker stop -t 30 plainshelf`, or `stop_grace_period: 30s` in Compose. See
+    [`server_conf`](../reference/configuration.md#server_conf) for what shutdown
+    does.
 
 ## Default container config
 
@@ -47,19 +53,15 @@ The image uses `docker/config.yaml`, which:
   network notice and the log prints its network warning anyway; dismiss the
   notice once you have checked the published address
 - Stores data in `/data/shelf` and `/data/store`
-- Sets `app_conf.security.mode: "local_token"`, so `/api` requests that write
-  (`POST`/`PUT`/`PATCH`/`DELETE`, except the shelf rescan, which writes nothing)
-  require a token. The server injects that token into the served index page, so a
-  browser opened against the container needs no manual setup.
+- Sets `app_conf.security.mode: "local_token"`. A browser opened against the
+  container needs no setup.
 
-`local_token` allows only loopback browser origins on port 20000 by default
-(`http://127.0.0.1:20000`, `http://localhost:20000`). If you open the UI from a
-different host port (for example `-p 127.0.0.1:8080:20000`), a LAN IP (for
-example a NAS), or a custom domain, add that exact origin to
-`app_conf.security.allowed_origins` in a mounted config or the Origin check will
-reject writes. A domain or LAN host name that is not listed is refused outright,
-reads included, with `421`. Choose `mode: "none"` only when an authentication boundary
-(reverse proxy auth or a VPN edge) already sits in front of the container.
+By default you can make changes only at `http://127.0.0.1:20000` and
+`http://localhost:20000`, and any other host name is refused altogether. To use
+another address, such as another host port
+(`-p 127.0.0.1:8080:20000`), a NAS's LAN IP or a domain, add that exact origin to
+[`allowed_origins`](../reference/configuration.md#app_confsecurity) in your own
+config.
 
 ## Custom configuration
 

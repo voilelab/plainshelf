@@ -2,7 +2,6 @@ package server
 
 import (
 	"fmt"
-	"io"
 	"net/http"
 
 	"github.com/voilelab/plainshelf/internal/epub"
@@ -20,13 +19,10 @@ func (h *settingHandlers) getCoverToJPG(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *settingHandlers) setBoolSetting(w http.ResponseWriter, r *http.Request, key string) {
-	bs, err := io.ReadAll(r.Body)
-	if err != nil {
-		h.Error("read request body:", "err", err)
-		http.Error(w, "invalid request body", http.StatusBadRequest)
+	bs, ok := h.readLimitedBody(w, r, maxJSONBodySize)
+	if !ok {
 		return
 	}
-	defer r.Body.Close()
 
 	if string(bs) != "true" && string(bs) != "false" {
 		http.Error(w, fmt.Sprintf("invalid value: %q", bs), http.StatusBadRequest)

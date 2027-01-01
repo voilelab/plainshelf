@@ -692,6 +692,7 @@ const zhHant = {
       modifyShelfSubmit: '儲存',
       modifyShelfSaving: '儲存中...',
       modifyShelfFailed: '修改書架失敗',
+      shelfBusy: '這個書架仍在使用中，例如背景工作尚未結束。沒有任何變更，請稍後再試。',
       modifyShelfIDLabel: 'ID',
       modifyShelfPathLabel: '路徑',
       modifyShelfNameLabel: '書架名稱',
@@ -1164,6 +1165,7 @@ const zhHant = {
       confirm: '更新封面',
       fromPage: {
         open: '從頁面選擇',
+        first: '使用第一頁',
         title: '選擇一頁作為封面',
         missing: '遺失'
       },

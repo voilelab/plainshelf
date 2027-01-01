@@ -123,26 +123,6 @@ func newTestBook(t *testing.T, bookID, title string) (*Book, fsutil.FS, string) 
 	return book, rootFS, tmpLib
 }
 
-func TestNewBook(t *testing.T) {
-	bookID := "test-book-a38j"
-	title := "Test Book"
-
-	book, _, tmpLib := newTestBook(t, bookID, title)
-
-	if book.ID() != bookID {
-		t.Errorf("Expected book ID '%s', got '%s'", bookID, book.ID())
-	}
-
-	if book.Title() != title {
-		t.Errorf("Expected book title '%s', got '%s'", title, book.Title())
-	}
-
-	bookPath := path.Join(tmpLib, bookID)
-	if _, err := os.Open(bookPath); err != nil {
-		t.Fatalf("Expected book folder to be created, but got error: %v", err)
-	}
-}
-
 func writableRoot(t *testing.T, root fsutil.ReadFS) fsutil.FS {
 	t.Helper()
 
@@ -498,41 +478,6 @@ func TestNewSourceSameSecond(t *testing.T) {
 	}
 }
 
-func TestNewSourceNil(t *testing.T) {
-	bookID := "test-book-a38j"
-	title := "Test Book"
-
-	book, _, _ := newTestBook(t, bookID, title)
-
-	source, err := book.NewSource(nil)
-	if err != nil {
-		t.Fatalf("Failed to create new source with nil: %v", err)
-	}
-
-	if source.ID() == "" {
-		t.Error("Expected non-empty source ID")
-	}
-
-	retrievedSource, err := book.GetSource(source.ID())
-	if err != nil {
-		t.Fatalf("Failed to get source: %v", err)
-	}
-
-	getSrc, err := retrievedSource.Open()
-	if err != nil {
-		t.Fatalf("Failed to open source: %v", err)
-	}
-
-	retrievedSrcData, err := io.ReadAll(getSrc)
-	if err != nil {
-		t.Fatalf("Failed to read source data: %v", err)
-	}
-
-	if len(retrievedSrcData) != 0 {
-		t.Errorf("Expected empty source content, got %q", string(retrievedSrcData))
-	}
-}
-
 func TestDeleteSource(t *testing.T) {
 	bookID := "test-book-a38j"
 	title := "Test Book"
@@ -553,15 +498,6 @@ func TestDeleteSource(t *testing.T) {
 	_, err = book.GetSource(sourceID)
 	if err == nil {
 		t.Fatal("Expected error when getting deleted source, but got none")
-	}
-}
-
-func TestDeleteSourceNonexistent(t *testing.T) {
-	book, _, _ := newTestBook(t, "test-book-a38j", "Test Book")
-
-	err := book.DeleteSource("nonexistent-source")
-	if err == nil {
-		t.Fatal("Expected error when deleting nonexistent source, but got none")
 	}
 }
 

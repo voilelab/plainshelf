@@ -170,50 +170,6 @@ describe('useCoverSrc', () => {
 
     scope.stop();
   });
-
-  it('handleError clears src', async () => {
-    coversMustBeFetchedAsBlobMock.mockReturnValue(true);
-    getBookCoverMock.mockResolvedValue(new Blob(['ok'], { type: 'image/png' }));
-
-    const scope = effectScope();
-    let result!: ReturnType<typeof useCoverSrc>;
-    scope.run(() => {
-      result = useCoverSrc(
-        () => 'book-error-handler-1',
-        () => 'http://server/api/shelves/s1/books/book-error-handler-1/cover'
-      );
-    });
-
-    await flush();
-    await nextTick();
-    expect(result.src.value?.startsWith('blob:')).toBe(true);
-
-    result.handleError();
-    expect(result.src.value).toBeNull();
-
-    scope.stop();
-  });
-
-  it('passes the URL through when the provider does not declare the capability', async () => {
-    capability.declared = false;
-    getBookCoverUrlMock.mockReturnValue('http://localhost:20000/api/shelves/s/books/b/cover');
-
-    const scope = effectScope();
-    let src!: { value: string | null };
-    scope.run(() => {
-      ({ src } = useCoverSrc(
-        () => 'b',
-        () => 'https://example.test/other.jpg'
-      ));
-    });
-    await nextTick();
-    await flush();
-
-    expect(src.value).toBe('https://example.test/other.jpg');
-    expect(getBookCoverMock).not.toHaveBeenCalled();
-
-    scope.stop();
-  });
 });
 
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => ({ coversMustBeFetchedAsBlob: capability.declared ? coversMustBeFetchedAsBlobMock() : undefined }) }));

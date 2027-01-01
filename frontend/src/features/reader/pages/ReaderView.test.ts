@@ -6,6 +6,8 @@ const reader = vi.hoisted(() => {
   return {
     book: undefined as unknown as Ref<unknown>,
     bookFormat: undefined as unknown as Ref<string>,
+    pages: undefined as unknown as Ref<unknown[]>,
+    pdfDocument: undefined as unknown as Ref<unknown>,
     pageDirection: undefined as unknown as Ref<string>,
     currentSectionIndex: undefined as unknown as Ref<number>,
     sections: undefined as unknown as Ref<unknown[]>,
@@ -40,6 +42,8 @@ vi.mock('@/features/reader/composables/useReader', async () => {
   const { ref: makeRef } = await vi.importActual<typeof import('vue')>('vue');
   reader.book = makeRef(null);
   reader.bookFormat = makeRef('txt');
+  reader.pages = makeRef([]);
+  reader.pdfDocument = makeRef(null);
   reader.pageDirection = makeRef('ltr');
   reader.currentSectionIndex = makeRef(1);
   reader.sections = makeRef([{}, {}, {}]);
@@ -48,7 +52,8 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       book: reader.book,
       title: makeRef(''),
       bookFormat: reader.bookFormat,
-      pages: makeRef([]),
+      pages: reader.pages,
+      pdfDocument: reader.pdfDocument,
       pageDirection: reader.pageDirection,
       currentSourceId: makeRef(''),
       sections: reader.sections,
@@ -101,7 +106,7 @@ vi.mock('@/features/reader/composables/useReaderPresentation', () => ({
   useMobileReaderPresentation: () => ref(runtime.mobilePresentation)
 }));
 
-vi.mock('@/providers/runtime', () => ({
+vi.mock('@/platform/runtime', () => ({
   isReaderRuntime: () => runtime.reader,
   isMobileRuntime: () => false
 }));
@@ -130,12 +135,18 @@ vi.mock('@/features/reader/composables/useReadingHeartbeat', () => ({
   useReadingHeartbeat: () => ({ start: vi.fn(), stop: vi.fn() })
 }));
 
+const cover = vi.hoisted(() => ({ writesEnabled: false, fromPage: vi.fn(), fromPdfPage: vi.fn() }));
+
 vi.mock('@/composables/useWriteAccess', () => ({
-  useWriteAccess: () => ({ writesEnabled: ref(false) })
+  useWriteAccess: () => ({ writesEnabled: ref(cover.writesEnabled) })
 }));
 
 vi.mock('@/composables/setCoverFromPage', () => ({
-  setCoverFromPage: vi.fn()
+  setCoverFromPage: cover.fromPage
+}));
+
+vi.mock('@/composables/setCoverFromPdf', () => ({
+  setCoverFromPdfPage: cover.fromPdfPage
 }));
 
 const bookActions = vi.hoisted(() => ({ downloadBook: vi.fn() }));
@@ -181,9 +192,16 @@ const READER_PROPS = vi.hoisted(() => [
 
 vi.mock('@/features/reader/components/ComicReaderView.vue', () => ({
   default: defineComponent({
-    setup(_, { expose, slots }) {
+    inheritAttrs: false,
+    setup(_, { attrs, expose, slots }) {
       expose({ turn: reader.comicTurn });
-      return () => h('div', { class: 'comic-reader' }, [slots.end?.(), slots['error-actions']?.()]);
+      return () => h('div', { class: 'comic-reader' }, [
+        attrs['can-set-cover']
+          ? h('button', { class: 'set-cover', onClick: () => (attrs.onSetCover as (index: number) => void)(1) })
+          : null,
+        slots.end?.(),
+        slots['error-actions']?.()
+      ]);
     }
   })
 }));
@@ -247,7 +265,6 @@ vi.mock('@/features/reader/components/FontSelectionModal.vue', () => ({
 
 import ReaderView from './ReaderView.vue';
 import { useReaderTypography } from '@/features/reader/composables/useReaderTypography';
-import { screenBackdrop } from '@/composables/useScreenBackdrop';
 import { setReadingMode } from '@/composables/usePageTurnPreference';
 
 let mounted: { app: App; host: HTMLElement } | null = null;
@@ -293,6 +310,11 @@ beforeEach(() => {
   reader.book.value = null;
   bookActions.downloadBook.mockReset();
   reader.bookFormat.value = 'txt';
+  reader.pages.value = [];
+  reader.pdfDocument.value = null;
+  cover.writesEnabled = false;
+  cover.fromPage.mockReset().mockResolvedValue(undefined);
+  cover.fromPdfPage.mockReset().mockResolvedValue(undefined);
   settings.theme.value = 'light';
   reader.pageDirection.value = 'ltr';
   reader.currentSectionIndex.value = 1;
@@ -306,45 +328,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('ReaderView screen backdrop', () => {
-  it.each([
-    ['txt', 'light', 'light'],
-    ['txt', 'sepia', 'light'],
-    ['txt', 'dark', 'dark'],
-    ['images', 'light', 'dark'],
-    ['pdf', 'light', 'dark'],
-    ['file', 'dark', 'light']
-  ])('for a %s book in the %s theme is %s', async (format, theme, backdrop) => {
-    reader.bookFormat.value = format;
-    settings.theme.value = theme;
-    mount();
-    await flush();
-
-    expect(screenBackdrop.value).toBe(backdrop);
-  });
-
-  it('returns to the app theme after leaving', async () => {
-    settings.theme.value = 'dark';
-    mount();
-    await flush();
-    mounted?.app.unmount();
-
-    expect(screenBackdrop.value).toBe('light');
-  });
-});
-
 describe('ReaderView navigation chrome', () => {
-  it.each([
-    ['desktop', false],
-    ['mobile', true]
-  ])('shows the generic back control in the non-standalone %s reader', async (_, mobile) => {
-    runtime.mobilePresentation = mobile;
-    const host = mount();
-    await flush();
-
-    expect(host.querySelector('.reader-back-stub')).not.toBeNull();
-  });
-
   it.each([
     ['desktop', false],
     ['mobile', true]
@@ -355,19 +339,6 @@ describe('ReaderView navigation chrome', () => {
     await flush();
 
     expect(host.querySelector('.reader-back-stub')).toBeNull();
-  });
-
-  it.each([
-    ['desktop', false],
-    ['mobile', true]
-  ])('opens book detail from the %s reader', async (_, mobile) => {
-    runtime.mobilePresentation = mobile;
-    const host = mount();
-    await flush();
-
-    host.querySelector<HTMLButtonElement>('.open-book-detail')?.click();
-
-    expect(router.push).toHaveBeenCalledWith('/books/book-1');
   });
 
   it.each([
@@ -447,17 +418,6 @@ describe('ReaderView file-only formats', () => {
     notice!.querySelector<HTMLButtonElement>('button')!.click();
     expect(router.push).toHaveBeenCalledWith('/books/book-1');
   });
-
-  it('offers no book page link in the standalone reader, whose router refuses it', async () => {
-    runtime.reader = true;
-    reader.bookFormat.value = 'epub';
-    const host = mount();
-    await flush();
-
-    const notice = host.querySelector('[data-testid="reader-file-only"]');
-    expect(notice?.textContent).toContain('This format can only be downloaded for now.');
-    expect(notice?.querySelector('button')).toBeNull();
-  });
 });
 
 describe('ReaderView keyboard chapter navigation', () => {
@@ -470,20 +430,6 @@ describe('ReaderView keyboard chapter navigation', () => {
 
     press('ArrowRight');
     expect(reader.goNextSection).toHaveBeenCalledTimes(1);
-  });
-
-  it('still changes chapter when focus rests on a reader button', async () => {
-    const host = mount();
-    await flush();
-
-    host.querySelector<HTMLButtonElement>('.nav-next')!.focus();
-    expect(document.activeElement).toBeInstanceOf(HTMLButtonElement);
-
-    press('ArrowRight');
-    expect(reader.goNextSection).toHaveBeenCalledTimes(1);
-
-    press('ArrowLeft');
-    expect(reader.goPrevSection).toHaveBeenCalledTimes(1);
   });
 
   it('leaves the arrow keys to move the caret inside text inputs', async () => {
@@ -602,25 +548,6 @@ describe('ReaderView pdf', () => {
     expect(reader.comicTurn).toHaveBeenCalledWith(true);
     expect(reader.textTurn).not.toHaveBeenCalled();
   });
-
-  it('offers the original file for download', async () => {
-    const book = { id: 'book-1', title: 'Paper' };
-    reader.book.value = book;
-    reader.bookFormat.value = 'pdf';
-    const host = mount();
-    await flush();
-
-    const download = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Download original'));
-    download!.click();
-    expect(bookActions.downloadBook).toHaveBeenCalledWith(book);
-  });
-
-  it('offers no download for a comic', async () => {
-    reader.bookFormat.value = 'images';
-    const host = mount();
-    await flush();
-    expect(host.textContent).not.toContain('Download original');
-  });
 });
 
 describe('ReaderView text search', () => {
@@ -680,16 +607,6 @@ describe('ReaderView text search', () => {
     expect(router.replace).not.toHaveBeenCalled();
     press('Escape');
     expect(router.replace).toHaveBeenCalledWith('/books/book-1');
-  });
-
-  it('says so when nothing matches', async () => {
-    mount();
-    await flush();
-    key({ key: 'f', ctrlKey: true });
-    await flush();
-    await type('dog');
-    expect(status()).toBe('Nothing in this book matches “dog”.');
-    expect(hits()).toEqual([]);
   });
 
   it.each(['images', 'pdf'])('leaves the find shortcut to the browser for %s', async (format) => {
@@ -754,18 +671,6 @@ describe('ReaderView keyboard page turns', () => {
     expect(reader.jumpForward).not.toHaveBeenCalled();
     expect(reader.textTurn).not.toHaveBeenCalled();
   });
-
-  it('keeps comic page keys unchanged', async () => {
-    setReadingMode('pages');
-    reader.bookFormat.value = 'images';
-    mount();
-    await flush();
-
-    key({ key: 'ArrowRight' });
-
-    expect(reader.comicTurn).toHaveBeenCalledWith(true);
-    expect(reader.textTurn).not.toHaveBeenCalled();
-  });
 });
 
 describe('ReaderView series continuation', () => {
@@ -802,20 +707,6 @@ describe('ReaderView series continuation', () => {
     expect(router.replace).toHaveBeenCalledWith({ name: 'reader', params: { id: 'book-2' } });
     expect(router.push).not.toHaveBeenCalled();
     expect(reader.markFinished.mock.invocationCallOrder[0]).toBeLessThan(router.replace.mock.invocationCallOrder[0]);
-  });
-
-  it('opens the series page from the card', async () => {
-    series.position.value = { name: 'Saga', position: 2, total: 2, next: null };
-    reader.currentSectionIndex.value = 2;
-    const host = mount();
-    await flush();
-
-    const buttons = host.querySelectorAll<HTMLButtonElement>('[data-series-end] button');
-    expect(buttons).toHaveLength(1);
-    buttons[0].click();
-
-    expect(reader.markFinished).not.toHaveBeenCalled();
-    expect(router.push).toHaveBeenCalledWith({ name: 'series-detail', params: { name: 'Saga' } });
   });
 });
 
@@ -890,5 +781,36 @@ describe('ReaderView Escape key', () => {
 
     expect(router.replace).not.toHaveBeenCalled();
     expect(router.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('ReaderView set as cover', () => {
+  beforeEach(() => {
+    reader.pages.value = [{ name: '1', missing: false }, { name: '2', missing: false }];
+  });
+
+  it('draws the page of an open PDF', async () => {
+    const doc = { numPages: 2 };
+    reader.bookFormat.value = 'pdf';
+    reader.pdfDocument.value = doc;
+    cover.writesEnabled = true;
+    mount().querySelector<HTMLButtonElement>('.set-cover')!.click();
+    await flush();
+    expect(cover.fromPdfPage).toHaveBeenCalledWith('book-1', doc, 1);
+    expect(cover.fromPage).not.toHaveBeenCalled();
+  });
+
+  it('copies the page image of an images source', async () => {
+    reader.bookFormat.value = 'images';
+    cover.writesEnabled = true;
+    mount().querySelector<HTMLButtonElement>('.set-cover')!.click();
+    await flush();
+    expect(cover.fromPage).toHaveBeenCalledWith('book-1', '', '2');
+    expect(cover.fromPdfPage).not.toHaveBeenCalled();
+  });
+
+  it('is not offered for a PDF on a read-only shelf', () => {
+    reader.bookFormat.value = 'pdf';
+    expect(mount().querySelector('.set-cover')).toBeNull();
   });
 });

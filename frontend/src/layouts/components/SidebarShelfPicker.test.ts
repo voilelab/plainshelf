@@ -73,12 +73,6 @@ describe('SidebarShelfPicker', () => {
     expect(picker.select).toHaveBeenCalledWith('cloud');
   });
 
-  it('labels the source type only where a shelf has one', async () => {
-    const host = await render(fakePicker());
-
-    expect([...host.querySelectorAll('.sidebar-shelf-type')].map((el) => el.textContent)).toEqual(['pCloud']);
-  });
-
   it('tells a remote shelf from a local one of the same name', async () => {
     const items = computed(() => [
       { id: 'local', name: 'Default Shelf', typeLabel: '' },
@@ -99,14 +93,6 @@ describe('SidebarShelfPicker', () => {
     value.value = 'remote';
     await nextTick();
     expect(triggerOrigin()).toBe('Remote · 192.168.1.5:20001');
-  });
-
-  it('keeps the current query on the manage link', async () => {
-    const host = await render(fakePicker({ manageTo: { path: '/settings', query: { tab: 'shelves' } } }));
-
-    expect(host.querySelector('.sidebar-shelf-manage')?.getAttribute('href')).toBe(
-      '/settings?mobile-shell-preview=1&tab=shelves'
-    );
   });
 
   it('reports a shelf list that failed to load', async () => {

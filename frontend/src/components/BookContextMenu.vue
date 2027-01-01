@@ -4,7 +4,7 @@
       <slot />
     </ContextMenuTrigger>
     <ContextMenuPortal>
-      <ContextMenuContent class="reka-menu">
+      <ContextMenuContent class="reka-menu" :collision-padding="SAFE_AREA_PADDING">
         <template v-if="selectedIds.has(bookId) && selectedIds.size > 1">
           <ContextMenuItem class="reka-menu-item" @select="emit('batch-move')">
             {{ t('bookCollection.selection.move') }}
@@ -61,6 +61,7 @@ import {
 import type { BookActivation } from '@/types/bookSelection';
 import { isReadableFormat } from '@/types/source';
 import { useI18n } from '@/i18n';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 defineProps<{
   bookId: string;

@@ -258,12 +258,18 @@ func (d *davExport) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data, ok := d.shelves.GetShelf(shelfID)
-	if !ok || data.Shelf == nil {
+	lease, err := d.shelves.Acquire(shelfID)
+	if errors.Is(err, shelf.ErrShelfNotFound) {
 		http.NotFound(w, r)
 		return
 	}
-	files, ok := data.LocalFiles()
+	if err != nil {
+		w.Header().Set("Retry-After", "3")
+		http.Error(w, "the shelf is being reopened", http.StatusServiceUnavailable)
+		return
+	}
+	defer lease.Release()
+	files, ok := lease.Shelf.LocalFiles()
 	if !ok {
 		http.NotFound(w, r)
 		return

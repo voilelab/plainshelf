@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { rules, styleSource } from './css-rules.mjs';
 import { styleFiles, TOKEN_FILE } from './theme-colors.mjs';
 
-export const MOTION_EXCEPTIONS = [
+const MOTION_EXCEPTIONS = [
   {
     file: 'src/features/library/components/BookCover.vue',
     selector: '.cover-spinner',
@@ -59,6 +59,20 @@ export async function findRawMotion(base = '.') {
     }
   }
   return violations;
+}
+
+export async function findStaleMotionExceptions(base = '.') {
+  const stale = [];
+  for (const { file, selector, property, value } of MOTION_EXCEPTIONS) {
+    const source = await readFile(join(base, file), 'utf8').catch(() => '');
+    const live = rules(styleSource(source, file)).some(
+      (rule) =>
+        rule.selector === selector &&
+        declarations(rule.body).some((found) => found.property === property && found.value === value)
+    );
+    if (!live) stale.push(`${file}: ${selector} { ${property}: ${value} } no longer exists`);
+  }
+  return stale;
 }
 
 function durationTokens(css) {

@@ -1,7 +1,7 @@
-import { ApiError, buildShelfApiPath, fetchJson, getActiveShelfID, isMockApiMode, setActiveShelfID, type ApiTarget } from './client';
+import { ApiError, buildShelfApiPath, fetchJson, getActiveShelfID, USE_MOCK_API, setActiveShelfID, type ApiTarget } from './client';
 import { mockListBooks } from './mocks/books';
 import { getMockFolders } from './mocks/folders';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 
 interface ShelfCapabilities {
   rescan?: boolean;
@@ -31,7 +31,7 @@ const mockShelves: ShelfInfo[] = [
 ];
 
 export async function listServerShelves(target?: ApiTarget): Promise<ShelfInfo[]> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockShelves;
   }
 
@@ -110,7 +110,7 @@ export class ShelfScanRateLimitedError extends Error {
 }
 
 export async function rescanShelf(shelfID?: string): Promise<ShelfScanResult> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return { bookCount: mockListBooks(1, Number.MAX_SAFE_INTEGER).total, folderCount: getMockFolders().length };
   }
 
@@ -140,7 +140,7 @@ export async function rescanShelf(shelfID?: string): Promise<ShelfScanResult> {
 }
 
 export async function exportShelfBookCache(shelfID?: string): Promise<number> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return Math.floor(Date.now() / 1000);
   }
 

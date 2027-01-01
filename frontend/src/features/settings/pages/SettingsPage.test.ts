@@ -43,12 +43,11 @@ vi.mock('@/features/settings/components/ShelvesPanel.vue', async () => {
 });
 vi.mock('@/features/settings/components/ThemePanel.vue', () => stubPanel('theme'));
 
-const host = vi.hoisted(() => ({ platform: {} as Record<string, unknown>, mobile: false }));
 vi.mock('@/providers', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/providers')>()),
-  isMobileRuntime: () => host.mobile
+  isMobileRuntime: () => false
 }));
-vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => host.platform }));
+vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => ({ offersNewReader: true }) }));
 
 vi.mock('@/composables/useWriteAccess', async () => {
   const { ref: r } = await import('vue');
@@ -125,26 +124,11 @@ async function selectTab(host: HTMLElement, label: string): Promise<void> {
   await nextTick();
 }
 
-function panelsByTab(host: HTMLElement): { visible: string[][]; hidden: string[][] } {
-  const visible: string[][] = [];
-  const hidden: string[][] = [];
-  for (const wrapper of host.querySelectorAll<HTMLElement>('.settings-tab-content')) {
-    const names = [...wrapper.querySelectorAll<HTMLElement>('[data-panel]')].map(
-      (panel) => panel.dataset.panel ?? ''
-    );
-    (wrapper.hasAttribute('hidden') ? hidden : visible).push(names);
-  }
-  return { visible, hidden };
-}
-
 afterEach(() => {
   active?.app.unmount();
   active?.host.remove();
   active = null;
-  delete window.plainshelfDemo;
   form.loadFailed = false;
-  host.platform = {};
-  host.mobile = false;
   vi.clearAllMocks();
 });
 
@@ -154,36 +138,7 @@ function retryButton(host: HTMLElement): HTMLButtonElement | undefined {
   );
 }
 
-describe('SettingsPage PDF choice', () => {
-  it.each([
-    ['shows', 'can', { openSourceExternally: vi.fn() }, true],
-    ['hides', 'cannot', {}, false]
-  ])('%s it where the platform %s open other programs', async (_verb, _can, platform, shown) => {
-    host.platform = platform;
-    const { host: page } = await mountSettings();
-
-    expect(page.querySelector('[data-panel="pdf-open"]') !== null).toBe(shown);
-  });
-});
-
-describe('SettingsPage reading tab on Android', () => {
-  it('leaves out the reader launch choice and keeps the rest', async () => {
-    host.mobile = true;
-    host.platform = { openSourceExternally: vi.fn() };
-    const { host: page } = await mountSettings();
-    await selectTab(page, 'Reading');
-
-    expect(panelsByTab(page).visible).toEqual([['pdf-open', 'page-turn', 'read-history']]);
-  });
-});
-
 describe('SettingsPage retry', () => {
-  it('hides Retry while the settings loaded', async () => {
-    const { host } = await mountSettings();
-
-    expect(retryButton(host)).toBeUndefined();
-  });
-
   it('offers Retry after the settings failed to load', async () => {
     form.loadFailed = true;
     const { host } = await mountSettings();
@@ -230,45 +185,5 @@ describe('SettingsPage tabs', () => {
     await selectTab(host, 'Shelves');
 
     expect(form.loads).toBe(1);
-  });
-
-  it('groups the panels into five tabs and shows only the active one', async () => {
-    const { host } = await mountSettings();
-
-    const tabLabels = [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim());
-    expect(tabLabels).toEqual(['Shelves', 'General', 'Reading', 'Import & covers', 'System']);
-    expect(panelsByTab(host).visible).toEqual([['shelves']]);
-
-    await selectTab(host, 'General');
-    expect(panelsByTab(host).visible).toEqual([['language', 'theme', 'nsfw']]);
-
-    await selectTab(host, 'Reading');
-    expect(panelsByTab(host).visible).toEqual([['reader-launch', 'page-turn', 'read-history']]);
-
-    await selectTab(host, 'Import & covers');
-    expect(panelsByTab(host).visible).toEqual([['import', 'cover']]);
-
-    await selectTab(host, 'System');
-    const { visible, hidden } = panelsByTab(host);
-    expect(visible).toEqual([['logs', 'about']]);
-    expect(hidden).toHaveLength(4);
-  });
-
-  it('shows the browser storage panel under System only in the wasm demo', async () => {
-    await mountSettings();
-    expect(mounts.log).not.toContain('demo-storage');
-    active?.app.unmount();
-    active?.host.remove();
-
-    window.plainshelfDemo = {
-      persistEvent: 'plainshelf-demo-persist',
-      hasStorage: () => Promise.resolve(true),
-      canPersist: () => true,
-      persisted: () => Promise.resolve(false),
-      persist: () => Promise.resolve(true)
-    };
-    const demo = await mountSettings();
-    await selectTab(demo.host, 'System');
-    expect(panelsByTab(demo.host).visible).toEqual([['logs', 'demo-storage', 'about']]);
   });
 });

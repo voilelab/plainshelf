@@ -130,8 +130,7 @@ func (h *folderHandlers) renameFolder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req renameFolderRequest
-	if err := json.UnmarshalRead(r.Body, &req); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
+	if !decodeStrictJSON(w, r, &req) {
 		return
 	}
 
@@ -171,8 +170,7 @@ func (h *folderHandlers) moveFolder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req moveFolderRequest
-	if err := json.UnmarshalRead(r.Body, &req); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
+	if !decodeStrictJSON(w, r, &req) {
 		return
 	}
 	if len(req.Folder) == 0 {
@@ -287,8 +285,7 @@ func (h *folderHandlers) setFolderMeta(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req setFolderMetaRequest
-	if err := json.UnmarshalRead(r.Body, &req); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
+	if !decodeStrictJSON(w, r, &req) {
 		return
 	}
 

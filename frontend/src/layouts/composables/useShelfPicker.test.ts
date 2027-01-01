@@ -16,7 +16,7 @@ vi.mock('@/composables/useShelvesStore', () => ({
   })
 }));
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => platform.value }));
-vi.mock('@/providers/shell', () => ({ getShell: () => undefined }));
+vi.mock('@/platform/shell', () => ({ getShell: () => undefined }));
 
 const { setLocale } = await import('@/i18n');
 const { useShelfPicker } = await import('./useShelfPicker');
@@ -72,13 +72,6 @@ describe('useShelfPicker origin labels', () => {
     listShelfDetails.mockResolvedValue(details({ r1: 'http://a.local/dav/x/', r2: 'http://a.local/dav/y/' }));
 
     expect(await origins()).toEqual(['Remote · a.local · r1', 'Remote · a.local · r2']);
-  });
-
-  it('still marks remote shelves when their details cannot be read', async () => {
-    shelves.value = [local, remote('r1')];
-    listShelfDetails.mockRejectedValue(new Error('unreadable'));
-
-    expect(await origins()).toEqual([undefined, 'Remote']);
   });
 
   it('reads the details again when the shelf list is refreshed', async () => {

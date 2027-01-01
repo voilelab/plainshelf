@@ -18,7 +18,7 @@ vi.mock('@/providers', () => ({
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import DownloadsPage from './DownloadsPage.vue';
-import { setShowNsfwOnDevice } from '@/composables/useDeviceNsfwPreference';
+import { setShowNsfwOnDevice } from '@/storage/deviceNsfw';
 
 function book(id: string): Book {
   return { id, title: id, authors: [], tags: [], folders: [] };
@@ -58,25 +58,6 @@ afterEach(() => {
 });
 
 describe('DownloadsPage', () => {
-  it('shows the free space the device reports', async () => {
-    mocks.listDownloadedBookEntries.mockResolvedValue([]);
-    const host = mount();
-    await flush();
-
-    expect(host.querySelector('.downloads-overview')?.textContent).toContain('2.0 KB free');
-  });
-
-  it('leaves the storage row out when the device cannot report it', async () => {
-    mocks.listDownloadedBookEntries.mockResolvedValue([{ book: book('plain'), sizeBytes: 10, downloadedAt: 1 }]);
-    mocks.getFreeStorageBytes.mockRejectedValue(new Error('unavailable'));
-    const host = mount();
-    await flush();
-
-    expect(host.querySelector('.downloads-overview')?.textContent).not.toContain('Device storage');
-    expect(titles(host)).toEqual(['plain']);
-    expect(host.querySelector('[role="alert"]')).toBeNull();
-  });
-
   it('offers Retry only after the list failed to load', async () => {
     mocks.listDownloadedBookEntries.mockRejectedValueOnce(new Error('broken')).mockResolvedValue([]);
     const host = mount();

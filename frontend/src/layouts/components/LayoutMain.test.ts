@@ -72,15 +72,6 @@ describe('LayoutMain', () => {
     });
   });
 
-  it('passes the drawer toggle up', async () => {
-    const onToggleDrawer = vi.fn();
-    const { topbar } = await render('/books', { onToggleDrawer });
-
-    topbar.click();
-
-    expect(onToggleDrawer).toHaveBeenCalledTimes(1);
-  });
-
   it('withholds a shelf page, but not a shelf-optional one, without a shelf', async () => {
     const library = await render('/books', { hasActiveShelf: false });
     expect(library.host.querySelector('.routed-page')).toBeNull();

@@ -12,8 +12,11 @@ const error = ref('');
 const loaded = ref(false);
 
 const initRetry = createShelfInitRetry();
+let listGeneration = 0;
+let metaGeneration = 0;
 
 async function run(isAutoRetry: boolean): Promise<void> {
+  const generation = ++listGeneration;
   if (isAutoRetry) {
     initRetry.cancel();
   } else {
@@ -24,12 +27,14 @@ async function run(isAutoRetry: boolean): Promise<void> {
 
   try {
     const provider = getBookshelfProvider();
-    const [listed, meta] = await Promise.all([provider.listFolders(), loadFolderMeta()]);
+    const [listed, applyMeta] = await Promise.all([provider.listFolders(), loadFolderMeta()]);
+    if (generation !== listGeneration) return;
     folders.value = listed;
-    folderMeta.value = meta;
+    applyMeta();
     loaded.value = true;
     initRetry.reset();
   } catch (err) {
+    if (generation !== listGeneration) return;
     if (isShelfInitializing(err)) {
       if (initRetry.schedule(() => void run(true), err)) {
         return;
@@ -39,28 +44,34 @@ async function run(isAutoRetry: boolean): Promise<void> {
       error.value = err instanceof Error ? err.message : t('layout.folderErrors.loadFailed');
     }
   } finally {
-    if (!initRetry.pending) {
+    if (generation === listGeneration && !initRetry.pending) {
       loading.value = false;
     }
   }
 }
 
-async function loadFolderMeta(): Promise<Record<string, FolderMeta>> {
+async function loadFolderMeta(): Promise<() => void> {
+  const generation = ++metaGeneration;
   folderMetaError.value = '';
   const provider = getBookshelfProvider();
-  if (!provider.listFolderMeta) {
-    return {};
+  let meta: Record<string, FolderMeta> = {};
+  if (provider.listFolderMeta) {
+    try {
+      meta = (await provider.listFolderMeta()).folders;
+    } catch {
+      if (generation === metaGeneration) {
+        folderMetaError.value = t('layout.folderOrder.reloadFailed');
+      }
+    }
   }
-  try {
-    return (await provider.listFolderMeta()).folders;
-  } catch {
-    folderMetaError.value = t('layout.folderOrder.reloadFailed');
-    return {};
-  }
+  return () => {
+    if (generation === metaGeneration) folderMeta.value = meta;
+  };
 }
 
 async function fetchFolderMeta(): Promise<void> {
-  folderMeta.value = await loadFolderMeta();
+  const applyMeta = await loadFolderMeta();
+  applyMeta();
 }
 
 async function fetchFolders(): Promise<void> {

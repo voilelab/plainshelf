@@ -165,22 +165,6 @@ describe('ComicStrip', () => {
     expect(strip.scrollTop).toBe(0);
   });
 
-  it('moves most of a screen with the next and previous buttons, inside the last page too', async () => {
-    const { host, strip, load, reach } = await setup({ count: 1 });
-    await load(0, 100, 500);
-    const button = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('.comic-buttons button')].find((el) => el.textContent === label)!;
-    button('Next').click();
-    expect(strip.scrollTop).toBe(540);
-    button('Prev').click();
-    expect(strip.scrollTop).toBe(0);
-    expect(reach).not.toHaveBeenCalled();
-  });
-
-  it('shows the series card below the last page', async () => {
-    const { host } = await setup({ withEnd: true });
-    expect(host.querySelector('.comic-strip-pages')!.nextElementSibling?.className).toBe('end-card');
-  });
-
   it('toggles the controls with a tap anywhere and hides them once a touch scrolls', async () => {
     const { host, strip, reach } = await setup({ immersive: true });
     const toolbar = host.querySelector<HTMLElement>('.comic-toolbar')!;

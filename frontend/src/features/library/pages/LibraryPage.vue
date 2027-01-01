@@ -141,7 +141,7 @@
               <SelectValue>{{ sortLabel }}</SelectValue>
             </SelectTrigger>
             <SelectPortal>
-              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6">
+              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
                 <SelectViewport>
                   <SelectItem class="reka-menu-item" value="updated_at">
                     <SelectItemText>{{ t('library.sortBy.updated') }}</SelectItemText>
@@ -202,7 +202,7 @@
           <DropdownMenuRoot v-if="libraryMenuVisible">
             <DropdownMenuTrigger class="button library-more-trigger" :aria-label="t('library.moreActions')">⋯</DropdownMenuTrigger>
             <DropdownMenuPortal>
-              <DropdownMenuContent class="reka-menu library-more-menu" align="end" :side-offset="6">
+              <DropdownMenuContent class="reka-menu library-more-menu" align="end" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
                 <template v-if="shelfRefresh.supported.value">
                   <DropdownMenuItem
                     class="reka-menu-item shelf-refresh-item"
@@ -213,7 +213,7 @@
                   </DropdownMenuItem>
                   <p v-if="lastSyncedLabel" class="shelf-refresh-status">{{ lastSyncedLabel }}</p>
                 </template>
-                <DropdownMenuItem v-if="!isMobileEnv" class="reka-menu-item" @select="backdropModalOpen = true">
+                <DropdownMenuItem v-if="setsShelfBackdrop" class="reka-menu-item" @select="backdropModalOpen = true">
                   {{ t('library.backdrop.button') }}
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -222,7 +222,7 @@
           <DropdownMenuRoot v-if="!readOnly">
             <DropdownMenuTrigger class="button">{{ t('library.import') }}</DropdownMenuTrigger>
             <DropdownMenuPortal>
-              <DropdownMenuContent class="reka-menu" align="end" :side-offset="6">
+              <DropdownMenuContent class="reka-menu" align="end" :side-offset="6" :collision-padding="SAFE_AREA_PADDING">
                 <DropdownMenuItem class="reka-menu-item" @select="openImportFromFiles">{{ t('library.importFromFiles') }}</DropdownMenuItem>
                 <DropdownMenuItem class="reka-menu-item" @select="openNewEmptyBookModal">{{ t('library.newEmptyBook') }}</DropdownMenuItem>
               </DropdownMenuContent>
@@ -289,7 +289,7 @@ import ConfirmModal from '@/components/ConfirmModal.vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import ImportBookModal from '@/features/library/components/ImportBookModal.vue';
-import MetaEditorModal from '@/features/library/components/MetaEditorModal.vue';
+import MetaEditorModal from '@/components/metadataEditor/MetaEditorModal.vue';
 import NewEmptyBookModal from '@/features/library/components/NewEmptyBookModal.vue';
 import ShelfBackdropModal from '@/features/library/components/ShelfBackdropModal.vue';
 import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
@@ -316,24 +316,26 @@ import { useContentStatsRefresh } from '@/features/library/composables/useConten
 import { useLibraryImport } from '@/features/library/composables/useLibraryImport';
 import { useLibraryNavigation } from '@/features/library/composables/useLibraryNavigation';
 import { useLibrarySelection } from '@/features/library/composables/useLibrarySelection';
-import { useMetadataEditorModal } from '@/features/library/composables/useMetadataEditorModal';
+import { useMetadataEditorModal } from '@/composables/useMetadataEditorModal';
 import {
   BOOK_FILTERS,
   PANEL_BOOK_FILTERS,
   charCountFilter,
   foldersFilter,
   searchFilter
-} from '@/utils/bookFilters/registry';
+} from '@/composables/bookFilters/registry';
 import {
   applyBookFilters,
   soleBlockingFilter,
   type ActiveBookFilter
-} from '@/utils/bookFilters/apply';
+} from '@/composables/bookFilters/apply';
 import { filterValueLabel } from '@/features/library/utils/filterLabels';
 import { isCharCountRangeActive } from '@/utils/charCountFilter';
 import { useI18n } from '@/i18n';
-import { isMobileRuntime } from '@/providers/runtime';
+import { isMobileRuntime } from '@/platform/runtime';
+import { getPlatformCapabilities } from '@/providers/platformCapabilities';
 import '@/styles/toolbar-controls.css';
+import { SAFE_AREA_PADDING, SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -372,6 +374,7 @@ onBeforeRouteLeave(cancelPendingCommit);
 const { hasActive: hasActivePanelFilters, clearAll: clearPanelFilters } = useBookFilters();
 const booksLoaded = ref<boolean>(false);
 const isMobileEnv = computed(() => isMobileRuntime());
+const { setsShelfBackdrop } = getPlatformCapabilities();
 const backdropModalOpen = ref(false);
 const folderOptions = computed(() => sortFolderPaths([...new Set(folders.value.filter((folder) => folder && folder !== '/'))].sort(), folderMetadata.value));
 const visibleBookIds = computed(() => visibleBooks.value.map((book) => book.id));
@@ -414,7 +417,7 @@ const lastSyncedLabel = computed(() => {
 
 const sortOrderLabel = computed(() => (sortOrder.value === 'asc' ? t('library.order.asc') : t('library.order.desc')));
 
-const libraryMenuVisible = computed(() => shelfRefresh.supported.value || !isMobileEnv.value);
+const libraryMenuVisible = computed(() => shelfRefresh.supported.value || setsShelfBackdrop);
 
 function onShelfRefreshSelect(event: Event): void {
   event.preventDefault();

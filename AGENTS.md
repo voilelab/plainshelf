@@ -62,6 +62,7 @@ The Go build embeds `frontend/dist`; build the frontend before Go builds or test
 | Frontend type-check + build | `npm --prefix frontend run build` |
 | Frontend module boundaries | `npm --prefix frontend run check-boundaries` |
 | Frontend unused exports | `npm --prefix frontend run check-exports` |
+| Frontend build has no mock data (after build) | `npm --prefix frontend run check-mock-content` |
 | Frontend theme-token style contracts | `npm --prefix frontend run check-style-contracts` |
 | Frontend dependency licenses | `npm --prefix frontend run check-licenses` |
 | Version resolver | `./scripts/test-resolve-version.sh` |
@@ -75,7 +76,7 @@ The Go build embeds `frontend/dist`; build the frontend before Go builds or test
 | Lean proofs and vectors (not in CI) | `(cd formal && lake build && lake exe vectors)` |
 | Mock frontend | `VITE_USE_MOCK_API=true npm --prefix frontend run dev` |
 
-The boundary, export, style-contract, license, version-resolver, CI change detection, docs build (`mkdocs build
+The mock-content, boundary, export, style-contract, license, version-resolver, CI change detection, docs build (`mkdocs build
 --strict`), and wasm demo smoke checks are pull-request gates in `.github/workflows/ci.yml`; its Android build and Android
 Go library jobs are not gates yet.
 
@@ -87,9 +88,12 @@ the `justfile`.
 1. Inspect the relevant code, tests, and nearby documentation before editing.
 2. Preserve unrelated working-tree changes and avoid broad refactors unless
    they are part of the request.
-3. Add or update tests for behavior changes, at the level
-   `docs/development/testing-levels.md` selects. Run the narrowest relevant
-   check while iterating and the full affected-area check before completion.
+3. For behavior changes, extend an existing test first and add a new one only
+   when R3 in `docs/development/testing-levels.md` calls for it; that page also
+   selects the level. A visible frontend change needs before and after screenshots
+   shown to the user; a UI-only change gets those and no new test. Run the
+   narrowest relevant check while iterating and the full affected-area check
+   before completion.
 4. For server API changes, read the matching
    contract package under `server/contract/` and preserve the `local_token`
    security boundary.

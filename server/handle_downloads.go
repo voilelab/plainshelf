@@ -35,9 +35,15 @@ func (h *downloadHandlers) downloadBook(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	bookID, err := readBookID(r)
-	if err != nil {
-		http.Error(w, "invalid book_id", http.StatusBadRequest)
+	bookID, ok := resolveBookID(w, r)
+	if !ok {
+		return
+	}
+	if !shelfData.CanDownload() {
+		h.writeErr(w, r, shelf.ErrDownloadUnsupported, "failed to download book")
+		return
+	}
+	if _, ok := h.lookupVisibleBook(w, r, shelfData, bookID); !ok {
 		return
 	}
 
@@ -77,8 +83,14 @@ func (h *downloadHandlers) getDownloads(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	downloads, err := h.visibility(shelfData).keepDownloads(shelfData.Downloads())
+	if err != nil {
+		h.writeErr(w, r, err, "failed to list downloads")
+		return
+	}
+
 	resp := DownloadsResponse{Books: []DownloadResponse{}}
-	for _, d := range shelfData.Downloads() {
+	for _, d := range downloads {
 		resp.Books = append(resp.Books, newDownloadResponse(shelfData, d))
 		resp.TotalBytes += d.SizeBytes
 	}

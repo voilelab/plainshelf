@@ -1,6 +1,6 @@
-import { getActiveShelfID, getApiBase, isMockApiMode } from '@/api/client';
+import { getActiveShelfID, getApiBase, USE_MOCK_API } from '@/api/client';
 import { hasDesktopReadingProgressBinding } from '@/api/desktop';
-import { getShell } from '@/providers/shell';
+import { getShell } from '@/platform/shell';
 import type { BookmarkPayload, ReadingProgress } from '@/types/book';
 import { buildDeviceDocumentKey, DeviceDocumentStore } from '@/storage/deviceDocument';
 import {
@@ -81,7 +81,7 @@ function createMockReadingProgressStorage(): ReadingProgressStorage {
 }
 
 function createReadingProgressStorage(): ReadingProgressStorage {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return createMockReadingProgressStorage();
   }
 

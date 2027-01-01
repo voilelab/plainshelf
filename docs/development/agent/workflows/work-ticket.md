@@ -46,9 +46,10 @@ ticket branch.
 ## 3. Implement
 
 Change the smallest coherent surface that satisfies the card's acceptance
-criteria, and add or update tests for every behavior change. Where the card
-lists acceptance bullets, each one should have a test that would fail without
-the change.
+criteria. Tests follow R3 in
+[testing levels](../../testing-levels.md#rules): extend an existing test first,
+and do not add one per ticket or per acceptance bullet. In the pull request, say
+how each bullet was checked, by a test or by hand.
 
 Two consequences of a security or contract change that are easy to miss:
 
@@ -141,8 +142,8 @@ clean. A review can also arrive after the PR is merged — read it anyway and
 carry anything real into a follow-up.
 
 Verify each finding against the code before accepting or dismissing it. The
-cheapest proof is the one that also ships: write the regression test, then check
-that it fails with your fix removed. Bots are right often enough to check and
+cheapest proof is a test that fails with your fix removed; whether it ships
+follows R3. Bots are right often enough to check and
 wrong often enough not to obey. Reply on each thread with what you found and
 what you did, and resolve the ones you addressed —
 use the integration's comment identifier to reply and its review-thread

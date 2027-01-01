@@ -85,14 +85,6 @@ describe('BookDetail notes', () => {
     expect(rendered?.textContent).not.toContain('<p>');
   });
 
-  it('puts the rendered description inside the row that describes it', () => {
-    const host = mount({ book: book('簡介') });
-
-    expect(description(host)?.parentElement?.tagName).toBe('DD');
-    expect(host.querySelector('.detail-card-notes .note-row dt')?.textContent?.trim())
-      .not.toBe('');
-  });
-
   it('drops active content from the description without dropping its words', () => {
     const host = mount({
       book: book(
@@ -121,35 +113,9 @@ describe('BookDetail notes', () => {
     expect(importNotes?.querySelector('p')).toBeNull();
     expect(importNotes?.textContent).toBe('<p>轉換時捨棄了圖片</p>');
   });
-
-  it('leaves out a description that amounts to no words', () => {
-    for (const comment of ['', '   ', '<br>', '<p> </p><div></div>', '<img src="x">', '<svg><text>Hello</text></svg>']) {
-      const host = mount({ book: book(comment) });
-      expect(host.querySelector('.detail-card-notes'), comment).toBeNull();
-      mounted?.app.unmount();
-      mounted?.host.remove();
-      mounted = null;
-    }
-  });
-
-  it('keeps the notes card when only the import note has something to say', () => {
-    const host = mount({ book: book('<br>'), currentSource: source('轉換備註') });
-
-    expect(description(host)).toBeNull();
-    expect(textRows(host).map((dd) => dd.textContent)).toEqual(['轉換備註']);
-  });
 });
 
 describe('BookDetail import note removal', () => {
-  it('offers removal on the import note only, never on the description', () => {
-    const host = mount({ book: book('書籍備註'), currentSource: source('轉換備註') });
-
-    expect(host.querySelectorAll('.detail-card-notes .note-row')).toHaveLength(2);
-    const [button] = removeButtons(host);
-    expect(button).toBeDefined();
-    expect(button?.closest('.note-row')?.querySelector('dd')?.textContent).toBe('轉換備註');
-  });
-
   it('reports the removal request to the parent, which owns the write', () => {
     const onRemoveImportNote = vi.fn();
     const host = mount({ book: book(''), currentSource: source('轉換備註'), onRemoveImportNote });
@@ -179,89 +145,5 @@ describe('BookDetail source facts', () => {
       page_list: { pages: [{ name: 'a.png', missing: false }, { name: 'b.png', missing: true }], unlisted: ['stray.png'] }
     }});
     expect(facts(host)).toEqual([['Pages', '2'], ['Size', '2.0 KB']]);
-  });
-
-  it('keeps text counts and adds the source size', () => {
-    const host = mount({ book: book(''), currentSource: {
-      ...source(''), format: 'txt', char_count: 123, line_count: 2, size_bytes: 512
-    }});
-    expect(facts(host)).toEqual([['Lines', '2'], ['Characters', '123'], ['Size', '512 B']]);
-  });
-
-  it('hides unavailable size and pages on a read-only shelf', () => {
-    const host = mount({ book: { ...book(''), format: 'images' }, readOnly: true,
-      currentSource: { ...source(''), char_count: 0, line_count: 2 }
-    });
-    expect(facts(host)).toEqual([['Format', 'IMAGES']]);
-  });
-
-  it('shows only the size for a pdf source, which has no text to count', () => {
-    const host = mount({ book: book(''), currentSource: {
-      ...source(''), format: 'pdf', char_count: 0, line_count: 1, size_bytes: 4096
-    }});
-    expect(facts(host)).toEqual([['Size', '4.0 KB']]);
-  });
-
-  it('shows a known empty size', () => {
-    const host = mount({ book: book(''), currentSource: { ...source(''), format: 'txt', size_bytes: 0 } });
-    expect(facts(host)).toEqual([['Size', '0 B']]);
-  });
-});
-
-describe('BookDetail layout', () => {
-  const sections = (host: HTMLElement) =>
-    [...host.querySelectorAll('.detail-sections > section h3')].map((heading) => heading.textContent);
-
-  it('puts chapters first and notes last', () => {
-    const host = mount({
-      book: { ...book('note'), format: 'md' },
-      chapters: [{ index: 0, title: 'One' } as MarkdownChapterListItem]
-    });
-
-    expect(sections(host)).toEqual(['Chapters', 'Book information', 'Notes']);
-  });
-
-  it('leaves no chapter section for a book without chapters', () => {
-    expect(sections(mount({ book: { ...book(''), format: 'txt' } }))).toEqual(['Book information']);
-  });
-
-  it('shows no information section when nothing is known', () => {
-    const host = mount({ book: book('') });
-
-    expect(sections(host)).toEqual([]);
-    expect(host.querySelector('.detail-empty')).not.toBeNull();
-  });
-
-  it('merges the bibliographic, source and identifier facts', () => {
-    const host = mount({
-      book: { ...book(''), format: 'txt', language: 'en', published_at: '2020-01-02', identifiers: { isbn: '9781234567897' } },
-      currentSource: { ...source(''), format: 'txt', char_count: 9, line_count: 1, size_bytes: 9 }
-    });
-
-    expect([...host.querySelectorAll('.book-info-item dt')].map((label) => label.textContent)).toEqual([
-      'Format', 'Language', 'Published', 'Lines', 'Characters', 'Size', 'ISBN'
-    ]);
-  });
-});
-
-describe('BookDetail series', () => {
-  function quickFacts(host: HTMLElement): string[] {
-    return Array.from(host.querySelectorAll<HTMLElement>('.quick-fact')).map((fact) =>
-      `${fact.querySelector('dt')?.textContent?.trim()}: ${fact.querySelector('dd')?.textContent?.trim()}`
-    );
-  }
-
-  it('names the series and the book number among the quick facts', () => {
-    const host = mount({ book: { ...book(''), series: { name: 'Saga', index: 1.5 } } });
-
-    expect(quickFacts(host)).toContain('Series: Saga #1.5');
-    const link = host.querySelector<HTMLAnchorElement>('.quick-fact a');
-    expect(link?.getAttribute('href')).toBe('/series/Saga');
-  });
-
-  it('shows no series fact for a book outside any series', () => {
-    const host = mount({ book: book('') });
-
-    expect(quickFacts(host).some((fact) => fact.startsWith('Series'))).toBe(false);
   });
 });

@@ -48,7 +48,7 @@ shelves are read-only storage backends, and nothing is written back to them.
 The app also retains a mode that connects to an external PlainShelf server's
 full API over HTTP. Like the desktop app, Android can explicitly open a
 separate read-only LAN share for selected local shelves; see
-[Android app](../android-app.md).
+[Android app](../guide/android-app.md).
 
 **Only real HTTP clients get compressed text.** `App.Handler()` answers
 `Accept-Encoding: gzip` for text responses while they are being written; nothing
@@ -58,31 +58,11 @@ and nothing on that path decodes them.
 
 ### The security boundary
 
-Mutating requests cross the `local_token` boundary. The token is generated at
-startup and carried in the `X-PlainShelf-Token` header; origin checking is
-applied alongside it. `protect_read` extends the same requirement to reads. The
-`password` and `external` modes are reserved names and are not implemented.
-
-A shelf rescan (`POST /api/shelves/{id}/scans`) is the one `POST` the token
-treats as a read: it walks the shelf and rebuilds the cache without writing, so
-`protect_read` governs it, and read-only mode accepts it for the same reason.
-The origin check still applies, so it is exempt from the token but not from
-CSRF.
-
-Downloading a book from a virtual shelf
-(`PUT`/`DELETE /api/shelves/{id}/books/{book_id}/download`) is the other way
-round: read-only mode accepts it, because it writes only this installation's
-[offline copies](shelf-sources.md#offline-copies) and never the shelf, but it
-still needs the token, because it writes to this machine's disk.
-
-The log API (`/api/logs`) is the one read that always needs the token, whatever
-`protect_read` says. Logs are server internals rather than shelf content: they
-record every request path, so reading them yields the shelf's structure along
-with access times and remote addresses. Turning `protect_read` off to let the
-household read books over the LAN is not a decision to publish that. The origin
-check rides along with the token as it does for a write, so a browser reading
-the logs must also come from an allowed origin. Security mode `none` still opens
-everything, because it is an explicit choice not to authenticate.
+Requests that write cross the `local_token` boundary. The server generates the token
+at startup, and a request carries it in the `X-PlainShelf-Token` header. Origins are
+checked alongside it, and `protect_read` extends the requirement to reads. What this
+protects, and the requests that are exceptions, are in
+[What `local_token` actually protects](../deployment-and-threat-model.md#what-local_token-actually-protects).
 
 ---
 
@@ -170,7 +150,7 @@ per-shelf download folders, so removing a download or a shelf leaves them alone.
 Older builds kept positions in localStorage, and in a `progress.json` among the
 downloads for a PlainShelf server. The app reads the former until its own
 document exists and moves the latter at startup
-(`frontend/src/providers/progressFiles.ts`). A file it cannot read is left for the
+(`frontend/src/providers/mobile/progressFiles.ts`). A file it cannot read is left for the
 next start. Removing a download or a shelf first moves the positions still in it,
 and removes nothing when that fails.
 
@@ -178,6 +158,29 @@ The Capacitor backend lives in `frontend/src/shells/mobile/`, not in
 `frontend/src/storage/`, and the seam is deliberate: it is what stops
 `@capacitor/filesystem` from being pulled into the web and desktop bundles by
 the read-history and reading-stats stores.
+
+### What a position means
+
+For text sources, each position is a JavaScript UTF-16 character offset. For
+`images` and `pdf` sources, the same per-device integer stores the zero-based
+page index.
+Opening one records page index 0 right away, so a comic or PDF left on its first
+page counts as started, and one with no entry for its shelf counts as not started.
+The web app's view of an original EPUB keeps its own position, an EPUB CFI, in
+`localStorage` under a key per shelf, book and source that starts with
+`epub-position:`. It never touches the saved reading progress above.
+Moving or renaming a book does not lose its position because records use the
+persistent book ID rather than a filesystem path.
+
+For text, the dashboard estimates completion by dividing the UTF-16 offset by
+the source's rune count. Supplementary characters occupy two UTF-16 units but one
+rune, so this estimate can reach 100% before the end of the source.
+For images, the reader and dashboard divide the displayed page number by the
+parsed page count, including missing pages. The last page is 100%. Empty page
+lists have 0% completion.
+For PDF, the same division uses the page count the reader remembered on this
+device. Without one, the dashboard shows no percentage and still counts the book
+as in progress; it never downloads the file to count pages.
 
 ### Reader progress reaches the desktop library
 
@@ -349,4 +352,4 @@ preferences and stay in `localStorage`.
 | `desktop/` | Wails desktop client |
 | `reader/` | Wails standalone reader for `.bookpkg` files, its own Go module |
 | `mobile/` | Embedded server bound with gomobile for the Android app |
-| `internal/epub/` | EPUB parsing and rendering, used only at [import](../epub-import.md) time |
+| `internal/epub/` | EPUB parsing and rendering, used only at [import](../importing/epub.md) time |

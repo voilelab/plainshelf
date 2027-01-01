@@ -16,26 +16,28 @@ const cases = vectors as FolderOrderVector[];
 describe('planFolderOrder matches the Lean model', () => {
   it('covers every move among up to four siblings in each key layout', () => {
     expect(cases.length).toBe(406);
-  });
-
-  it.each(cases)('keys $keys, f$source onto f$target $side', (vector) => {
-    const siblings = vector.keys.map((_key, i) => `f${i}`);
-    const metadata: FolderMetadata = Object.fromEntries(
-      vector.keys.map((key, i) => [
-        `f${i}`,
-        key === null ? { version: `v${i}` } : { sort_key: key, version: `v${i}` }
-      ])
-    );
-    const plan = planFolderOrder(
-      siblings,
-      `f${vector.source}`,
-      `f${vector.target}`,
-      metadata,
-      vector.side
-    );
-    expect(plan.map(({ path, key }) => [path, key])).toEqual(vector.plan);
-    for (const step of plan) {
-      expect(step.version).toBe(`v${step.path.slice(1)}`);
-    }
+    cases.forEach(expectModelPlan);
   });
 });
+
+function expectModelPlan(vector: FolderOrderVector): void {
+  const label = `keys ${JSON.stringify(vector.keys)}, f${vector.source} onto f${vector.target} ${vector.side}`;
+  const siblings = vector.keys.map((_key, i) => `f${i}`);
+  const metadata: FolderMetadata = Object.fromEntries(
+    vector.keys.map((key, i) => [
+      `f${i}`,
+      key === null ? { version: `v${i}` } : { sort_key: key, version: `v${i}` }
+    ])
+  );
+  const plan = planFolderOrder(
+    siblings,
+    `f${vector.source}`,
+    `f${vector.target}`,
+    metadata,
+    vector.side
+  );
+  expect(plan.map(({ path, key }) => [path, key]), label).toEqual(vector.plan);
+  for (const step of plan) {
+    expect(step.version, label).toBe(`v${step.path.slice(1)}`);
+  }
+}

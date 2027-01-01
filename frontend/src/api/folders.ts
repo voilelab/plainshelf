@@ -1,5 +1,5 @@
 import type { BookTransferMode } from './books';
-import { ApiError, buildShelfApiPath, fetchJson, isMockApiMode } from './client';
+import { ApiError, buildShelfApiPath, fetchJson, USE_MOCK_API } from './client';
 import { FolderHttpError, FolderMetaConflictError, FolderNotEmptyError } from './folderErrors';
 import { delay } from './mocks/latency';
 import {
@@ -12,8 +12,8 @@ import {
   setMockFolderIcon,
   setMockFolderSortKey
 } from './mocks/folders';
-import { FOLDER_ICON_NAMES } from '@/components/icons/folderIcons';
 import { mockTransferFolder } from './mocks/books';
+import { FOLDER_ICON_NAMES } from '@/utils/folderIconNames';
 import { normalizeFolderPath } from '@/utils/folders';
 
 export async function setFolderSortKey(
@@ -22,7 +22,7 @@ export async function setFolderSortKey(
   version: string,
   shelfID?: string
 ): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     setMockFolderSortKey(path, sort_key, version);
     await delay(undefined);
     return;
@@ -71,7 +71,7 @@ function encodeFolderPath(path: string): string {
 }
 
 export async function getFolders(shelfID?: string): Promise<string[]> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay(getMockFolders());
   }
 
@@ -177,7 +177,7 @@ export async function transferFolder(
   mode: BookTransferMode,
   options?: FolderChangeOptions
 ): Promise<string> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return mockTransferFolder(sourceFolder, targetShelfID, targetFolder, mode);
   }
 
@@ -233,7 +233,7 @@ export async function createFolder(folderPath: string): Promise<void> {
 
   const encodedPath = encodeFolderPath(normalized);
 
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     addMockFolder(normalized);
     await delay(undefined);
     return;
@@ -271,7 +271,7 @@ export async function renameFolder(
   const parentSegments = foldersFromPath(normalized).slice(0, -1);
   const nextPath = [...parentSegments, name].join('/');
 
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     renameMockFolder(normalized, nextPath);
     await delay(undefined);
     return;
@@ -319,7 +319,7 @@ export async function moveFolder(
   const folderName = sourceSegments[sourceSegments.length - 1] ?? '';
   const destination = [...foldersFromPath(target), folderName].join('/');
 
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     moveMockFolder(normalized, target, destination);
     await delay(undefined);
     return;
@@ -354,7 +354,7 @@ export async function deleteFolder(folderPath: string): Promise<void> {
 
   const encodedPath = encodeFolderPath(normalized);
 
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     deleteMockFolder(normalized);
     await delay(undefined);
     return;
@@ -400,7 +400,7 @@ function parseFolderMeta(value: unknown): FolderMeta | null {
 }
 
 export async function getFolderMeta(shelfID?: string): Promise<FolderMetaListing> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return delay({ icons: [...FOLDER_ICON_NAMES], folders: getMockFolderMeta() });
   }
 
@@ -427,7 +427,7 @@ export async function setFolderIcon(folderPath: string, icon: string, version: s
     throw new FolderHttpError('Invalid folder path');
   }
 
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     setMockFolderIcon(normalized, icon, version);
     await delay(undefined);
     return;

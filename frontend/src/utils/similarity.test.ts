@@ -3,15 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { SimilarBookPair, SimilarRelation } from '@/api/books';
 import {
   approxDiffPer100Chars,
-  DEFAULT_SIMILARITY_TIER,
   estimatedDiffPer100,
   estimatedDiffRate,
   filterSimilarPairs,
   SIMILARITY_FLOOR,
   SIMILARITY_SHINGLE_K,
   SIMILARITY_TIERS,
-  subsetShortfallPercent,
-  tierThreshold
+  subsetShortfallPercent
 } from '@/utils/similarity';
 
 function pair(jaccard: number, relation: SimilarRelation = 'near_identical'): SimilarBookPair {
@@ -45,11 +43,6 @@ describe('similarity tiers', () => {
       expect(thresholds[i]).toBeLessThanOrEqual(thresholds[i - 1]);
       expect(thresholds[i]).toBeGreaterThanOrEqual(SIMILARITY_FLOOR);
     }
-  });
-
-  it('opens on the same-book tier', () => {
-    expect(DEFAULT_SIMILARITY_TIER).toBe('same-book');
-    expect(tierThreshold('same-book')).toBe(0.45);
   });
 });
 

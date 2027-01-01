@@ -69,6 +69,7 @@ func (a *DesktopApp) SaveBookPackage(shelfID, bookID string) error {
 	if err != nil {
 		return saveError(err)
 	}
+	defer download.Close()
 	return a.saveDownload(download.Name, download.Write)
 }
 

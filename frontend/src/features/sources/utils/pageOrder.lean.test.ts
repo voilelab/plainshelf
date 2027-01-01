@@ -16,12 +16,12 @@ const cases = vectors as PageOrderVector[];
 describe('pageOrder matches the Lean model', () => {
   it('covers every drop on lists up to five pages', () => {
     expect(cases.length).toBe(110);
-  });
-
-  it.each(cases)('$length pages, $from onto $target $side', (vector) => {
-    const names = Array.from({ length: vector.length }, (_unused, index) => index);
-    const destination = dropDestination(vector.from, vector.target, vector.side);
-    expect(destination).toBe(vector.destination);
-    expect(movePage(names.map(String), vector.from, destination)).toEqual(vector.result.map(String));
+    for (const vector of cases) {
+      const label = `${vector.length} pages, ${vector.from} onto ${vector.target} ${vector.side}`;
+      const names = Array.from({ length: vector.length }, (_unused, index) => String(index));
+      const destination = dropDestination(vector.from, vector.target, vector.side);
+      expect(destination, label).toBe(vector.destination);
+      expect(movePage(names, vector.from, destination), label).toEqual(vector.result.map(String));
+    }
   });
 });

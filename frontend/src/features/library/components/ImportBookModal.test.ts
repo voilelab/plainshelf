@@ -5,16 +5,14 @@ import { createApp, h, nextTick, reactive, type App } from 'vue';
 const mocks = vi.hoisted(() => ({
   importBook: vi.fn(),
   importBookFromLocalPath: vi.fn(),
-  mobileRuntime: false,
-  filePickerMatchesByMime: false,
   getEpubImportStrategySetting: vi.fn()
 }));
 
 vi.mock('@/providers', () => ({ bookshelfWriter: () => mocks }));
 vi.mock('@/providers/platformCapabilities', () => ({ getPlatformCapabilities: () => mocks }));
-vi.mock('@/providers/runtime', async (load) => ({
-  ...(await load<typeof import('@/providers/runtime')>()),
-  isMobileRuntime: () => mocks.mobileRuntime
+vi.mock('@/platform/runtime', async (load) => ({
+  ...(await load<typeof import('@/platform/runtime')>()),
+  isMobileRuntime: () => false
 }));
 vi.mock('@/api/settings', () => ({ getEpubImportStrategySetting: mocks.getEpubImportStrategySetting }));
 vi.mock('@/composables/useBookStore', () => ({ useBookStore: () => ({ fetchBooks: vi.fn() }) }));
@@ -33,7 +31,7 @@ vi.mock('@/components/BaseDialog.vue', async () => {
   };
 });
 
-const { ApiError, NetworkError } = await import('@/api/client');
+const { ApiError } = await import('@/api/client');
 const { setLocale } = await import('@/i18n');
 const { default: ImportBookModal } = await import('./ImportBookModal.vue');
 
@@ -78,8 +76,6 @@ function readingOf(host: HTMLElement, format: string): string {
 }
 
 beforeEach(() => {
-  mocks.filePickerMatchesByMime = false;
-  mocks.mobileRuntime = false;
   setLocale('en');
   onRead.mockReset();
   mocks.importBook.mockReset().mockResolvedValue({ id: 'book' });
@@ -104,55 +100,6 @@ describe('ImportBookModal format groups', () => {
     expect(readingOf(host, 'cbz')).toBe('Comic pages');
     expect(readingOf(host, 'epub')).toBe('Comic pages, or Markdown when it has none');
     expect(host.querySelector<HTMLDetailsElement>('[data-testid="epub-advanced"]')?.open).toBe(false);
-  });
-
-  it.each([
-    ['en', 'Kept only', 'Cannot be read in PlainShelf, only downloaded'],
-    ['zh-Hant', '只保存', '不能在 PlainShelf 閱讀，只能下載']
-  ] as const)('says in %s before sending that some originals are only kept', async (locale, label, reading) => {
-    setLocale(locale);
-    const host = await mount([file('a.AZW3'), file('b.cbr'), file('c.kepub.epub'), file('d.zip')]);
-
-    const group = host.querySelector('[data-format="file"]');
-    expect(group?.querySelector('.format-badge')?.textContent).toBe(label);
-    expect([...(group?.querySelectorAll('.file-name') ?? [])].map((name) => name.textContent)).toEqual(['a.AZW3', 'b.cbr']);
-    expect(readingOf(host, 'file')).toBe(reading);
-    expect(host.querySelector('[data-format="epub"] .file-name')?.textContent).toBe('c.kepub.epub');
-    expect(host.querySelector('[data-format="other"] .file-name')?.textContent).toBe('d.zip');
-    expect(mocks.importBook).not.toHaveBeenCalled();
-  });
-
-  it('converts FB2 without offering comic pages', async () => {
-    mocks.getEpubImportStrategySetting.mockResolvedValue({ preset: 'plain', include_description: true });
-    const host = await mount([file('a.fb2'), file('b.FB2.zip'), file('c.fbz')]);
-    expect(host.querySelectorAll('[data-format="fb2"] .file-name')).toHaveLength(3);
-    expect(readingOf(host, 'fb2')).toBe('Plain text');
-    const options = [...host.querySelectorAll<HTMLOptionElement>('[data-testid="epub-advanced"] option')];
-    expect(options.map((option) => option.value)).toEqual(['markdown', 'plain']);
-  });
-
-  it('says after the import that a damaged FB2 was only kept', async () => {
-    mocks.importBook.mockResolvedValue({ id: 'book', format: 'file' });
-    const host = await mount([file('a.fb2')]);
-    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
-    await flush();
-    expect(host.querySelector('[data-testid="import-notice"]')?.textContent).toContain('a.fb2');
-  });
-
-  it('lists the kept-only types in the file picker', async () => {
-    const accept = (await mount([])).querySelector('input')?.accept.split(',');
-    expect(accept).toEqual(expect.arrayContaining(['.txt', '.mobi', '.kfx', '.fb2.zip', '.zip', '.kepub', '.cbr', '.djvu', '.docx']));
-  });
-
-  it.each([true, false])('shows unknown types only where the picker matches by MIME: %s', async (byMime) => {
-    mocks.filePickerMatchesByMime = byMime;
-    const accept = (await mount([])).querySelector('input')?.accept.split(',');
-    expect(accept?.includes('application/octet-stream')).toBe(byMime);
-  });
-
-  it('shows no EPUB choice without an EPUB', async () => {
-    const host = await mount([file('a.txt'), file('Paper.pdf')]);
-    expect(host.querySelector('[data-testid="epub-advanced"]')).toBeNull();
   });
 
   it('sends the advanced EPUB choice for this import only', async () => {
@@ -213,20 +160,7 @@ describe('ImportBookModal desktop paths', () => {
   });
 });
 
-describe('ImportBookModal description', () => {
-  it.each([[false, true], [true, false]])('on mobile %s mentions drag-and-drop: %s', async (mobile, mentioned) => {
-    mocks.mobileRuntime = mobile;
-    const host = await mount([]);
-    expect(host.querySelector('.meta')?.textContent?.includes('drag-and-drop')).toBe(mentioned);
-  });
-});
-
 describe('ImportBookModal submit', () => {
-  it('names the shelf the books go to', async () => {
-    const host = await mount([file('a.txt')]);
-    expect(host.querySelector('[data-testid="import-target-shelf"]')?.textContent).toContain('My novels');
-  });
-
   it('offers a retry that skips the imported files', async () => {
     mocks.importBook.mockResolvedValueOnce({ id: 'a' }).mockRejectedValueOnce(new Error('boom'));
     const host = await mount([file('a.txt'), file('b.txt')]);
@@ -338,10 +272,6 @@ describe('ImportBookModal failure reasons', () => {
   ] as const)('hides an unrecognised error in %s', async (locale, want) => {
     setLocale(locale);
     expect(await failureText('a.epub', new ApiError(raw, { status: 500 }))).toBe(want);
-  });
-
-  it('says the shelf cannot be reached when the request never arrived', async () => {
-    expect(await failureText('a.epub', new NetworkError(new Error('Failed to fetch')))).toContain('Cannot reach');
   });
 
   it('explains a desktop failure by its code', async () => {

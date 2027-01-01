@@ -65,7 +65,7 @@
           </TreeItem>
         </ContextMenuTrigger>
         <ContextMenuPortal>
-          <ContextMenuContent class="reka-menu">
+          <ContextMenuContent class="reka-menu" :collision-padding="SAFE_AREA_PADDING">
             <ContextMenuItem
               v-if="!readOnly"
               class="reka-menu-item"
@@ -147,11 +147,9 @@ import type { FolderMeta } from '@/api/folders';
 import { useBookStore } from '@/composables/useBookStore';
 import { useI18n } from '@/i18n';
 import { getFolderPath, ROOT_FOLDER_FILTER } from '@/utils/folders';
-import { planFolderOrder, type FolderOrderPlacement } from '@/utils/folderOrder';
-import { setFolderSortKey } from '@/api/folders';
-import { getActiveShelfID } from '@/api/client';
-import { useFolderStore } from '@/composables/useFolderStore';
+import type { FolderOrderPlacement, FolderOrderRequest } from '@/utils/folderOrder';
 import { FOLDER_DRAG_MIME, isDragLeavingElement, readDraggedBookIDs } from '@/utils/sidebarDrop';
+import { SAFE_AREA_PADDING } from '@/utils/safeArea';
 
 type FolderNode = {
   name: string;
@@ -167,6 +165,8 @@ const props = defineProps<{
   canOpenFolder?: boolean;
   canTransferFolder?: boolean;
   folderMeta?: Record<string, FolderMeta>;
+  savingOrder?: boolean;
+  orderError?: string;
 }>();
 
 const emit = defineEmits<{
@@ -178,13 +178,11 @@ const emit = defineEmits<{
   'open-folder': [path: string];
   'transfer-folder': [path: string];
   'move-folder': [payload: { folderPath: string; targetFolder: string }];
+  'reorder-folder': [payload: FolderOrderRequest];
   'change-icon': [path: string];
 }>();
 
 const { t } = useI18n();
-const { folderMeta, folderMetaError, fetchFolders, error: folderLoadError } = useFolderStore();
-const savingOrder = ref(false);
-const orderError = ref('');
 const REORDER_EDGE = 0.25;
 type FolderDropPlacement = FolderOrderPlacement | 'into';
 function parentOf(path: string): string {
@@ -204,39 +202,11 @@ function orderNeighbor(path: string, direction: number): string | undefined {
 function stepOrder(path: string, direction: number): void {
   const neighbor = orderNeighbor(path, direction);
   if (!neighbor) return;
-  void saveOrder(path, neighbor, direction < 0 ? 'before' : 'after');
+  requestOrder(path, neighbor, direction < 0 ? 'before' : 'after');
 }
-async function saveOrder(
-  source: string,
-  target: string,
-  placement: FolderOrderPlacement
-): Promise<void> {
-  if (props.readOnly || savingOrder.value) return;
-  const shelfID = getActiveShelfID();
-  const plan = planFolderOrder(
-    siblingsOf(target),
-    source,
-    target,
-    folderMeta.value,
-    placement
-  );
-  if (!plan.length) return;
-  savingOrder.value = true;
-  orderError.value = '';
-  try {
-    for (const change of plan) {
-      if (props.readOnly || shelfID !== getActiveShelfID())
-        throw new Error('Shelf changed');
-      await setFolderSortKey(change.path, change.key, change.version, shelfID);
-    }
-  } catch {
-    orderError.value = t('layout.folderOrder.failed');
-  } finally {
-    await fetchFolders();
-    if (folderLoadError.value || folderMetaError.value)
-      orderError.value = t('layout.folderOrder.reloadFailed');
-    savingOrder.value = false;
-  }
+function requestOrder(source: string, target: string, placement: FolderOrderPlacement): void {
+  if (props.readOnly || props.savingOrder) return;
+  emit('reorder-folder', { siblings: siblingsOf(target), source, target, placement });
 }
 const { books } = useBookStore();
 
@@ -298,7 +268,7 @@ function showDeleteButton(node: FolderNode): boolean {
 }
 
 function canDragFolder(): boolean {
-  return !props.readOnly && !savingOrder.value;
+  return !props.readOnly && !props.savingOrder;
 }
 
 function isDeleting(node: FolderNode): boolean {
@@ -427,7 +397,7 @@ function onDrop(event: DragEvent, node: FolderNode): void {
   const folderPath = event.dataTransfer?.getData(FOLDER_DRAG_MIME);
   const placement = dropPlacement(event, node, folderPath);
   if (folderPath && placement !== 'into') {
-    void saveOrder(folderPath, node.path, placement);
+    requestOrder(folderPath, node.path, placement);
     return;
   }
   const draggedBooks = readDraggedBookIDs(event.dataTransfer);
