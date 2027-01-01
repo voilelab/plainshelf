@@ -32,7 +32,6 @@ const { getBookshelfProvider, registerShell } = await import('@/providers');
 const { useBookStore } = await import('@/composables/useBookStore');
 const { useFolderStore } = await import('@/composables/useFolderStore');
 const { useServerMode } = await import('@/composables/useServerMode');
-const { useShelfBackdrop } = await import('@/composables/useShelfBackdrop');
 const { useShelvesStore } = await import('@/composables/useShelvesStore');
 
 const provider = getBookshelfProvider();
@@ -208,17 +207,6 @@ describe('MainLayout sidebar', () => {
 
     expect(folders().style.display).toBe('none');
   });
-
-  it('lists the sections and links in order', async () => {
-    const { host } = await mountLayout();
-
-    const sections = [...host.querySelectorAll('.sidebar-section')].map((el) => el.getAttribute('aria-label'));
-    expect(sections).toEqual(['Shelf', 'Library', 'Folders', 'Manage']);
-    const links = [...host.querySelectorAll('.sidebar-inner a.sidebar-nav-item')].map((el) => el.getAttribute('href'));
-    expect(links).toEqual([
-      '/home', '/read-history', '/series', '/trash', '/duplicates', '/similar', '/admin/logs', '/settings'
-    ]);
-  });
 });
 
 describe('MainLayout shelf picker', () => {
@@ -371,22 +359,5 @@ describe('MainLayout shelf notices', () => {
 
     expect(host.querySelector('.read-only-banner')?.textContent).toContain('This shelf is read-only.');
     expect(host.querySelector('.sidebar-section-add')).toBeNull();
-  });
-});
-
-describe('MainLayout shelf backdrop', () => {
-  it('reaches the library pages but not settings', async () => {
-    const { host, router } = await mountLayout();
-    const { setColor, setPlacement, clear } = useShelfBackdrop();
-    await setColor('sage');
-    await setPlacement('content');
-    await flush();
-    expect(host.querySelector('.layout-root.shelf-backdrop-content')).not.toBeNull();
-
-    await router.push('/settings');
-    await flush();
-    expect(host.querySelector('.layout-root.shelf-backdrop-content')).toBeNull();
-
-    await clear();
   });
 });

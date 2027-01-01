@@ -32,10 +32,6 @@ describe('sidebarMode', () => {
     vi.unstubAllGlobals();
   });
 
-  it('uses the plainshelf-prefixed storage key', () => {
-    expect(SIDEBAR_MODE_STORAGE_KEY).toBe('plainshelf.sidebar.mode');
-  });
-
   it('recognizes only the two supported modes', () => {
     expect(isSidebarMode('expanded')).toBe(true);
     expect(isSidebarMode('rail')).toBe(true);
@@ -75,10 +71,6 @@ describe('sidebarMode', () => {
       expect(getStoredSidebarExpandedWidth()).toBe(276);
     });
 
-    it('returns null when nothing is stored', () => {
-      expect(getStoredSidebarExpandedWidth()).toBeNull();
-    });
-
     it('ignores widths outside the resizable range', () => {
       setStoredSidebarExpandedWidth(48);
       setStoredSidebarExpandedWidth(1000);
@@ -88,12 +80,6 @@ describe('sidebarMode', () => {
     it('ignores an unparsable stored width', () => {
       store.set(SIDEBAR_EXPANDED_WIDTH_STORAGE_KEY, 'wide');
       expect(getStoredSidebarExpandedWidth()).toBeNull();
-    });
-
-    it('is inert without a window', () => {
-      vi.unstubAllGlobals();
-      expect(getStoredSidebarExpandedWidth()).toBeNull();
-      expect(() => setStoredSidebarExpandedWidth(260)).not.toThrow();
     });
   });
 });

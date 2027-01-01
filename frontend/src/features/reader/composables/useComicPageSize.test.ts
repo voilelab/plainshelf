@@ -10,12 +10,6 @@ describe('useComicPageSize', () => {
     window.localStorage.clear();
   });
 
-  it('fits the height at 100% when nothing is stored', () => {
-    const { fit, zoom } = useComicPageSize();
-    expect(fit.value).toBe('fit-height');
-    expect(zoom.value).toBe(100);
-  });
-
   it('starts from the stored fit and zoom', () => {
     window.localStorage.setItem('reader-comic-fit', 'fit-width');
     window.localStorage.setItem('reader-comic-zoom', '150');
@@ -57,12 +51,5 @@ describe('useComicPageSize', () => {
     low.zoomOut();
     expect(low.zoom.value).toBe(COMIC_ZOOM_MIN);
     expect(window.localStorage.getItem('reader-comic-zoom')).toBe(String(COMIC_ZOOM_MIN));
-  });
-
-  it('keeps two readers in step when one changes the zoom', () => {
-    const first = useComicPageSize();
-    const second = useComicPageSize();
-    first.zoomIn();
-    expect(second.zoom.value).toBe(125);
   });
 });

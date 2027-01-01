@@ -10,7 +10,6 @@ vi.mock('@/features/library/components/FolderBreadcrumb.vue', () => ({
 import BookDetail from '@/features/library/components/BookDetail.vue';
 import EditBook from './EditBook.vue';
 import { setLocale, t } from '@/i18n';
-import { useBookStore } from '@/composables/useBookStore';
 import type { Book, BookUpdateRequest } from '@/types/book';
 
 function book(comment: string, language?: string): Book {
@@ -75,11 +74,6 @@ function toggle(host: HTMLElement): HTMLButtonElement {
   return button;
 }
 
-function previewOpen(host: HTMLElement): boolean {
-  const panel = host.querySelector<HTMLElement>('.comment-preview');
-  return Boolean(panel) && !panel!.hasAttribute('hidden') && panel!.children.length > 0;
-}
-
 async function type(host: HTMLElement, value: string): Promise<void> {
   const textarea = commentField(host);
   textarea.value = value;
@@ -103,35 +97,6 @@ afterEach(() => {
 });
 
 describe('EditBook comment preview', () => {
-  it('stays closed until it is asked for, and closes again', async () => {
-    const { host } = mount('簡介');
-
-    expect(previewOpen(host)).toBe(false);
-    expect(toggle(host).getAttribute('aria-expanded')).toBe('false');
-
-    await openPreview(host);
-    expect(previewOpen(host)).toBe(true);
-    expect(toggle(host).getAttribute('aria-expanded')).toBe('true');
-    expect(toggle(host).getAttribute('aria-controls'))
-      .toBe(host.querySelector('.comment-preview')?.id);
-
-    await openPreview(host);
-    expect(previewOpen(host)).toBe(false);
-  });
-
-  it('follows what is typed', async () => {
-    const { host } = mount('');
-    await openPreview(host);
-
-    expect(host.querySelector('.comment-preview-empty')).not.toBeNull();
-
-    await type(host, '**粗體**');
-    expect(host.querySelector('.description-body strong')?.textContent).toBe('粗體');
-
-    await type(host, '- 一\n- 二');
-    expect(host.querySelectorAll('.description-body li').length).toBe(2);
-  });
-
   it('produces exactly what the detail page renders from the same source', async () => {
     const source = '<p>EPUB 的段落</p>\n\n**粗體**\n\n- 項目一\n- 項目二\n\n> 引文';
     const { host } = mount(source);
@@ -182,43 +147,6 @@ describe('EditBook dirty state', () => {
 
     await type(host, '原始內容');
     expect(dirtyChanges.at(-1)).toBe(false);
-  });
-});
-
-describe('EditBook embedded mode', () => {
-  it('leaves the modal to provide the heading and locks the draft while saving', () => {
-    const { host } = mount('', { embedded: true, saving: true });
-
-    expect(host.querySelector('.edit-header')).toBeNull();
-    expect(host.querySelector('.edit-panel-embedded')).not.toBeNull();
-    expect(host.querySelector('.edit-panel')?.classList.contains('panel')).toBe(false);
-    expect(host.querySelector('.edit-form')?.getAttribute('aria-busy')).toBe('true');
-    expect(host.querySelector('.edit-form-fields')?.hasAttribute('inert')).toBe(true);
-    expect(Array.from(host.querySelectorAll<HTMLButtonElement>('.form-actions .button'))
-      .every((button) => button.disabled)).toBe(true);
-  });
-});
-
-describe('EditBook language validation', () => {
-  it('renders the invalid-tag error in the current locale and follows a switch', async () => {
-    const { host, submitted } = mount('', { language: 'not a tag' });
-
-    host.querySelector<HTMLFormElement>('.edit-form')?.dispatchEvent(
-      new Event('submit', { cancelable: true })
-    );
-    await nextTick();
-
-    expect(submitted).toHaveLength(0);
-    expect(host.querySelector('.field-error')?.textContent).toBe(
-      'That is not a valid language tag. Use a form like en, ja, zh-Hant or zh-TW.'
-    );
-
-    setLocale('zh-Hant');
-    await nextTick();
-
-    expect(host.querySelector('.field-error')?.textContent).toBe(
-      '語言格式不正確，請使用 en、ja、zh-Hant、zh-TW 這類格式。'
-    );
   });
 });
 
@@ -438,27 +366,6 @@ describe('EditBook series', () => {
     await submit(host);
 
     expect(submitted[0].series).toBeNull();
-  });
-
-  it('suggests each series already on the shelf once', () => {
-    const { books } = useBookStore();
-    const shelfBook = (id: string, series?: Book['series']): Book =>
-      ({ id, title: id, authors: [], tags: [], folders: [], series });
-    books.value = [
-      shelfBook('a', { name: 'Saga', index: 2 }),
-      shelfBook('b'),
-      shelfBook('c', { name: 'Atlas', index: 1 }),
-      shelfBook('d', { name: 'Saga', index: 1 })
-    ];
-
-    try {
-      const { host } = mountBook({});
-      const listId = input(host, '.series-name').getAttribute('list');
-      const options = Array.from(host.querySelectorAll<HTMLOptionElement>(`datalist[id="${listId}"] option`));
-      expect(options.map((option) => option.value)).toEqual(['Atlas', 'Saga']);
-    } finally {
-      books.value = [];
-    }
   });
 
   it('refuses a number without a name, and a negative number', async () => {

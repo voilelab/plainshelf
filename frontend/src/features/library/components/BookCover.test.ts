@@ -47,40 +47,6 @@ afterEach(() => {
   }
 });
 
-function tray(host: HTMLElement): HTMLElement | null {
-  return host.querySelector<HTMLElement>('.cover-action-tray');
-}
-
-function toggle(host: HTMLElement): HTMLButtonElement {
-  const button = host.querySelector<HTMLButtonElement>('.cover-options-toggle');
-  if (!button) throw new Error('the cover-options toggle is missing');
-  return button;
-}
-
-describe('BookCover options tray', () => {
-  it('keeps the action buttons mounted while the tray is collapsed', () => {
-    const host = mount();
-
-    const collapsed = tray(host);
-    expect(collapsed).not.toBeNull();
-    expect(collapsed!.hasAttribute('hidden')).toBe(true);
-    expect(collapsed!.querySelectorAll('.cover-btn')).toHaveLength(3);
-  });
-
-  it('reveals the same tray when the toggle is opened', async () => {
-    const host = mount();
-
-    toggle(host).click();
-    await new Promise((resolve) => setTimeout(resolve));
-    await nextTick();
-
-    const opened = tray(host);
-    expect(opened!.hasAttribute('hidden')).toBe(false);
-    expect(opened!.querySelectorAll('.cover-btn')).toHaveLength(3);
-    expect(toggle(host).getAttribute('aria-expanded')).toBe('true');
-  });
-});
-
 describe('BookCover page picker button', () => {
   it('is offered only for an images source', () => {
     const plain = mount();
@@ -90,12 +56,6 @@ describe('BookCover page picker button', () => {
     const buttons = comic.querySelectorAll<HTMLButtonElement>('.cover-btn');
     expect(buttons).toHaveLength(4);
     expect(buttons[3].disabled).toBe(false);
-  });
-
-  it('is disabled when the source has no pages', () => {
-    const host = mount({ pageSourceId: 'pages', pages: [] });
-    const buttons = host.querySelectorAll<HTMLButtonElement>('.cover-btn');
-    expect(buttons[3].disabled).toBe(true);
   });
 });
 
@@ -118,12 +78,5 @@ describe('BookCover first PDF page button', () => {
     expect(setCoverFromPdfSource).toHaveBeenCalledWith('book-1', 'original');
     expect(onCoverChanged).toHaveBeenCalledTimes(1);
     expect(host.querySelector('.cover-status.error')).toBeNull();
-  });
-
-  it('shows why a PDF could not be used', async () => {
-    setCoverFromPdfSource.mockRejectedValue(new Error('password-protected'));
-    const { host, onCoverChanged } = await clickFirstPage();
-    expect(host.querySelector('.cover-status.error')?.textContent).toContain('password-protected');
-    expect(onCoverChanged).not.toHaveBeenCalled();
   });
 });

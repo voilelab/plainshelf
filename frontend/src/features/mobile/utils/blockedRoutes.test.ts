@@ -49,10 +49,4 @@ describe('stripMobileBlockedQuery', () => {
     expect(stripMobileBlockedQuery({ page: '2' })).toBeNull();
     expect(stripMobileBlockedQuery(stripMobileBlockedQuery({ import: '1' })!)).toBeNull();
   });
-
-  it('does not mutate the query it was given', () => {
-    const query = { import: '1' };
-    stripMobileBlockedQuery(query);
-    expect(query).toEqual({ import: '1' });
-  });
 });

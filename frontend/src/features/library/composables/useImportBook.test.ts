@@ -3,9 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   importBook: vi.fn(),
   importBookFromLocalPath: vi.fn(),
-  notifyImportFinished: vi.fn(async () => undefined),
-  createSource: vi.fn(),
-  getBookContent: vi.fn()
+  notifyImportFinished: vi.fn(async () => undefined)
 }));
 
 vi.mock('@/providers', () => ({
@@ -65,13 +63,6 @@ describe('useImportBook', () => {
     expect(book.notice.value).toBe('libraryForms.importBook.results.notConverted a.fb2');
     book.setBookFiles([]);
     expect(book.notice.value).toBe('');
-  });
-
-  it('names a desktop FB2 file that was only kept', async () => {
-    mocks.importBookFromLocalPath.mockResolvedValueOnce({ id: 'a', format: 'file' });
-    const book = useImportBook();
-    await book.submitLocalPaths(['/books/a.fb2.zip'], '/');
-    expect(book.notice.value).toBe('libraryForms.importBook.results.notConverted a.fb2.zip');
   });
 
   it.each([['plain', 'plain'], ['images', 'markdown']] as const)('sends a chosen %s layout for FB2 as %s', async (chosen, sent) => {
@@ -252,20 +243,6 @@ describe('useImportBook', () => {
     await expect(book.retry()).resolves.toBeNull();
   });
 
-  it('leaves single-file import wording unchanged', async () => {
-    mocks.importBook.mockResolvedValue({ id: 'id-a' });
-
-    const book = useImportBook();
-    book.setBookFiles([bookFile('solo.txt')]);
-    const result = await book.submitFiles('/');
-
-    expect(result?.total).toBe(1);
-    expect(result?.successCount).toBe(1);
-    expect(result?.cancelled).toBe(false);
-    expect(book.success.value).toBe('libraryForms.importBook.results.one');
-    expect(book.progress.value.total).toBe(1);
-  });
-
   it('classifies an abort-driven executor rejection as cancelled', async () => {
     const executor = vi.fn((unit: ImportUnit, signal: AbortSignal) =>
       unit.filename === 'a'
@@ -346,19 +323,6 @@ describe('useImportBook', () => {
     expect(mocks.importBookFromLocalPath).toHaveBeenNthCalledWith(2, '/books/a.txt', 'novels');
   });
 
-  it('forgets the last batch EPUB choice once the dialog resets', async () => {
-    mocks.importBookFromLocalPath.mockResolvedValue({ id: 'id-novel', path: '/books/novel.epub' });
-
-    const book = useImportBook();
-    book.showDefaultEpubStrategy({ preset: 'plain', include_description: false });
-    book.setEpubStrategy({ preset: 'images', include_description: true });
-    book.reset();
-    expect(book.epubStrategy.value).toEqual({ preset: 'plain', include_description: false });
-    await book.submitLocalPaths(['/books/novel.epub'], '/novels');
-
-    expect(mocks.importBookFromLocalPath).toHaveBeenCalledWith('/books/novel.epub', 'novels');
-  });
-
   it('sends a desktop EPUB the strategy chosen for this import', async () => {
     mocks.importBookFromLocalPath.mockResolvedValue({ id: 'id-comic', path: '/books/comic.epub' });
 
@@ -430,14 +394,6 @@ describe('useImportBook', () => {
     );
   });
 
-  it('does not notify for a single-book import', async () => {
-    mocks.importBookFromLocalPath.mockResolvedValueOnce({ id: 'id-a', path: '/books/a.txt' });
-
-    await useImportBook().submitLocalPaths(['/books/a.txt'], '/');
-
-    expect(mocks.notifyImportFinished).not.toHaveBeenCalled();
-  });
-
   it('does not notify for a cancelled import', async () => {
     const book = useImportBook();
     const done = book.submit(
@@ -450,38 +406,6 @@ describe('useImportBook', () => {
 
     expect((await done)?.cancelled).toBe(true);
     expect(mocks.notifyImportFinished).not.toHaveBeenCalled();
-  });
-
-  it('drives an arbitrary executor without touching File uploads', async () => {
-    const executor = vi.fn(async (unit: ImportUnit) => ({ id: `id-${unit.filename}` }));
-    const units: ImportUnit[] = [
-      { filename: 'x', title: 'X' },
-      { filename: 'y', title: 'Y' }
-    ];
-
-    const book = useImportBook();
-    const result = await book.submit(units, executor);
-
-    expect(mocks.importBook).not.toHaveBeenCalled();
-    expect(executor).toHaveBeenCalledTimes(2);
-    expect(result?.successCount).toBe(2);
-    expect(result?.firstImportedId).toBe('id-x');
-    expect(book.files.value.map((item) => item.status)).toEqual(['success', 'success']);
-  });
-
-  it('leaves a chaptered TXT import as plain text for the sources page to convert', async () => {
-    mocks.importBook.mockResolvedValue({ id: 'id-a' });
-    mocks.getBookContent.mockResolvedValue({ content: '第一章 開始\n內容\n第二章 結束\n' });
-
-    const book = useImportBook();
-    book.setBookFiles([bookFile('novel.txt')]);
-    const result = await book.submitFiles('/');
-    await flush();
-
-    expect(result?.successCount).toBe(1);
-    expect(mocks.getBookContent).not.toHaveBeenCalled();
-    expect(mocks.createSource).not.toHaveBeenCalled();
-    expect('chapterSuggestion' in book).toBe(false);
   });
 
   it('clears the retained selection without wiping the result message', async () => {

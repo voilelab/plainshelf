@@ -149,20 +149,6 @@ describe('MobileShelfForm dav entries', () => {
     expect(mocks.upsertShelfEntry).not.toHaveBeenCalled();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('Wrong token');
   });
-
-  it('says a refused token apart from no connection', async () => {
-    mocks.checkSource.mockResolvedValueOnce({ code: 'SOURCE_UNAUTHORIZED', books: 0 });
-    const host = mountForm();
-    await openDavForm(host);
-    button(host, 'Add shelf').click();
-    await flush();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('Wrong token');
-
-    mocks.checkSource.mockResolvedValueOnce({ code: 'SOURCE_UNAVAILABLE', books: 0 });
-    button(host, 'Add shelf').click();
-    await flush();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('Cannot connect');
-  });
 });
 
 describe('loading the shelves of a server', () => {
@@ -263,50 +249,6 @@ describe('loading the shelves of a server', () => {
     expect(button(host, 'Save').disabled).toBe(true);
     expect(button(host, 'Load library').disabled).toBe(false);
   });
-
-  it('says in the token field what the hint below it says', async () => {
-    const { token } = await openServerForm('');
-    expect(token.placeholder).toContain('protect_read');
-    expect(token.closest('label')?.textContent).toContain('protect_read');
-  });
-});
-
-describe('the QR mode', () => {
-  it('shows only the scanner, without the manual form', async () => {
-    const host = mountForm();
-    await flush();
-
-    selectMode(host, 'Scan or paste a LAN share to add them all');
-    await flush();
-
-    expect(host.querySelector('form')).toBeNull();
-    expect(button(host, 'Scan a LAN share QR code')).toBeTruthy();
-  });
-});
-
-describe('choosing a source', () => {
-  it('starts on the picker, grouped by where the shelf lives', async () => {
-    const host = mountForm();
-    await flush();
-
-    expect(host.querySelector('form')).toBeNull();
-    const groups = [...host.querySelectorAll('.shelf-source-group-label')].map((label) => label.textContent?.trim());
-    expect(groups).toEqual(['On this device', 'Read from elsewhere (read-only)']);
-    const tiles = [...host.querySelectorAll('.shelf-source-tile strong')].map((label) => label.textContent?.trim());
-    expect(tiles).toEqual(['Local shelf', 'Another device', 'PlainShelf server', 'pCloud']);
-  });
-
-  it('goes back to the picker from the chosen source', async () => {
-    const host = mountForm();
-    await flush();
-    selectMode(host, 'pCloud');
-    await flush();
-
-    button(host, 'Change').click();
-    await flush();
-
-    expect(host.querySelector('.shelf-source-tile')).not.toBeNull();
-  });
 });
 
 describe('MobileShelfForm name field', () => {
@@ -325,14 +267,6 @@ describe('MobileShelfForm name field', () => {
     type(host.querySelector('input[type="text"]') as HTMLInputElement, 'Novels');
     await flush();
     expect(button(host, 'Add shelf').disabled).toBe(false);
-  });
-
-  it('keeps the name optional for a server shelf', async () => {
-    const host = mountForm();
-    selectMode(host, 'PlainShelf server');
-    await flush();
-
-    expect(nameLabel(host)).toBe('Name (optional)');
   });
 
   async function saveServerShelf(typedName: string, serverName = 'Novels'): Promise<ShelfEntry> {

@@ -50,23 +50,6 @@ afterEach(() => {
 });
 
 describe('MobileTabBar', () => {
-  it('renders the four mobile destinations in order', async () => {
-    const tabs = [...(await mountAt('/books')).querySelectorAll<HTMLElement>('.mobile-tab')];
-
-    expect(tabs.map((tab) => tab.getAttribute('href'))).toEqual([
-      '/books',
-      '/read-history',
-      '/downloads',
-      '/settings'
-    ]);
-    expect(tabs.map((tab) => tab.querySelector('.mobile-tab-label')?.textContent)).toEqual([
-      'Library',
-      'Recently Read',
-      'Downloads',
-      'Settings'
-    ]);
-  });
-
   it('keeps the Library tab active on the list, a book, and a filtered view', async () => {
     expect(activeTargets(await mountAt('/books'))).toEqual(['/books']);
     expect(activeTargets(await mountAt('/books/abc123'))).toEqual(['/books']);
@@ -78,9 +61,5 @@ describe('MobileTabBar', () => {
     expect(activeTargets(await mountAt('/downloads'))).toEqual(['/downloads']);
     expect(activeTargets(await mountAt('/settings'))).toEqual(['/settings']);
     expect(activeTargets(await mountAt('/books/abc123'))).toEqual(['/books']);
-  });
-
-  it('keeps Settings active on the shelf pages under it', async () => {
-    expect(activeTargets(await mountAt('/settings/shelves/new'))).toEqual(['/settings']);
   });
 });

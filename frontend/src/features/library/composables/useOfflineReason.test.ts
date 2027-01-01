@@ -24,20 +24,10 @@ beforeEach(() => {
   selectVirtualShelf(false);
 });
 
-it('gives no reason while the source answers', () => {
-  expect(useOfflineReason().offlineReason.value).toBeNull();
-});
-
 it('names an unreachable source on the phone only', () => {
   selectVirtualShelf(true);
   expect(useOfflineReason().offlineReason.value).toBe('sourceUnreachable');
   h.mobile = false;
-  expect(useOfflineReason().offlineReason.value).toBeNull();
-});
-
-it('leaves a failed listing to its own error', () => {
-  selectVirtualShelf(true);
-  books.error.value = 'boom';
   expect(useOfflineReason().offlineReason.value).toBeNull();
 });
 

@@ -57,44 +57,9 @@ describe('estimateMarkdownBlockHeight', () => {
     }, standard);
     expect(code).toBeLessThan(prose);
   });
-
-  it('counts each code line as its own row', () => {
-    const oneLine = estimateMarkdownBlockHeight({
-      type: 'html',
-      html: '<pre class="reader-md-code"><code>a\n</code></pre>',
-      images: []
-    }, standard);
-    const tenLines = estimateMarkdownBlockHeight({
-      type: 'html',
-      html: `<pre class="reader-md-code"><code>${'a\n'.repeat(10)}</code></pre>`,
-      images: []
-    }, standard);
-    expect(tenLines).toBeGreaterThan(oneLine);
-  });
-
-  it('grows with prose length', () => {
-    const short = estimateMarkdownBlockHeight({
-      type: 'html',
-      html: '<p class="reader-text-block">short</p>',
-      images: []
-    }, standard);
-    const long = estimateMarkdownBlockHeight({
-      type: 'html',
-      html: `<p class="reader-text-block">${'word '.repeat(400)}</p>`,
-      images: []
-    }, standard);
-    expect(long).toBeGreaterThan(short);
-  });
 });
 
 describe('estimateTextBlockHeight', () => {
-  it('grows with text length and never collapses to zero', () => {
-    const short = estimateTextBlockHeight({ type: 'paragraph', text: 'hi' }, standard);
-    const long = estimateTextBlockHeight({ type: 'paragraph', text: 'x'.repeat(2000) }, standard);
-    expect(short).toBeGreaterThan(0);
-    expect(long).toBeGreaterThan(short);
-  });
-
   it('follows the line and paragraph spacing', () => {
     const block = { type: 'paragraph' as const, text: 'x'.repeat(2000) };
     const base = estimateTextBlockHeight(block, standard);

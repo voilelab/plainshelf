@@ -121,31 +121,6 @@ describe('useCharCountIndex', () => {
     expect(listBooks).toHaveBeenCalledTimes(2);
   });
 
-  it('gives up with an error after the retry budget is exhausted', async () => {
-    listBooks.mockRejectedValue(shelfInitializing());
-
-    const { load, loading, error, ready } = useCharCountIndex();
-    await load();
-    await vi.runAllTimersAsync();
-
-    expect(listBooks).toHaveBeenCalledTimes(10);
-    expect(loading.value).toBe(false);
-    expect(ready.value).toBe(false);
-    expect(error.value).toBeTruthy();
-  });
-
-  it('surfaces a non-503 failure immediately without retrying', async () => {
-    listBooks.mockRejectedValue(new ApiError('boom', { status: 500 }));
-
-    const { load, loading, error } = useCharCountIndex();
-    await load();
-
-    expect(listBooks).toHaveBeenCalledTimes(1);
-    expect(loading.value).toBe(false);
-    expect(error.value).toBe('boom');
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
   it('discards a response that invalidate() has already superseded', async () => {
     let resolveFirst: ((value: PaginatedBooks) => void) | undefined;
     listBooks

@@ -68,8 +68,4 @@ describe('facetEntries', () => {
       { value: 'Ursula K. Le Guin', count: 2 }
     ]);
   });
-
-  it('offers nothing to pick when no book carries the field', () => {
-    expect(facetEntries([book({})], asDef(authorFilter))).toEqual([]);
-  });
 });

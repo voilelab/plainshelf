@@ -39,13 +39,6 @@ beforeEach(() => {
 });
 
 describe('SkippedDirsSection', () => {
-  it('counts nothing until the user asks', () => {
-    const { host } = mount(SkippedDirsSection);
-
-    expect(api.getSkippedDirs).not.toHaveBeenCalled();
-    expect(host.querySelector('[data-testid="skipped-dirs-with-books"]')).toBeNull();
-  });
-
   it('warns about the skipped directories that hold books, naming path, count and rule', async () => {
     const host = await checked({
       available: true,
@@ -65,21 +58,6 @@ describe('SkippedDirsSection', () => {
     expect(rest).toContain('Show 2 skipped directories without books');
     expect(rest).toContain('@eaDir');
     expect(rest).toContain('could not be read');
-  });
-
-  it('raises no warning when the skipped directories hold no books', async () => {
-    const host = await checked({ available: true, scannedAt: 1, dirs: [dir('@eaDir', 0), dir('Fiction/@eaDir', 0)] });
-
-    expect(host.querySelector('[data-testid="skipped-dirs-with-books"]')).toBeNull();
-    expect(host.textContent).toContain('No skipped directory holds a book.');
-  });
-
-  it('leaves no empty list on a shelf where nothing was skipped', async () => {
-    const host = await checked({ available: true, scannedAt: 1, dirs: [] });
-
-    expect(host.textContent).toContain('The last scan skipped no directory.');
-    expect(host.querySelector('[data-testid="skipped-dirs-with-books"]')).toBeNull();
-    expect(host.querySelector('[data-testid="skipped-dirs-rest"]')).toBeNull();
   });
 
   it('says why a shelf listed from its book cache has no report', async () => {

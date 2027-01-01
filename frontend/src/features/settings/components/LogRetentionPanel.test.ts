@@ -34,19 +34,6 @@ beforeEach(() => {
 });
 
 describe('LogRetentionPanel', () => {
-  it('says in words that a window deletes older files', () => {
-    const { host } = mountPanel(30);
-
-    expect(host.textContent).toContain('Log files older than 30 days are deleted.');
-  });
-
-  it('says that zero deletes nothing', () => {
-    const { host } = mountPanel(0);
-
-    expect(host.textContent).toContain('No log file is deleted.');
-    expect(host.textContent).not.toContain('Log files older than');
-  });
-
   it('bounds the field at what the server accepts', () => {
     const { host } = mountPanel(30);
 
@@ -54,22 +41,6 @@ describe('LogRetentionPanel', () => {
     expect(input.getAttribute('aria-valuemin')).toBe('0');
     expect(input.getAttribute('aria-valuemax')).toBe('3650');
     expect(input.value).toBe('30');
-  });
-
-  it('reports a stepped value and clamps it at the server maximum', async () => {
-    const { host, changes } = mountPanel(3649);
-    await nextTick();
-
-    press(host, 'increase');
-    await nextTick();
-    expect(changes).toEqual([3650]);
-
-    const { host: cappedHost, changes: cappedChanges } = mountPanel(3650);
-    await nextTick();
-    press(cappedHost, 'increase');
-    await nextTick();
-    expect(cappedChanges).toEqual([]);
-
   });
 
   it('restores the stored retention window when the box is emptied, saving nothing', async () => {

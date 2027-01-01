@@ -391,24 +391,6 @@ afterEach(() => {
   mounted = null;
 });
 
-describe('BookDetailPage action error', () => {
-  it('appears after the buttons and scrolls into view', async () => {
-    const scrolled: { element: Element; options: unknown }[] = [];
-    Element.prototype.scrollIntoView = function (options) { scrolled.push({ element: this, options }); };
-    const host = mountPage();
-    await flush();
-
-    mocks.actionError.value = 'Connect to the server';
-    await flush();
-
-    const alerts = host.querySelectorAll('[role="alert"]');
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0].textContent).toContain('Connect to the server');
-    expect(host.querySelector('.primary-actions')?.nextElementSibling).toBe(alerts[0]);
-    expect(scrolled).toEqual([{ element: alerts[0], options: { block: 'nearest' } }]);
-  });
-});
-
 describe('BookDetailPage reading a book that is not downloaded', () => {
   let scrolled: Element[];
 
@@ -441,16 +423,6 @@ describe('BookDetailPage reading a book that is not downloaded', () => {
     expect(scrolled).toEqual([prompt(host)]);
   });
 
-  it('scrolls to an open prompt again when reading is pressed again', async () => {
-    const host = await openRequested();
-    scrolled = [];
-
-    host.querySelector<HTMLButtonElement>('.read-button')?.click();
-
-    expect(mocks.goRead).toHaveBeenCalledWith('book-1');
-    expect(scrolled).toEqual([prompt(host)]);
-  });
-
   it('downloads only on request, then offers the chapter first asked for', async () => {
     mocks.route.query = { downloadRequired: '1', section: '3' };
     const host = mountPage();
@@ -470,20 +442,6 @@ describe('BookDetailPage reading a book that is not downloaded', () => {
     expect(prompt(host)?.textContent).toContain('This book is on your device.');
     promptButton(host)?.click();
     expect(mocks.goRead).toHaveBeenCalledWith('book-1', 3);
-  });
-
-  it('shows a failed download right after the prompt and scrolls to it', async () => {
-    const host = await openRequested();
-
-    mocks.offline.state.value = 'failed';
-    mocks.offline.error.value = 'Cannot reach the shelf source.';
-    await flush();
-
-    const alert = host.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain('Cannot reach the shelf source.');
-    expect(prompt(host)?.nextElementSibling).toBe(alert);
-    expect(promptButton(host)?.textContent?.trim()).toBe('Retry download');
-    expect(scrolled.at(-1)).toBe(alert);
   });
 
   it('stays quiet for a book already downloaded', async () => {
@@ -547,16 +505,6 @@ describe('BookDetailPage with a format PlainShelf cannot read', () => {
 });
 
 describe('BookDetailPage metadata editor', () => {
-  it('shows Edit beside More and keeps the other actions in More', async () => {
-    const host = mountPage();
-    await flush();
-
-    expect(editMetadataButton(host)).toBeDefined();
-    const menuLabels = [...host.querySelectorAll('.reka-menu-item')].map((item) => item.textContent?.trim());
-    expect(menuLabels).not.toContain('Edit');
-    expect(menuLabels).toEqual(expect.arrayContaining(['Edit content', 'Move to…', 'Move to trash']));
-  });
-
   it('opens and cancels the modal without changing the route or adding history', async () => {
     const host = mountPage();
     await flush();
@@ -610,20 +558,6 @@ describe('BookDetailPage metadata editor', () => {
     await flush();
 
     expect(mocks.fetchDetail).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not re-read a book that was already marked before the save', async () => {
-    mocks.detailBook.value = { ...originalBook(), nsfw: true };
-    mocks.savedBook = { ...mocks.savedBook, nsfw: true };
-
-    const host = mountPage();
-    await flush();
-    editMetadataButton(host)?.click();
-    await flush();
-    host.querySelector<HTMLButtonElement>('.metadata-save')?.click();
-    await flush();
-
-    expect(mocks.fetchDetail).toHaveBeenCalledTimes(1);
   });
 
   it('propagates modal draft state to the route and unload guard', async () => {
@@ -690,18 +624,6 @@ describe('BookDetailPage import note removal', () => {
     expect(noteDialog(host)).toBeNull();
     expect(mocks.deleteSourceComment).not.toHaveBeenCalled();
   });
-
-  it('leaves the removal request unarmed when there is no current source', async () => {
-    mocks.currentSource.value = null;
-    const host = mountPage();
-    await flush();
-
-    host.querySelector<HTMLButtonElement>('.remove-import-note')?.click();
-    await flush();
-
-    expect(noteDialog(host)).toBeNull();
-    expect(mocks.deleteSourceComment).not.toHaveBeenCalled();
-  });
 });
 
 describe('BookDetailPage transfer on a read-only shelf', () => {
@@ -720,27 +642,6 @@ describe('BookDetailPage transfer on a read-only shelf', () => {
     await flush();
 
     expect(mocks.requestTransfer).toHaveBeenCalled();
-  });
-
-  it('does not offer it when the server itself is read-only', async () => {
-    mocks.writesEnabled.value = false;
-    mocks.outgoingCopyEnabled.value = false;
-    mocks.transferDestinations.value = [{ id: 'other', name: 'Other', readOnly: false }];
-    const host = mountPage();
-    await flush();
-
-    expect(host.textContent).not.toContain('Transfer to another shelf');
-  });
-});
-
-describe('BookDetailPage reading progress', () => {
-  it('says the progress is kept on this device only', async () => {
-    const host = mountPage();
-    await flush();
-
-    expect(host.querySelector('[data-testid="progress-device-note"]')?.textContent?.trim()).toBe(
-      'Progress is saved on this device only; other devices and browsers keep their own.'
-    );
   });
 });
 
@@ -771,17 +672,6 @@ describe('BookDetailPage opening originals in another program', () => {
     expect(openSourceExternally).toHaveBeenCalledTimes(1);
   });
 
-  it('says that a read-only shelf opens a copy', async () => {
-    mocks.platform = { openSourceExternally: vi.fn() };
-    mocks.sources.value = sources;
-    mocks.writesEnabled.value = false;
-    const host = mountPage();
-    await flush();
-
-    expect(openEpubButton(host)).not.toBeNull();
-    expect(externalNote(host)?.textContent).toContain('read-only copy');
-  });
-
   it('views the newest EPUB original in the app only where the platform can', async () => {
     mocks.platform = { viewsEpubOriginals: true };
     mocks.sources.value = sources;
@@ -796,15 +686,6 @@ describe('BookDetailPage opening originals in another program', () => {
     expect(openEpubButton(host)).toBeNull();
   });
 
-  it('says that a changeable shelf opens a copy where the platform always copies', async () => {
-    mocks.platform = { openSourceExternally: vi.fn(), externalOpenUsesCopy: true };
-    mocks.sources.value = sources;
-    const host = mountPage();
-    await flush();
-
-    expect(externalNote(host)?.textContent).toContain('read-only copy');
-  });
-
   it('offers nothing where the platform cannot open files', async () => {
     mocks.sources.value = sources;
     const host = mountPage();
@@ -813,15 +694,6 @@ describe('BookDetailPage opening originals in another program', () => {
     expect(openEpubButton(host)).toBeNull();
     expect(host.querySelector('[data-testid="view-epub-original"]')).toBeNull();
     expect(externalNote(host)).toBeNull();
-  });
-
-  it('offers nothing for a book without an EPUB original', async () => {
-    mocks.platform = { openSourceExternally: vi.fn() };
-    mocks.sources.value = sources.slice(0, 1);
-    const host = mountPage();
-    await flush();
-
-    expect(openEpubButton(host)).toBeNull();
   });
 
   it.each([

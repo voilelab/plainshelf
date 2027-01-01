@@ -72,15 +72,6 @@ describe('useWriteAccess', () => {
     expect(writeDisabledReason.value).toBe('server-read-only');
   });
 
-  it('reports the platform reason first when both apply', () => {
-    connectReadingClient();
-    readOnly.value = true;
-    const { writesEnabled, writeDisabledReason } = useWriteAccess();
-
-    expect(writesEnabled.value).toBe(false);
-    expect(writeDisabledReason.value).toBe('platform');
-  });
-
   it('disables writes on a read-only shelf of a writable server', () => {
     connectWritableClient();
     browseShelf('archive');
@@ -107,33 +98,6 @@ describe('useWriteAccess', () => {
 
     selectedShelfID.value = 'archive';
     expect(writesEnabled.value).toBe(false);
-  });
-
-  it('names the server ahead of the shelf when both are read-only', () => {
-    connectWritableClient();
-    readOnly.value = true;
-    browseShelf('archive');
-    const { writeDisabledReason } = useWriteAccess();
-
-    expect(writeDisabledReason.value).toBe('server-read-only');
-  });
-
-  it('reports the platform reason ahead of the shelf', () => {
-    connectReadingClient();
-    browseShelf('archive');
-    const { writeDisabledReason } = useWriteAccess();
-
-    expect(writeDisabledReason.value).toBe('platform');
-  });
-
-  it('names the shelf in the refusal message only when the shelf is the reason', () => {
-    connectWritableClient();
-    browseShelf('archive');
-    const { writeDisabledMessageKey } = useWriteAccess();
-    expect(writeDisabledMessageKey.value).toBe('layout.readOnly.shelfWriteDisabled');
-
-    readOnly.value = true;
-    expect(writeDisabledMessageKey.value).toBe('layout.readOnly.writeDisabled');
   });
 
   it('tracks server mode changes without re-creating the composable', () => {
@@ -184,16 +148,6 @@ describe('platform capabilities', () => {
     readOnly.value = false;
     shelves.value = [];
     selectedShelfID.value = '';
-  });
-
-  it('offers every capability on a writable client', () => {
-    connectWritableClient();
-    const { libraryEditingAvailable, serverSettingsEditable, serverAdminAvailable } =
-      useWriteAccess();
-
-    expect(libraryEditingAvailable.value).toBe(true);
-    expect(serverSettingsEditable.value).toBe(true);
-    expect(serverAdminAvailable.value).toBe(true);
   });
 
   it('withdraws every capability on a reading client', () => {

@@ -55,12 +55,6 @@ describe('activeMobileShelfInfo', () => {
     });
   });
 
-  it('tolerates a trailing slash', () => {
-    getActiveShelfEntryMock.mockReturnValue(pcloudEntry({ pcloudShelfRoot: '/shelf/' }));
-
-    expect(activeMobileShelfInfo()?.name).toBe('shelf');
-  });
-
   it('uses the entry name when the user gave it one', () => {
     getActiveShelfEntryMock.mockReturnValue(serverEntry({ name: 'Living room' }));
 

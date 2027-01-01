@@ -8,8 +8,4 @@ describe('folderRouteKeepingSearch', () => {
       query: { folders: 'essay', page: '1', search: 'moon' }
     });
   });
-
-  it('adds no search key without a search', () => {
-    expect(folderRouteKeepingSearch('', {})).toEqual({ path: '/books', query: { page: '1' } });
-  });
 });

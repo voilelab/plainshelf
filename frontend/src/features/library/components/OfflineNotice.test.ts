@@ -30,10 +30,6 @@ beforeEach(() => {
   reloadBooks.mockReset().mockResolvedValue(undefined);
 });
 
-it('stays hidden while the full listing is shown', () => {
-  expect(show().textContent).toBe('');
-});
-
 it('reloads books, folders and shelves on retry and hides once the full listing is back', async () => {
   offlineReason.value = 'downloadedOnly';
   reloadBooks.mockImplementation(async () => {

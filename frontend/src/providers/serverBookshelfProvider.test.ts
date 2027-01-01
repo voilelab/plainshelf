@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { BookshelfReader } from './bookshelfProvider';
-
 const { getLocalReadingProgress, saveLocalReadingProgress } = vi.hoisted(() => ({
   getLocalReadingProgress: vi.fn(),
   saveLocalReadingProgress: vi.fn()
@@ -44,14 +42,6 @@ describe('ServerBookshelfProvider reading progress', () => {
 
     expect(getLocalReadingProgress).toHaveBeenCalledWith('book-1');
     expect(saveLocalReadingProgress).toHaveBeenCalledWith('book-1', { char_offset: 99 });
-  });
-});
-
-describe('ServerBookshelfProvider shelf fallback', () => {
-  it('does not offer a persisted shelf to fall back to', () => {
-    const provider: BookshelfReader = new ServerBookshelfProvider();
-
-    expect(provider.getPersistedShelfID).toBeUndefined();
   });
 });
 

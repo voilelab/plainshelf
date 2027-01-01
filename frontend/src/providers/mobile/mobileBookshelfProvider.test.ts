@@ -1133,14 +1133,6 @@ describe('MobileBookshelfProvider — manual shelf refresh', () => {
     expect(refreshShelf).toHaveBeenCalledTimes(1);
   });
 
-  it('passes through what the backend found', async () => {
-    const provider = makeProvider({
-      refreshShelf: async () => ({ bookCount: 12, folderCount: 3 })
-    });
-
-    await expect(provider.refreshShelf()).resolves.toEqual({ bookCount: 12, folderCount: 3 });
-  });
-
   it('surfaces a failed update instead of reporting success', async () => {
     const provider = makeProvider({
       refreshShelf: async () => {

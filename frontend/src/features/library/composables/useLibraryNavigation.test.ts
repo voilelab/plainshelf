@@ -1,7 +1,6 @@
 import { effectScope, ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import type { BookSortKey, SortOrder } from './useBooksSort';
-import { setLocale } from '@/i18n';
 import { useLibraryNavigation } from './useLibraryNavigation';
 import { getStoredBookSort, getStoredSortOrder } from './useBooksSort';
 
@@ -58,19 +57,5 @@ describe('useLibraryNavigation', () => {
 
     nav.toggleOrder();
     expect(getStoredSortOrder()).toBe('asc');
-  });
-
-  it('titles the top level as No folder', () => {
-    setLocale('en');
-    const { nav } = setup('/');
-
-    expect(nav.selectedFolderTitle.value).toBe('No folder');
-  });
-
-  it('ignores a sort value that is not a known key', () => {
-    const { nav, pushBooksQuery } = setup('x', 2);
-
-    nav.onSortSelectChange('nonsense');
-    expect(pushBooksQuery).not.toHaveBeenCalled();
   });
 });

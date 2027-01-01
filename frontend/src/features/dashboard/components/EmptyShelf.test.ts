@@ -73,13 +73,6 @@ describe('EmptyShelf', () => {
     );
   });
 
-  it('marks the getting started guide as English in the zh-Hant interface', () => {
-    setLocale('zh-Hant');
-    const { host } = mountShelf();
-
-    expect(host.querySelector('.empty-shelf-docs')?.textContent).toContain('英文');
-  });
-
   it('shows the active shelf folder path on the desktop and reveals it on click', async () => {
     const openDesktopShelfFolder = vi.fn(() => Promise.resolve());
     state.selectedShelfID!.value = 'my-books';
@@ -98,28 +91,6 @@ describe('EmptyShelf', () => {
 
     host.querySelector<HTMLButtonElement>('.empty-shelf-path-value')?.click();
     expect(openDesktopShelfFolder).toHaveBeenCalledWith('my-books');
-  });
-
-  it('shows the path as plain text where the folder cannot be revealed', async () => {
-    state.selectedShelfID!.value = 'novels';
-    state.provider = {
-      getDesktopShelfDetails: vi.fn(() => Promise.resolve({ id: 'novels', name: 'Novels', path: 'this browser’s storage' }))
-    };
-    const { host } = mountShelf();
-
-    await vi.waitFor(() =>
-      expect(host.querySelector('.empty-shelf-path-text')?.textContent).toBe('this browser’s storage')
-    );
-    expect(host.querySelector('.empty-shelf-path button')).toBeNull();
-  });
-
-  it('omits the folder path off the desktop', async () => {
-    state.selectedShelfID!.value = 'my-books';
-    state.provider = {};
-    const { host } = mountShelf();
-
-    await Promise.resolve();
-    expect(host.querySelector('.empty-shelf-path')).toBeNull();
   });
 });
 

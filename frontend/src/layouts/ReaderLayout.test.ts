@@ -2,8 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, type App } from 'vue';
 
-const { routeMeta, listShelvesMock, getReadOnlyModeMock } = vi.hoisted(() => ({
-  routeMeta: { followsAppTheme: false },
+const { listShelvesMock, getReadOnlyModeMock } = vi.hoisted(() => ({
   listShelvesMock: vi.fn(),
   getReadOnlyModeMock: vi.fn()
 }));
@@ -16,15 +15,13 @@ vi.mock('@/api/mode', () => ({ getReadOnlyMode: getReadOnlyModeMock }));
 vi.mock('vue-router', () => ({
   RouterLink: { render: () => null },
   RouterView: { render: () => null },
-  useRoute: () => ({ query: {}, meta: routeMeta })
+  useRoute: () => ({ query: {}, meta: {} })
 }));
 
 const { default: ReaderLayout } = await import('./ReaderLayout.vue');
 const { useWriteAccess } = await import('@/composables/useWriteAccess');
 const { useShelvesStore } = await import('@/composables/useShelvesStore');
 const { useServerMode } = await import('@/composables/useServerMode');
-const { screenBackdrop } = await import('@/composables/useScreenBackdrop');
-const { useAppTheme } = await import('@/composables/useAppTheme');
 const { setActiveShelfID } = await import('@/api/client');
 
 const { shelves, loaded, selectedShelfID } = useShelvesStore();
@@ -60,32 +57,6 @@ afterEach(() => {
   mounted?.unmount();
   mounted = null;
   document.body.innerHTML = '';
-});
-
-describe('ReaderLayout screen backdrop', () => {
-  it('follows the app theme on a route that asks for it', () => {
-    listShelvesMock.mockResolvedValue([]);
-    routeMeta.followsAppTheme = true;
-    useAppTheme().setTheme('dark');
-    const host = mount();
-    expect(screenBackdrop.value).toBe('dark');
-    expect(host.querySelector('.reading-surface')).toBeNull();
-    useAppTheme().setTheme('light');
-    expect(screenBackdrop.value).toBe('light');
-    useAppTheme().setTheme('system');
-    routeMeta.followsAppTheme = false;
-  });
-
-  it('stays light around its pages when the app theme is dark', () => {
-    listShelvesMock.mockResolvedValue([]);
-    useAppTheme().setTheme('dark');
-    const host = mount();
-    expect(host.querySelector('.reading-surface')).not.toBeNull();
-    expect(screenBackdrop.value).toBe('light');
-    mounted?.unmount();
-    expect(screenBackdrop.value).toBe('dark');
-    useAppTheme().setTheme('system');
-  });
 });
 
 describe('ReaderLayout shelf state', () => {

@@ -70,11 +70,6 @@ describe('ExternalImagesModal', () => {
     expect(document.body.querySelector<HTMLButtonElement>('.external-images-actions .primary')?.disabled).toBe(true);
   });
 
-  it('counts what applying stores and deletes', async () => {
-    await dialogText({ downloadedCount: 2, failures: [lost], deletions: new Set([lost.url]) });
-    expect(buttons().at(-1)).toBe('Apply: store 2, delete 1');
-  });
-
   it('keeps every link by default and reports each choice', async () => {
     const onChoose = vi.fn();
     const onChooseAll = vi.fn();

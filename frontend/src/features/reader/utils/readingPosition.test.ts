@@ -35,14 +35,12 @@ const cases = vectors as ReadingPositionVector[];
 describe('readingPosition matches the Lean model', () => {
   it('covers every layout the model samples', () => {
     expect(cases.length).toBe(188);
-  });
-
-  it.each(cases)('$kind on $heights at scrollTop $scrollTop / offset $offset', (vector) => {
-    const measured = layout(vector.chars, vector.heights);
-    if (vector.kind === 'save') {
-      expect(offsetAtScroll(measured, vector.scrollTop)).toBe(vector.offset);
-    } else {
-      expect(scrollAtOffset(measured, vector.offset)).toBe(vector.scrollTop);
+    for (const vector of cases) {
+      const measured = layout(vector.chars, vector.heights);
+      const actual = vector.kind === 'save'
+        ? offsetAtScroll(measured, vector.scrollTop)
+        : scrollAtOffset(measured, vector.offset);
+      expect(actual, JSON.stringify(vector)).toBe(vector.kind === 'save' ? vector.offset : vector.scrollTop);
     }
   });
 });

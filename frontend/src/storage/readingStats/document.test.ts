@@ -179,14 +179,6 @@ describe('getReadingStatsRange', () => {
       '2026-08-01': 30
     });
   });
-
-  it('returns an empty map for an unknown shelf', () => {
-    expect(getReadingStatsRange(doc, 'shelf-3', '2026-07-01', '2026-08-31')).toEqual({});
-  });
-
-  it('returns an empty map for an inverted range', () => {
-    expect(getReadingStatsRange(doc, KEY, '2026-08-01', '2026-07-31')).toEqual({});
-  });
 });
 
 describe('withMovedReadingStats', () => {

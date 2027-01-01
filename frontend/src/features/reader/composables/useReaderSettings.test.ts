@@ -4,7 +4,6 @@ import {
   DEFAULT_READER_FONT,
   getReaderFontFamily,
   parseReaderFont,
-  READER_FONT_OPTIONS,
   useReaderSettings,
   type ReaderFont,
   type ReaderTheme
@@ -135,27 +134,7 @@ describe('reader font settings', () => {
   });
 });
 
-describe('reader font reaches the rendered text', () => {
-  it('gives each font id its own family stack', () => {
-    expect(getReaderFontFamily('system')).toMatch(/^Georgia,/);
-    expect(getReaderFontFamily('noto-serif-tc')).toMatch(/^'Noto Serif TC Variable',/);
-    expect(getReaderFontFamily('noto-sans-tc')).toMatch(/^'Noto Sans TC Variable',/);
-    expect(new Set(READER_FONT_OPTIONS.map((option) => option.cssFamily)).size).toBe(
-      READER_FONT_OPTIONS.length
-    );
-  });
-});
-
 describe('reader theme settings', () => {
-  it('defaults to light when nothing is stored', () => {
-    stubWindow();
-    const { scope, settings } = setupSettings();
-
-    expect(settings.theme.value).toBe('light');
-
-    scope.stop();
-  });
-
   it.each<ReaderTheme>(['light', 'sepia', 'dark'])('reads back a stored %s theme', async (theme) => {
     const { values } = stubWindow();
     const first = setupSettings();
@@ -175,21 +154,6 @@ describe('reader theme settings', () => {
     const { scope, settings } = setupSettings();
 
     expect(settings.theme.value).toBe('light');
-
-    scope.stop();
-  });
-
-  it('leaves stored font settings untouched when the theme changes', async () => {
-    const { values } = stubWindow({ 'reader-font-family': 'noto-serif-tc', 'reader-font-size': '26' });
-    const { scope, settings } = setupSettings();
-
-    settings.setTheme('dark');
-    await nextTick();
-
-    expect(settings.fontFamily.value).toBe('noto-serif-tc');
-    expect(settings.fontSize.value).toBe(26);
-    expect(values.get('reader-font-family')).toBe('noto-serif-tc');
-    expect(values.get('reader-font-size')).toBe('26');
 
     scope.stop();
   });

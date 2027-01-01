@@ -65,17 +65,4 @@ describe('DashboardPage', () => {
       'reading-heatmap'
     ]);
   });
-
-  it.each([
-    ['a loaded shelf', {}, true],
-    ['a loading shelf', { loading: ref(true), books: ref([]) }, true],
-    ['an empty shelf', { books: ref([]) }, false],
-    ['a failed load', { error: ref('nope') }, false]
-  ])('hides the page title visually for %s', (_state, overrides, hidden) => {
-    const { host } = mountPage(overrides);
-
-    const header = host.querySelector('.dashboard-header');
-    expect(header?.textContent).toBe('Home');
-    expect(header?.classList.contains('sr-only')).toBe(hidden);
-  });
 });

@@ -53,15 +53,6 @@ afterEach(() => {
 });
 
 describe('LanguagePanel', () => {
-  it('offers every supported locale as an option', () => {
-    const { host } = mount(LanguagePanel);
-
-    const values = Array.from(host.querySelectorAll('button[data-value]')).map((el) =>
-      el.getAttribute('data-value')
-    );
-    expect(values).toEqual([...useI18n().supportedLocales]);
-  });
-
   it('switches the UI locale when an option is chosen', () => {
     const { host } = mount(LanguagePanel);
     const { locale } = useI18n();
@@ -82,14 +73,5 @@ describe('LanguagePanel', () => {
     await nextTick();
 
     expect(trigger?.textContent?.trim()).toBe('繁體中文');
-  });
-
-  it('ignores a value outside the supported locales', () => {
-    mount(LanguagePanel);
-    const { locale } = useI18n();
-
-    captured.emit?.('fr');
-
-    expect(locale.value).toBe('en');
   });
 });

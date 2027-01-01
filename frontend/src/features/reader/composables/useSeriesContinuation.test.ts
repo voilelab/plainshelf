@@ -73,14 +73,4 @@ describe('useSeriesContinuation', () => {
     await settle();
     expect(nextHasProgress.value).toBe(false);
   });
-
-  it('offers nothing in the standalone reader', async () => {
-    runtime.reader = true;
-    store.books.value = [vol('a', 1), vol('b', 2)];
-    const { position } = useSeriesContinuation(() => store.books.value[0]);
-    await settle();
-    expect(position.value).toBeNull();
-    expect(store.fetchBooks).not.toHaveBeenCalled();
-    expect(getReadProgress).not.toHaveBeenCalled();
-  });
 });

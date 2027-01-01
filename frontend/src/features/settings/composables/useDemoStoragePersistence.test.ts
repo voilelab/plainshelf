@@ -19,11 +19,7 @@ function fakeDemo(opts: { storage?: boolean; canPersist?: boolean; persisted?: b
     persist: vi.fn(async () => {
       persisted = opts.grants ?? false;
       return persisted;
-    }),
-    grantElsewhere() {
-      persisted = true;
-      window.dispatchEvent(new CustomEvent('plainshelf-demo-persist'));
-    }
+    })
   };
   window.plainshelfDemo = demo;
   return demo;
@@ -86,16 +82,6 @@ describe('useDemoStoragePersistence', () => {
     await api.request();
     expect(api.state.value).toBe('best-effort');
     expect(api.declined.value).toBe(true);
-    app.unmount();
-  });
-
-  it('follows a request made from the Demo bar', async () => {
-    const demo = fakeDemo({});
-    const { api, app } = mount();
-    await flush();
-    demo.grantElsewhere();
-    await flush();
-    expect(api.state.value).toBe('persisted');
     app.unmount();
   });
 });

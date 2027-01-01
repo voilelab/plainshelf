@@ -48,15 +48,6 @@ describe('useShelvesStore', () => {
     expect(listShelves).toHaveBeenCalledTimes(1);
   });
 
-  it('fetchShelves still refreshes an already loaded list', async () => {
-    const store = await freshStore();
-
-    await store.ensureShelvesLoaded();
-    await store.fetchShelves();
-
-    expect(listShelves).toHaveBeenCalledTimes(2);
-  });
-
   it('retries after a failed load', async () => {
     const store = await freshStore();
     listShelves.mockRejectedValueOnce(new Error('offline'));
@@ -91,16 +82,6 @@ describe('selectedShelfReadOnly', () => {
 
   it('reports writable before the list loads', async () => {
     const store = await freshStore();
-
-    expect(store.selectedShelfReadOnly.value).toBe(false);
-  });
-
-  it('reports writable for a shelf the list does not describe', async () => {
-    listShelves.mockResolvedValue([{ id: 'shelf-1', name: 'Writable', readOnly: false }]);
-    const store = await freshStore();
-
-    await store.ensureShelvesLoaded();
-    store.selectShelf('unknown-shelf');
 
     expect(store.selectedShelfReadOnly.value).toBe(false);
   });

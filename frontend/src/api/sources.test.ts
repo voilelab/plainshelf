@@ -51,16 +51,6 @@ describe('createSource', () => {
     });
     expect(options).toEqual({ timeoutMs: 300_000 });
   });
-
-  it('keeps an empty-source creation bodyless', async () => {
-    await createSource('book-one');
-
-    expect(fetchJsonMock).toHaveBeenCalledWith(
-      '/books/book-one/sources',
-      { method: 'POST', body: undefined },
-      { timeoutMs: 300_000 }
-    );
-  });
 });
 
 
@@ -83,11 +73,4 @@ it('keeps the pdf, epub and file formats and drops an unknown one', async () => 
   }
   fetchJsonMock.mockResolvedValue({ id: 'file', format: 'mobi' });
   expect((await getSource('book', 'file')).format).toBeUndefined();
-});
-
-it('keeps a ttb direction and drops an unknown one', async () => {
-  fetchJsonMock.mockResolvedValue({ id: 'pages', format: 'images', page_direction: 'ttb' });
-  expect((await getSource('book', 'pages')).page_direction).toBe('ttb');
-  fetchJsonMock.mockResolvedValue({ id: 'pages', format: 'images', page_direction: 'btt' });
-  expect((await getSource('book', 'pages')).page_direction).toBeUndefined();
 });

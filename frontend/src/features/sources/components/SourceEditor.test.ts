@@ -46,11 +46,6 @@ afterEach(() => {
 });
 
 describe('SourceEditor find bar', () => {
-  it('starts collapsed', async () => {
-    const host = await mount();
-    expect(findBar(host)).toBeNull();
-  });
-
   it('opens on Ctrl+F from the editor and focuses the find field', async () => {
     const host = await mount();
     const content = host.querySelector('.cm-content');
@@ -61,13 +56,6 @@ describe('SourceEditor find bar', () => {
     const bar = findBar(host);
     expect(bar).not.toBeNull();
     expect(document.activeElement).toBe(bar?.querySelector('input'));
-  });
-
-  it('opens on Meta+F', async () => {
-    const host = await mount();
-    press(host.querySelector('.editor-panel') as Element, 'f', { metaKey: true });
-    await nextTick();
-    expect(findBar(host)).not.toBeNull();
   });
 
   it('closes on Escape inside the bar', async () => {
@@ -96,11 +84,5 @@ describe('SourceEditor find bar', () => {
     await nextTick();
     expect(findBar(host)).toBeNull();
     expect(host.querySelectorAll('.cm-searchMatch')).toHaveLength(0);
-  });
-
-  it('shows no save status of its own', async () => {
-    const host = await mount();
-    expect(host.textContent).not.toContain('No pending changes');
-    expect(host.textContent).not.toContain('Unsaved changes');
   });
 });

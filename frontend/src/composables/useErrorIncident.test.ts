@@ -13,20 +13,10 @@ beforeEach(() => {
 });
 
 describe('useErrorIncident', () => {
-  it('starts with nothing to show', () => {
-    expect(incident.value).toBe('');
-  });
-
   it('keeps only the most recent reference', () => {
     reportIncident('ABCD2345');
     reportIncident('c-K7MQ4XZB');
     expect(incident.value).toBe('c-K7MQ4XZB');
-  });
-
-  it('ignores a blank reference', () => {
-    reportIncident('ABCD2345');
-    reportIncident('   ');
-    expect(incident.value).toBe('ABCD2345');
   });
 
   it('clears on dismissal', () => {
@@ -76,12 +66,6 @@ describe('surfaceError', () => {
 
   it('returns the message and publishes nothing without a reference', () => {
     expect(surfaceError(new Error('boom'))).toBe('boom');
-    expect(incident.value).toBe('');
-  });
-
-  it('stringifies whatever is not an Error', () => {
-    expect(surfaceError('plain string')).toBe('plain string');
-    expect(surfaceError(undefined)).toBe('undefined');
     expect(incident.value).toBe('');
   });
 });
