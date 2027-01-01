@@ -34,7 +34,6 @@
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { join, posix, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const SRC = 'src';
 
@@ -291,13 +290,7 @@ async function* walk(dir) {
   }
 }
 
-/**
- * Returns each rule alongside the imports or links that broke it, for `base`, the
- * directory holding `src`. Separated from the reporting below so the rules can
- * be exercised against fixtures: a boundary rule that matches nothing looks
- * exactly like a boundary nobody crosses.
- */
-export async function findViolations(base = '.') {
+async function findViolations(base = '.') {
   const sources = [];
   for await (const path of walk(join(base, SRC))) {
     sources.push([relative(base, path).replaceAll('\\', '/'), await readFile(path, 'utf8')]);
@@ -333,6 +326,4 @@ async function main() {
   console.log(`Module boundaries OK (${RULES.length} rules).`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
-}
+await main();

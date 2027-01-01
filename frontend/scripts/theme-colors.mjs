@@ -5,8 +5,8 @@ import { rules, styleSource } from './css-rules.mjs';
 
 export const TOKEN_FILE = 'src/styles.css';
 
-export const DARK_SELECTOR = ":root[data-theme='dark']";
-export const SYSTEM_DARK_SELECTOR = ':root:not([data-theme])';
+const DARK_SELECTOR = ":root[data-theme='dark']";
+const SYSTEM_DARK_SELECTOR = ':root:not([data-theme])';
 
 const PALETTES = ['lavender'].map((name) => ({
   name,
@@ -15,7 +15,7 @@ const PALETTES = ['lavender'].map((name) => ({
   systemDark: `:root[data-palette='${name}']:not([data-theme])`
 }));
 
-export const READER_THEME_SELECTORS = {
+const READER_THEME_SELECTORS = {
   light: '.reading-surface',
   sepia: ".reading-surface[data-reader-theme='sepia']",
   dark: ".reading-surface[data-reader-theme='dark']"
@@ -24,7 +24,7 @@ export const READER_THEME_SELECTORS = {
 const AA_TEXT = 4.5;
 const DISTINGUISHABLE = 3;
 
-export const CONTRAST_PAIRS = [
+const CONTRAST_PAIRS = [
   { fg: '--text', bg: '--bg', min: AA_TEXT },
   { fg: '--text', bg: '--surface', min: AA_TEXT },
   { fg: '--text-secondary', bg: '--surface', min: AA_TEXT },
@@ -164,7 +164,7 @@ function luminance(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export function contrastRatio(a, b) {
+function contrastRatio(a, b) {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 }

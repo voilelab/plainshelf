@@ -19,21 +19,18 @@
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 import { rules, styleSource } from './css-rules.mjs';
-import { findRawMotion, findReducedMotionGaps } from './motion-tokens.mjs';
+import { findRawMotion, findReducedMotionGaps, findStaleMotionExceptions } from './motion-tokens.mjs';
 import { findUnpaddedPoppers } from './popper-padding.mjs';
 import { findRawColors, findThemeViolations, findUndefinedTokens } from './theme-colors.mjs';
-
-export { rules, styleSource };
 
 /**
  * Each contract names one declaration that has to survive, the file it lives
  * in, and why. `must` is the pattern the value has to match; `mustNot` is the
  * one it may not.
  */
-export const CONTRACTS = [
+const CONTRACTS = [
   {
     name: 'danger toasts retain their variant styling',
     file: 'src/styles.css',
@@ -276,7 +273,7 @@ export const CONTRACTS = [
  * (`:deep(h1)` within `.reader-safe-html :deep(h1)`), which is why this is not
  * simply an equality test.
  */
-export function ruleFor(css, selector) {
+function ruleFor(css, selector) {
   return rules(css).find((rule) => rule.selector.split(',').some((part) => names(part, selector))) ?? null;
 }
 
@@ -297,14 +294,14 @@ function names(part, selector) {
 }
 
 /** Returns the declared value of `property`, or null when it is not declared. */
-export function declaration(body, property) {
+function declaration(body, property) {
   const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = body.match(new RegExp(`(?:^|;)\\s*${escaped}\\s*:([^;]*)`));
   return match ? match[1].trim() : null;
 }
 
 /** Checks every contract against `base` and returns one entry per contract. */
-export async function findViolations(base = '.') {
+async function findViolations(base = '.') {
   const results = [];
 
   for (const contract of CONTRACTS) {
@@ -383,6 +380,16 @@ async function main() {
     console.error('\nUse a --motion-* and an --ease-* token from src/styles.css.\n');
   }
 
+  const staleMotionExceptions = await findStaleMotionExceptions();
+  if (staleMotionExceptions.length > 0) {
+    failed = true;
+    console.error('Style contract broken: every motion exception matches a live declaration\n');
+    for (const violation of staleMotionExceptions) {
+      console.error(`  ${violation}`);
+    }
+    console.error('\nUpdate or remove the entry in MOTION_EXCEPTIONS (scripts/motion-tokens.mjs).\n');
+  }
+
   const reducedMotionGaps = await findReducedMotionGaps();
   if (reducedMotionGaps.length > 0) {
     failed = true;
@@ -430,6 +437,4 @@ async function main() {
   console.log(`Style contracts OK (${CONTRACTS.length} contracts, theme colors, motion tokens).`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
-}
+await main();

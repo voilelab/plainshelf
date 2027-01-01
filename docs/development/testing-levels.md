@@ -37,7 +37,7 @@ page.
 |---|---|---|---|---|
 | **L1** | Go unit | Pure Go, `t.TempDir()`, in-process fakes, and in `server/` a started `App` — see below | Beside the code: `shelf/`, `internal/`, `server/`, `desktop/`, `reader/` | `go test ./...` |
 | **L2** | Go API contract | The real router over `httptest`, a real shelf in a temp dir, the `local_token` gate | `server/contract/<area>/*_test.go`, harness in `server/contract/apitest` | `go test ./...` |
-| **L3** | Frontend unit and component | jsdom, components mounted in process, a mocked API client | `frontend/src/**/*.test.ts` next to the module, plus `frontend/scripts/*.test.mjs` for the gate scripts; the mount helper is `frontend/testing/` | `npm --prefix frontend test` |
+| **L3** | Frontend unit and component | jsdom, components mounted in process, a mocked API client | `frontend/src/**/*.test.ts` next to the module; the mount helper is `frontend/testing/` | `npm --prefix frontend test` |
 | **L4** | End-to-end | Real Chromium, a real `plainshelf-srv`, a real shelf on disk, the embedded bundle | `e2e/tests/*.spec.ts`, helpers in `e2e/tests/support/` | `just test-e2e`, or `just test-e2e-smoke` for the pull request's subset |
 | **L5** | Manual on device | Anything CI cannot reach: a phone, a desktop window, an SMB share | No code. Steps in `docs/development/`, evidence in the pull request | A person |
 
@@ -111,6 +111,10 @@ certainly not one of them.
 
 `npm --prefix frontend run build` is `vue-tsc` plus Vite, not this suite. Type
 checking clean says nothing about whether these tests ran.
+
+The check scripts in `frontend/scripts/` are tests of the source themselves and get
+no unit tests of their own. `check-safe-html-sinks.test.mjs` is a check that runs
+in this suite.
 
 ### L4 — End-to-end
 
