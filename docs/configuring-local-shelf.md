@@ -149,20 +149,10 @@ Then open the web UI and import or create books as usual.
 
 ## Docker notes
 
-The default container config stores shelf data at `/data/shelf` and application
-store data at `/data/store`. Use a named volume or bind mount so data persists
-after the container exits:
-
-```bash
-docker run --rm \
-  --name plainshelf \
-  -p 127.0.0.1:20000:20000 \
-  -v plainshelf-data:/data \
-  ghcr.io/voilelab/plainshelf:latest
-```
-
-If you mount a custom config file, make sure its `lib_root` and `store_path`
-match paths that exist inside the container.
+The container keeps shelf data at `/data/shelf` and application store data at
+`/data/store`. Run it with a volume, as in
+[Run the container](development/docker.md#run-the-container). If you mount your own
+config file, its `lib_root` and `store_path` must be paths inside the container.
 
 ## Backup guidance
 
