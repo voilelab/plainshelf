@@ -53,7 +53,7 @@
   function show() {
     render();
     langObserver.observe(document.documentElement, { attributeFilter: ['lang'] });
-    document.body.append(card);
+    (document.body ?? document.documentElement).append(card);
   }
 
   function onProgress({ detail }) {

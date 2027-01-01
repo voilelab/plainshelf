@@ -658,10 +658,11 @@ async function folderSmoke() {
       stalled = res;
       return;
     }
-    http.get(origin + req.url, (upstream) => {
+    const headScriptDelay = req.url.endsWith('/toolbar.js') ? 1500 : 0;
+    setTimeout(() => http.get(origin + req.url, (upstream) => {
       res.writeHead(upstream.statusCode, upstream.headers);
       upstream.pipe(res);
-    });
+    }), headScriptDelay);
   });
   await new Promise((ok) => front.listen(0, '127.0.0.1', ok));
   const slowApp = `http://127.0.0.1:${front.address().port}${base}`;
