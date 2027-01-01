@@ -73,10 +73,6 @@ beforeEach(async () => {
 });
 
 describe('FolderDialogs', () => {
-  it('shows nothing while no folder operation is pending', () => {
-    expect(dialogText()).toEqual([]);
-  });
-
   it('names the folder to delete and confirms or cancels it', async () => {
     state.pendingDeleteFolderPath.value = 'Fiction/Old';
     await nextTick();

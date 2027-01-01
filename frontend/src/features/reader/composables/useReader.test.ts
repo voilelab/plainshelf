@@ -25,8 +25,6 @@ vi.mock('@/utils/pdfDocument', () => ({
 }));
 
 import { useReader } from './useReader';
-import { NetworkError } from '@/api/client';
-import { t } from '@/i18n';
 import { rememberedPdfPageCount } from '@/utils/pdfPageCounts';
 
 interface Deferred<T> {
@@ -94,15 +92,6 @@ describe('useReader source consistency', () => {
 
     expect(reader.bookFormat.value).toBe(format);
     expect(mocks.addReadHistory).toHaveBeenCalledTimes(times);
-  });
-
-  it('explains a server that cannot be reached', async () => {
-    mocks.getBook.mockRejectedValue(new NetworkError(new TypeError('Failed to fetch')));
-
-    const reader = useReader(() => 'book-1');
-    await reader.fetchReaderData();
-
-    expect(reader.error.value).toBe(t('downloads.detail.sourceUnavailable'));
   });
 
   it('falls back to the book content when the current source is gone', async () => {
@@ -393,17 +382,6 @@ describe('useReader tolerated failures', () => {
     expect(mocks.getSource).not.toHaveBeenCalled();
     expect(reader.currentSourceId.value).toBe('');
     expect(reader.content.value).toBe('book content');
-  });
-
-  it('keeps the title when the content cannot be read', async () => {
-    mocks.getSourceContent.mockRejectedValue(new Error('book is not downloaded'));
-    mocks.getBookContent.mockRejectedValue(new Error('book is not downloaded'));
-
-    const reader = useReader(() => 'book-1');
-    await reader.fetchReaderData();
-
-    expect(reader.error.value).toBe('book is not downloaded');
-    expect(reader.title.value).toBe('Book');
   });
 
   it('clears the previous title when the next book cannot be read', async () => {

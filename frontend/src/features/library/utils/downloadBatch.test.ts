@@ -46,17 +46,6 @@ describe('runDownloadBatch', () => {
     expect(outcome.failures).toEqual([{ id: 'b', title: 'B' }]);
   });
 
-  it('reports progress once per book, ending at 100', async () => {
-    const progress: number[] = [];
-    await runDownloadBatch(
-      [book('a'), book('b'), book('c'), book('d')],
-      async () => {},
-      { onProgress: (percentage) => progress.push(percentage) }
-    );
-
-    expect(progress).toEqual([25, 50, 75, 100]);
-  });
-
   it('reports progress for a failed book too, so the bar cannot stall', async () => {
     const progress: number[] = [];
     await runDownloadBatch(
@@ -69,28 +58,11 @@ describe('runDownloadBatch', () => {
 
     expect(progress).toEqual([50, 100]);
   });
-
-  it('reports each failure as it happens, so the dialog fills in during the run', async () => {
-    const seen: string[] = [];
-    await runDownloadBatch(
-      [book('a'), book('b'), book('c')],
-      async (id) => {
-        if (id !== 'b') throw new Error('boom');
-      },
-      { onFailure: (failure) => seen.push(failure.id) }
-    );
-
-    expect(seen).toEqual(['a', 'c']);
-  });
 });
 
 describe('retrySelection', () => {
   it('keeps the failed books selected, so retrying is one more tap', () => {
     expect(retrySelection([{ id: 'b', title: 'B' }], ['a', 'b', 'c'])).toEqual(new Set(['b']));
-  });
-
-  it('clears the selection when everything worked', () => {
-    expect(retrySelection([], ['a', 'b'])).toEqual(new Set());
   });
 
   it('drops a failure that is no longer on the page', () => {

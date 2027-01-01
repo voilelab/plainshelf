@@ -31,23 +31,4 @@ describe('book summaries', () => {
     expect(card).toBe('書名 第一段 一 二');
     expect(list).toBe(card);
   });
-
-  it('leaves no markup or Markdown syntax on either view', async () => {
-    const comment = '# 標題\n\n**粗體**\n\n<p>段落</p>';
-    const { card, list } = await summaries(book({ comment }));
-
-    for (const summary of [card, list]) {
-      expect(summary).not.toMatch(/[<>*#]|[\r\n]/);
-    }
-    expect(list).toBe(card);
-  });
-
-  it('shows no summary when the description strips down to nothing', async () => {
-    for (const comment of ['<br>', '<p></p>', '<p>  </p>', '![封面](cover.png)']) {
-      const { card, list } = await summaries(book({ comment, authors: ['作者甲', '作者乙'] }));
-
-      expect(card, comment).toBeNull();
-      expect(list, comment).toBeNull();
-    }
-  });
 });

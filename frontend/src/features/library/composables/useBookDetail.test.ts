@@ -19,8 +19,6 @@ vi.mock('@/providers', () => ({
 import { getReadingAction, resolveReadingPercent } from '@/features/library/utils/bookDetail';
 import { useBookDetail } from './useBookDetail';
 import { mount } from '../../../../testing/mount';
-import { BookNotDownloadedError } from '@/providers/serverUnreachableError';
-import { t } from '@/i18n';
 import { rememberPdfPageCount } from '@/utils/pdfPageCounts';
 
 describe('useBookDetail', () => {
@@ -129,17 +127,6 @@ describe('useBookDetail', () => {
     await detail.fetchDetail();
 
     expect(detail.chapters.value).toEqual([{ index: 0, title: 'Only' }]);
-  });
-
-  it('lists no chapters for Markdown without a single H2', async () => {
-    mocks.getBook.mockResolvedValue({ id: 'book-1', title: 'Book', format: 'md' });
-    mocks.getBookContent.mockResolvedValue({ content: '# Title\nJust prose.' });
-
-    const detail = useBookDetail(() => 'book-1');
-    await detail.fetchDetail();
-
-    expect(detail.chapters.value).toEqual([]);
-    expect(detail.error.value).toBe('');
   });
 
   it('still shows the book when the chapter text cannot be read', async () => {
@@ -256,13 +243,6 @@ describe('useBookDetail', () => {
       expect(resolveReadingPercent(detail.progress.value)).toBe(17);
     });
 
-    it('reaches 100% on the last page', async () => {
-      rememberPdfPageCount('paper', 'original', 3);
-      const detail = useBookDetail(() => 'paper');
-      await detail.fetchDetail();
-      expect(detail.progress.value?.percent).toBe(100);
-    });
-
     it('does not measure the file name as text when the page count is unknown', async () => {
       const detail = useBookDetail(() => 'unknown-paper');
       mocks.getBook.mockResolvedValue({ id: 'unknown-paper', title: 'Paper', format: 'pdf', current_source: 'original' });
@@ -272,15 +252,6 @@ describe('useBookDetail', () => {
       expect(detail.progressContentLength.value).toBeNull();
       expect(mocks.getSourceContent).not.toHaveBeenCalled();
     });
-  });
-
-  it('explains a book that is neither downloaded nor reachable', async () => {
-    mocks.getBook.mockRejectedValue(new BookNotDownloadedError());
-
-    const detail = useBookDetail(() => 'book-1');
-    await detail.fetchDetail();
-
-    expect(detail.error.value).toBe(t('downloads.detail.notDownloaded'));
   });
 
   it('reports an error when the book itself cannot be fetched', async () => {

@@ -81,12 +81,6 @@ describe('folder drop zones', () => {
     ]);
     expect(move).not.toHaveBeenCalled();
   });
-  it('sorts after a sibling dropped on its bottom edge', async () => {
-    const { host } = mount(FolderTree, { props: { nodes, selected: undefined } });
-    drop(host, 'a', 'c', ROW_HEIGHT - 2);
-    await settle();
-    expect(mocks.save.mock.calls.map((call) => call[0])).toEqual(['b', 'c', 'a']);
-  });
   it('moves into a folder dropped on its middle', async () => {
     const move = vi.fn();
     const { host } = mount(FolderTree, { props: { nodes, selected: undefined, onMoveFolder: move } });

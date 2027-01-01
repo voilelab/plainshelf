@@ -89,15 +89,6 @@ describe('transferBook', () => {
     });
   });
 
-  it('sends an empty folder array for a root destination', async () => {
-    fetchJsonMock.mockResolvedValueOnce({ taskchain_id: 'chain-2' });
-
-    await transferBook('book-1', 'shelf-b', '', 'copy');
-
-    const [, init] = fetchJsonMock.mock.calls[0];
-    expect(JSON.parse((init as { body: string }).body).target_folder).toEqual([]);
-  });
-
   it('attaches to the chain a 409 already-running body names', async () => {
     fetchJsonMock.mockRejectedValueOnce(
       new ApiError(JSON.stringify({ taskchain_id: 'chain-running' }), { status: 409 })

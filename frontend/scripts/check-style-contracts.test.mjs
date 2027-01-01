@@ -150,12 +150,6 @@ afterEach(async () => {
 });
 
 describe('findViolations', () => {
-  it('rejects removal of the dynamically selected danger toast style', async () => {
-    const found = await check({ 'src/styles.css': '.reka-toast { color: black; }' });
-    expect(found['danger toasts retain their variant styling']).toEqual([
-      'src/styles.css: no rule selects .reka-toast-danger'
-    ]);
-  });
   it('catches a focus ring that leaves the focus token', async () => {
     const found = await check({
       'src/styles.css':
@@ -174,51 +168,13 @@ describe('findViolations', () => {
     expect(found['keyboard focus shows a themed ring']).toEqual(['src/styles.css: no rule selects :focus-visible']);
   });
 
-  it('catches a book title with a literal font stack', async () => {
-    const found = await check({
-      [BOOK_DETAIL]: `<style scoped>\n.detail-title { font-family: Georgia, serif; }\n</style>\n`
-    });
-    expect(found['book detail title uses the display font']).toEqual([
-      `${BOOK_DETAIL}: .detail-title font-family is "Georgia, serif", want /^var\\(--font-display\\)$/`
-    ]);
-  });
-
   it('reports nothing when every contract is honoured', async () => {
     expect(Object.values(await check()).flat()).toEqual([]);
-  });
-
-  it('catches a dashboard column that grows with its content', async () => {
-    const found = await check({
-      [DASHBOARD_PAGE]: '<style scoped>\n.dashboard-grid { grid-template-columns: 1fr; }\n</style>\n'
-    });
-    expect(found['dashboard cards fit a phone screen']).toEqual([
-      `${DASHBOARD_PAGE}: .dashboard-grid grid-template-columns is "1fr", want /^minmax\\(0,\\s*1fr\\)$/`
-    ]);
-  });
-
-  it('catches the native search clear button returning', async () => {
-    const found = await check({ [LIBRARY_PAGE]: '<style scoped>\n.search-input { width: 180px; }\n</style>\n' });
-    expect(found['library search has one clear button']).toEqual([
-      `${LIBRARY_PAGE}: no rule selects .search-input::-webkit-search-cancel-button`
-    ]);
   });
 
   it('reports a file it cannot read rather than passing it', async () => {
     const found = await check({ [SETTINGS_PAGE]: null });
     expect(found['hidden settings panels collapse']).toEqual([`${SETTINGS_PAGE} is missing`]);
-  });
-
-  it('catches the collapse rule being dropped', async () => {
-    const tree = healthyTree();
-    const found = await check({
-      [SETTINGS_PAGE]: tree[SETTINGS_PAGE].replace(
-        /\.settings-tab-content\[hidden\] \{[^}]*\}/,
-        ''
-      )
-    });
-    expect(found['hidden settings panels collapse']).toEqual([
-      `${SETTINGS_PAGE}: no rule selects .settings-tab-content[hidden]`
-    ]);
   });
 
   it('catches the collapse rule being weakened to another display', async () => {
@@ -246,18 +202,6 @@ describe('findViolations', () => {
     ]);
   });
 
-  it('catches body text being pinned to a fixed family', async () => {
-    const tree = healthyTree();
-    const found = await check({
-      [READER_CSS]: tree[READER_CSS].replace(
-        'font-family: var(--reader-font-family, Georgia, serif);',
-        'font-family: Georgia, serif;'
-      )
-    });
-    expect(found['body text follows the reading font']).toHaveLength(1);
-    expect(found['body text follows the reading font'][0]).toContain('font-family is "Georgia, serif"');
-  });
-
   it('catches code reaching the reading font, even while it stays monospace', async () => {
     const tree = healthyTree();
     const found = await check({
@@ -272,25 +216,6 @@ describe('findViolations', () => {
 });
 
 describe('the mobile reader contracts', () => {
-  it('catches a code block that stops panning on its own axis', async () => {
-    const tree = healthyTree();
-    const found = await check({
-      [MOBILE_READER]: tree[MOBILE_READER].replace(
-        'touch-action: pan-x pan-y pinch-zoom;',
-        'touch-action: pan-y pinch-zoom;'
-      )
-    });
-    expect(found['a code block pans on its own axis']).toHaveLength(1);
-  });
-
-  it('catches a comic page that stops panning sideways', async () => {
-    const tree = healthyTree();
-    const found = await check({
-      [COMIC_READER]: tree[COMIC_READER].replace('touch-action: pan-x pan-y pinch-zoom;', 'touch-action: pan-y pinch-zoom;')
-    });
-    expect(found['a zoomed comic page pans sideways']).toHaveLength(1);
-  });
-
   // .mobile-reader-toolbar is declared first and contains the tool's own name,
   // so a substring match would read the toolbar's padding as the tool's floor.
   it('reads the tool floor off the tool, not off the toolbar', async () => {

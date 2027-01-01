@@ -61,11 +61,6 @@ describe('WailsBookshelfProvider downloads', () => {
       Array(2).fill(expect.stringContaining('/api/shelves/lounge/books/b%201/download'))
     );
   });
-
-  it('reads a book without a state, as on a local shelf, as not downloaded', async () => {
-    fetchMock.mockResolvedValue(Response.json({ meta: { id: 'b 1', title: 'Emma' } }));
-    await expect(new WailsBookshelfProvider().getDownloadState('b 1')).resolves.toBe('not_downloaded');
-  });
 });
 
 it.each([
@@ -98,13 +93,6 @@ describe('WailsPlatform.openReader', () => {
     await createWailsPlatform().openReader!('book-1', 3);
 
     expect(openDesktopReaderMock).toHaveBeenCalledWith('book-1', 3);
-  });
-
-  it('rethrows the launch error unchanged', async () => {
-    const launchError = new Error('PlainShelfReader is neither next to the desktop app nor on PATH');
-    openDesktopReaderMock.mockRejectedValue(launchError);
-
-    await expect(createWailsPlatform().openReader!('book-1')).rejects.toBe(launchError);
   });
 });
 

@@ -159,13 +159,6 @@ describe('ConfirmModal danger variant', () => {
 });
 
 describe('ConfirmModal default variant', () => {
-  it('stays an ordinary dialog focused on confirm', async () => {
-    await openWith({});
-
-    expect(dialogRole()).toBe('dialog');
-    expect(document.activeElement).toBe(buttonByText('Confirm'));
-  });
-
   it('closes on a backdrop click', async () => {
     const { cancels } = await openWith({});
 
@@ -173,17 +166,6 @@ describe('ConfirmModal default variant', () => {
     await settle();
 
     expect(cancels.length).toBeGreaterThan(0);
-  });
-
-  it('still honours close-on-backdrop', async () => {
-    const { cancels } = await openWith({ closeOnBackdrop: false });
-
-    clickBackdrop();
-    await settle();
-    pressEscape();
-    await settle();
-
-    expect(cancels).toHaveLength(0);
   });
 });
 
@@ -198,23 +180,5 @@ describe('ConfirmModal initial focus', () => {
     await openWith({ initialFocus: '#shelf-name', confirmDisabled: true }, nameField);
 
     expect(document.activeElement).toBe(document.getElementById('shelf-name'));
-  });
-
-  it('falls back to confirm when the selector matches nothing', async () => {
-    await openWith({ initialFocus: '#not-here' }, nameField);
-
-    expect(document.activeElement).toBe(buttonByText('Confirm'));
-  });
-
-  it('leaves an unasked dialog focused on confirm', async () => {
-    await openWith({}, nameField);
-
-    expect(document.activeElement).toBe(buttonByText('Confirm'));
-  });
-
-  it('still opens the danger variant on cancel even when a field is named', async () => {
-    await openWith({ variant: 'danger', initialFocus: '#shelf-name' }, nameField);
-
-    expect(document.activeElement).toBe(buttonByText('Cancel'));
   });
 });

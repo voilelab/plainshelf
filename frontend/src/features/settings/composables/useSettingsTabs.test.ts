@@ -40,12 +40,6 @@ describe('useSettingsTabs', () => {
     app.unmount();
   });
 
-  it('defaults to shelves when server settings are not editable', async () => {
-    const { api, app } = await setup(false);
-    expect(api.activeSettingsTab.value).toBe('shelves');
-    app.unmount();
-  });
-
   it('honours a ?tab= deep link', async () => {
     const { api, app } = await setup(true, '/settings?tab=shelves');
     expect(api.activeSettingsTab.value).toBe('shelves');

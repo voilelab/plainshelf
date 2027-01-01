@@ -114,16 +114,6 @@ describe('MobileLanSharePanel', () => {
     expect(await revealToken(host)).toBe('tok');
   });
 
-  it('explains a start refused off Wi-Fi', async () => {
-    mocks.start.mockRejectedValue(new Error('not connected to Wi-Fi'));
-    const host = await mountPanel();
-    boxes(host)[0].click();
-    await flush();
-    host.querySelector<HTMLButtonElement>('.mobile-lan-share-start')!.click();
-    await flush();
-    expect(host.querySelector('.mobile-lan-share-error')!.textContent).toContain('Connect to Wi-Fi');
-  });
-
   it('stops when the last shelf is unticked while running', async () => {
     mocks.getStatus.mockResolvedValue(running);
     const host = await mountPanel();

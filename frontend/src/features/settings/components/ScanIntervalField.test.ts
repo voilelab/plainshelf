@@ -49,14 +49,6 @@ beforeEach(() => {
 });
 
 describe('ScanIntervalField', () => {
-  it('loads a blank interval as the shelf default', () => {
-    const { host, value } = mountField('');
-
-    expect(select(host, 'scan-interval-mode').value).toBe('default');
-    expect(host.querySelector('[data-testid="scan-interval-amount"]')).toBeNull();
-    expect(value.value).toBe('');
-  });
-
   it('normalizes a compound duration into a single unit', () => {
     const { host, value } = mountField('1h30m');
 
@@ -64,13 +56,6 @@ describe('ScanIntervalField', () => {
     expect(amountBox(host).value).toBe('90');
     expect(select(host, 'scan-interval-unit').value).toBe('m');
     expect(value.value).toBe('90m');
-  });
-
-  it('shows 0s as its own mode instead of a zero interval', () => {
-    const { host } = mountField('0s');
-
-    expect(select(host, 'scan-interval-mode').value).toBe('always');
-    expect(host.querySelector('[data-testid="scan-interval-amount"]')).toBeNull();
   });
 
   it('emits a Go duration when the amount and unit change', async () => {

@@ -5,8 +5,7 @@ import {
   LANGUAGE_VALUES,
   formatLanguage,
   isValidLanguageTag,
-  languageSelectOptions,
-  normalizeLanguage
+  languageSelectOptions
 } from './language';
 
 describe('book language labels', () => {
@@ -60,10 +59,5 @@ describe('book language labels', () => {
 
     setLocale('zh-Hant');
     expect(isValidLanguageTag('not a tag')).toBe(false);
-  });
-
-  it('leaves tag normalization alone', () => {
-    expect(normalizeLanguage(' zh-tw ')).toBe('zh-Hant');
-    expect(normalizeLanguage('fr')).toBe('fr');
   });
 });

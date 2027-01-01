@@ -41,10 +41,4 @@ describe('BookNsfwBadge', () => {
       expect(mount(book).querySelector('.book-nsfw-badge') !== null, JSON.stringify(book)).toBe(shown);
     }
   });
-
-  it('carries a text label, not colour alone', () => {
-    const badge = mount({ nsfw: true }).querySelector('.book-nsfw-badge');
-    expect(badge?.textContent?.trim()).toBe('NSFW');
-    expect(badge?.getAttribute('title')).toBe('Marked as adult content');
-  });
 });

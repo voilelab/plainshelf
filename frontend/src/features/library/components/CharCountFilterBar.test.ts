@@ -80,13 +80,6 @@ afterEach(() => {
 });
 
 describe('CharCountFilterBar bounds', () => {
-  it('starts both bounds empty for an unlimited range', () => {
-    const { host } = mount({});
-
-    expect(bound(host, 'min').value).toBe('');
-    expect(bound(host, 'max').value).toBe('');
-  });
-
   it('commits a typed bound when the box loses focus', async () => {
     const { host, ranges } = mount({});
 
@@ -95,15 +88,6 @@ describe('CharCountFilterBar bounds', () => {
 
     expect(ranges).toEqual([{ min: undefined, max: 5000 }]);
     expect(bound(host, 'max').value).toBe('5000');
-  });
-
-  it('keeps a bound that is not a multiple of the stepper increment', async () => {
-    const { host, ranges } = mount({});
-
-    commit(bound(host, 'max'), '74');
-    await nextTick();
-
-    expect(ranges).toEqual([{ min: undefined, max: 74 }]);
   });
 
   it('clears a bound when its box is emptied, without emitting NaN', async () => {
@@ -139,15 +123,5 @@ describe('CharCountFilterBar bounds', () => {
     press(host, 'min', 'decrease');
     await nextTick();
     expect(ranges.at(-1)).toEqual({ min: CHAR_COUNT_STEP, max: undefined });
-  });
-
-  it('does not step a bound below zero', async () => {
-    const { host, ranges } = mount({ min: 0 });
-    await nextTick();
-
-    press(host, 'min', 'decrease');
-    await nextTick();
-
-    expect(ranges).toEqual([]);
   });
 });

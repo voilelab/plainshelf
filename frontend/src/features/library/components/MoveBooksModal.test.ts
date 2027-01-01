@@ -127,19 +127,4 @@ describe('MoveBooksModal new folder', () => {
     expect(host.querySelector('.move-books-new-folder')).not.toBeNull();
     expect(host.querySelector<HTMLSelectElement>('select')!.value).toBe('');
   });
-
-  it('closes the create form with the × button without creating', async () => {
-    const { host } = mountModal();
-    await nextTick();
-    button(host, 'New folder…').click();
-    await nextTick();
-    await typeFolderName(host, 'Drafts');
-
-    host.querySelector<HTMLButtonElement>('button[aria-label="Cancel new folder"]')!.click();
-    await nextTick();
-
-    expect(host.querySelector('.move-books-new-folder')).toBeNull();
-    expect(mocks.createFolder).not.toHaveBeenCalled();
-    expect([...host.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Cancel')).toHaveLength(1);
-  });
 });

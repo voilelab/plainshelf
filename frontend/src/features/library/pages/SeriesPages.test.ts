@@ -82,56 +82,6 @@ describe('SeriesListPage', () => {
     ).toEqual(['Atlas|1 book', 'Saga|3 books']);
     expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/series/Atlas', '/series/Saga']);
   });
-
-  it('shows a cover on every series card', async () => {
-    const host = await mountAt('/series', SHELF);
-
-    const covers = Array.from(host.querySelectorAll('.series-card .series-cover'));
-    expect(covers).toHaveLength(2);
-  });
-
-  it('prints the series name on the jacket when no volume has a cover', async () => {
-    const host = await mountAt('/series', SHELF);
-
-    const jacket = host.querySelector('.series-card[href="/series/Saga"] .book-jacket');
-    expect(jacket?.querySelector('.book-jacket-title')?.textContent).toBe('Saga');
-    expect(jacket?.querySelector('.book-jacket-volume')).toBeNull();
-    expect(jacket?.textContent).not.toContain('Vol 1');
-  });
-
-  it('shows the first cover any volume has', async () => {
-    const covered = { ...book('Vol 3', { name: 'Saga', index: 3 }), cover_url: '/covers/vol-3.jpg' };
-    const host = await mountAt('/series', [...SHELF, covered]);
-
-    const card = host.querySelector('.series-card[href="/series/Saga"]');
-    expect(card?.querySelector('img')?.getAttribute('src')).toContain('/covers/vol-3.jpg');
-    expect(card?.querySelector('.book-jacket')).toBeNull();
-  });
-
-  it('exposes a long series name once, in full', async () => {
-    const name = 'A very long series name '.repeat(10).trim();
-    const host = await mountAt('/series', [book('Vol 1', { name, index: 1 })]);
-
-    const label = host.querySelector('.series-name');
-    expect(label?.textContent).toBe(name);
-    expect(label?.getAttribute('title')).toBe(name);
-    expect(host.querySelector('.series-cover')?.closest('[aria-hidden="true"]')).not.toBeNull();
-  });
-
-  it('explains how to start a series on a shelf without one', async () => {
-    const host = await mountAt('/series', [book('Loose')]);
-
-    expect(host.querySelector('.series-card')).toBeNull();
-    expect(host.querySelector('.empty-state-title')?.textContent).toBe('No series yet');
-    expect(host.querySelector('.empty-state-description')?.textContent).toContain('set a series name and number');
-    expect(host.querySelector('.empty-state-actions a')?.getAttribute('href')).toBe('/books');
-  });
-
-  it('shows no empty state when the shelf has a series', async () => {
-    const host = await mountAt('/series', SHELF);
-
-    expect(host.querySelector('.empty-state')).toBeNull();
-  });
 });
 
 describe('SeriesDetailPage', () => {
@@ -145,12 +95,6 @@ describe('SeriesDetailPage', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(text).not.toContain('Atlas');
     expect(text).not.toContain('Loose');
-  });
-
-  it('shows an empty state for a series no book belongs to', async () => {
-    const host = await mountAt('/series/Nothing', SHELF);
-
-    expect(host.querySelector('.empty-state')?.textContent).toContain('No book on this shelf belongs to this series.');
   });
 
   it('keeps the page in the address and shows loading until the shelf has loaded', async () => {

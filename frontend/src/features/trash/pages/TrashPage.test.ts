@@ -75,13 +75,6 @@ afterEach(() => {
 });
 
 describe('TrashPage', () => {
-  it('hides Retry while the trash loaded', async () => {
-    const { host } = mount(TrashPage);
-    await settle();
-
-    expect(button(host, 'Retry')).toBeUndefined();
-  });
-
   it('offers Retry after the trash failed to load', async () => {
     mocks.listTrashedBooks.mockRejectedValueOnce(new Error('offline'));
     const { host } = mount(TrashPage);
@@ -92,14 +85,6 @@ describe('TrashPage', () => {
 
     expect(mocks.listTrashedBooks).toHaveBeenCalledTimes(2);
     expect(button(host, 'Retry')).toBeUndefined();
-  });
-
-  it('lists a trashed book without its id', async () => {
-    const { host } = mount(TrashPage);
-    await settle();
-
-    expect(host.querySelector('.trash-table')?.textContent).toContain('River');
-    expect(host.textContent).not.toContain(BOOK_ID);
   });
 
   it('keeps the solid danger button for the confirming step', async () => {

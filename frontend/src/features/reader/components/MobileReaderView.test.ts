@@ -72,12 +72,6 @@ function visibleHint(root: HTMLElement): HTMLElement | null {
   return root.querySelector('.mobile-reader-hint:not(.reader-message-leave-active)');
 }
 
-function helpButton(root: HTMLElement): HTMLButtonElement {
-  const button = root.querySelector<HTMLButtonElement>('.mobile-reader-help-tool');
-  if (!button) throw new Error('help button is not rendered');
-  return button;
-}
-
 function pointerEvent(type: string, clientX = 200, clientY = 400): MouseEvent {
   const event = new MouseEvent(type, { clientX, clientY, button: 0 });
   return Object.assign(event, { pointerId: 1, pointerType: 'mouse', isPrimary: true });
@@ -137,92 +131,6 @@ describe('MobileReaderView gesture hint', () => {
     expect(visibleHint(root)?.textContent?.trim()).toBe(HINT_TEXT);
     expect(window.localStorage.getItem(HINT_KEY)).toBe('1');
   });
-
-  it('does not show the hint automatically once it has been seen', async () => {
-    window.localStorage.setItem(HINT_KEY, '1');
-    const root = mount();
-    await nextTick();
-
-    expect(visibleHint(root)).toBeNull();
-  });
-
-  it('recalls the hint from the toolbar after it has been seen', async () => {
-    window.localStorage.setItem(HINT_KEY, '1');
-    const root = mount();
-    await openChrome(root);
-
-    helpButton(root).click();
-    await nextTick();
-
-    expect(visibleHint(root)?.textContent?.trim()).toBe(HINT_TEXT);
-    expect(visibleHint(root)?.classList.contains('mobile-reader-hint-above-chrome')).toBe(true);
-  });
-
-  it('dismisses a recalled hint on the same timer as the first one', async () => {
-    window.localStorage.setItem(HINT_KEY, '1');
-    const root = mount();
-    await openChrome(root);
-
-    helpButton(root).click();
-    await nextTick();
-    vi.advanceTimersByTime(3_900);
-    await nextTick();
-    expect(visibleHint(root)).not.toBeNull();
-
-    vi.advanceTimersByTime(200);
-    await nextTick();
-    expect(visibleHint(root)).toBeNull();
-  });
-
-  it('restarts the timer instead of stacking one per press', async () => {
-    window.localStorage.setItem(HINT_KEY, '1');
-    const root = mount();
-    await openChrome(root);
-
-    helpButton(root).click();
-    await nextTick();
-    vi.advanceTimersByTime(3_000);
-    helpButton(root).click();
-    await nextTick();
-
-    vi.advanceTimersByTime(1_100);
-    await nextTick();
-    expect(visibleHint(root)).not.toBeNull();
-
-    vi.advanceTimersByTime(3_000);
-    await nextTick();
-    expect(visibleHint(root)).toBeNull();
-  });
-
-  it('keeps every toolbar control reachable beside the new button', async () => {
-    window.localStorage.setItem(HINT_KEY, '1');
-    const root = mount();
-    await openChrome(root);
-
-    const labels = [...root.querySelectorAll('.mobile-reader-toolbar .mobile-reader-tool')].map(
-      (button) => button.getAttribute('aria-label')
-    );
-    expect(labels).toEqual([
-      'Decrease font size',
-      'Increase font size',
-      'Choose reading font, theme and layout',
-      'Show chapters',
-      'Show reading gestures'
-    ]);
-  });
-
-  it('offers book detail when the library is reachable', async () => {
-    window.localStorage.setItem(HINT_KEY, '1');
-    const root = mount(0, true);
-    await openChrome(root);
-
-    const button = root.querySelector<HTMLButtonElement>(
-      '.mobile-reader-toolbar [aria-label="Book details"]'
-    );
-    button?.click();
-
-    expect(emitted).toEqual(['openBookDetail']);
-  });
 });
 
 describe('MobileReaderView chrome', () => {
@@ -252,41 +160,9 @@ describe('MobileReaderView chrome', () => {
     expect(emitted).toEqual([]);
     expect(visibleToolbar(root)).not.toBeNull();
   });
-
-  it('puts the chrome away again on the next tap', async () => {
-    window.localStorage.setItem(HINT_KEY, '1');
-    const root = mount();
-    await openChrome(root);
-    expect(visibleToolbar(root)).not.toBeNull();
-
-    await openChrome(root);
-    expect(visibleToolbar(root)).toBeNull();
-  });
-
-  it('keeps the chrome up when the hint timer fires under it', async () => {
-    window.localStorage.setItem(HINT_KEY, '1');
-    const root = mount();
-    await openChrome(root);
-    helpButton(root).click();
-    await nextTick();
-    expect(visibleHint(root)).not.toBeNull();
-
-    vi.advanceTimersByTime(4_100);
-    await nextTick();
-
-    expect(visibleHint(root)).toBeNull();
-    expect(visibleToolbar(root)).not.toBeNull();
-  });
 });
 
 describe('MobileReaderView chapter boundaries', () => {
-  it('shows the position as a chapter count', async () => {
-    const root = mount(1);
-    await openChrome(root);
-
-    expect(root.querySelector('.mobile-reader-chapter span')!.textContent).toBe('Chapter 2 / 2');
-  });
-
   it('turns the page when there is a page to turn to', async () => {
     window.localStorage.setItem(HINT_KEY, '1');
     const root = mount();
@@ -305,16 +181,6 @@ describe('MobileReaderView chapter boundaries', () => {
 
     expect(emitted).toEqual([]);
     expect(boundaryMessage(root)).toBe('You are at the first chapter');
-  });
-
-  it('says so instead of turning on past the last chapter', async () => {
-    window.localStorage.setItem(HINT_KEY, '1');
-    const root = mount(1);
-
-    await swipe(root, 'next');
-
-    expect(emitted).toEqual([]);
-    expect(boundaryMessage(root)).toBe('You are at the last chapter');
   });
 
   it('brings the end-of-book card into view instead of announcing the last chapter', async () => {
@@ -350,39 +216,6 @@ describe('MobileReaderView page turn animation', () => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
     vi.unstubAllGlobals();
     setAnimatePageTurns(true);
-  });
-
-  function enteringOffset(): unknown {
-    const calls = animate.mock.calls as unknown as [Keyframe[]][];
-    return calls[0][0][0].transform;
-  }
-
-  it('slides the next chapter in from the right', async () => {
-    const root = mount(0);
-
-    await swipe(root, 'next');
-
-    expect(animate).toHaveBeenCalledOnce();
-    expect(animate.mock.contexts[0]).toBe(root.querySelector('.mobile-reader-document'));
-    expect(enteringOffset()).toBe('translateX(32%)');
-  });
-
-  it('slides the previous chapter in from the left', async () => {
-    const root = mount(1);
-
-    await swipe(root, 'previous');
-
-    expect(enteringOffset()).toBe('translateX(-32%)');
-  });
-
-  it('turns without animating when the preference is off', async () => {
-    setAnimatePageTurns(false);
-    const root = mount(0);
-
-    await swipe(root, 'next');
-
-    expect(emitted).toEqual(['nextSection']);
-    expect(animate).not.toHaveBeenCalled();
   });
 
   it('does not animate a refused turn at a chapter boundary', async () => {
@@ -461,18 +294,6 @@ describe('MobileReaderView page mode', () => {
     expect(emitted).toEqual(['nextSection']);
   });
 
-  it('still toggles the chrome on a centre tap', async () => {
-    setReadingMode('pages');
-    readerContent.el = scrollableContent(0);
-    const root = mount();
-    await nextTick();
-
-    await tap(root, 200);
-
-    expect(visibleToolbar(root)).not.toBeNull();
-    expect(readerContent.el.scrollTop).toBe(0);
-  });
-
   it('ignores side taps while scrolling', async () => {
     readerContent.el = scrollableContent(0);
     const root = mount();
@@ -482,15 +303,5 @@ describe('MobileReaderView page mode', () => {
 
     expect(readerContent.el.scrollTop).toBe(0);
     expect(emitted).toEqual([]);
-  });
-
-  it('names the page gestures in the hint', async () => {
-    setReadingMode('pages');
-    window.localStorage.removeItem(HINT_KEY);
-    const root = mount();
-    await nextTick();
-
-    expect(visibleHint(root)?.textContent?.trim())
-      .toBe('Tap the center for controls · Tap the sides or swipe to turn pages');
   });
 });

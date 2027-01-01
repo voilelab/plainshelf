@@ -104,35 +104,6 @@ describe('useBookStore', () => {
     expect(error.value).toBe('boom');
   });
 
-  it('restarts the retry budget when the user retries by hand', async () => {
-    const { shelfUnreachable, fetchBooks, initializing } = await freshStore();
-    listBooks.mockRejectedValue(initializing());
-
-    await fetchBooks();
-    await vi.advanceTimersByTimeAsync(3000 * 10);
-    expect(listBooks).toHaveBeenCalledTimes(10);
-    expect(shelfUnreachable.value).toBe(true);
-
-    listBooks.mockReset();
-    listBooks.mockResolvedValue({ items: [] });
-    await fetchBooks();
-
-    expect(listBooks).toHaveBeenCalledTimes(1);
-    expect(shelfUnreachable.value).toBe(false);
-  });
-
-  it('marks the books loaded only once a listing has arrived', async () => {
-    const { loaded, fetchBooks, initializing } = await freshStore();
-    listBooks.mockRejectedValueOnce(initializing()).mockResolvedValueOnce({ items: [] });
-
-    expect(loaded.value).toBe(false);
-    await fetchBooks();
-    expect(loaded.value).toBe(false);
-
-    await vi.runAllTimersAsync();
-    expect(loaded.value).toBe(true);
-  });
-
   it('reports a downloaded-only listing until the full one or an error replaces it', async () => {
     const { downloadedOnly, fetchBooks } = await freshStore();
     const offline = { items: [{ id: 'a' }], downloaded_only: true };

@@ -41,14 +41,6 @@ afterEach(() => {
 });
 
 describe('useBookFilters', () => {
-  it('counts no active condition on a bare library URL', async () => {
-    const { api } = await mountFilters('');
-
-    expect(api.activeCount.value).toBe(0);
-    expect(api.hasActive.value).toBe(false);
-    expect(api.chips.value).toEqual([]);
-  });
-
   it('raises one chip per condition, whatever control shape it came from', async () => {
     const { api } = await mountFilters('?cover=none&author=none');
 

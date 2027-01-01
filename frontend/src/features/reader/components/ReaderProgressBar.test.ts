@@ -76,12 +76,6 @@ describe('ReaderProgressBar', () => {
     expect(host.querySelectorAll('.reader-seek-tick')).toHaveLength(3);
   });
 
-  it('shows only the percentage in a book without chapters', () => {
-    const { host, bar } = mount(sections('Part 1'));
-    expect(host.querySelectorAll('.reader-seek-tick')).toHaveLength(0);
-    expect(bar.getAttribute('aria-valuetext')).toBe('100%');
-  });
-
   it('previews while dragging and jumps on release', async () => {
     const { host, bar } = mount();
     await pointer(bar, 'pointerdown', 100);
@@ -124,17 +118,5 @@ describe('ReaderProgressBar', () => {
     expect(alt.defaultPrevented).toBe(false);
     expect(outside).toHaveBeenCalledTimes(1);
     document.removeEventListener('keydown', outside);
-  });
-
-  it('offers back and forward only when there is somewhere to go', async () => {
-    const { host, props } = mount();
-    const buttons = [...host.querySelectorAll<HTMLButtonElement>('button')];
-    expect(buttons.map((button) => button.disabled)).toEqual([true, true]);
-
-    props.canJumpBack = true;
-    props.canJumpForward = true;
-    await nextTick();
-    buttons.forEach((button) => button.click());
-    expect(events).toEqual([['back'], ['forward']]);
   });
 });

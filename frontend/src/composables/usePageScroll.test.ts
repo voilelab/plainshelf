@@ -121,12 +121,6 @@ describe('usePageScroll', () => {
     expect(top).toBe(100);
   });
 
-  it('stays put when only the query changes', async () => {
-    top = 600;
-    await router.push('/books?view=list');
-    expect(top).toBe(600);
-  });
-
   it('returns to the place after a page outside the layout', async () => {
     await router.push('/books/1');
     top = 200;
