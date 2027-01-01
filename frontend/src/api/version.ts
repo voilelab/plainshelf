@@ -1,11 +1,11 @@
-import { fetchJson, isMockApiMode } from './client';
+import { fetchJson, USE_MOCK_API } from './client';
 
 interface VersionResponse {
   version?: unknown;
 }
 
 export async function getServerVersion(): Promise<string> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return 'dev';
   }
 

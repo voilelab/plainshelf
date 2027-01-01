@@ -5,7 +5,7 @@ import {
   fetchFile,
   fetchJson,
   fetchText,
-  isMockApiMode,
+  USE_MOCK_API,
   isReadableWithoutToken
 } from './client';
 import { isPageDirection, isSourceFormat } from '@/types/source';
@@ -113,7 +113,7 @@ function ensureMockSource(bookId: string): SourceStoreItem[] {
 }
 
 export async function listSource(bookId: string): Promise<SourceMeta[]> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     return ensureMockSource(bookId).map((item) => ({ ...item.meta }));
   }
 
@@ -126,7 +126,7 @@ export async function listSource(bookId: string): Promise<SourceMeta[]> {
 }
 
 export async function getSource(bookId: string, sourceId: string): Promise<SourceMeta> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     const item = ensureMockSource(bookId).find((source) => source.meta.id === sourceId);
     if (!item) {
       throw new Error('Source not found');
@@ -141,7 +141,7 @@ export async function getSource(bookId: string, sourceId: string): Promise<Sourc
 }
 
 export async function getSourceContent(bookId: string, sourceId: string): Promise<string> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     const item = ensureMockSource(bookId).find((source) => source.meta.id === sourceId);
     if (!item) {
       throw new Error('Source not found');
@@ -159,7 +159,7 @@ function sourceDownloadPath(bookId: string, sourceId: string): string {
 }
 
 export async function downloadSource(bookId: string, sourceId: string): Promise<DownloadedFile> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     const content = await getSourceContent(bookId, sourceId);
     return { blob: new Blob([content], { type: 'text/plain;charset=utf-8' }), name: `${bookId}.txt` };
   }
@@ -169,7 +169,7 @@ export async function downloadSource(bookId: string, sourceId: string): Promise<
 }
 
 async function directLink(path: string): Promise<string | null> {
-  if (isMockApiMode()) return null;
+  if (USE_MOCK_API) return null;
   return (await isReadableWithoutToken(path)) ? buildApiUrl(path) : null;
 }
 
@@ -182,7 +182,7 @@ function bookPackagePath(bookId: string): string {
 }
 
 export async function downloadBookPackage(bookId: string): Promise<DownloadedFile> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     throw new Error('Book packages are not served in mock API mode');
   }
 
@@ -201,7 +201,7 @@ function sourceAssetPath(bookId: string, sourceId: string, name: string): string
 }
 
 export async function getSourceAsset(bookId: string, sourceId: string, name: string): Promise<Blob> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     throw new Error('Source assets are not served in mock API mode');
   }
 
@@ -209,7 +209,7 @@ export async function getSourceAsset(bookId: string, sourceId: string, name: str
 }
 
 export async function putSourceAsset(bookId: string, sourceId: string, name: string, image: Blob): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     throw new Error('Source assets are not served in mock API mode');
   }
 
@@ -223,7 +223,7 @@ export async function putSourceAsset(bookId: string, sourceId: string, name: str
 }
 
 export async function deleteSourceAsset(bookId: string, sourceId: string, name: string): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     throw new Error('Source assets are not served in mock API mode');
   }
 
@@ -236,7 +236,7 @@ export async function fetchExternalImage(
   url: string,
   signal?: AbortSignal
 ): Promise<Blob> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     throw new Error('External images are not fetched in mock API mode');
   }
 
@@ -258,7 +258,7 @@ export async function getSourceAssetsBundle(
   sourceId: string,
   names: string[]
 ): Promise<Blob> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     throw new Error('Source assets are not served in mock API mode');
   }
 
@@ -270,7 +270,7 @@ export async function getSourceAssetsBundle(
 }
 
 export async function createSource(bookId: string, options?: CreateSourceOptions): Promise<SourceMeta> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     const sources = ensureMockSource(bookId);
     const now = new Date();
     const id = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}-${String(now.getMilliseconds()).padStart(3, '0')}-${Math.random().toString(36).slice(2, 7)}`;
@@ -308,7 +308,7 @@ export async function deriveSource(
   sourceId: string,
   options: DeriveSourceOptions = {}
 ): Promise<SourceMeta> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     throw new Error('Converting an original is not available in mock API mode');
   }
 
@@ -328,7 +328,7 @@ export async function deriveSource(
 }
 
 export async function deleteSource(bookId: string, sourceId: string): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     const sources = ensureMockSource(bookId);
     const index = sources.findIndex((source) => source.meta.id === sourceId);
     if (index === -1) {
@@ -345,7 +345,7 @@ export async function deleteSource(bookId: string, sourceId: string): Promise<vo
 }
 
 export async function deleteSourceComment(bookId: string, sourceId: string): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     const item = ensureMockSource(bookId).find((source) => source.meta.id === sourceId);
     if (!item) {
       throw new Error('Source not found');
@@ -361,7 +361,7 @@ export async function deleteSourceComment(bookId: string, sourceId: string): Pro
 }
 
 export async function setCurrentSource(bookId: string, sourceId: string): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     const sources = ensureMockSource(bookId);
     const found = sources.some((source) => source.meta.id === sourceId);
     if (!found) {
@@ -377,7 +377,7 @@ export async function setCurrentSource(bookId: string, sourceId: string): Promis
 }
 
 export async function refreshSourceMeta(bookId: string, sourceId: string): Promise<SourceMeta> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     const item = ensureMockSource(bookId).find((source) => source.meta.id === sourceId);
     if (!item) {
       throw new Error('Source not found');
@@ -397,7 +397,7 @@ export async function refreshSourceMeta(bookId: string, sourceId: string): Promi
 }
 
 export async function updateSourceContent(bookId: string, sourceId: string, content: string): Promise<void> {
-  if (isMockApiMode()) {
+  if (USE_MOCK_API) {
     const sources = ensureMockSource(bookId);
     const item = sources.find((source) => source.meta.id === sourceId);
     if (!item) {

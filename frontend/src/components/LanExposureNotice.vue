@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { isInsecurePublicAccess, isMockApiMode } from '@/api/client';
+import { isInsecurePublicAccess, USE_MOCK_API } from '@/api/client';
 import { getServerAccess } from '@/api/serverAccess';
 import { preferenceRef } from '@/composables/preferenceRef';
 import { useI18n } from '@/i18n';
@@ -39,7 +39,7 @@ function dismiss(): void {
 }
 
 onMounted(async () => {
-  const serverWebBuild = !getPlatformCapabilities().shelves && !isMobileRuntime() && !isMockApiMode();
+  const serverWebBuild = !getPlatformCapabilities().shelves && !isMobileRuntime() && !USE_MOCK_API;
   if (!serverWebBuild || isInsecurePublicAccess()) return;
   const access = await getServerAccess().catch(() => null);
   if (access && !access.loopback_only) exposedAddr.value = access.listen_addr;
