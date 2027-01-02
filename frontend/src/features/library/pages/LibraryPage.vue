@@ -112,6 +112,7 @@
       @delete="onRequestDeleteBook"
       @update:page="onPageChange"
       @update:page-size="onPageSizeChange"
+      @view-mode-change="viewMode = $event"
     >
       <template #title-meta>
         <template v-if="isRootFolderSelected">
@@ -238,6 +239,31 @@
         </div>
       </template>
 
+      <template v-if="spineTiers.length > 0" #spine-overview>
+        <SpineTiers
+          :tiers="spineTiers"
+          :all-collapsed="allTiersCollapsed"
+          :can-open-book-folder="canOpenBookFolder"
+          :read-only="readOnly"
+          :selectable="selectionEnabled"
+          :mobile-selection="isMobileEnv"
+          :selected-ids="selection.selectedIds.value"
+          @toggle="toggleTier"
+          @toggle-all="toggleAllTiers"
+          @open-folder="onSelectFolder"
+          @activate="onBookActivate"
+          @toggle-selection="onToggleSelection"
+          @long-press="onLongPress"
+          @batch-move="openBatchMove"
+          @batch-delete="openBatchTrash"
+          @edit="openMetadataEditor"
+          @read="goRead"
+          @open-book-folder="onOpenBookFolder"
+          @download="onDownloadBook"
+          @delete="onRequestDeleteBook"
+        />
+      </template>
+
       <template #filters>
         <ActiveFilterChips />
       </template>
@@ -304,6 +330,7 @@ import MoveBooksModal from '@/features/library/components/MoveBooksModal.vue';
 import SetSeriesModal from '@/features/library/components/SetSeriesModal.vue';
 import { summarizeSeries } from '@/utils/series';
 import OfflineNotice from '@/features/library/components/OfflineNotice.vue';
+import SpineTiers from '@/features/library/components/SpineTiers.vue';
 import FilterPanel from '@/features/library/components/FilterPanel.vue';
 import ActiveFilterChips from '@/features/library/components/ActiveFilterChips.vue';
 import { useBookFilters } from '@/features/library/composables/useBookFilters';
@@ -324,6 +351,7 @@ import { useContentStatsRefresh } from '@/features/library/composables/useConten
 import { useLibraryImport } from '@/features/library/composables/useLibraryImport';
 import { useLibraryNavigation } from '@/features/library/composables/useLibraryNavigation';
 import { useLibrarySelection } from '@/features/library/composables/useLibrarySelection';
+import { useSpineTiers } from '@/features/library/composables/useSpineTiers';
 import { useMetadataEditorModal } from '@/composables/useMetadataEditorModal';
 import {
   BOOK_FILTERS,
@@ -339,6 +367,7 @@ import {
 } from '@/composables/bookFilters/apply';
 import { filterValueLabel } from '@/features/library/utils/filterLabels';
 import { isCharCountRangeActive } from '@/utils/charCountFilter';
+import { getStoredBooksViewMode } from '@/utils/booksViewMode';
 import { useI18n } from '@/i18n';
 import { isMobileRuntime } from '@/platform/runtime';
 import { getPlatformCapabilities } from '@/providers/platformCapabilities';
@@ -516,6 +545,7 @@ const {
   selectedFolderTitle,
   selectedFolderSegments,
   onSelectAllBooks,
+  onSelectFolder,
   onSelectBreadcrumb,
   onPageChange,
   onPageSizeChange,
@@ -617,7 +647,23 @@ const charCountError = computed(() =>
 const total = computed(() => filteredBooks.value.length);
 const totalPages = computed(() => countPages(total.value, pageSize.value));
 
-const visibleBooks = computed(() => pageSlice(sortedBooks.value, page.value, pageSize.value));
+const viewMode = ref(getStoredBooksViewMode());
+const {
+  tiers: spineTiers,
+  shownBooks: tierBooks,
+  allCollapsed: allTiersCollapsed,
+  toggleTier,
+  toggleAllTiers
+} = useSpineTiers({
+  active: computed(() => viewMode.value === 'spine' && !selectedFolder.value),
+  books: sortedBooks,
+  folderMetadata,
+  shelfId: selectedShelfID
+});
+
+const visibleBooks = computed(() =>
+  spineTiers.value.length > 0 ? tierBooks.value : pageSlice(sortedBooks.value, page.value, pageSize.value)
+);
 
 const blamedFilter = computed(() => {
   if (collectionLoading.value || books.value.length === 0 || filteredBooks.value.length > 0) {

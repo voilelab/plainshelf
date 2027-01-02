@@ -132,6 +132,7 @@ export function useLibraryNavigation(query: LibraryRouteQuery, setPageSize: (siz
     selectedFolderTitle,
     selectedFolderSegments,
     onSelectAllBooks,
+    onSelectFolder,
     onSelectBreadcrumb,
     onPageChange,
     onPageSizeChange,

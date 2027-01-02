@@ -27,6 +27,13 @@ means a longer text. Comics, PDFs and other books without a character count shar
 default thickness. A spine has the same color as the cover PlainShelf draws for a book
 without one. Its height means nothing. Point at a spine to see the full title.
 
+Under **All books**, the spines are sorted into one row per folder that holds books, in
+the order of the sidebar, with **No folder** first. Select a row's title to collapse it,
+or **Collapse all** for every row; this is remembered on the device for each shelf. A row
+shows its first books and scrolls sideways. **See all** opens the folder's own page, with
+the current search and filters. A folder's row, like its page, leaves out the books in its
+subfolders, which have rows of their own.
+
 ## The book page
 
 Select a book to open its page. It shows the book's details, your progress, and

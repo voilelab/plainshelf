@@ -893,6 +893,16 @@ const en = {
   },
   library: {
     allBooks: 'All books',
+    spineTiers: {
+      collapseAll: 'Collapse all',
+      expandAll: 'Expand all',
+      seeAll: 'See all',
+      openFolder: 'See all books in {folder}',
+      more: {
+        one: '{count} more book',
+        other: '{count} more books'
+      }
+    },
     searchPlaceholder: 'Search books...',
     clearSearch: 'Clear search',
     sort: 'Sort',
