@@ -1,10 +1,10 @@
 import { getPreference, setPreference } from '@/storage/preferences';
 
-export type BooksViewMode = 'list' | 'card' | 'title';
+export type BooksViewMode = 'list' | 'card' | 'title' | 'spine';
 
 const BOOKS_VIEW_MODE_STORAGE_KEY = 'plainshelf.books.viewMode';
 
-const BOOKS_VIEW_MODES: BooksViewMode[] = ['list', 'card', 'title'];
+const BOOKS_VIEW_MODES: BooksViewMode[] = ['list', 'card', 'title', 'spine'];
 
 export const DEFAULT_BOOKS_VIEW_MODE: BooksViewMode = 'card';
 

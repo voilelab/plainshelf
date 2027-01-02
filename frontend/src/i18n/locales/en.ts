@@ -1276,7 +1276,8 @@ const en = {
     viewMode: {
       list: 'List',
       card: 'Card',
-      title: 'Title'
+      title: 'Title',
+      spine: 'Spine'
     },
     nsfwBadge: {
       label: 'NSFW',

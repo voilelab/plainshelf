@@ -120,6 +120,26 @@
       />
 
       <BookTitleView
+        v-else-if="viewMode === 'title'"
+        :books="books"
+        :can-open-book-folder="canOpenBookFolder"
+        :read-only="readOnly"
+        :selectable="selectionEnabled"
+        :mobile-selection="mobileSelection"
+        :selected-ids="selectedIds"
+        @activate="emit('activate', $event)"
+        @toggle-selection="emit('toggle-selection', $event)"
+        @long-press="emit('long-press', $event)"
+        @batch-move="emit('batch-move')"
+        @batch-delete="emit('batch-delete')"
+        @edit="emit('edit', $event)"
+        @read="emit('read', $event)"
+        @open-book-folder="emit('open-book-folder', $event)"
+        @download="emit('download', $event)"
+        @delete="emit('delete', $event)"
+      />
+
+      <BookSpineView
         v-else
         :books="books"
         :can-open-book-folder="canOpenBookFolder"
@@ -176,6 +196,7 @@ import {
 } from 'reka-ui';
 import BookCardView from './BookCardView.vue';
 import BookListView from './BookListView.vue';
+import BookSpineView from './BookSpineView.vue';
 import BookTitleView from './BookTitleView.vue';
 import EmptyState from './EmptyState.vue';
 import Icon from './Icon.vue';
@@ -257,13 +278,15 @@ const { t } = useI18n();
 const viewModeOptions = computed<Array<{ value: BooksViewMode; label: string }>>(() => [
   { value: 'list', label: t('bookCollection.viewMode.list') },
   { value: 'card', label: t('bookCollection.viewMode.card') },
-  { value: 'title', label: t('bookCollection.viewMode.title') }
+  { value: 'title', label: t('bookCollection.viewMode.title') },
+  { value: 'spine', label: t('bookCollection.viewMode.spine') }
 ]);
 
 const VIEW_MODE_ICONS: Record<BooksViewMode, IconName> = {
   list: 'view-list',
   card: 'view-card',
-  title: 'view-title'
+  title: 'view-title',
+  spine: 'view-spine'
 };
 
 const viewMode = ref<BooksViewMode>(DEFAULT_BOOKS_VIEW_MODE);

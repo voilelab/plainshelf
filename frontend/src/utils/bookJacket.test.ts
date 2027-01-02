@@ -20,6 +20,7 @@ describe('splitTitleVolume', () => {
     ['轉生成為圖書館員 第12卷', '轉生成為圖書館員', '第12卷'],
     ['轉生成為圖書館員 第 1.5 集', '轉生成為圖書館員', '第 1.5 集'],
     ['本好きの下剋上 第三部', '本好きの下剋上', '第三部'],
+    ['銀河英雄傳說 卷10', '銀河英雄傳說', '卷10'],
     ['射鵰英雄傳（下）', '射鵰英雄傳', '（下）'],
     ['Saga Vol. 3', 'Saga', 'Vol. 3'],
     ['Saga 2.5', 'Saga', '2.5']
@@ -27,7 +28,7 @@ describe('splitTitleVolume', () => {
     expect(splitTitleVolume(title)).toEqual({ name, volume });
   });
 
-  it.each(['1984', '第一部', 'Blade Runner 2049', '銀河鐵道之夜', '三體'])('keeps %s whole', (title) => {
+  it.each(['1984', '第一部', 'Blade Runner 2049', '銀河鐵道之夜', '三體', '模擬試卷2026'])('keeps %s whole', (title) => {
     expect(splitTitleVolume(title)).toEqual({ name: title, volume: '' });
   });
 });
