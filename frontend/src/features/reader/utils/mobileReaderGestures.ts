@@ -12,7 +12,7 @@ interface ReaderGestureInput {
   durationMs: number;
 }
 
-interface ReaderTapPoint {
+export interface ReaderTapPoint {
   clientX: number;
   clientY: number;
 }
@@ -57,8 +57,18 @@ export function readerTapZone(point: ReaderTapPoint, bounds: ReaderBounds): Read
   return 'center';
 }
 
+export function browserZoomed(): boolean {
+  return (window.visualViewport?.scale ?? 1) > 1.01;
+}
+
+function isElement(target: EventTarget | null): target is Element {
+  if (target instanceof Element) return true;
+  const frame = (target as Node | null)?.ownerDocument?.defaultView;
+  return !!frame && target instanceof frame.Element;
+}
+
 export function isReaderInteractiveTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) {
+  if (!isElement(target)) {
     return false;
   }
 

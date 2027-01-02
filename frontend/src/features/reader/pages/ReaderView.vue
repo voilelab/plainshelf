@@ -227,7 +227,7 @@ import { useReaderBackButton } from '@/features/reader/composables/useReaderBack
 import { useReadingHeartbeat } from '@/features/reader/composables/useReadingHeartbeat';
 import { useSeriesContinuation } from '@/features/reader/composables/useSeriesContinuation';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
-import { isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
+import { screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
 import type { ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { parseSectionQuery } from '@/features/reader/utils/sectionDeepLink';
@@ -449,25 +449,6 @@ function isTextEntryFocused(): boolean {
     activeElement instanceof HTMLSelectElement ||
     activeElement?.getAttribute?.('contenteditable') === 'true'
   );
-}
-
-function screenPageKeyDirection(event: KeyboardEvent): ScreenPageDirection | null {
-  if (event.altKey || event.ctrlKey || event.metaKey) return null;
-  switch (event.key) {
-    case 'ArrowRight':
-    case 'ArrowDown':
-    case 'PageDown':
-      return 'next';
-    case 'ArrowLeft':
-    case 'ArrowUp':
-    case 'PageUp':
-      return 'previous';
-    case ' ':
-      if (isReaderInteractiveTarget(document.activeElement)) return null;
-      return event.shiftKey ? 'previous' : 'next';
-    default:
-      return null;
-  }
 }
 
 function isJumpHistoryKey(event: KeyboardEvent): boolean {

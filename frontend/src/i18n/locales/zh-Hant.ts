@@ -1441,6 +1441,7 @@ const zhHant = {
       downloadOriginal: '下載原檔'
     },
     epubOriginal: {
+      navigation: '翻頁',
       contents: '目錄',
       download: '下載原檔',
       notice: '顯示效果可能與原書不同。',

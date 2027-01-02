@@ -136,7 +136,7 @@ import { useGestureHint } from '@/features/reader/composables/useGestureHint';
 import { COMIC_ZOOM_MAX, COMIC_ZOOM_MIN } from '@/features/reader/utils/comicPageSize';
 import { playPageTurn } from '@/features/reader/utils/pageTurn';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
-import { classifyReaderGesture, isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
+import { browserZoomed, classifyReaderGesture, isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
 import { useI18n } from '@/i18n';
 
 const GESTURE_HINT_STORAGE_KEY = 'reader-comic-gesture-hint-seen';
@@ -265,9 +265,6 @@ onBeforeUnmount(() => {
   clearTimeout(coverStatusTimer);
   resizeObserver?.disconnect();
 });
-function browserZoomed(): boolean {
-  return (window.visualViewport?.scale ?? 1) > 1.01;
-}
 function pansHorizontally(): boolean {
   return !!viewport.value && viewport.value.scrollWidth > viewport.value.clientWidth + 1;
 }
