@@ -3,8 +3,13 @@ import { createIndexedDBStore, type IndexedDBStore } from '@/storage/indexedDBSt
 
 const FORMAT = 1;
 
+export interface EpubPlace {
+  section: number;
+  textBefore: number;
+}
+
 export interface StoredEpubLocations {
-  starts: string[];
+  starts: (EpubPlace & { cfi: string })[];
   end: string;
   tocOffsets: (number | null)[];
 }

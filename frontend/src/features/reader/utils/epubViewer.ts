@@ -1,6 +1,7 @@
 import { Book, type Contents, type NavItem, type Packaging, type Section } from '@likecoin/epub-ts';
 import type { PageDirection } from '@/types/source';
-import { computeEpubLocations, type EpubLocations } from './epubLocations';
+import { computeEpubLocations, textBeforeCfi, type EpubLocations } from './epubLocations';
+import type { EpubPlace } from '@/storage/epubLocations';
 import { cleanSectionHtml, deliversEventsToParent, disableUnhandledLinks, ensureHead } from './epubMarkup';
 import { listenToSectionInput, type EpubPageInput } from './epubPageInput';
 
@@ -13,6 +14,7 @@ export interface EpubPosition {
   cfi: string;
   href: string;
   atEnd: boolean;
+  place: EpubPlace;
 }
 
 interface EpubViewerEvents extends EpubPageInput {
@@ -105,7 +107,14 @@ export async function openEpubViewer(
     rendition.on('relocated', ({ start, atEnd }) => {
       shownIndex = start.index;
       failedIndex = null;
-      events.onRelocated({ cfi: start.cfi, href: decodePath(start.href), atEnd: atEnd === true });
+      const shown = [rendition.getContents()].flat().find(({ sectionIndex }) => sectionIndex === start.index);
+      const textBefore = shown ? textBeforeCfi(shown.document, start.cfi) : 0;
+      events.onRelocated({
+        cfi: start.cfi,
+        href: decodePath(start.href),
+        atEnd: atEnd === true,
+        place: { section: start.index, textBefore }
+      });
     });
     rendition.on('keydown', (event: KeyboardEvent) => events.onKeydown(event));
 

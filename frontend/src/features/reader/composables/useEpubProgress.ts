@@ -3,7 +3,7 @@ import { useReadingJumps } from '@/features/reader/composables/useReadingJumps';
 import {
   cfiAtOffset,
   locationSections,
-  offsetOfCfi,
+  offsetOfPlace,
   type EpubLocations
 } from '@/features/reader/utils/epubLocations';
 import type { EpubPosition, EpubViewer } from '@/features/reader/utils/epubViewer';
@@ -30,7 +30,7 @@ export function useEpubProgress() {
   const offset = computed(() => {
     if (!locations.value || !position.value) return 0;
     if (chosenOffset.value !== null) return chosenOffset.value;
-    return position.value.atEnd ? total.value : offsetOfCfi(locations.value, position.value.cfi);
+    return position.value.atEnd ? total.value : offsetOfPlace(locations.value, position.value.place);
   });
   const percent = computed(() => (located.value ? Math.round((offset.value / total.value) * 100) : null));
   const sections = computed(() =>

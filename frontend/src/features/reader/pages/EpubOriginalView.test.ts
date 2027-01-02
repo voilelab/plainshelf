@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   file: vi.fn(),
   save: vi.fn(),
   leave: vi.fn(),
-  locations: { starts: ['epubcfi(/6/2!/4/2/1:0)', 'epubcfi(/6/2!/4/4/1:0)', 'epubcfi(/6/4!/4/2/1:0)', 'epubcfi(/6/4!/4/4/1:0)'], end: 'epubcfi(/6/4!/4/4/1:9)', tocOffsets: [0] },
+  locations: { starts: [{ section: 0, textBefore: 0, cfi: 'epubcfi(/6/2!/4/2/1:0)' }, { section: 0, textBefore: 500, cfi: 'epubcfi(/6/2!/4/4/1:0)' }, { section: 1, textBefore: 0, cfi: 'epubcfi(/6/4!/4/2/1:0)' }, { section: 1, textBefore: 500, cfi: 'epubcfi(/6/4!/4/4/1:0)' }], end: 'epubcfi(/6/4!/4/4/1:9)', tocOffsets: [0] },
   stored: vi.fn(),
   store: vi.fn(),
   viewer: { toc: [{ title: 'One', target: 'ch1.xhtml' }], next: vi.fn(), previous: vi.fn(), goTo: vi.fn(), refit: vi.fn(), locate: vi.fn(), destroy: vi.fn() }
@@ -55,7 +55,7 @@ describe('EpubOriginalView', () => {
   it('reopens at the saved position and saves the next one', async () => {
     const { host } = await openPage();
     expect(mocks.open.mock.calls[0][2]).toBe('saved-cfi');
-    viewerEvents().onRelocated({ cfi: 'epubcfi(/6/4!/4/2/1:0)', href: 'ch1.xhtml', atEnd: false });
+    viewerEvents().onRelocated({ cfi: 'epubcfi(/6/4!/4/2/1:0)', href: 'ch1.xhtml', atEnd: false, place: { section: 1, textBefore: 0 } });
     expect(mocks.save).toHaveBeenCalledWith('book', 'epub', 'epubcfi(/6/4!/4/2/1:0)');
     expect(host.textContent).toContain('may look different');
   });
@@ -105,9 +105,10 @@ describe('EpubOriginalView', () => {
   });
 
   describe('progress', () => {
-    const [first, second, third, fourth] = mocks.locations.starts;
+    const [first, second, third, fourth] = mocks.locations.starts.map(({ cfi }) => cfi);
     const arrive = async (cfi: string, atEnd = false) => {
-      viewerEvents().onRelocated({ cfi, href: 'ch1.xhtml', atEnd });
+      const place = mocks.locations.starts.find((start) => start.cfi === cfi)!;
+      viewerEvents().onRelocated({ cfi, href: 'ch1.xhtml', atEnd, place });
       await flushPromises();
     };
     const bar = (host: HTMLElement) => host.querySelector<HTMLElement>('[role="slider"]');

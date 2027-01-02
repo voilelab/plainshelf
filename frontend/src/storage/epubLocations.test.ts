@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { epubFingerprint, getEpubLocations, saveEpubLocations } from './epubLocations';
 
 const bytes = (...values: number[]) => new Uint8Array(values).buffer;
-const locations = { starts: ['a', 'b'], end: 'c', tocOffsets: [0, null] };
+const locations = { starts: [{ section: 0, textBefore: 0, cfi: 'a' }], end: 'c', tocOffsets: [0, null] };
 
 describe('EPUB locations kept on the device', () => {
   it('returns them only for the source and the file they were worked out from', async () => {

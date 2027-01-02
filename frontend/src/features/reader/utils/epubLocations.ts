@@ -1,5 +1,5 @@
 import { EpubCFI, Section, type Book } from '@likecoin/epub-ts';
-import type { StoredEpubLocations } from '@/storage/epubLocations';
+import type { EpubPlace, StoredEpubLocations } from '@/storage/epubLocations';
 import type { ReaderSection } from '@/types/book';
 import { cleanSectionHtml, ensureHead } from './epubMarkup';
 
@@ -10,9 +10,11 @@ const BODY_PATH = '/4';
 
 export type EpubLocations = StoredEpubLocations;
 
-const compareCfi = (a: string, b: string): number => new EpubCFI().compare(a, b);
+type EpubStart = EpubLocations['starts'][number];
 
-function firstIndex(starts: readonly string[], matches: (cfi: string) => boolean): number {
+const comparePlace = (a: EpubPlace, b: EpubPlace): number => a.section - b.section || a.textBefore - b.textBefore;
+
+function firstIndex(starts: readonly EpubStart[], matches: (start: EpubStart) => boolean): number {
   let low = 0;
   let high = starts.length;
   while (low < high) {
@@ -23,12 +25,30 @@ function firstIndex(starts: readonly string[], matches: (cfi: string) => boolean
   return low;
 }
 
-export function offsetOfCfi({ starts }: EpubLocations, cfi: string): number {
-  return Math.max(0, firstIndex(starts, (start) => compareCfi(start, cfi) > 0) - 1);
+export function offsetOfPlace({ starts }: EpubLocations, place: EpubPlace): number {
+  return Math.max(0, firstIndex(starts, (start) => comparePlace(start, place) > 0) - 1);
+}
+
+// epub-ts 0.7.4 numbers text and elements separately, so the order of its CFIs is not the order of the text.
+export function textBeforeCfi(doc: Document, cfi: string): number {
+  const range = new EpubCFI(cfi).toRange(doc);
+  if (!range) return 0;
+  range.collapse(true);
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) =>
+    UNREAD_ELEMENTS.has((node as Element).localName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+  );
+  let length = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node === range.startContainer && node.nodeType === Node.TEXT_NODE) return length + range.startOffset;
+    if (range.comparePoint(node, 0) >= 0 && !node.contains(range.startContainer)) return length;
+    if (node.nodeType === Node.TEXT_NODE) length += (node as Text).length;
+  }
+  return length;
 }
 
 export function cfiAtOffset({ starts, end }: EpubLocations, offset: number): string {
-  return starts[offset] ?? end;
+  return starts[offset]?.cfi ?? end;
 }
 
 export function locationSections(
@@ -51,16 +71,17 @@ export function locationSections(
 }
 
 interface SectionPoints {
-  starts: string[];
+  starts: EpubStart[];
   end: string;
-  anchors: Map<string, string>;
+  anchors: Map<string, number>;
 }
 
 // epub-ts 0.7.4 counts an element's siblings again for every CFI it builds: a minute for 40,000 paragraphs in one file.
-function splitSection(doc: Document, cfiBase: string, step: number): SectionPoints {
+function splitSection(doc: Document, section: number, cfiBase: string, step: number): SectionPoints {
   const cfi = (path: string) => `epubcfi(${cfiBase}!${path})`;
-  const starts: string[] = [];
-  const anchors = new Map<string, string>();
+  const starts: EpubStart[] = [];
+  const anchors = new Map<string, number>();
+  let textBefore = 0;
   let end = '';
   let sinceStart = step;
 
@@ -72,7 +93,7 @@ function splitSection(doc: Document, cfiBase: string, step: number): SectionPoin
       const due = position + step - sinceStart;
       if (due >= length) break;
       position = due + text.slice(due).search(/\S/);
-      starts.push(cfi(`${path}:${position}`));
+      starts.push({ section, textBefore: textBefore + position, cfi: cfi(`${path}:${position}`) });
       sinceStart = 0;
     }
     sinceStart = Math.min(step, sinceStart + text.length - position);
@@ -80,18 +101,24 @@ function splitSection(doc: Document, cfiBase: string, step: number): SectionPoin
   }
 
   function visit(parent: Element, path: string): void {
-    if (parent.id && !anchors.has(parent.id)) anchors.set(parent.id, cfi(path));
+    if (parent.id && !anchors.has(parent.id)) anchors.set(parent.id, textBefore);
     if (UNREAD_ELEMENTS.has(parent.localName)) return;
     let elements = 0;
     let texts = 0;
     for (let node = parent.firstChild; node; node = node.nextSibling) {
       if (node.nodeType === Node.ELEMENT_NODE) visit(node as Element, `${path}/${(elements += 1) * 2}`);
-      else if (node.nodeType === Node.TEXT_NODE) addText((node as Text).data, `${path}/${(texts += 1) * 2 - 1}`);
+      else if (node.nodeType === Node.TEXT_NODE) {
+        addText((node as Text).data, `${path}/${(texts += 1) * 2 - 1}`);
+        textBefore += (node as Text).length;
+      }
     }
   }
 
   visit(doc.body, BODY_PATH);
-  if (starts.length === 0) return { starts: [cfi(BODY_PATH)], end: cfi(BODY_PATH), anchors };
+  if (starts.length === 0) {
+    return { starts: [{ section, textBefore: 0, cfi: cfi(BODY_PATH) }], end: cfi(BODY_PATH), anchors };
+  }
+  starts[0].textBefore = 0;
   return { starts, end, anchors };
 }
 
@@ -130,9 +157,9 @@ export async function computeEpubLocations(
   });
   if (sections.length === 0) throw new Error('The EPUB has no section in its reading order');
   const tocSections = tocTargets.map((target) => book.spine.get(target)?.index);
-  const tocCfis: (string | null)[] = tocTargets.map(() => null);
+  const tocPlaces: (EpubPlace | null)[] = tocTargets.map(() => null);
   let step = FIRST_STEP;
-  let starts: string[] = [];
+  let starts: EpubStart[] = [];
   let end = '';
 
   for (const section of sections) {
@@ -140,7 +167,7 @@ export async function computeEpubLocations(
     signal.throwIfAborted();
     const doc = await loadSectionDocument(book, section);
     signal.throwIfAborted();
-    const points = splitSection(doc, section.cfiBase!, step);
+    const points = splitSection(doc, section.index!, section.cfiBase!, step);
     starts = starts.concat(points.starts);
     end = points.end;
     while (starts.length > MAX_STARTS) {
@@ -149,12 +176,12 @@ export async function computeEpubLocations(
     }
     tocSections.forEach((index, entry) => {
       if (index !== section.index) return;
-      const sectionStart = `epubcfi(${section.cfiBase}!/0)`;
-      tocCfis[entry] = points.anchors.get(decodeFragment(tocTargets[entry])) ?? sectionStart;
+      const textBefore = points.anchors.get(decodeFragment(tocTargets[entry])) ?? 0;
+      tocPlaces[entry] = { section: section.index!, textBefore };
     });
   }
 
-  const offsetAtOrAfter = (cfi: string) =>
-    Math.min(starts.length - 1, firstIndex(starts, (start) => compareCfi(start, cfi) >= 0));
-  return { starts, end, tocOffsets: tocCfis.map((cfi) => (cfi === null ? null : offsetAtOrAfter(cfi))) };
+  const offsetAtOrAfter = (place: EpubPlace) =>
+    Math.min(starts.length - 1, firstIndex(starts, (start) => comparePlace(start, place) >= 0));
+  return { starts, end, tocOffsets: tocPlaces.map((place) => place && offsetAtOrAfter(place)) };
 }
