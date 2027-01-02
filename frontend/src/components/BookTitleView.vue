@@ -160,7 +160,7 @@ function compactMeta(book: Book): string {
 }
 
 .book-title-row-container:hover .book-title-row {
-  background: var(--surface);
+  background: var(--surface-subtle);
 }
 
 .book-title-row-container.is-selected:hover .book-title-row {

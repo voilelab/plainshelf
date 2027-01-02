@@ -680,6 +680,10 @@ a {
   background: var(--button-hover);
 }
 
+.button:active:not(:disabled) {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 12%, transparent);
+}
+
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
@@ -1041,6 +1045,19 @@ a {
   opacity: 0;
   position: absolute;
   width: 1px;
+}
+
+.book-selection-checkbox:has(input:focus-visible) {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .book-selection-checkbox::after {
+    content: '';
+    inset: -8px;
+    position: absolute;
+  }
 }
 
 .book-selection-checkbox span { color: transparent; font-size: 14px; font-weight: 800; }

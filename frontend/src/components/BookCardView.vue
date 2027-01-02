@@ -163,6 +163,13 @@ function primaryDateLabel(book: Book): string {
   transform: translateY(-2px);
 }
 
+.book-card-view.is-selected:hover {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent),
+    0 10px 26px rgb(var(--shadow-rgb) / 0.08);
+}
+
 .book-card-view.is-dragging {
   opacity: 0.35;
   transform: scale(0.92);

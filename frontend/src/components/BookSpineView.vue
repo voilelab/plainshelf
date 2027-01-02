@@ -231,6 +231,8 @@ watch(
   top: calc(100% - 196px - 46px);
 }
 
+.book-spine-slot > .book-selection-checkbox::after { inset-inline: -4px; }
+
 .book-spine-title {
   flex: 1 1 auto;
   font-family: var(--font-display);
