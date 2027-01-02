@@ -1521,6 +1521,8 @@ const en = {
       contents: 'Contents',
       download: 'Download original',
       notice: 'The book may look different here than in an EPUB program.',
+      locating: 'Working out positions in the book...',
+      locationUnavailable: 'Position in the book is not available.',
       loading: 'Loading the original EPUB...',
       unreadable: 'This EPUB is damaged or not supported here. You can still download the original.',
       sectionFailed: 'That part of the book could not be shown. Try another part, or download the original.'

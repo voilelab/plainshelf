@@ -1,3 +1,5 @@
+import { createIndexedDBStore } from './indexedDBStore';
+
 export const SHELF_BACKDROP_SWATCHES = ['sage', 'sky', 'lavender', 'rose', 'sand', 'slate'] as const;
 
 export type ShelfBackdropSwatch = (typeof SHELF_BACKDROP_SWATCHES)[number];
@@ -74,50 +76,12 @@ function createInMemoryShelfBackdropStorage(): ShelfBackdropStorage {
 const DB_NAME = 'plainshelf-shelf-backdrops';
 const STORE = 'backdrops';
 
-function requestResult<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function transactionDone(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
-  });
-}
-
 function createIndexedDBShelfBackdropStorage(factory: IDBFactory): ShelfBackdropStorage {
-  let opening: Promise<IDBDatabase> | null = null;
-
-  function open(): Promise<IDBDatabase> {
-    opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-      const request = factory.open(DB_NAME, 1);
-      request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    }).catch((err: unknown) => {
-      opening = null;
-      throw err;
-    });
-    return opening;
-  }
-
-  async function write(apply: (store: IDBObjectStore) => void): Promise<void> {
-    const tx = (await open()).transaction(STORE, 'readwrite');
-    apply(tx.objectStore(STORE));
-    await transactionDone(tx);
-  }
-
+  const store = createIndexedDBStore(factory, DB_NAME, STORE);
   return {
-    async get(shelfID) {
-      const tx = (await open()).transaction(STORE, 'readonly');
-      return parseShelfBackdrop(await requestResult(tx.objectStore(STORE).get(shelfID)));
-    },
-    set: (shelfID, backdrop) => write((store) => store.put(backdrop, shelfID)),
-    delete: (shelfID) => write((store) => store.delete(shelfID))
+    get: async (shelfID) => parseShelfBackdrop(await store.get(shelfID)),
+    set: store.set,
+    delete: store.delete
   };
 }
 

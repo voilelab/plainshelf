@@ -21,3 +21,8 @@ export function screenPageKeyDirection(event: KeyboardEvent, rtl = false): Scree
       return null;
   }
 }
+
+export function isJumpHistoryKey(event: KeyboardEvent): boolean {
+  return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+    (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
+}

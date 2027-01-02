@@ -1452,6 +1452,8 @@ const zhHant = {
       contents: '目錄',
       download: '下載原檔',
       notice: '顯示效果可能與原書不同。',
+      locating: '正在計算全書位置…',
+      locationUnavailable: '無法顯示全書位置。',
       loading: '正在載入 EPUB 原檔…',
       unreadable: '這個 EPUB 已損壞，或這裡不支援。仍然可以下載原檔。',
       sectionFailed: '書中的這個部分無法顯示。可以改看其他部分，或下載原檔。'

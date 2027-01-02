@@ -232,7 +232,7 @@ import { useReaderBackButton } from '@/features/reader/composables/useReaderBack
 import { useReadingHeartbeat } from '@/features/reader/composables/useReadingHeartbeat';
 import { useSeriesContinuation } from '@/features/reader/composables/useSeriesContinuation';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
-import { screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
+import { isJumpHistoryKey, screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
 import type { ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { lastOutlineEntryAt } from '@/features/reader/utils/pdfOutline';
@@ -470,11 +470,6 @@ function isTextEntryFocused(): boolean {
     activeElement instanceof HTMLSelectElement ||
     activeElement?.getAttribute?.('contenteditable') === 'true'
   );
-}
-
-function isJumpHistoryKey(event: KeyboardEvent): boolean {
-  return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
-    (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
 }
 
 function onDocumentKeydown(event: KeyboardEvent): void {

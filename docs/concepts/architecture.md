@@ -170,6 +170,9 @@ The web and desktop apps' view of an original EPUB keeps its own position, an
 EPUB CFI, with the device's other preferences under a key per shelf, book and
 source that starts with `epub-position:`. It never touches the saved reading
 progress above.
+Its progress bar counts at most 2,000 CFIs spread evenly through the text. They
+are kept in the browser's or WebView's IndexedDB with a fingerprint of the file,
+so an original that another program changed is counted again.
 Moving or renaming a book does not lose its position because records use the
 persistent book ID rather than a filesystem path.
 
