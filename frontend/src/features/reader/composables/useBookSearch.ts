@@ -1,4 +1,5 @@
-import { computed, onScopeDispose, ref, toRaw, watch, type Ref } from 'vue';
+import { onScopeDispose, toRaw, watch, type Ref } from 'vue';
+import { useSearchQuery } from '@/features/reader/composables/useSearchQuery';
 import { searchSections, type SearchHit } from '@/features/reader/utils/bookTextSearch';
 import {
   clearSearchHighlights,
@@ -6,10 +7,7 @@ import {
   hitScrollTop,
   paintSearchHighlights
 } from '@/features/reader/utils/searchHighlight';
-import { foldForSearch } from '@/utils/searchFold';
 import type { ReaderSection } from '@/types/book';
-
-const SEARCH_DELAY_MS = 150;
 
 interface BookSearchOptions {
   bookID: () => string;
@@ -22,32 +20,10 @@ interface BookSearchOptions {
 }
 
 export function useBookSearch(options: BookSearchOptions) {
-  const query = ref('');
-  const hits = ref<SearchHit[]>([]);
-  const current = ref<number | null>(null);
-  const searching = ref(false);
-  const foldedQuery = computed(() => foldForSearch(query.value));
-  let generation = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const { query, foldedQuery, hits, current, searching, restart } = useSearchQuery<SearchHit>((wanted, progress) =>
+    searchSections(options.sections.value.map(toRaw), options.bookFormat.value, wanted, progress)
+  );
   let frame = 0;
-
-  async function run(): Promise<void> {
-    const started = ++generation;
-    await searchSections(options.sections.value.map(toRaw), options.bookFormat.value, foldedQuery.value, {
-      isStale: () => started !== generation,
-      onHits: (found) => { hits.value = found; }
-    });
-    if (started === generation) searching.value = false;
-  }
-
-  function restart(): void {
-    generation += 1;
-    clearTimeout(timer);
-    current.value = null;
-    hits.value = [];
-    searching.value = foldedQuery.value !== '';
-    if (searching.value) timer = setTimeout(() => void run(), SEARCH_DELAY_MS);
-  }
 
   function paint(): void {
     frame = 0;
@@ -92,15 +68,12 @@ export function useBookSearch(options: BookSearchOptions) {
     options.onClose();
   }
 
-  watch(foldedQuery, restart);
   watch(options.bookID, () => {
     query.value = '';
     close();
   });
   watch(options.sections, restart);
   onScopeDispose(() => {
-    generation += 1;
-    clearTimeout(timer);
     stopPainting();
     if (current.value !== null) clearSearchHighlights();
   });

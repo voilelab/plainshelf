@@ -232,7 +232,7 @@ import { useReaderBackButton } from '@/features/reader/composables/useReaderBack
 import { useReadingHeartbeat } from '@/features/reader/composables/useReadingHeartbeat';
 import { useSeriesContinuation } from '@/features/reader/composables/useSeriesContinuation';
 import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
-import { isJumpHistoryKey, screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
+import { isFindShortcut, isJumpHistoryKey, screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
 import type { ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import { lastOutlineEntryAt } from '@/features/reader/utils/pdfOutline';
@@ -443,10 +443,6 @@ function chooseSearchHit(index: number): void {
   isSearchOpen.value = false;
   textView.value?.closeControls?.();
   selectSearchHit(index);
-}
-
-function isFindShortcut(event: KeyboardEvent): boolean {
-  return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
 }
 
 function closeSearchHit(): boolean {

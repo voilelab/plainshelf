@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   locations: { starts: [{ section: 0, textBefore: 0, cfi: 'epubcfi(/6/2!/4/2/1:0)' }, { section: 0, textBefore: 500, cfi: 'epubcfi(/6/2!/4/4/1:0)' }, { section: 1, textBefore: 0, cfi: 'epubcfi(/6/4!/4/2/1:0)' }, { section: 1, textBefore: 500, cfi: 'epubcfi(/6/4!/4/4/1:0)' }], end: 'epubcfi(/6/4!/4/4/1:9)', tocOffsets: [0] },
   stored: vi.fn(),
   store: vi.fn(),
-  viewer: { toc: [{ title: 'One', target: 'ch1.xhtml' }], next: vi.fn(), previous: vi.fn(), goTo: vi.fn(), refit: vi.fn(), locate: vi.fn(), destroy: vi.fn() }
+  viewer: { toc: [{ title: 'One', target: 'ch1.xhtml' }], next: vi.fn(), previous: vi.fn(), goTo: vi.fn(), refit: vi.fn(), locate: vi.fn(), search: { find: vi.fn(), cfiOf: vi.fn() }, mark: vi.fn(), destroy: vi.fn() }
 }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ fullPath: '/' }), useRouter: () => ({ replace: mocks.leave, push: vi.fn() }) }));
 vi.mock('@/features/reader/utils/epubViewer', () => ({ openEpubViewer: mocks.open }));
@@ -107,6 +107,7 @@ describe('EpubOriginalView', () => {
   describe('progress', () => {
     const [first, second, third, fourth] = mocks.locations.starts.map(({ cfi }) => cfi);
     const arrive = async (cfi: string, atEnd = false) => {
+      await flushPromises();
       const place = mocks.locations.starts.find((start) => start.cfi === cfi)!;
       viewerEvents().onRelocated({ cfi, href: 'ch1.xhtml', atEnd, place });
       await flushPromises();
@@ -166,6 +167,42 @@ describe('EpubOriginalView', () => {
       expect(shownPercent(host)).toBe('100');
       await arrive(third);
       expect(shownPercent(host)).toBe('50');
+    });
+
+    it('returns from a search to where it began, whatever was looked at', async () => {
+      const hits = ['one', 'two'].map((match, index) => ({
+        sectionIndex: 1, spineIndex: index, blockIndex: 0, occurrence: 0, before: '', match, after: ''
+      }));
+      mocks.viewer.search.find.mockImplementation(async (_query, { onHits }) => onHits(hits));
+      mocks.viewer.search.cfiOf.mockImplementation(async (hit) => (hit === hits[0] ? third : fourth));
+      const { host } = await openPage();
+      await arrive(second);
+
+      press('f', { ctrlKey: true });
+      await flushPromises();
+      const input = document.querySelector<HTMLInputElement>('.reader-search-input')!;
+      input.value = 'Word';
+      input.dispatchEvent(new Event('input'));
+      await vi.waitFor(() => expect(document.querySelectorAll('.reader-search-hit')).toHaveLength(2));
+      expect(mocks.viewer.search.find.mock.calls[0][0]).toBe('word');
+      document.querySelector<HTMLElement>('.reader-search-hit')!.click();
+      await vi.waitFor(() => expect(mocks.viewer.goTo).toHaveBeenLastCalledWith(third));
+      expect(mocks.viewer.mark).toHaveBeenLastCalledWith(hits[0], 'word');
+      await arrive(third);
+
+      press('ArrowRight');
+      await arrive(second);
+      host.querySelectorAll<HTMLElement>('.reader-find button')[2].click();
+      await vi.waitFor(() => expect(mocks.viewer.goTo).toHaveBeenLastCalledWith(fourth));
+      await arrive(fourth);
+
+      press('Escape');
+      await flushPromises();
+      expect(mocks.leave).not.toHaveBeenCalled();
+      expect(mocks.viewer.mark).toHaveBeenLastCalledWith(null, '');
+      expect(host.querySelector('.reader-find')).toBeNull();
+      press('ArrowLeft', { altKey: true });
+      expect(mocks.viewer.goTo).toHaveBeenLastCalledWith(second);
     });
 
     it('reuses positions kept on this device', async () => {

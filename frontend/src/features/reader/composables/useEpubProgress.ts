@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef } from 'vue';
-import { useReadingJumps } from '@/features/reader/composables/useReadingJumps';
+import { useReadingJumps, type JumpRun } from '@/features/reader/composables/useReadingJumps';
 import {
   cfiAtOffset,
   locationSections,
@@ -11,8 +11,9 @@ import { epubFingerprint, getEpubLocations, saveEpubLocations } from '@/storage/
 
 interface PendingJump {
   from: string;
-  byKeyboard: boolean;
+  kind: JumpRun | null;
   offset: number | null;
+  landed: boolean;
 }
 
 export function useEpubProgress() {
@@ -70,8 +71,8 @@ export function useEpubProgress() {
   }
 
   function relocated(next: EpubPosition): void {
-    if (pending) {
-      jumps.record(pending.from, next.cfi, pending.byKeyboard ? 'keyboard' : null);
+    if (pending?.landed) {
+      jumps.record(pending.from, next.cfi, pending.kind);
       chosenOffset.value = pending.offset;
       pending = null;
     } else if (next.cfi !== position.value?.cfi) {
@@ -80,28 +81,24 @@ export function useEpubProgress() {
     position.value = next;
   }
 
-  function startJump(offset: number | null = null, byKeyboard = false): void {
-    if (position.value) pending = { from: position.value.cfi, byKeyboard, offset };
+  async function jumpTo(target: string, kind: JumpRun | null = null, offset: number | null = null): Promise<void> {
+    const jump = position.value && { from: position.value.cfi, kind, offset, landed: false };
+    pending = jump;
+    await viewer.value?.goTo(target);
+    if (jump) jump.landed = true;
+  }
+
+  function followLink(): void {
+    if (position.value) pending = { from: position.value.cfi, kind: null, offset: null, landed: true };
   }
 
   function cancelJump(): void {
     pending = null;
   }
 
-  function startTurn(): void {
-    pending = null;
-    jumps.endRun();
-  }
-
   function jumpToOffset(offset: number, byKeyboard: boolean): void {
     if (!locations.value) return;
-    startJump(offset, byKeyboard);
-    void viewer.value?.goTo(cfiAtOffset(locations.value, offset));
-  }
-
-  function jumpToTarget(target: string): void {
-    startJump();
-    void viewer.value?.goTo(target);
+    void jumpTo(cfiAtOffset(locations.value, offset), byKeyboard ? 'keyboard' : null, offset);
   }
 
   function returnTo(step: (from: string) => string | null): void {
@@ -112,6 +109,7 @@ export function useEpubProgress() {
   }
 
   return {
+    position,
     total,
     offset,
     percent,
@@ -122,11 +120,11 @@ export function useEpubProgress() {
     reset,
     locate,
     relocated,
-    startJump,
+    jumpTo,
+    followLink,
     cancelJump,
-    startTurn,
+    endSearchJumps: jumps.endRun,
     jumpToOffset,
-    jumpToTarget,
     jumpBack: () => returnTo(jumps.back),
     jumpForward: () => returnTo(jumps.forward)
   };

@@ -143,6 +143,26 @@ test('shows an original EPUB with its own layout, keeps its scripts and outside 
   await expect.poll(savedPosition).toBe(beforeJump);
   await expect(page.getByRole('button', { name: 'Forward again' })).toBeEnabled();
 
+  await page.keyboard.press('Control+f');
+  await page.getByLabel('Text to find in this book').fill('LINE 40');
+  await expect(page.locator('.reader-search-hit')).toHaveCount(3);
+  await page.keyboard.press('Enter');
+  await expect(book.getByText('Line 40.').first()).toBeInViewport();
+  const markedText = () => page.locator('[data-testid="epub-page"] iframe').evaluate((frame: HTMLIFrameElement) => {
+    const { CSS: css } = frame.contentWindow as Window & typeof globalThis;
+    return [...(css.highlights?.get('reader-search-current') ?? [])].map(String);
+  });
+  if (browserName === 'chromium') expect(await markedText()).toEqual(['Line 40']);
+  await page.getByRole('group', { name: 'Search results' }).getByRole('button').nth(2).click();
+  await expect(page.getByText('2 / 3')).toBeVisible();
+  await expect(book.getByText('Line 40.').first()).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('group', { name: 'Search results' })).toBeHidden();
+  await expect(book.getByText('Line 40.').first()).toBeInViewport();
+  expect(await markedText()).toEqual([]);
+  await page.keyboard.press('Alt+ArrowLeft');
+  await expect.poll(savedPosition).toBe(beforeJump);
+
   const left = await scrollPosition();
   const cfi = await savedPosition();
   await page.reload();

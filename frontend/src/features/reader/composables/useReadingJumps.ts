@@ -2,7 +2,7 @@ import { computed, shallowRef } from 'vue';
 
 const MAX_JUMPS = 100;
 
-type JumpRun = 'keyboard' | 'search';
+export type JumpRun = 'keyboard' | 'search';
 
 export function useReadingJumps<T = number>() {
   const behind = shallowRef<T[]>([]);

@@ -1,5 +1,6 @@
 import { Book, type Contents, type NavItem, type Packaging, type Section } from '@likecoin/epub-ts';
 import type { PageDirection } from '@/types/source';
+import { createEpubHighlighter, createEpubSearch, type EpubSearch, type EpubSearchHit } from './epubSearch';
 import { computeEpubLocations, textBeforeCfi, type EpubLocations } from './epubLocations';
 import type { EpubPlace } from '@/storage/epubLocations';
 import { cleanSectionHtml, deliversEventsToParent, disableUnhandledLinks, ensureHead } from './epubMarkup';
@@ -33,6 +34,8 @@ export interface EpubViewer {
   goTo(target: string): Promise<void>;
   refit(): void;
   locate(signal: AbortSignal): Promise<EpubLocations>;
+  search: EpubSearch;
+  mark(hit: EpubSearchHit | null, foldedQuery: string): void;
   destroy(): void;
 }
 
@@ -102,12 +105,14 @@ export async function openEpubViewer(
       listenToSectionInput(contents.document, events);
       events.onDirection(contents.writingMode() === 'vertical-rl' ? 'rtl' : direction);
     });
+    const shownPages = () => [rendition.getContents()].flat();
+    const highlighter = createEpubHighlighter(shownPages);
     let shownIndex = 0;
     let failedIndex: number | null = null;
     rendition.on('relocated', ({ start, atEnd }) => {
       shownIndex = start.index;
       failedIndex = null;
-      const shown = [rendition.getContents()].flat().find(({ sectionIndex }) => sectionIndex === start.index);
+      const shown = shownPages().find(({ sectionIndex }) => sectionIndex === start.index);
       const textBefore = shown ? textBeforeCfi(shown.document, start.cfi) : 0;
       events.onRelocated({
         cfi: start.cfi,
@@ -116,6 +121,7 @@ export async function openEpubViewer(
         place: { section: start.index, textBefore }
       });
     });
+    rendition.on('relocated', () => highlighter.paint());
     rendition.on('keydown', (event: KeyboardEvent) => events.onKeydown(event));
 
     async function showSection(target?: string | number): Promise<void> {
@@ -147,13 +153,16 @@ export async function openEpubViewer(
     if (!savedCfi || !(await rendition.display(savedCfi).catch(() => undefined))) await showSection();
 
     const toc = flattenToc(book);
+    const tocTargets = toc.map(({ target }) => target);
     return {
       toc,
       next: () => turn(1),
       previous: () => turn(-1),
       goTo: showSection,
       refit: () => rendition.resize(),
-      locate: (signal) => computeEpubLocations(book, toc.map(({ target }) => target), signal),
+      locate: (signal) => computeEpubLocations(book, tocTargets, signal),
+      search: createEpubSearch(book, tocTargets),
+      mark: highlighter.mark,
       destroy: () => book.destroy()
     };
   } catch (err) {
