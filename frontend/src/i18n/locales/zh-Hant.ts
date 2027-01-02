@@ -128,7 +128,7 @@ const zhHant = {
     cancel: '取消',
     confirm: '確認',
     working: '處理中…',
-    closeDialog: '關閉確認對話框',
+    closeDialog: '關閉對話框',
     prev: '上一頁',
     next: '下一頁',
     page: '第 {page} / {total} 頁',

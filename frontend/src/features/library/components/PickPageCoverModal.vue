@@ -80,8 +80,7 @@ async function onConfirm(): Promise<void> {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
   gap: 8px;
-  max-height: min(520px, calc(60vh / var(--app-zoom, 1)));
-  overflow-y: auto;
+  padding: 2px;
 }
 
 .page-cover-error {

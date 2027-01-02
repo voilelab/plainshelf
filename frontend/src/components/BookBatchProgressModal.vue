@@ -1,7 +1,6 @@
 <template>
   <BaseDialog :open="open" :title="title" :dismissible="finished" :busy="running" @close="close">
-    <section class="panel batch-progress-modal">
-      <h2>{{ title }}</h2>
+    <DialogFrame :title="title" :close-disabled="running" @close="close">
       <p>{{ statusText }}</p>
       <ProgressBar :value="percentage" :label="t('bookCollection.selection.progressLabel')" />
       <p class="batch-progress-value">{{ Math.round(percentage) }}%</p>
@@ -12,18 +11,19 @@
         </li>
       </ul>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <footer>
+      <template #footer>
         <button type="button" class="button" :disabled="running" @click="close">
           {{ t('bookCollection.selection.close') }}
         </button>
-      </footer>
-    </section>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 import BaseDialog from './BaseDialog.vue';
+import DialogFrame from './DialogFrame.vue';
 import ProgressBar from './ProgressBar.vue';
 import { useBookBatchOperations } from '@/composables/useBookBatchOperations';
 import { useI18n } from '@/i18n';
@@ -52,9 +52,6 @@ function failureMessage(code: BookBatchFailureCode): string {
 </script>
 
 <style scoped>
-.batch-progress-modal { display: grid; gap: 12px; max-width: 520px; padding: 18px; width: min(100%, 520px); }
-.batch-progress-modal h2, .batch-progress-modal p { margin: 0; }
 .batch-progress-value { color: var(--muted); text-align: right; }
-.batch-failures { margin: 0; max-height: 180px; overflow: auto; padding-left: 20px; }
-.batch-progress-modal footer { display: flex; justify-content: flex-end; }
+.batch-failures { margin: 0; padding-left: 20px; }
 </style>

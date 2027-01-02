@@ -135,6 +135,7 @@ describe('ConfirmModal danger variant', () => {
     await settle();
 
     expect(cancels).toHaveLength(0);
+    expect(document.querySelector<HTMLButtonElement>('[aria-label="Close dialog"]')?.disabled).toBe(true);
   });
 
   it('emits cancel exactly once when the cancel button is clicked', async () => {
@@ -176,8 +177,11 @@ describe('ConfirmModal initial focus', () => {
     expect(document.activeElement).toBe(document.getElementById('shelf-name'));
   });
 
-  it('reaches the field even when the confirm button is disabled', async () => {
-    await openWith({ initialFocus: '#shelf-name', confirmDisabled: true }, nameField);
+  it.each([
+    ['named', '#shelf-name'],
+    ['not named', undefined]
+  ])('reaches a field that is %s while confirm is disabled', async (_case, initialFocus) => {
+    await openWith({ initialFocus, confirmDisabled: true }, nameField);
 
     expect(document.activeElement).toBe(document.getElementById('shelf-name'));
   });

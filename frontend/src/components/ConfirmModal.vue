@@ -4,27 +4,22 @@
     v-bind="shellProps"
     @close="emit('cancel')"
   >
-    <section ref="panel" class="panel confirm-modal">
-      <header class="confirm-modal-header">
-        <h2>{{ title }}</h2>
-        <button
-          class="confirm-modal-close"
-          type="button"
-          :aria-label="closeLabel"
-          :disabled="busy"
-          @click="emit('cancel')"
-        >
-          ×
-        </button>
-      </header>
-
-      <div :id="descriptionId" class="confirm-modal-body">
+    <DialogFrame
+      ref="frame"
+      class="confirm-modal"
+      :title="title"
+      :close-label="closeLabel"
+      :close-disabled="busy"
+      :body-id="descriptionId"
+      @close="emit('cancel')"
+    >
+      <div class="confirm-modal-body">
         <slot>
           <p>{{ message }}</p>
         </slot>
       </div>
 
-      <footer class="confirm-modal-actions">
+      <template #footer>
         <!-- Reka UI 2.10.5 AlertDialogContent focuses its registered Cancel element on open. -->
         <AlertDialogCancel v-if="destructive" as-child>
           <button class="button" type="button" :disabled="busy">
@@ -46,16 +41,17 @@
         >
           {{ busy ? busyText : confirmText }}
         </button>
-      </footer>
-    </section>
+      </template>
+    </DialogFrame>
   </component>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch, type ComponentPublicInstance } from 'vue';
 import { AlertDialogCancel } from 'reka-ui';
 import BaseAlertDialog from './BaseAlertDialog.vue';
 import BaseDialog from './BaseDialog.vue';
+import DialogFrame from './DialogFrame.vue';
 import { useI18n } from '@/i18n';
 
 const { t } = useI18n();
@@ -99,7 +95,7 @@ const emit = defineEmits<{
 
 const descriptionId = `confirm-modal-description-${useId()}`;
 const confirmButton = ref<HTMLButtonElement | null>(null);
-const panel = ref<HTMLElement | null>(null);
+const frame = ref<ComponentPublicInstance | null>(null);
 const confirmVariant = computed(() => ({
   primary: props.variant === 'primary',
   danger: props.variant === 'danger'
@@ -125,7 +121,7 @@ watch(
     await nextTick();
 
     if (props.initialFocus) {
-      const target = panel.value?.querySelector<HTMLElement>(props.initialFocus);
+      const target = (frame.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(props.initialFocus);
       if (target) {
         target.focus();
         return;
@@ -140,57 +136,8 @@ watch(
 </script>
 
 <style scoped>
-.confirm-modal {
-  display: grid;
-  gap: 14px;
-  max-width: 440px;
-  padding: 18px;
-  width: min(100%, 440px);
-}
-
-.confirm-modal-header {
-  align-items: center;
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-}
-
-.confirm-modal-header h2 {
-  font-size: 20px;
-  line-height: 1.2;
-  margin: 0;
-}
-
-.confirm-modal-close {
-  align-items: center;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--muted);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 20px;
-  height: 32px;
-  justify-content: center;
-  line-height: 1;
-  width: 32px;
-}
-
-.confirm-modal-close:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
 .confirm-modal-body {
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.5;
-  /* Callers put unbroken strings here — a dropped file name, a shelf path. The
-     panel is a grid, so such a string widens the column track past the panel's
-     own 440px and pushes the header's close button outside the painted card.
-     `anywhere` rather than `break-word`: only the former shrinks the
-     min-content width the track is sized from. */
-  overflow-wrap: anywhere;
+  color: var(--text-secondary);
 }
 
 .confirm-modal-body :deep(p) {
@@ -201,28 +148,7 @@ watch(
   margin-top: 8px;
 }
 
-.confirm-modal-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
 .button.danger:hover:not(:disabled) {
   opacity: 0.85;
-}
-
-@media (max-width: 520px) {
-  .confirm-modal {
-    max-width: 100%;
-    padding: 16px;
-  }
-
-  .confirm-modal-actions {
-    flex-direction: column-reverse;
-  }
-
-  .confirm-modal-actions .button {
-    width: 100%;
-  }
 }
 </style>

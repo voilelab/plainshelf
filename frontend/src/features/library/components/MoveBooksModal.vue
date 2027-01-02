@@ -1,8 +1,7 @@
 <template>
   <BaseDialog :open="open" :title="heading" :busy="busy || creatingFolder" @close="emit('cancel')">
-    <section class="panel move-books-modal">
-      <h2>{{ heading }}</h2>
-      <label>
+    <DialogFrame :title="heading" :close-disabled="busy || creatingFolder" @close="emit('cancel')">
+      <label class="move-books-field">
         <span>{{ t('bookCollection.selection.moveTarget') }}</span>
         <select v-model="target" class="input" :disabled="creatingFolder">
           <option value="" disabled>{{ t('bookCollection.selection.chooseFolder') }}</option>
@@ -49,21 +48,22 @@
         {{ t('bookCollection.selection.newFolder') }}
       </button>
       <p v-if="shownError" class="move-books-error" role="alert">{{ shownError }}</p>
-      <footer>
+      <template #footer>
         <button type="button" class="button" :disabled="busy || creatingFolder" @click="emit('cancel')">
           {{ t('common.cancel') }}
         </button>
         <button type="button" class="button primary" :disabled="busy || creatingFolder || !target" @click="submit">
           {{ busy ? busyText : confirmText }}
         </button>
-      </footer>
-    </section>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import { bookshelfWriter } from '@/providers';
 import { createdFolderDestination } from '@/utils/folders';
 import { useFolderStore } from '@/composables/useFolderStore';
@@ -156,10 +156,7 @@ async function submitNewFolder(): Promise<void> {
 </script>
 
 <style scoped>
-.move-books-modal { display: grid; gap: 16px; max-width: 440px; padding: 18px; width: min(100%, 440px); }
-.move-books-modal h2 { margin: 0; }
-.move-books-modal label { display: grid; gap: 6px; }
-.move-books-modal footer { display: flex; gap: 8px; justify-content: flex-end; }
+.move-books-field { display: grid; gap: 6px; }
 .move-books-new-folder { display: grid; gap: 6px; }
 .move-books-new-folder-row { align-items: stretch; display: flex; gap: 8px; }
 .move-books-new-folder-row .input { flex: 1; min-width: 0; }

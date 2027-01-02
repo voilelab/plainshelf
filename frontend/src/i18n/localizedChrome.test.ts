@@ -53,7 +53,7 @@ describe('chrome renders from the active catalog', () => {
     const dialog = document.body;
     expect(dialog.textContent).toContain('取消');
     expect(dialog.textContent).not.toContain('Cancel');
-    expect(labels(dialog, 'button[aria-label]')).toContain('關閉確認對話框');
+    expect(labels(dialog, 'button[aria-label]')).toContain('關閉對話框');
   });
 });
 
