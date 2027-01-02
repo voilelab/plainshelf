@@ -1,173 +1,160 @@
 <template>
-  <article :class="['edit-panel', { panel: !embedded, 'edit-panel-embedded': embedded }]">
-    <header v-if="!embedded" class="edit-header">
-      <h2>{{ t('libraryForms.editBook.title') }}</h2>
-    </header>
-
-    <form class="edit-form" :aria-busy="saving" @submit.prevent="onSubmit">
-      <div class="edit-form-fields" :inert="saving ? true : undefined">
-        <section class="section-block">
-          <h3>{{ t('libraryForms.editBook.basicInfo') }}</h3>
-          <label class="field">
-            <span class="label">{{ t('libraryForms.editBook.titleLabel') }}</span>
-            <input v-model="title" class="input" type="text" :placeholder="t('libraryForms.editBook.titlePlaceholder')" />
-          </label>
-
-          <label class="field">
-            <span class="label">{{ t('libraryForms.editBook.authorsLabel') }}</span>
-            <input v-model="authorsInput" class="input" type="text" :placeholder="t('libraryForms.editBook.authorsPlaceholder')" />
-          </label>
-
-        </section>
-
+  <form :id="formId" class="edit-form" :aria-busy="saving" @submit.prevent="onSubmit">
+    <div class="edit-form-fields" :inert="saving ? true : undefined">
       <section class="section-block">
-        <h3>{{ t('libraryForms.editBook.organization') }}</h3>
+        <h3>{{ t('libraryForms.editBook.basicInfo') }}</h3>
         <label class="field">
-          <span class="label">{{ t('libraryForms.editBook.publishedAt') }}</span>
-          <input v-model="publishedAtInput" class="input" type="date" />
+          <span class="label">{{ t('libraryForms.editBook.titleLabel') }}</span>
+          <input v-model="title" class="input" type="text" :placeholder="t('libraryForms.editBook.titlePlaceholder')" />
         </label>
 
-        <fieldset class="field series-field">
-          <legend class="label">{{ t('libraryForms.editBook.series.label') }}</legend>
-          <div class="series-inputs">
-            <input
-              v-model="seriesName"
-              class="input series-name"
-              type="text"
-              :list="seriesListId"
-              :aria-label="t('libraryForms.editBook.series.nameLabel')"
-              :placeholder="t('libraryForms.editBook.series.namePlaceholder')"
-            />
-            <input
-              v-model="seriesIndexInput"
-              class="input series-index"
-              type="number"
-              min="0"
-              step="any"
-              inputmode="decimal"
-              :aria-label="t('libraryForms.editBook.series.indexLabel')"
-              :placeholder="t('libraryForms.editBook.series.indexPlaceholder')"
-            />
-          </div>
-          <datalist :id="seriesListId">
-            <option v-for="name in knownSeriesNames" :key="name" :value="name" />
-          </datalist>
-          <p class="field-help">{{ t('libraryForms.editBook.series.help') }}</p>
-          <p v-if="seriesError" class="error field-error">{{ seriesError }}</p>
-        </fieldset>
-
-        <div class="field">
-          <label class="nsfw-row" :for="nsfwSwitchId">
-            <div>
-              <span :id="nsfwLabelId" class="label">{{ t('libraryForms.editBook.nsfw.label') }}</span>
-              <p :id="nsfwHelpId" class="field-help">{{ nsfwHelpText }}</p>
-            </div>
-            <BaseSwitch
-              :id="nsfwSwitchId"
-              v-model="nsfwShown"
-              :disabled="folderNsfwRule !== undefined"
-              :aria-labelledby="nsfwLabelId"
-              :aria-describedby="nsfwHelpId"
-            />
-          </label>
-        </div>
-
-        <fieldset class="field rating-field">
-          <legend class="label">{{ t('libraryForms.editBook.starRating') }}</legend>
-          <StarRatingInput v-model="star" />
-        </fieldset>
-
         <label class="field">
-          <span class="label">{{ t('libraryForms.editBook.languageLabel') }}</span>
-          <SelectRoot :model-value="languageSelectValue" @update:model-value="onLanguageSelect">
-            <SelectTrigger class="input select select-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPortal>
-              <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
-                <SelectViewport>
-                  <SelectItem
-                    v-for="option in languageSelectItems"
-                    :key="option.value"
-                    class="reka-menu-item"
-                    :value="option.value"
-                  >
-                    <SelectItemText>{{ option.label }}</SelectItemText>
-                  </SelectItem>
-                </SelectViewport>
-              </SelectContent>
-            </SelectPortal>
-          </SelectRoot>
+          <span class="label">{{ t('libraryForms.editBook.authorsLabel') }}</span>
+          <input v-model="authorsInput" class="input" type="text" :placeholder="t('libraryForms.editBook.authorsPlaceholder')" />
+        </label>
+
+      </section>
+
+    <section class="section-block">
+      <h3>{{ t('libraryForms.editBook.organization') }}</h3>
+      <label class="field">
+        <span class="label">{{ t('libraryForms.editBook.publishedAt') }}</span>
+        <input v-model="publishedAtInput" class="input" type="date" />
+      </label>
+
+      <fieldset class="field series-field">
+        <legend class="label">{{ t('libraryForms.editBook.series.label') }}</legend>
+        <div class="series-inputs">
           <input
-            v-if="languagePreset === CUSTOM_LANGUAGE_VALUE"
-            v-model="customLanguage"
-            class="input"
+            v-model="seriesName"
+            class="input series-name"
             type="text"
-            :placeholder="t('language.book.customPlaceholder')"
+            :list="seriesListId"
+            :aria-label="t('libraryForms.editBook.series.nameLabel')"
+            :placeholder="t('libraryForms.editBook.series.namePlaceholder')"
           />
-          <p class="field-help">{{ t('language.book.help') }}</p>
-          <p v-if="languageError" class="error field-error">{{ languageError }}</p>
-        </label>
-
-        <label class="field">
-          <span class="label">{{ t('libraryForms.editBook.tags') }}</span>
-          <TagInput v-model="tags" />
-          <p class="field-help">{{ t('libraryForms.editBook.tagsHelp') }}</p>
-        </label>
-
-        <div class="field">
-          <label class="label" :for="commentFieldId">{{ t('libraryForms.editBook.comment') }}</label>
-          <textarea
-            :id="commentFieldId"
-            v-model="comment"
-            class="input textarea"
-            rows="5"
-            :placeholder="t('libraryForms.editBook.commentPlaceholder')"
-          ></textarea>
-          <p class="field-help">{{ t('libraryForms.editBook.commentHelp') }}</p>
-          <CollapsibleRoot v-model:open="showCommentPreview" class="comment-preview-collapsible">
-            <CollapsibleTrigger class="comment-preview-toggle">
-              {{
-                showCommentPreview
-                  ? t('libraryForms.editBook.commentPreviewHide')
-                  : t('libraryForms.editBook.commentPreviewShow')
-              }}
-            </CollapsibleTrigger>
-            <CollapsibleContent
-              class="comment-preview"
-              role="region"
-              :aria-label="t('libraryForms.editBook.commentPreviewLabel')"
-            >
-              <SafeHtml
-                v-if="commentPreviewHtml"
-                class="description-body"
-                :html="commentPreviewHtml"
-                profile="summary"
-              />
-              <p v-else class="comment-preview-empty">
-                {{ t('libraryForms.editBook.commentPreviewEmpty') }}
-              </p>
-            </CollapsibleContent>
-          </CollapsibleRoot>
+          <input
+            v-model="seriesIndexInput"
+            class="input series-index"
+            type="number"
+            min="0"
+            step="any"
+            inputmode="decimal"
+            :aria-label="t('libraryForms.editBook.series.indexLabel')"
+            :placeholder="t('libraryForms.editBook.series.indexPlaceholder')"
+          />
         </div>
+        <datalist :id="seriesListId">
+          <option v-for="name in knownSeriesNames" :key="name" :value="name" />
+        </datalist>
+        <p class="field-help">{{ t('libraryForms.editBook.series.help') }}</p>
+        <p v-if="seriesError" class="error field-error">{{ seriesError }}</p>
+      </fieldset>
 
-        <div class="field">
-          <span class="label">{{ t('libraryForms.editBook.identifiers') }}</span>
-          <IdentifierRows v-model="identifierRows" />
-        </div>
-        </section>
+      <div class="field">
+        <label class="nsfw-row" :for="nsfwSwitchId">
+          <div>
+            <span :id="nsfwLabelId" class="label">{{ t('libraryForms.editBook.nsfw.label') }}</span>
+            <p :id="nsfwHelpId" class="field-help">{{ nsfwHelpText }}</p>
+          </div>
+          <BaseSwitch
+            :id="nsfwSwitchId"
+            v-model="nsfwShown"
+            :disabled="folderNsfwRule !== undefined"
+            :aria-labelledby="nsfwLabelId"
+            :aria-describedby="nsfwHelpId"
+          />
+        </label>
       </div>
 
-      <p v-if="error" class="error submit-error">{{ error }}</p>
+      <fieldset class="field rating-field">
+        <legend class="label">{{ t('libraryForms.editBook.starRating') }}</legend>
+        <StarRatingInput v-model="star" />
+      </fieldset>
 
-      <div class="form-actions">
-        <button class="button primary" type="submit" :disabled="saving">
-          {{ saving ? t('libraryForms.editBook.saving') : t('libraryForms.editBook.save') }}
-        </button>
-        <button class="button" type="button" :disabled="saving" @click="emit('cancel')">{{ t('common.cancel') }}</button>
+      <label class="field">
+        <span class="label">{{ t('libraryForms.editBook.languageLabel') }}</span>
+        <SelectRoot :model-value="languageSelectValue" @update:model-value="onLanguageSelect">
+          <SelectTrigger class="input select select-trigger">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectPortal>
+            <SelectContent class="reka-menu" position="popper" align="start" :side-offset="6" :collision-padding="SELECT_SAFE_AREA_PADDING">
+              <SelectViewport>
+                <SelectItem
+                  v-for="option in languageSelectItems"
+                  :key="option.value"
+                  class="reka-menu-item"
+                  :value="option.value"
+                >
+                  <SelectItemText>{{ option.label }}</SelectItemText>
+                </SelectItem>
+              </SelectViewport>
+            </SelectContent>
+          </SelectPortal>
+        </SelectRoot>
+        <input
+          v-if="languagePreset === CUSTOM_LANGUAGE_VALUE"
+          v-model="customLanguage"
+          class="input"
+          type="text"
+          :placeholder="t('language.book.customPlaceholder')"
+        />
+        <p class="field-help">{{ t('language.book.help') }}</p>
+        <p v-if="languageError" class="error field-error">{{ languageError }}</p>
+      </label>
+
+      <label class="field">
+        <span class="label">{{ t('libraryForms.editBook.tags') }}</span>
+        <TagInput v-model="tags" />
+        <p class="field-help">{{ t('libraryForms.editBook.tagsHelp') }}</p>
+      </label>
+
+      <div class="field">
+        <label class="label" :for="commentFieldId">{{ t('libraryForms.editBook.comment') }}</label>
+        <textarea
+          :id="commentFieldId"
+          v-model="comment"
+          class="input textarea"
+          rows="5"
+          :placeholder="t('libraryForms.editBook.commentPlaceholder')"
+        ></textarea>
+        <p class="field-help">{{ t('libraryForms.editBook.commentHelp') }}</p>
+        <CollapsibleRoot v-model:open="showCommentPreview" class="comment-preview-collapsible">
+          <CollapsibleTrigger class="comment-preview-toggle">
+            {{
+              showCommentPreview
+                ? t('libraryForms.editBook.commentPreviewHide')
+                : t('libraryForms.editBook.commentPreviewShow')
+            }}
+          </CollapsibleTrigger>
+          <CollapsibleContent
+            class="comment-preview"
+            role="region"
+            :aria-label="t('libraryForms.editBook.commentPreviewLabel')"
+          >
+            <SafeHtml
+              v-if="commentPreviewHtml"
+              class="description-body"
+              :html="commentPreviewHtml"
+              profile="summary"
+            />
+            <p v-else class="comment-preview-empty">
+              {{ t('libraryForms.editBook.commentPreviewEmpty') }}
+            </p>
+          </CollapsibleContent>
+        </CollapsibleRoot>
       </div>
-    </form>
-  </article>
+
+      <div class="field">
+        <span class="label">{{ t('libraryForms.editBook.identifiers') }}</span>
+        <IdentifierRows v-model="identifierRows" />
+      </div>
+      </section>
+    </div>
+
+    <p v-if="error" class="error submit-error">{{ error }}</p>
+  </form>
 </template>
 
 <script setup lang="ts">
@@ -225,12 +212,11 @@ const props = defineProps<{
   book: Book;
   saving: boolean;
   error?: string;
-  embedded?: boolean;
+  formId?: string;
 }>();
 
 const emit = defineEmits<{
   (event: 'submit', payload: BookUpdateRequest): void;
-  (event: 'cancel'): void;
   (event: 'dirty-change', dirty: boolean): void;
 }>();
 
@@ -450,20 +436,6 @@ defineExpose({ readChanges });
 </script>
 
 <style scoped>
-.edit-panel {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 16px;
-}
-
-.edit-header {
-  margin-bottom: 12px;
-}
-
-.edit-header h2 {
-  margin: 0;
-}
-
 .edit-form {
   display: grid;
   gap: 14px;
@@ -476,12 +448,6 @@ defineExpose({ readChanges });
 
 .edit-form-fields[inert] {
   opacity: 0.72;
-}
-
-.edit-panel-embedded {
-  max-width: none;
-  margin: 0;
-  padding: 0;
 }
 
 .section-block {
@@ -609,36 +575,6 @@ defineExpose({ readChanges });
 
 .submit-error {
   margin: 0;
-}
-
-.form-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.edit-panel-embedded .form-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding: 12px 0 2px;
-  background: var(--surface);
-  box-shadow: 0 -10px 16px -16px rgb(var(--shadow-rgb) / 0.45);
-}
-
-@media (max-width: 720px) {
-  .edit-panel {
-    padding: 14px;
-  }
-
-  .form-actions {
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 520px) {
-  .edit-panel-embedded .form-actions .button {
-    flex: 1 1 140px;
-  }
 }
 </style>
 

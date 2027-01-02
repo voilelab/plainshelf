@@ -28,7 +28,7 @@ async function dialogText(props: Partial<typeof base>): Promise<string> {
 }
 
 function buttons(): string[] {
-  return [...document.body.querySelectorAll('.external-images-actions button')].map((item) => item.textContent?.trim() ?? '');
+  return [...document.body.querySelectorAll('.dialog-frame-footer button')].map((item) => item.textContent?.trim() ?? '');
 }
 
 beforeEach(() => setLocale('en'));
@@ -53,21 +53,21 @@ describe('ExternalImagesModal', () => {
     expect(text).toContain('The image no longer exists (404)');
     expect(text).toContain('The download failed');
     expect(buttons()).toEqual(['Close', 'Apply: store 0, delete 0']);
-    expect(document.body.querySelector<HTMLButtonElement>('.external-images-actions .primary')?.disabled).toBe(true);
+    expect(document.body.querySelector<HTMLButtonElement>('.dialog-frame-footer .primary')?.disabled).toBe(true);
   });
 
   it('applies on request', async () => {
     const onApply = vi.fn();
     mount(ExternalImagesModal, { props: { ...base, downloadedCount: 1, onApply } });
     await nextTick();
-    const apply = document.body.querySelector<HTMLButtonElement>('.external-images-actions .primary');
+    const apply = document.body.querySelector<HTMLButtonElement>('.dialog-frame-footer .primary');
     apply?.click();
     expect(onApply).toHaveBeenCalledOnce();
   });
 
   it('blocks applying once the source is known to have changed', async () => {
     await dialogText({ downloadedCount: 1, applyError: 'changed' });
-    expect(document.body.querySelector<HTMLButtonElement>('.external-images-actions .primary')?.disabled).toBe(true);
+    expect(document.body.querySelector<HTMLButtonElement>('.dialog-frame-footer .primary')?.disabled).toBe(true);
   });
 
   it('keeps every link by default and reports each choice', async () => {

@@ -73,9 +73,9 @@ vi.mock('./EditBook.vue', async () => {
         book: { type: Object, required: true },
         saving: Boolean,
         error: String,
-        embedded: Boolean
+        formId: String
       },
-      emits: ['submit', 'cancel', 'dirty-change'],
+      emits: ['submit', 'dirty-change'],
       setup(props, { emit, expose }) {
         expose({ readChanges: providerMocks.readChanges });
         const payload: BookUpdateRequest = { title: 'Updated title', nsfw: true };
@@ -84,11 +84,10 @@ vi.mock('./EditBook.vue', async () => {
           'data-title': (props.book as Book).title,
           'data-saving': String(props.saving),
           'data-error': props.error ?? '',
-          'data-embedded': String(props.embedded)
+          'data-form-id': props.formId
         }, [
           h('button', { class: 'make-dirty', onClick: () => emit('dirty-change', true) }, 'dirty'),
           h('button', { class: 'restore-draft', onClick: () => emit('dirty-change', false) }, 'restore'),
-          h('button', { class: 'edit-cancel', onClick: () => emit('cancel') }, 'cancel'),
           h('button', { class: 'edit-submit', onClick: () => emit('submit', payload) }, 'submit')
         ]);
       }
@@ -198,7 +197,6 @@ describe('MetaEditorModal loading lifecycle', () => {
 
     expect(providerMocks.getBook).toHaveBeenCalledTimes(2);
     expect(host.querySelector('.edit-book-stub')?.getAttribute('data-title')).toBe('Changed on disk');
-    expect(host.querySelector('.edit-book-stub')?.getAttribute('data-embedded')).toBe('true');
   });
 
   it('does not let a stale request replace the newly selected book', async () => {
@@ -241,7 +239,7 @@ describe('MetaEditorModal closing lifecycle', () => {
     click(host, '.make-dirty');
     expect(dirtyChanges.at(-1)).toBe(true);
 
-    click(host, '.metadata-editor-close');
+    click(host, '.dialog-frame-close');
     await nextTick();
     click(host, '.confirm-discard');
     expect(dirtyChanges.at(-1)).toBe(false);
@@ -252,7 +250,7 @@ describe('MetaEditorModal closing lifecycle', () => {
     const { host, closed } = mountModal();
     await flushAsync();
 
-    click(host, '.metadata-editor-close');
+    click(host, '.dialog-frame-close');
     expect(closed).toHaveLength(1);
   });
 
@@ -262,7 +260,7 @@ describe('MetaEditorModal closing lifecycle', () => {
     await flushAsync();
     click(host, '.make-dirty');
 
-    for (const selector of ['.edit-cancel', '.base-dialog-escape', '.base-dialog-backdrop']) {
+    for (const selector of ['.dialog-frame-footer .button:not(.primary)', '.base-dialog-escape', '.base-dialog-backdrop']) {
       click(host, selector);
       await nextTick();
       expect(host.querySelector('.discard-confirmation')).not.toBeNull();
@@ -292,7 +290,10 @@ describe('MetaEditorModal saving lifecycle', () => {
     await nextTick();
     expect(providerMocks.updateBook).toHaveBeenCalledTimes(1);
     expect(host.querySelector('.base-dialog-stub')?.getAttribute('data-busy')).toBe('true');
-    expect(host.querySelector<HTMLButtonElement>('.metadata-editor-close')?.disabled).toBe(true);
+    expect(host.querySelector<HTMLButtonElement>('.dialog-frame-close')?.disabled).toBe(true);
+    const save = host.querySelector<HTMLButtonElement>('.dialog-frame-footer .primary');
+    expect(save?.getAttribute('form')).toBe(host.querySelector('.edit-book-stub')?.getAttribute('data-form-id'));
+    expect(save?.disabled).toBe(true);
 
     click(host, '.base-dialog-escape');
     click(host, '.base-dialog-backdrop');

@@ -54,7 +54,8 @@ function onOpenAutoFocus(event: Event): void {
   const field = body.querySelector<HTMLElement>(
     ':is(input:not([type=radio], [type=checkbox], [type=file], [type=range]), select, textarea):not(:disabled)'
   );
-  (field ?? content).focus({ preventScroll: true });
+  field?.focus({ preventScroll: true });
+  if (!field || document.activeElement !== field) content.focus({ preventScroll: true });
 }
 
 function onEscapeKeyDown(event: Event): void {

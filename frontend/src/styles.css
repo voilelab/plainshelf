@@ -1149,3 +1149,20 @@ a {
   font-size: 12px;
   white-space: pre-wrap;
 }
+
+.input.select-trigger {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.input.select-trigger::after {
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  content: '';
+  flex: none;
+  height: 7px;
+  margin: -4px 4px 0 8px;
+  transform: rotate(45deg);
+  width: 7px;
+}

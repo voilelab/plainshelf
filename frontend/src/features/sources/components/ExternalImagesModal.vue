@@ -7,10 +7,15 @@
     :described-by="descriptionId"
     @close="emit('close')"
   >
-    <section class="panel external-images-modal">
-      <h2>{{ t('sources.externalImages.title') }}</h2>
-
-      <div v-if="step === 'confirm'" :id="descriptionId" class="external-images-body">
+    <DialogFrame
+      size="md"
+      class="external-images-modal"
+      :title="t('sources.externalImages.title')"
+      :close-disabled="applying"
+      :body-id="descriptionId"
+      @close="emit('close')"
+    >
+      <template v-if="step === 'confirm'">
         <p>{{ t('sources.externalImages.intro', { count: imageCount }) }}</p>
         <ul class="external-images-sites">
           <li v-for="site in sites" :key="site.host">
@@ -19,17 +24,17 @@
           </li>
         </ul>
         <p>{{ t('sources.externalImages.ipNotice') }}</p>
-      </div>
+      </template>
 
-      <div v-else-if="step === 'downloading'" :id="descriptionId" class="external-images-body">
+      <template v-else-if="step === 'downloading'">
         <p role="status">{{ progressText }}</p>
         <ProgressBar :value="percentage" :label="progressText" />
         <p class="external-images-host">
           {{ applying ? t('sources.externalImages.applying') : t('sources.externalImages.currentSite', { host: currentHost }) }}
         </p>
-      </div>
+      </template>
 
-      <div v-else :id="descriptionId" class="external-images-body">
+      <template v-else>
         <p role="status">{{ downloadedText }}</p>
         <template v-if="failures.length">
           <p>{{ t('sources.externalImages.failed', { count: failures.length }) }}</p>
@@ -66,9 +71,9 @@
         </template>
         <p v-if="hasChanges">{{ t('sources.externalImages.notAppliedYet') }}</p>
         <p v-if="applyError" class="error" role="alert">{{ t(`sources.externalImages.errors.${applyError}`) }}</p>
-      </div>
+      </template>
 
-      <footer class="external-images-actions">
+      <template #footer>
         <button class="button" type="button" :disabled="applying" @click="emit('close')">{{ closeText }}</button>
         <button v-if="step === 'confirm'" class="button primary" type="button" @click="emit('download')">
           {{ t('sources.externalImages.download', { count: imageCount }) }}
@@ -82,14 +87,15 @@
         >
           {{ applying ? t('sources.externalImages.applying') : applyText }}
         </button>
-      </footer>
-    </section>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, useId } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useI18n } from '@/i18n';
 
@@ -157,32 +163,6 @@ function failureReason(code: string): string {
 </script>
 
 <style scoped>
-.external-images-modal {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-  width: min(520px, calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px));
-}
-
-.external-images-modal h2 {
-  font-size: 20px;
-  line-height: 1.2;
-  margin: 0;
-}
-
-.external-images-body {
-  display: grid;
-  font-size: 14px;
-  gap: 10px;
-  line-height: 1.5;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.external-images-body p {
-  margin: 0;
-}
-
 .external-images-sites,
 .external-images-failures {
   border: 1px solid var(--border);
@@ -191,8 +171,6 @@ function failureReason(code: string): string {
   gap: 8px;
   list-style: none;
   margin: 0;
-  max-height: min(300px, calc(40vh / var(--app-zoom, 1)));
-  overflow: auto;
   padding: 10px 12px;
 }
 
@@ -244,12 +222,5 @@ function failureReason(code: string): string {
   align-items: center;
   display: inline-flex;
   gap: 6px;
-}
-
-.external-images-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
 }
 </style>

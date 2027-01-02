@@ -1,25 +1,19 @@
 <template>
   <BaseDialog :open="open" :title="t('libraryForms.importBook.title')" :busy="submitting" @close="onClose">
-    <section
-      class="panel import-modal"
+    <DialogFrame
+      as="form"
+      size="md"
+      class="import-modal"
       :class="{ 'is-drop-target': isDropTarget }"
+      :title="t('libraryForms.importBook.title')"
+      :close-label="t('libraryForms.importBook.closeLabel')"
+      :close-disabled="submitting"
+      @close="onClose"
+      @submit.prevent="onSubmit"
       @dragover="onDragOver"
       @dragleave="onDragLeave"
       @drop="onDrop"
     >
-      <header class="import-header">
-        <h2>{{ t('libraryForms.importBook.title') }}</h2>
-        <button
-          class="icon-close"
-          type="button"
-          :aria-label="t('libraryForms.importBook.closeLabel')"
-          :disabled="submitting"
-          @click="onClose"
-        >
-          ×
-        </button>
-      </header>
-
       <p class="meta">{{ t(isMobileRuntime() ? 'libraryForms.importBook.descriptionMobile' : 'libraryForms.importBook.description') }}</p>
       <p v-if="selectedShelf" class="meta" data-testid="import-target-shelf">
         {{ t('libraryForms.importBook.targetShelf', { name: selectedShelf.name }) }}
@@ -30,125 +24,124 @@
       <p v-if="notice" class="import-notice" role="status" data-testid="import-notice">{{ notice }}</p>
 
 
-      <form class="import-form" @submit.prevent="onSubmit">
-        <label class="field">
-          <span class="label">{{ t('libraryForms.importBook.fileLabel') }}</span>
-          <input
-            ref="bookInput"
-            class="input file-input"
-            type="file"
-            :accept="importAccept(getPlatformCapabilities().filePickerMatchesByMime)"
-            :disabled="submitting"
-            multiple
-            @change="onBookFileChange"
-          />
-        </label>
+      <label class="field">
+        <span class="label">{{ t('libraryForms.importBook.fileLabel') }}</span>
+        <input
+          ref="bookInput"
+          class="input file-input"
+          type="file"
+          :accept="importAccept(getPlatformCapabilities().filePickerMatchesByMime)"
+          :disabled="submitting"
+          multiple
+          @change="onBookFileChange"
+        />
+      </label>
 
-        <section v-if="showProgress" class="import-progress" aria-live="polite">
-          <ProgressBar :value="progress.percentage" :label="progressText" />
-          <p class="import-progress-text">{{ progressText }}</p>
-        </section>
+      <section v-if="showProgress" class="import-progress" aria-live="polite">
+        <ProgressBar :value="progress.percentage" :label="progressText" />
+        <p class="import-progress-text">{{ progressText }}</p>
+      </section>
 
-        <section v-if="groups.length > 0 || skippedFiles.length > 0" class="selected-files" aria-live="polite">
-          <h3 class="selected-files-title">{{ t('libraryForms.importBook.selectedFiles') }}</h3>
-          <div v-for="group in groups" :key="group.format" class="format-group" :data-format="group.format">
-            <div class="format-group-header">
-              <span class="format-badge">{{ group.label }}</span>
-              <span class="file-meta">{{ t('libraryForms.importBook.groups.count', { count: group.items.length }) }}</span>
-            </div>
-            <dl class="format-outcome">
-              <div>
-                <dt>{{ t('libraryForms.importBook.groups.original') }}</dt>
-                <dd>{{ group.original }}</dd>
-              </div>
-              <div>
-                <dt>{{ t('libraryForms.importBook.groups.reading') }}</dt>
-                <dd data-testid="reading-outcome">{{ group.reading }}</dd>
-              </div>
-            </dl>
-            <ul class="file-list">
-              <li v-for="item in group.items" :key="`${item.filename}-${item.index}`" class="file-item">
-                <p class="file-name">{{ item.filename }}</p>
-                <p class="file-meta">
-                  {{ t('libraryForms.importBook.fileStatus') }}
-                  <span class="file-status" :class="`status-${item.status}`">{{ statusLabel(item.status) }}</span>
-                </p>
-                <p v-if="item.status === 'failed' && item.error" class="file-error">{{ item.error }}</p>
-              </li>
-            </ul>
+      <section v-if="groups.length > 0 || skippedFiles.length > 0" class="selected-files" aria-live="polite">
+        <h3 class="selected-files-title">{{ t('libraryForms.importBook.selectedFiles') }}</h3>
+        <div v-for="group in groups" :key="group.format" class="format-group" :data-format="group.format">
+          <div class="format-group-header">
+            <span class="format-badge">{{ group.label }}</span>
+            <span class="file-meta">{{ t('libraryForms.importBook.groups.count', { count: group.items.length }) }}</span>
           </div>
-          <div v-if="skippedFiles.length > 0" class="format-group" data-format="other">
-            <div class="format-group-header">
-              <span class="format-badge">{{ t('libraryForms.importBook.skipped.title') }}</span>
-              <span class="file-meta">{{ t('libraryForms.importBook.groups.count', { count: skippedFiles.length }) }}</span>
+          <dl class="format-outcome">
+            <div>
+              <dt>{{ t('libraryForms.importBook.groups.original') }}</dt>
+              <dd>{{ group.original }}</dd>
             </div>
-            <p class="skipped-hint">{{ t('libraryForms.importBook.skipped.supported', { extensions: importExtensionList }) }}</p>
-            <ul class="file-list">
-              <li v-for="(filename, index) in skippedFiles" :key="`${filename}-${index}`" class="file-item">
-                <p class="file-name">{{ filename }}</p>
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        <details v-if="hasConvertible" class="epub-advanced" data-testid="epub-advanced">
-          <summary>{{ t('libraryForms.importBook.advanced') }}</summary>
-          <label class="field">
-            <span class="label">{{ t('libraryForms.importBook.convertTo') }}</span>
-            <select class="input" :value="epubStrategy.preset" :disabled="submitting" @change="onPresetSelect">
-              <option v-for="opt in epubPresetOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-            </select>
-          </label>
-          <p v-if="epubStrategy.preset === 'plain'" class="meta epub-hint">
-            {{ t('libraryForms.importBook.plainHint') }}
-          </p>
-          <p v-if="epubStrategy.preset === 'images'" class="meta epub-hint">
-            {{ t('libraryForms.importBook.imagesHint') }}
-          </p>
-          <label v-if="epubStrategy.preset !== 'images'" class="epub-checkbox">
-            <input
-              type="checkbox"
-              :checked="epubStrategy.include_description"
-              :disabled="submitting"
-              @change="onIncludeDescriptionChange"
-            />
-            <span>{{ t('libraryForms.importBook.includeDescription') }}</span>
-          </label>
-        </details>
-
-        <div class="actions">
-          <button
-            v-if="showProgress"
-            class="button"
-            type="button"
-            :disabled="cancelRequested"
-            @click="abort"
-          >
-            {{ cancelRequested ? t('libraryForms.importBook.aborting') : t('libraryForms.importBook.abort') }}
-          </button>
-          <template v-if="completed || nothingToRetry">
-            <button class="button" :class="{ primary: !readableId }" type="button" @click="onClose">
-              {{ t('libraryForms.importBook.done') }}
-            </button>
-            <button v-if="readableId" class="button primary" type="button" @click="emit('read', readableId)">
-              {{ t('libraryForms.importBook.startReading') }}
-            </button>
-          </template>
-          <template v-else>
-            <button class="button" type="button" :disabled="submitting" @click="onClose">{{ t('common.cancel') }}</button>
-            <button class="button primary" type="submit" :disabled="submitting || files.length === 0">
-              {{ submitLabel }}
-            </button>
-          </template>
+            <div>
+              <dt>{{ t('libraryForms.importBook.groups.reading') }}</dt>
+              <dd data-testid="reading-outcome">{{ group.reading }}</dd>
+            </div>
+          </dl>
+          <ul class="file-list">
+            <li v-for="item in group.items" :key="`${item.filename}-${item.index}`" class="file-item">
+              <p class="file-name">{{ item.filename }}</p>
+              <p class="file-meta">
+                {{ t('libraryForms.importBook.fileStatus') }}
+                <span class="file-status" :class="`status-${item.status}`">{{ statusLabel(item.status) }}</span>
+              </p>
+              <p v-if="item.status === 'failed' && item.error" class="file-error">{{ item.error }}</p>
+            </li>
+          </ul>
         </div>
-      </form>
-    </section>
+        <div v-if="skippedFiles.length > 0" class="format-group" data-format="other">
+          <div class="format-group-header">
+            <span class="format-badge">{{ t('libraryForms.importBook.skipped.title') }}</span>
+            <span class="file-meta">{{ t('libraryForms.importBook.groups.count', { count: skippedFiles.length }) }}</span>
+          </div>
+          <p class="skipped-hint">{{ t('libraryForms.importBook.skipped.supported', { extensions: importExtensionList }) }}</p>
+          <ul class="file-list">
+            <li v-for="(filename, index) in skippedFiles" :key="`${filename}-${index}`" class="file-item">
+              <p class="file-name">{{ filename }}</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <details v-if="hasConvertible" class="epub-advanced" data-testid="epub-advanced">
+        <summary>{{ t('libraryForms.importBook.advanced') }}</summary>
+        <label class="field">
+          <span class="label">{{ t('libraryForms.importBook.convertTo') }}</span>
+          <select class="input" :value="epubStrategy.preset" :disabled="submitting" @change="onPresetSelect">
+            <option v-for="opt in epubPresetOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+        </label>
+        <p v-if="epubStrategy.preset === 'plain'" class="meta epub-hint">
+          {{ t('libraryForms.importBook.plainHint') }}
+        </p>
+        <p v-if="epubStrategy.preset === 'images'" class="meta epub-hint">
+          {{ t('libraryForms.importBook.imagesHint') }}
+        </p>
+        <label v-if="epubStrategy.preset !== 'images'" class="epub-checkbox">
+          <input
+            type="checkbox"
+            :checked="epubStrategy.include_description"
+            :disabled="submitting"
+            @change="onIncludeDescriptionChange"
+          />
+          <span>{{ t('libraryForms.importBook.includeDescription') }}</span>
+        </label>
+      </details>
+
+      <template #footer>
+        <button
+          v-if="showProgress"
+          class="button"
+          type="button"
+          :disabled="cancelRequested"
+          @click="abort"
+        >
+          {{ cancelRequested ? t('libraryForms.importBook.aborting') : t('libraryForms.importBook.abort') }}
+        </button>
+        <template v-if="completed || nothingToRetry">
+          <button class="button" :class="{ primary: !readableId }" type="button" @click="onClose">
+            {{ t('libraryForms.importBook.done') }}
+          </button>
+          <button v-if="readableId" class="button primary" type="button" @click="emit('read', readableId)">
+            {{ t('libraryForms.importBook.startReading') }}
+          </button>
+        </template>
+        <template v-else>
+          <button class="button" type="button" :disabled="submitting" @click="onClose">{{ t('common.cancel') }}</button>
+          <button class="button primary" type="submit" :disabled="submitting || files.length === 0">
+            {{ submitLabel }}
+          </button>
+        </template>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import ProgressBar from '@/components/ProgressBar.vue';
 import { useImportBook, type ImportSubmitResult } from '@/features/library/composables/useImportBook';
 import { canImport, importAccept, importExtensionList, importFormatOf, importFormatOrder, type ImportFormat } from '@/features/library/importFormats';
@@ -526,15 +519,6 @@ watch(
 </script>
 
 <style scoped>
-.import-modal {
-  display: grid;
-  gap: 10px;
-  max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px);
-  overflow: auto;
-  padding: 16px;
-  width: min(100%, 620px);
-}
-
 .import-modal.is-drop-target {
   border: 2px dashed var(--accent-strong);
   box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.18);
@@ -550,36 +534,6 @@ watch(
   white-space: pre-line;
 }
 
-.import-header {
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-}
-
-.import-header h2 {
-  margin: 0;
-}
-
-.icon-close {
-  align-items: center;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--muted);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 20px;
-  height: 32px;
-  justify-content: center;
-  line-height: 1;
-  width: 32px;
-}
-
-.icon-close:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
 .field {
   display: grid;
   gap: 6px;
@@ -590,25 +544,9 @@ watch(
   font-size: 13px;
 }
 
-.import-form {
-  display: grid;
-  gap: 12px;
-}
-
 .file-input {
   padding-bottom: 7px;
   padding-top: 7px;
-}
-
-.actions {
-  background: var(--surface);
-  bottom: -16px;
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-bottom: -16px;
-  padding: 10px 0 16px;
-  position: sticky;
 }
 
 .import-progress {
@@ -748,19 +686,5 @@ watch(
   border-radius: 10px;
   color: var(--success-text);
   padding: 14px;
-}
-
-@media (max-width: 720px) {
-  .import-modal {
-    width: 100%;
-    max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 20px);
-    padding: 14px;
-  }
-
-  .actions {
-    bottom: -14px;
-    margin-bottom: -14px;
-    padding-bottom: 14px;
-  }
 }
 </style>

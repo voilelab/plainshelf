@@ -1,19 +1,12 @@
 <template>
   <BaseDialog :open="open" :title="t('bookDetail.cover.generator.title')" :busy="saving" @close="onClose">
-    <section class="panel cover-gen-modal">
-      <header class="modal-header">
-        <h2>{{ t('bookDetail.cover.generator.title') }}</h2>
-        <button
-          class="icon-close"
-          type="button"
-          :aria-label="t('bookDetail.cover.generator.close')"
-          :disabled="saving"
-          @click="onClose"
-        >
-          ×
-        </button>
-      </header>
-
+    <DialogFrame
+      size="md"
+      :title="t('bookDetail.cover.generator.title')"
+      :close-label="t('bookDetail.cover.generator.close')"
+      :close-disabled="saving"
+      @close="onClose"
+    >
       <div class="modal-body">
         <div class="preview-col">
           <canvas
@@ -75,13 +68,13 @@
         </div>
       </div>
 
-      <div class="modal-actions">
+      <template #footer>
         <button class="button" type="button" :disabled="saving" @click="onClose">{{ t('bookDetail.cover.generator.cancel') }}</button>
         <button class="button primary" type="button" :disabled="saving" @click="onSave">
           {{ saving ? t('bookDetail.cover.generator.saving') : t('bookDetail.cover.generator.save') }}
         </button>
-      </div>
-    </section>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
@@ -99,6 +92,7 @@ import {
   type AcceptableValue
 } from 'reka-ui';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import { bookshelfWriter } from '@/providers';
 import { useI18n } from '@/i18n';
 import { SELECT_SAFE_AREA_PADDING } from '@/utils/safeArea';
@@ -505,45 +499,6 @@ async function onSave(): Promise<void> {
 </script>
 
 <style scoped>
-.cover-gen-modal {
-  display: grid;
-  gap: 16px;
-  max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px);
-  overflow: auto;
-  padding: 20px;
-  width: min(100%, 760px);
-}
-
-.modal-header {
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-}
-
-.modal-header h2 {
-  margin: 0;
-}
-
-.icon-close {
-  align-items: center;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--muted);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 20px;
-  height: 32px;
-  justify-content: center;
-  line-height: 1;
-  width: 32px;
-}
-
-.icon-close:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
 .modal-body {
   display: grid;
   gap: 20px;
@@ -593,12 +548,6 @@ async function onSave(): Promise<void> {
   padding: 8px 12px;
 }
 
-.modal-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
 @media (max-width: 600px) {
   .modal-body {
     grid-template-columns: 1fr;
@@ -611,10 +560,6 @@ async function onSave(): Promise<void> {
   .cover-canvas {
     width: 160px;
     height: 240px;
-  }
-
-  .cover-gen-modal {
-    padding: 14px;
   }
 }
 </style>

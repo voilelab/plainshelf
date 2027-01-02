@@ -27,7 +27,7 @@ const mounted: Mounted[] = [];
 
 function mount(
   comment: string,
-  options: { embedded?: boolean; saving?: boolean; language?: string } = {}
+  options: { saving?: boolean; language?: string } = {}
 ): Mounted {
   const host = document.createElement('div');
   document.body.append(host);
@@ -39,7 +39,6 @@ function mount(
       h(EditBook, {
         book: book(comment, options.language),
         saving: options.saving ?? false,
-        embedded: options.embedded,
         onSubmit: (payload: BookUpdateRequest) => submitted.push(payload),
         onDirtyChange: (dirty: boolean) => dirtyChanges.push(dirty)
       })
