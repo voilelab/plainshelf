@@ -162,6 +162,11 @@ function primaryDateLabel(book: Book): string {
   transform: translateY(-1px);
 }
 
+.book-list-row.is-selected:hover {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border-color: var(--accent);
+}
+
 .book-list-cover {
   width: 54px;
   height: 78px;
