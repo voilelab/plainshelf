@@ -48,10 +48,9 @@ function onUpdateOpen(value: boolean): void {
 
 function onOpenAutoFocus(event: Event): void {
   const content = event.target as HTMLElement;
-  const body = content.querySelector('[data-dialog-body]');
-  if (!body) return;
+  if (!content.querySelector('[data-dialog-body]')) return;
   event.preventDefault();
-  const field = body.querySelector<HTMLElement>(
+  const field = content.querySelector<HTMLElement>(
     ':is(input:not([type=radio], [type=checkbox], [type=file], [type=range]), select, textarea):not(:disabled)'
   );
   field?.focus({ preventScroll: true });

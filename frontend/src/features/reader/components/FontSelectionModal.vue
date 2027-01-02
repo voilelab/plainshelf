@@ -1,13 +1,14 @@
 <template>
   <BaseDialog :open="open" :title="t('reader.fontDialog.title')" @close="emit('close')">
-    <section class="panel font-selection-modal reading-surface" :data-reader-theme="theme">
-      <header class="font-selection-header">
-        <div>
-          <h3>{{ t('reader.fontDialog.title') }}</h3>
-          <p>{{ t('reader.fontDialog.description') }}</p>
-        </div>
-        <button class="icon-close" type="button" :aria-label="t('reader.fontDialog.close')" @click="emit('close')">×</button>
-      </header>
+    <DialogFrame
+      class="reading-surface"
+      :data-reader-theme="theme"
+      :title="t('reader.fontDialog.title')"
+      size="md"
+      :close-label="t('reader.fontDialog.close')"
+      @close="emit('close')"
+    >
+      <p class="font-selection-description">{{ t('reader.fontDialog.description') }}</p>
 
       <RadioGroupRoot
         class="font-selection-list"
@@ -119,10 +120,10 @@
         />
       </div>
 
-      <button class="button font-selection-done" type="button" @click="emit('close')">
-        {{ t('reader.fontDialog.done') }}
-      </button>
-    </section>
+      <template #footer>
+        <button class="button" type="button" @click="emit('close')">{{ t('reader.fontDialog.done') }}</button>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
@@ -130,6 +131,7 @@
 import { computed, useId } from 'vue';
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import BaseSwitch from '@/components/BaseSwitch.vue';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
 import {

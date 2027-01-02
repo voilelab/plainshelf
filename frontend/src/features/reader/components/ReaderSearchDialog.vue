@@ -1,7 +1,15 @@
 <template>
   <BaseDialog :open="open" :title="t('reader.search.open')" @close="emit('close')">
-    <section class="panel chapter-modal reading-surface reader-search-dialog" :data-reader-theme="theme" @keydown="onKeydown">
-      <header class="chapter-modal-header">
+    <DialogFrame
+      class="reading-surface reader-search-dialog"
+      :data-reader-theme="theme"
+      :title="t('reader.search.open')"
+      size="md"
+      :close-label="t('reader.search.close')"
+      @close="emit('close')"
+      @keydown="onKeydown"
+    >
+      <template #title>
         <input
           ref="inputRef"
           v-model="query"
@@ -13,8 +21,7 @@
           :placeholder="t('reader.search.placeholder')"
           @keydown.enter="onEnter"
         />
-        <button class="chapter-icon-close" type="button" :aria-label="t('reader.search.close')" @click="emit('close')">×</button>
-      </header>
+      </template>
 
       <p class="reader-search-status" role="status">{{ status }}</p>
 
@@ -33,13 +40,14 @@
           </button>
         </section>
       </div>
-    </section>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import { MAX_SEARCH_HITS, type SearchHit } from '@/features/reader/utils/bookTextSearch';
 import type { ReaderTheme } from '@/features/reader/composables/useReaderSettings';
 import type { ReaderSection } from '@/types/book';
@@ -105,15 +113,6 @@ function onKeydown(event: KeyboardEvent): void {
 
 <style scoped src="../styles/reader-modal.css"></style>
 <style scoped>
-.reader-search-dialog {
-  width: min(calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px), 560px);
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
-
-.chapter-modal-header {
-  gap: 10px;
-}
-
 .reader-search-group {
   display: grid;
   gap: 6px;
@@ -125,7 +124,11 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .reader-search-status {
+  background: var(--surface);
   margin: 0;
+  padding-bottom: 4px;
+  position: sticky;
+  top: -4px;
   color: var(--reader-muted);
   font-size: 0.88rem;
 }
@@ -136,8 +139,13 @@ function onKeydown(event: KeyboardEvent): void {
   font-size: 0.92rem;
 }
 
+.reader-search-group:first-child h3 {
+  margin-top: 0;
+}
+
 .reader-search-hit {
   overflow-wrap: anywhere;
+  scroll-margin-top: 36px;
 }
 
 .reader-search-hit mark {
