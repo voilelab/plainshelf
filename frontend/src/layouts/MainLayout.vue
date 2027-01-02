@@ -1,5 +1,5 @@
 <template>
-  <div class="layout-root" :class="[shelfBackdropClass, pageBackdropClass, { 'keyboard-open': keyboardOpen }]" :style="shelfBackdropStyle">
+  <div class="layout-root" :class="[shelfBackdropClass, contentClass, { 'keyboard-open': keyboardOpen }]" :style="shelfBackdropStyle">
     <FolderDialogs :folder-management="folderManagement" />
     <BookBatchProgressModal />
 
@@ -70,7 +70,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui';
-import { useRoute } from 'vue-router';
 import BookBatchProgressModal from '@/components/BookBatchProgressModal.vue';
 import MobileTabBar from '@/components/MobileTabBar.vue';
 import { useBookStore } from '@/composables/useBookStore';
@@ -118,9 +117,7 @@ const folderManagement = useFolderManagement();
 const { currentFolder } = folderManagement;
 const { loaded: shelvesLoaded, selectedShelfID, ensureShelvesLoaded } = useShelvesStore();
 const { fetchServerMode } = useServerMode();
-const route = useRoute();
 const { layoutClass: shelfBackdropClass, contentClass, layoutStyle: shelfBackdropStyle } = useShelfBackdrop();
-const pageBackdropClass = computed(() => (route.meta.shelfBackdrop ? contentClass.value : ''));
 const booting = ref(true);
 const hasActiveShelf = computed(() => shelvesLoaded.value && selectedShelfID.value.length > 0);
 
@@ -203,11 +200,13 @@ onMounted(async () => {
 
 .shelf-backdrop-content {
   --content-ink-soft: var(--text-secondary);
+  --content-danger: color-mix(in srgb, var(--danger-text) 70%, var(--text));
   --content-link: color-mix(in srgb, var(--accent-text) 70%, var(--text));
 }
 
 .shelf-backdrop-content .main-content {
   --accent-text: var(--content-link);
+  --danger-text: var(--content-danger);
   --muted: var(--text-secondary);
   --muted-soft: var(--text-secondary);
   --paper-gradient: none;

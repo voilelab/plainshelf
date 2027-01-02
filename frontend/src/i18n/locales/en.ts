@@ -942,10 +942,10 @@ const en = {
       },
       placements: {
         sidebar: 'Sidebar',
-        content: 'Library',
+        content: 'Pages',
         both: 'Both'
       },
-      strength: 'Library strength',
+      strength: 'Page strength',
       swatch: {
         sage: 'Sage',
         sky: 'Sky',

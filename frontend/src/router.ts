@@ -3,7 +3,6 @@ import { createRouter, createWebHistory } from 'vue-router';
 declare module 'vue-router' {
   interface RouteMeta {
     shelfOptional?: boolean;
-    shelfBackdrop?: boolean;
     followsAppTheme?: boolean;
     backTo?: { path: string; query?: Record<string, string> };
   }
@@ -66,8 +65,7 @@ const router = createRouter({
         {
           path: 'home',
           name: 'home',
-          component: DashboardPage,
-          meta: { shelfBackdrop: true }
+          component: DashboardPage
         },
         {
           path: 'dashboard',
@@ -76,15 +74,13 @@ const router = createRouter({
         {
           path: 'books',
           name: 'library',
-          component: LibraryPage,
-          meta: { shelfBackdrop: true }
+          component: LibraryPage
         },
         {
           path: 'books/:id',
           name: 'book-detail',
           component: BookDetailPage,
-          props: true,
-          meta: { shelfBackdrop: true }
+          props: true
         },
         {
           path: 'import',
@@ -110,15 +106,13 @@ const router = createRouter({
         {
           path: 'series',
           name: 'series-list',
-          component: SeriesListPage,
-          meta: { shelfBackdrop: true }
+          component: SeriesListPage
         },
         {
           path: 'series/:name',
           name: 'series-detail',
           component: SeriesDetailPage,
-          props: true,
-          meta: { shelfBackdrop: true }
+          props: true
         },
         {
           path: 'read-history',
