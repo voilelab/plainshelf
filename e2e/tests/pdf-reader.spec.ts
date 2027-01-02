@@ -109,6 +109,14 @@ test('reads imported PDFs page by page, scanned pages included, reopens on the p
   await expect(reader.locator('.comic-progress')).toContainText('100%');
   await reader.keyboard.press('ArrowLeft');
   await expect(counter).toHaveText('2 / 3');
+
+  await reader.getByRole('button', { name: 'Contents', exact: true }).click();
+  const contents = reader.getByRole('dialog', { name: 'Contents' });
+  await expect(contents.getByRole('button', { name: /Website/ })).toBeDisabled();
+  await contents.getByRole('button', { name: /Closing/ }).click();
+  await expect(counter).toHaveText('3 / 3');
+  await reader.keyboard.press('Alt+ArrowLeft');
+  await expect(counter).toHaveText('2 / 3');
   expect(violations, violations.join('\n')).toEqual([]);
   expect(decoderRequests).toEqual([]);
 
@@ -135,6 +143,7 @@ test('reads imported PDFs page by page, scanned pages included, reopens on the p
   const scannedViolations = watchCspViolations(scanned);
   await expect(scanned.locator('canvas[aria-label="Page 1"]')).toBeVisible();
   await expect.poll(() => inkedPixels(scanned, 'Page 1')).toBeGreaterThan(1000);
+  await expect(scanned.getByRole('button', { name: 'No contents', exact: true })).toBeDisabled();
   await scanned.keyboard.press('ArrowRight');
   await expect(scanned.locator('canvas[aria-label="Page 2"]')).toBeVisible();
   await expect.poll(() => inkedPixels(scanned, 'Page 2')).toBeGreaterThan(1000);

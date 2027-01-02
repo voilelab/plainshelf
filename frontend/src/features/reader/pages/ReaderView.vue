@@ -12,6 +12,10 @@
     @back="goBack" @open-book-detail="openBookDetail" @retry="loadBookAndApplySectionDeepLink"
     @previous="goPrevSection" @next="goNextSection" @select="goToSection" @reach="reachPage"
     @set-cover="setCurrentPageAsCover"
+    :contents="bookFormat === 'pdf' ? pdfContentsState : undefined"
+    :can-jump-back="canJumpBack" :can-jump-forward="canJumpForward"
+    @open-contents="openChapterModal" @jump="jumpToSection" @slid="recordPageJump"
+    @jump-back="jumpBack" @jump-forward="jumpForward"
   >
     <template v-if="bookFormat === 'pdf'" #error-actions>
       <button class="button" type="button" :disabled="downloading || !book" @click="book && downloadBook(book)">
@@ -165,8 +169,9 @@
 
   <ChapterModal
     :open="isChapterModalOpen"
-    :sections="sections"
-    :current-section-index="currentSectionIndex"
+    :title="bookFormat === 'pdf' ? t('reader.pdf.contents') : undefined"
+    :sections="bookFormat === 'pdf' ? pdfContents : sections"
+    :current-section-index="bookFormat === 'pdf' ? currentPdfEntry : currentSectionIndex"
     :theme="theme"
     @close="closeChapterModal"
     @select-section="selectSectionFromChapterModal"
@@ -230,6 +235,7 @@ import { revealSeriesEnd } from '@/features/reader/utils/seriesEnd';
 import { screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
 import type { ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
+import { lastOutlineEntryAt } from '@/features/reader/utils/pdfOutline';
 import { parseSectionQuery } from '@/features/reader/utils/sectionDeepLink';
 import { useI18n } from '@/i18n';
 import { isReaderRuntime } from '@/platform/runtime';
@@ -252,6 +258,7 @@ const {
   bookFormat,
   pages,
   pdfDocument,
+  pdfOutline,
   pageDirection,
   currentSourceId,
   sections,
@@ -275,6 +282,7 @@ const {
   reachPage,
   jumpToOffset,
   jumpToSection,
+  recordPageJump,
   jumpToSearchHit,
   endSearchJumps,
   jumpBack,
@@ -357,6 +365,19 @@ async function setCurrentPageAsCover(index: number): Promise<void> {
     settingCover.value = false;
   }
 }
+
+const pdfEntries = computed(() => Array.isArray(pdfOutline.value) ? pdfOutline.value : []);
+const pdfContentsState = computed(() => typeof pdfOutline.value === 'string'
+  ? pdfOutline.value
+  : pdfOutline.value.length ? 'ready' : 'none');
+const pdfContents = computed(() => pdfEntries.value.map(({ title: entryTitle, depth, page }, index) => ({
+  index,
+  title: entryTitle || t('reader.pdf.untitledEntry'),
+  label: page === null ? t('reader.pdf.entryUnavailable') : t('reader.comic.page', { page: page + 1 }),
+  depth,
+  disabled: page === null
+})));
+const currentPdfEntry = computed(() => lastOutlineEntryAt(pdfEntries.value, currentSectionIndex.value));
 
 const readerStyleVars = computed(() => ({
   '--reader-font-size': `${fontSize.value}px`,
@@ -463,7 +484,8 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     openSearch();
     return;
   }
-  if (isTextEntryFocused()) return;
+  const paged = isPagedFormat(bookFormat.value);
+  if (isTextEntryFocused() && !(paged && isJumpHistoryKey(event))) return;
   if (event.key === 'Escape') {
     if (textView.value?.closeControls?.()) {
       event.preventDefault();
@@ -481,12 +503,12 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     goBack();
     return;
   }
-  const paged = isPagedFormat(bookFormat.value);
-  if (!paged && sections.value.length > 0 && isJumpHistoryKey(event)) {
+  if (sections.value.length > 0 && isJumpHistoryKey(event)) {
     event.preventDefault();
     void (event.key === 'ArrowLeft' ? jumpBack() : jumpForward());
     return;
   }
+  if (paged && event.altKey) return;
   if (!paged && readingMode.value === 'pages') {
     const direction = screenPageKeyDirection(event);
     if (!direction) return;
@@ -526,7 +548,12 @@ async function loadBookAndApplySectionDeepLink(): Promise<void> {
 }
 
 async function selectSectionFromChapterModal(index: number): Promise<void> {
-  await jumpToSection(index);
+  if (bookFormat.value === 'pdf') {
+    const page = pdfEntries.value[index]?.page ?? null;
+    if (page !== null) comicView.value?.jumpTo(page);
+  } else {
+    await jumpToSection(index);
+  }
   isChapterModalOpen.value = false;
 }
 

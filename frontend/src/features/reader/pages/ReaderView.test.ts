@@ -8,6 +8,7 @@ const reader = vi.hoisted(() => {
     bookFormat: undefined as unknown as Ref<string>,
     pages: undefined as unknown as Ref<unknown[]>,
     pdfDocument: undefined as unknown as Ref<unknown>,
+    pdfOutline: undefined as unknown as Ref<unknown>,
     pageDirection: undefined as unknown as Ref<string>,
     currentSectionIndex: undefined as unknown as Ref<number>,
     sections: undefined as unknown as Ref<unknown[]>,
@@ -19,6 +20,7 @@ const reader = vi.hoisted(() => {
     jumpToSearchHit: vi.fn(),
     markFinished: vi.fn(),
     comicTurn: vi.fn(),
+    comicJumpTo: vi.fn(),
     textTurn: vi.fn(),
   closeControls: vi.fn(() => false)
   };
@@ -44,6 +46,7 @@ vi.mock('@/features/reader/composables/useReader', async () => {
   reader.bookFormat = makeRef('txt');
   reader.pages = makeRef([]);
   reader.pdfDocument = makeRef(null);
+  reader.pdfOutline = makeRef('loading');
   reader.pageDirection = makeRef('ltr');
   reader.currentSectionIndex = makeRef(1);
   reader.sections = makeRef([{}, {}, {}]);
@@ -54,6 +57,7 @@ vi.mock('@/features/reader/composables/useReader', async () => {
       bookFormat: reader.bookFormat,
       pages: reader.pages,
       pdfDocument: reader.pdfDocument,
+      pdfOutline: reader.pdfOutline,
       pageDirection: reader.pageDirection,
       currentSourceId: makeRef(''),
       sections: reader.sections,
@@ -194,7 +198,7 @@ vi.mock('@/features/reader/components/ComicReaderView.vue', () => ({
   default: defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, expose, slots }) {
-      expose({ turn: reader.comicTurn });
+      expose({ turn: reader.comicTurn, jumpTo: reader.comicJumpTo });
       return () => h('div', { class: 'comic-reader' }, [
         attrs['can-set-cover']
           ? h('button', { class: 'set-cover', onClick: () => (attrs.onSetCover as (index: number) => void)(1) })
@@ -251,7 +255,12 @@ vi.mock('@/features/reader/components/ChapterModal.vue', () => ({
   default: defineComponent({
     props: ['open', 'sections', 'currentSectionIndex'],
     emits: ['close', 'select-section'],
-    setup: () => () => h('div')
+    setup: (props, { emit }) => () => h('div', { class: 'chapter-modal-stub' },
+      (props.sections as { disabled?: boolean }[]).map((section, index) => h('button', {
+        class: { active: index === props.currentSectionIndex },
+        disabled: section.disabled,
+        onClick: () => emit('select-section', index)
+      })))
   })
 }));
 
@@ -302,6 +311,8 @@ beforeEach(() => {
   reader.syncCurrentScroll.mockReset().mockResolvedValue(undefined);
   reader.markFinished.mockReset().mockResolvedValue(undefined);
   reader.comicTurn.mockReset();
+  reader.comicJumpTo.mockReset();
+  reader.pdfOutline.value = 'loading';
   reader.textTurn.mockReset();
   reader.closeControls.mockReset().mockReturnValue(false);
   setReadingMode('scroll');
@@ -537,6 +548,44 @@ describe('ReaderView pdf', () => {
     press(previousKey);
     expect(reader.comicTurn).toHaveBeenLastCalledWith(false);
     expect(reader.goNextSection).not.toHaveBeenCalled();
+  });
+
+  it.each(['images', 'pdf'])('moves through the jump history of %s with Alt and the arrow keys, slider focused or not', async (format) => {
+    reader.bookFormat.value = format;
+    mount();
+    await flush();
+    const slider = document.body.appendChild(document.createElement('input'));
+    slider.type = 'range';
+    const pressAlt = (key: string, target: EventTarget) => {
+      const event = new KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    };
+    pressAlt('ArrowLeft', document);
+    slider.focus();
+    pressAlt('ArrowRight', slider);
+    expect(reader.jumpBack).toHaveBeenCalledOnce();
+    expect(reader.jumpForward).toHaveBeenCalledOnce();
+    expect(reader.comicTurn).not.toHaveBeenCalled();
+  });
+
+  it('marks the last bookmark at or before the page and jumps to the page of a chosen one', async () => {
+    reader.bookFormat.value = 'pdf';
+    reader.currentSectionIndex.value = 5;
+    reader.pdfOutline.value = [
+      { title: 'One', depth: 0, page: 0 },
+      { title: 'Two', depth: 0, page: 4 },
+      { title: 'Two, part one', depth: 1, page: 4 },
+      { title: 'Website', depth: 0, page: null },
+      { title: 'Three', depth: 0, page: 8 }
+    ];
+    const host = mount();
+    await flush();
+    const entries = [...host.querySelectorAll<HTMLButtonElement>('.chapter-modal-stub button')];
+    expect(entries.findIndex((entry) => entry.classList.contains('active'))).toBe(2);
+    expect(entries.map((entry) => entry.disabled)).toEqual([false, false, false, true, false]);
+    entries[4].click();
+    expect(reader.comicJumpTo).toHaveBeenCalledExactlyOnceWith(8);
   });
 
   it('keeps the arrow keys as page turns in the text page mode', async () => {

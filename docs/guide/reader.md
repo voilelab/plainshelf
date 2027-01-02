@@ -84,7 +84,8 @@ After a jump from the bar or the chapter list, the arrow buttons beside the bar,
 or Alt+← and Alt+→, take you back to the passage you left and forward again.
 Scrolling, turning pages and moving to the next or previous chapter are not
 recorded. The list of jumps is forgotten when you open another book or close the
-reader.
+reader. Comics and PDFs [return from a jump](../importing/cbz.md#returning-from-a-jump)
+the same way.
 
 ## Searching inside a book
 

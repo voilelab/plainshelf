@@ -1507,7 +1507,13 @@ const en = {
     pdf: {
       unreadable: 'This PDF could not be opened. The file may be damaged.',
       passwordProtected: 'This PDF is password-protected and cannot be opened here.',
-      downloadOriginal: 'Download original'
+      downloadOriginal: 'Download original',
+      contents: 'Contents',
+      noContents: 'No contents',
+      noContentsHint: 'This PDF has no table of contents.',
+      contentsUnreadable: 'Contents unavailable',
+      entryUnavailable: 'Cannot be opened here',
+      untitledEntry: 'Untitled'
     },
     epubOriginal: {
       navigation: 'Page navigation',
