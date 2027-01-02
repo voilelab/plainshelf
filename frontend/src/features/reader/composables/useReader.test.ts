@@ -20,7 +20,8 @@ vi.mock('@/providers', () => ({
   bookshelfWriter: vi.fn()
 }));
 
-vi.mock('@/utils/pdfDocument', () => ({
+vi.mock('@/utils/pdfDocument', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/utils/pdfDocument')>(),
   openPdfDocument: mocks.openPdfDocument
 }));
 
@@ -829,7 +830,16 @@ describe('useReader reading position', () => {
 
 describe('useReader pdf', () => {
   const destroy = vi.fn();
-  const pdf = (numPages: number) => ({ numPages, loadingTask: { destroy } });
+  const pdf = (numPages: number, outline: () => Promise<unknown> = async () => null) => ({
+    numPages,
+    loadingTask: { destroy },
+    getOutline: outline,
+    getDestination: async (name: string) => (name === 'intro' ? [{ num: 7, gen: 0 }] : null),
+    getPageIndex: async ({ num }: { num: number }) => {
+      if (num !== 7) throw new Error('no such page');
+      return 2;
+    }
+  });
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -871,6 +881,45 @@ describe('useReader pdf', () => {
     await reader.flushReadingProgress();
     expect(reader.progress.value).toMatchObject({ char_offset: 3, percent: 100 });
     expect(mocks.saveReadProgress).toHaveBeenLastCalledWith('paper', expect.objectContaining({ char_offset: 3 }));
+  });
+
+  it('lists nested bookmarks in order and keeps those without a page in the book', async () => {
+    mocks.openPdfDocument.mockResolvedValue(pdf(4, async () => [
+      { title: ' Intro ', dest: 'intro', items: [
+        { title: 'By index', dest: [3, { name: 'Fit' }], items: [] },
+        { title: 'Bad page', dest: [{ num: 99, gen: 0 }], items: [] }
+      ] },
+      { title: 'Unknown name', dest: 'gone', items: [] },
+      { title: 'Past the end', dest: [4], items: [] },
+      { title: 'Website', dest: null, url: 'https://example.com', items: [] }
+    ]));
+    const reader = useReader(() => 'paper');
+    await reader.fetchReaderData();
+    await vi.waitFor(() => expect(reader.pdfOutline.value).toEqual([
+      { title: 'Intro', depth: 0, page: 2 },
+      { title: 'By index', depth: 1, page: 3 },
+      { title: 'Bad page', depth: 1, page: null },
+      { title: 'Unknown name', depth: 0, page: null },
+      { title: 'Past the end', depth: 0, page: null },
+      { title: 'Website', depth: 0, page: null }
+    ]));
+  });
+
+  it('stays readable when the bookmarks cannot be read, and returns from page jumps', async () => {
+    mocks.openPdfDocument.mockResolvedValue(pdf(4, async () => { throw new Error('broken outline'); }));
+    const reader = useReader(() => 'paper');
+    await reader.fetchReaderData();
+    await vi.waitFor(() => expect(reader.pdfOutline.value).toBe('unreadable'));
+    expect(reader.error.value).toBe('');
+
+    await reader.goNextSection();
+    expect(reader.canJumpBack.value).toBe(false);
+    await reader.jumpToSection(0);
+    await reader.jumpBack();
+    expect(reader.currentSectionIndex.value).toBe(2);
+    expect(reader.progress.value).toEqual({ char_offset: 2, percent: 75 });
+    await reader.jumpForward();
+    expect(reader.currentSectionIndex.value).toBe(0);
   });
 
   it('records the first page of a pdf that has no record yet', async () => {

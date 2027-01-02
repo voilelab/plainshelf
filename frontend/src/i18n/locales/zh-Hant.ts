@@ -1439,7 +1439,13 @@ const zhHant = {
     pdf: {
       unreadable: '無法開啟這份 PDF，檔案可能已損毀。',
       passwordProtected: '這份 PDF 有密碼保護，無法在這裡開啟。',
-      downloadOriginal: '下載原檔'
+      downloadOriginal: '下載原檔',
+      contents: '目錄',
+      noContents: '沒有目錄',
+      noContentsHint: '這份 PDF 沒有目錄。',
+      contentsUnreadable: '目錄無法讀取',
+      entryUnavailable: '無法在這裡開啟',
+      untitledEntry: '未命名'
     },
     epubOriginal: {
       navigation: '翻頁',

@@ -39,7 +39,14 @@ last opened the PDF. If that count is missing, for example after the app's
 storage was cleared, the book page shows 0%.
 
 The whole file is downloaded before the first page appears, so a large PDF
-takes a while to open. There is no text selection, search or outline.
+takes a while to open. There is no text selection or search.
+
+**Contents** in the reader's controls lists the bookmarks stored in the PDF, in
+their own order and indented by level, and marks the one you are in. Choose one to
+go to its page, then [return to the page you left](cbz.md#returning-from-a-jump).
+A bookmark that points to a website, or to a page the file does not have, is shown
+but cannot be chosen. The button reads **No contents** when the PDF has no
+bookmarks; PlainShelf does not make a list of its own.
 
 Scanned books often store their pages as JPEG 2000 or JBIG2 images. The reader draws them with the JavaScript decoders that ship with
 pdf.js, served by PlainShelf itself from `pdfjs-{version}/` next to the app and
