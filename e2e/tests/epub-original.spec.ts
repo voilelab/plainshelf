@@ -31,6 +31,31 @@ test.afterAll(async () => {
   fs.rmSync(fixtureDir, { recursive: true, force: true });
 });
 
+async function showControls(page: Page): Promise<void> {
+  await expect(page.getByTestId('epub-page')).toBeVisible();
+  const toggle = page.locator('.reader-toggle');
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+async function clickPage(page: Page, place: 'left' | 'middle' | 'right'): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.click(width * { left: 0.1, middle: 0.5, right: 0.9 }[place], height / 2);
+}
+
+async function dropFrameListeners(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const { get } = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentDocument')!;
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentDocument', {
+      get() {
+        const frameDocument = get!.call(this) as Document | null;
+        if (frameDocument) frameDocument.addEventListener = () => {};
+        return frameDocument;
+      }
+    });
+  });
+}
+
 async function importAndView(page: Page, file: string, title: string): Promise<FrameLocator> {
   await page.goto(`${getServer().baseUrl}/books`);
   await page.getByRole('button', { name: /^Import/ }).click();
@@ -41,8 +66,12 @@ async function importAndView(page: Page, file: string, title: string): Promise<F
   await dialog.getByRole('button', { name: 'Done' }).click();
   await page.locator('.book-card-view').getByRole('heading', { name: title, exact: true }).click();
   await page.getByTestId('view-epub-original').click();
+  const book = page.frameLocator('[data-testid="epub-page"] iframe');
+  await showControls(page);
   await expect(page.getByText('The book may look different here')).toBeVisible();
-  return page.frameLocator('[data-testid="epub-page"] iframe');
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('The book may look different here')).toBeHidden();
+  return book;
 }
 
 test('shows an original EPUB with its own layout, keeps its scripts and outside links inert, and reopens where it was left', async ({ page, browserName }) => {
@@ -71,6 +100,7 @@ test('shows an original EPUB with its own layout, keeps its scripts and outside 
   await jump.click();
   if (!linkWorks) {
     await expect(book.getByRole('heading', { name: 'Opening' })).toBeVisible();
+    await showControls(page);
     await page.getByRole('button', { name: 'Contents' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Middle' }).click();
     await expect(book.getByRole('heading', { name: 'Middle' })).toBeInViewport();
@@ -86,8 +116,18 @@ test('shows an original EPUB with its own layout, keeps its scripts and outside 
     page.locator('[data-testid="epub-page"] .epub-container').evaluate((element) => [element.scrollLeft, element.scrollTop]);
   await expect.poll(savedPosition).toContain('/6/4!');
   const beforeTurn = await savedPosition();
+  await showControls(page);
   await next.click();
   await expect.poll(savedPosition).not.toBe(beforeTurn);
+  const afterTurn = await savedPosition();
+  if (linkWorks) {
+    await clickPage(page, 'middle');
+    await expect(next).toBeHidden();
+    await clickPage(page, 'left');
+    await expect.poll(savedPosition).toBe(beforeTurn);
+    await clickPage(page, 'right');
+    await expect.poll(savedPosition).toBe(afterTurn);
+  }
   const left = await scrollPosition();
   const cfi = await savedPosition();
   await page.reload();
@@ -110,6 +150,7 @@ test('shows an original EPUB with its own layout, keeps its scripts and outside 
   const unprotected = await page.reload();
   expect(unprotected!.headers()['content-security-policy']).toBeUndefined();
   await expect(book.getByRole('heading', { name: 'Middle' })).toBeAttached();
+  await showControls(page);
   await page.getByRole('button', { name: 'Contents' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Opening' }).click();
   await expect(book.getByRole('heading', { name: 'Opening' })).toHaveCSS('color', hostileEpubColor);
@@ -122,11 +163,25 @@ test('shows an original EPUB with its own layout, keeps its scripts and outside 
 
   const vertical = await importAndView(page, writeVerticalEpubFixture(fixtureDir), verticalEpubTitle);
   await expect(vertical.locator('html')).toHaveCSS('writing-mode', 'vertical-rl');
+  await showControls(page);
   const boxes = await Promise.all([next.boundingBox(), page.getByRole('button', { name: 'Prev', exact: true }).boundingBox()]);
   expect(boxes[0]!.x).toBeLessThan(boxes[1]!.x);
   const start = await scrollPosition();
   await page.keyboard.press('ArrowLeft');
   await expect.poll(scrollPosition).not.toEqual(start);
+  if (linkWorks) {
+    await clickPage(page, 'right');
+    await expect.poll(scrollPosition).toEqual(start);
+  }
+
+  await dropFrameListeners(page);
+  await page.reload();
+  await expect(vertical.locator('html')).toHaveCSS('writing-mode', 'vertical-rl');
+  const beforeButton = await scrollPosition();
+  await next.click();
+  await expect.poll(scrollPosition).not.toEqual(beforeButton);
+  await page.getByRole('button', { name: 'Reading controls' }).last().click();
+  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
 
   await page.route('**/sources/*/download', (route) => route.fulfill({ body: 'not a zip archive' }));
   await page.reload();

@@ -1510,6 +1510,7 @@ const en = {
       downloadOriginal: 'Download original'
     },
     epubOriginal: {
+      navigation: 'Page navigation',
       contents: 'Contents',
       download: 'Download original',
       notice: 'The book may look different here than in an EPUB program.',

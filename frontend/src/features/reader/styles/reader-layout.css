@@ -150,6 +150,13 @@
   gap: 18px;
 }
 
+@media (max-width: 720px) {
+  .reader-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px 10px;
+  }
+}
+
 .reader-bottombar {
   bottom: 40px;
   gap: 6px;

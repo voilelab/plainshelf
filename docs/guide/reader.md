@@ -187,20 +187,31 @@ its page. The desktop app has it too once you choose **Settings → Reading → 
 open original EPUBs → Built-in viewer**. It shows the publisher's layout, fonts
 and pictures, including vertical and right-to-left books. **Read** still opens the converted text.
 
-Turn pages with **Prev** and **Next** or the arrow keys, and jump with
-**Contents** or the links inside the book. The view reopens where you left it on
-this browser or computer. That position is separate from the book's reading
-progress, which it does not change, and it adds nothing to read history or
-reading time.
+It works like the text reader [one screen at a time](#turning-pages-instead-of-scrolling):
+
+- Click or tap the middle of the page to show or hide the controls: **Back**,
+  **Contents**, **Book details**, **Download original**, **Prev** and **Next**.
+- Click or tap the left or right side, or swipe, to turn the page. The arrow
+  keys, Page Up and Page Down, and Space and Shift+Space turn it too. In
+  vertical and right-to-left books, left and right are swapped.
+- Esc hides the controls, and leaves the book when they are already hidden.
+- Links inside the book jump to their target.
+
+The controls follow the [reader theme](#fonts-theme-and-layout); the page keeps the book's own colors.
+
+The view reopens where you left it on this browser or computer. That position is
+separate from the book's reading progress, which it does not change, and it adds
+nothing to read history or reading time.
 
 The layout is not guaranteed to match an EPUB program, so **Download original**
-is always there. In particular:
+is always among the controls. In particular:
 
 - Scripts in the book do not run, and nothing is loaded from other websites.
   Links to websites do nothing.
 - In some versions of Safari and other WebKit browsers, and in the desktop app on
-  some systems, links inside the book do nothing. Use **Contents** instead. The
-  arrow keys may not work there after you click the page; the buttons always do.
+  some systems, the page does not respond to clicks, taps or links, and keys may
+  stop working after you click it. **Prev**, **Reading controls** and **Next**
+  then stay below the page; use **Contents** instead of links.
 - Annotations, search and read-along audio are not available.
 
 The desktop app opens the original [in another

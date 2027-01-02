@@ -8,9 +8,10 @@ const mocks = vi.hoisted(() => ({
   download: vi.fn(),
   file: vi.fn(),
   save: vi.fn(),
-  viewer: { toc: [{ title: 'One', target: 'ch1.xhtml' }], next: vi.fn(), previous: vi.fn(), goTo: vi.fn(), destroy: vi.fn() }
+  leave: vi.fn(),
+  viewer: { toc: [{ title: 'One', target: 'ch1.xhtml' }], next: vi.fn(), previous: vi.fn(), goTo: vi.fn(), refit: vi.fn(), destroy: vi.fn() }
 }));
-vi.mock('vue-router', () => ({ useRoute: () => ({ fullPath: '/' }), useRouter: () => ({}) }));
+vi.mock('vue-router', () => ({ useRoute: () => ({ fullPath: '/' }), useRouter: () => ({ replace: mocks.leave, push: vi.fn() }) }));
 vi.mock('@/features/reader/utils/epubViewer', () => ({ openEpubViewer: mocks.open }));
 vi.mock('@/providers', () => ({
   getBookshelfProvider: () => ({ getBook: async () => ({ title: 'My book' }), downloadSource: mocks.file })
@@ -29,9 +30,11 @@ async function openPage() {
   return mounted;
 }
 const button = (host: HTMLElement, name: string) =>
-  [...host.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === name)!;
+  [...host.querySelectorAll('button')].find((candidate) => (candidate.getAttribute('aria-label') ?? candidate.textContent?.trim()) === name)!;
 const viewerEvents = () => mocks.open.mock.calls[0][3];
-const press = (key: string) => document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+const press = (key: string, init: KeyboardEventInit = {}) =>
+  document.dispatchEvent(new KeyboardEvent('keydown', { key, ...init }));
+const controlsOpen = (host: HTMLElement) => host.querySelector('.reader-toggle')!.getAttribute('aria-expanded') === 'true';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -48,21 +51,68 @@ describe('EpubOriginalView', () => {
     expect(host.textContent).toContain('may look different');
   });
 
-  it('turns pages with the arrow that points forward in the book', async () => {
-    await openPage();
+  it.each([
+    ['ltr', mocks.viewer.next, mocks.viewer.previous],
+    ['rtl', mocks.viewer.previous, mocks.viewer.next]
+  ] as const)('turns a %s book by key, side and swipe', async (direction, towardRight, towardLeft) => {
+    const { host } = await openPage();
+    host.querySelector<HTMLElement>('.reader-main')!.getBoundingClientRect = () => new DOMRect(100, 0, 400, 600);
+    const { onDirection, onTap, onSwipe } = viewerEvents();
+    onDirection(direction);
     press('ArrowRight');
-    expect(mocks.viewer.next).toHaveBeenCalledTimes(1);
-    viewerEvents().onDirection('rtl');
-    press('ArrowRight');
-    expect(mocks.viewer.previous).toHaveBeenCalledTimes(1);
+    onTap({ clientX: 480, clientY: 300 }, 1, false);
+    onSwipe('next');
+    expect(towardRight).toHaveBeenCalledTimes(3);
+    expect(towardLeft).not.toHaveBeenCalled();
     press('ArrowLeft');
-    expect(mocks.viewer.next).toHaveBeenCalledTimes(2);
+    onTap({ clientX: 120, clientY: 300 }, 1, false);
+    onSwipe('previous');
+    expect(towardLeft).toHaveBeenCalledTimes(3);
+
+    vi.clearAllMocks();
+    onTap({ clientX: 480, clientY: 300 }, 1, true);
+    expect(mocks.viewer.next).not.toHaveBeenCalled();
+    expect(mocks.viewer.previous).not.toHaveBeenCalled();
+    for (const key of ['ArrowDown', 'PageDown', ' ']) press(key);
+    expect(mocks.viewer.next).toHaveBeenCalledTimes(3);
+    for (const key of ['ArrowUp', 'PageUp']) press(key);
+    press(' ', { shiftKey: true });
+    expect(mocks.viewer.previous).toHaveBeenCalledTimes(3);
+  });
+
+  it('opens the controls from the middle of the page, and Escape closes them before it leaves', async () => {
+    const { host } = await openPage();
+    host.querySelector<HTMLElement>('.reader-main')!.getBoundingClientRect = () => new DOMRect(0, 0, 400, 600);
+    expect(controlsOpen(host)).toBe(false);
+    viewerEvents().onTap({ clientX: 200, clientY: 300 }, 1, false);
+    await flushPromises();
+    expect(controlsOpen(host)).toBe(true);
+    press('Escape');
+    await flushPromises();
+    expect(controlsOpen(host)).toBe(false);
+    expect(mocks.leave).not.toHaveBeenCalled();
+    press('Escape');
+    expect(mocks.leave).toHaveBeenCalledWith('/books/book');
+  });
+
+  it('keeps buttons beside a page whose input never arrives', async () => {
+    const { host } = await openPage();
+    expect(button(host, 'Reading controls').classList).toContain('reader-toggle');
+    viewerEvents().onInputDelivery(false);
+    await flushPromises();
+    const navigation = host.querySelector<HTMLElement>('.epub-navigation-fixed')!;
+    button(navigation, 'Next').click();
+    expect(mocks.viewer.next).toHaveBeenCalledTimes(1);
+    button(navigation, 'Reading controls').click();
+    await flushPromises();
+    expect(controlsOpen(host)).toBe(true);
   });
 
   it('keeps the notice and the download when the file cannot be shown', async () => {
     mocks.open.mockRejectedValue(new Error('internal detail'));
     const { host } = await openPage();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('damaged or not supported');
+    expect(controlsOpen(host)).toBe(true);
     expect(host.textContent).not.toContain('internal detail');
     expect(host.textContent).toContain('may look different');
     button(host, 'Download original').click();

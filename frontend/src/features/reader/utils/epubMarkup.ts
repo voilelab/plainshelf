@@ -50,7 +50,7 @@ export function cleanSectionHtml(html: string): string {
   return doc.documentElement.outerHTML;
 }
 
-function deliversEventsToParent(doc: Document): boolean {
+export function deliversEventsToParent(doc: Document): boolean {
   let delivered = false;
   const probe = () => { delivered = true; };
   doc.addEventListener('plainshelf-probe', probe);

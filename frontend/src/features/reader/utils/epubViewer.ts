@@ -1,17 +1,19 @@
 import { Book, type Contents, type NavItem, type Packaging, type Section } from '@likecoin/epub-ts';
 import type { PageDirection } from '@/types/source';
-import { cleanSectionHtml, disableUnhandledLinks, ensureHead } from './epubMarkup';
+import { cleanSectionHtml, deliversEventsToParent, disableUnhandledLinks, ensureHead } from './epubMarkup';
+import { listenToSectionInput, type EpubPageInput } from './epubPageInput';
 
 export interface EpubTocEntry {
   title: string;
   target: string;
 }
 
-interface EpubViewerEvents {
+interface EpubViewerEvents extends EpubPageInput {
   onRelocated(position: { cfi: string; href: string }): void;
   onDirection(direction: PageDirection): void;
   onSectionError(): void;
   onKeydown(event: KeyboardEvent): void;
+  onInputDelivery(delivered: boolean): void;
 }
 
 export interface EpubViewer {
@@ -19,6 +21,7 @@ export interface EpubViewer {
   next(): Promise<void>;
   previous(): Promise<void>;
   goTo(target: string): Promise<void>;
+  refit(): void;
   destroy(): void;
 }
 
@@ -83,6 +86,8 @@ export async function openEpubViewer(
     const rendition = book.renderTo(element, { width: '100%', height: '100%' });
     rendition.hooks.content.register((contents: Contents) => {
       disableUnhandledLinks(contents.document);
+      events.onInputDelivery(deliversEventsToParent(contents.document));
+      listenToSectionInput(contents.document, events);
       events.onDirection(contents.writingMode() === 'vertical-rl' ? 'rtl' : direction);
     });
     let shownIndex = 0;
@@ -127,6 +132,7 @@ export async function openEpubViewer(
       next: () => turn(1),
       previous: () => turn(-1),
       goTo: showSection,
+      refit: () => rendition.resize(),
       destroy: () => book.destroy()
     };
   } catch (err) {

@@ -54,7 +54,10 @@ async function epub(options: { nav?: boolean; spine?: string } = {}): Promise<Ar
   return zip.generateAsync({ type: 'arraybuffer' });
 }
 
-const events = { onRelocated: vi.fn(), onDirection: vi.fn(), onSectionError: vi.fn(), onKeydown: vi.fn() };
+const events = {
+  onRelocated: vi.fn(), onDirection: vi.fn(), onSectionError: vi.fn(), onKeydown: vi.fn(),
+  onInputDelivery: vi.fn(), onTap: vi.fn(), onSwipe: vi.fn()
+};
 
 function useRendition(brokenSections: number[] = []) {
   const rendition = fakeRendition(brokenSections);
