@@ -209,6 +209,14 @@ test('shows an original EPUB with its own layout, keeps its scripts and outside 
     await expect.poll(scrollPosition).toEqual(start);
   }
 
+  await page.keyboard.press('Control+f');
+  await page.getByLabel('Text to find in this book').fill('line 30.');
+  await expect(page.locator('.reader-search-hit')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(vertical.getByText('Line 30.')).toBeInViewport();
+  if (browserName === 'chromium') await expect.poll(markedText).toEqual(['Line 30.']);
+  await page.keyboard.press('Escape');
+
   await dropFrameListeners(page);
   await page.reload();
   await expect(vertical.locator('html')).toHaveCSS('writing-mode', 'vertical-rl');
