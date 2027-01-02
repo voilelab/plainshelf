@@ -7,18 +7,26 @@ import { foldWithOffsets } from '@/utils/searchFold';
 import type { ReaderSection } from '@/types/book';
 
 export const MAX_SEARCH_HITS = 500;
-const SLICE_MS = 12;
+export const SEARCH_SLICE_MS = 12;
 const CONTEXT_BEFORE = 24;
 const CONTEXT_AFTER = 48;
 
-export interface SearchHit {
+export interface SearchMatchText {
+  before: string;
+  match: string;
+  after: string;
+}
+
+export interface SearchHit extends SearchMatchText {
   sectionIndex: number;
   blockIndex: number;
   occurrence: number;
   offset: number;
-  before: string;
-  match: string;
-  after: string;
+}
+
+export interface SearchProgress<Hit> {
+  isStale: () => boolean;
+  onHits: (hits: Hit[]) => void;
 }
 
 interface TextMatch {
@@ -75,7 +83,15 @@ function excerpt(text: string): string {
   return text.replace(/^[\udc00-\udfff]|[\ud800-\udbff]$/g, '').replace(/\s+/g, ' ');
 }
 
-function nextTask(): Promise<void> {
+export function describeMatch(text: string, { start, end }: TextMatch): SearchMatchText {
+  return {
+    before: excerpt(text.slice(Math.max(0, start - CONTEXT_BEFORE), start)),
+    match: excerpt(text.slice(start, end)),
+    after: excerpt(text.slice(end, end + CONTEXT_AFTER))
+  };
+}
+
+export function nextTask(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve));
 }
 
@@ -83,7 +99,7 @@ export async function searchSections(
   sections: readonly ReaderSection[],
   bookFormat: string,
   foldedQuery: string,
-  options: { isStale: () => boolean; onHits: (hits: SearchHit[]) => void }
+  options: SearchProgress<SearchHit>
 ): Promise<void> {
   const hits: SearchHit[] = [];
   let sliceStart = performance.now();
@@ -92,7 +108,7 @@ export async function searchSections(
     const total = blocks.reduce((sum, block) => sum + block.weight, 0);
     let before = 0;
     for (const [blockIndex, block] of blocks.entries()) {
-      if (performance.now() - sliceStart > SLICE_MS) {
+      if (performance.now() - sliceStart > SEARCH_SLICE_MS) {
         options.onHits([...hits]);
         await nextTask();
         if (options.isStale()) return;
@@ -101,16 +117,14 @@ export async function searchSections(
       const text = (block.text ??= block.readText());
       block.folded ??= foldWithOffsets(text).text;
       if (block.folded.includes(foldedQuery)) {
-        for (const [occurrence, { start, end }] of findMatches(text, foldedQuery).entries()) {
-          const passed = before + block.weight * (start / text.length);
+        for (const [occurrence, match] of findMatches(text, foldedQuery).entries()) {
+          const passed = before + block.weight * (match.start / text.length);
           hits.push({
             sectionIndex: section.index,
             blockIndex,
             occurrence,
             offset: section.startOffset + Math.floor((passed / total) * (section.endOffset - section.startOffset)),
-            before: excerpt(text.slice(Math.max(0, start - CONTEXT_BEFORE), start)),
-            match: excerpt(text.slice(start, end)),
-            after: excerpt(text.slice(end, end + CONTEXT_AFTER))
+            ...describeMatch(text, match)
           });
           if (hits.length >= MAX_SEARCH_HITS) {
             options.onHits(hits);

@@ -5,7 +5,7 @@ interface TextPiece {
   start: number;
 }
 
-interface CollectedText {
+export interface CollectedText {
   text: string;
   pieces: TextPiece[];
 }
@@ -49,7 +49,7 @@ export function rangeOf({ pieces }: CollectedText, start: number, end: number): 
   const first = lastPiece(pieces, (piece) => piece.start <= start);
   const last = lastPiece(pieces, (piece) => piece.start < end);
   if (!first || !last) return null;
-  const range = document.createRange();
+  const range = first.node.ownerDocument.createRange();
   range.setStart(first.node, Math.min(first.node.length, start - first.start));
   range.setEnd(last.node, Math.min(last.node.length, end - last.start));
   return range;

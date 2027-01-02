@@ -27,7 +27,7 @@
 
       <div class="chapter-modal-list">
         <section v-for="group in groups" :key="group.sectionIndex" class="reader-search-group">
-          <h3 v-if="sections.length > 1">{{ group.title }}</h3>
+          <h3 v-if="sections.length > 1 && group.title">{{ group.title }}</h3>
           <button
             v-for="{ hit, index } in group.entries"
             :key="index"
@@ -48,15 +48,17 @@
 import { computed, ref } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import DialogFrame from '@/components/DialogFrame.vue';
-import { MAX_SEARCH_HITS, type SearchHit } from '@/features/reader/utils/bookTextSearch';
+import { MAX_SEARCH_HITS, type SearchMatchText } from '@/features/reader/utils/bookTextSearch';
+import { isFindShortcut } from '@/features/reader/utils/readerKeys';
 import type { ReaderTheme } from '@/features/reader/composables/useReaderSettings';
-import type { ReaderSection } from '@/types/book';
 import { useI18n } from '@/i18n';
+
+type ListedHit = SearchMatchText & { sectionIndex: number };
 
 interface HitGroup {
   sectionIndex: number;
   title: string;
-  entries: Array<{ hit: SearchHit; index: number }>;
+  entries: Array<{ hit: ListedHit; index: number }>;
 }
 
 const query = defineModel<string>('query', { required: true });
@@ -64,8 +66,8 @@ const query = defineModel<string>('query', { required: true });
 const props = defineProps<{
   open: boolean;
   theme: ReaderTheme;
-  sections: ReaderSection[];
-  hits: SearchHit[];
+  sections: { title: string }[];
+  hits: ListedHit[];
   current: number | null;
   searching: boolean;
 }>();
@@ -104,7 +106,7 @@ function onEnter(event: KeyboardEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+  if (isFindShortcut(event)) {
     inputRef.value?.focus();
     inputRef.value?.select();
   }

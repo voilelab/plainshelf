@@ -17,8 +17,10 @@
     <template #actions>
       <EpubOriginalActions
         :has-contents="toc.length > 0"
+        :can-search="canTurn"
         :downloading="downloading"
         @open-contents="tocOpen = true"
+        @open-search="searchOpen = true"
         @open-book-detail="openBookDetail"
         @download="downloadSource(bookId, sourceId)"
       />
@@ -75,8 +77,19 @@
       <span class="reader-corner-progress">{{ percentLabel }}</span>
     </footer>
 
-    <template v-if="!inputDelivered" #footer>
+    <template #footer>
+      <ReaderSearchBar
+        v-if="search.current.value !== null"
+        :query="search.query.value"
+        :current="search.current.value"
+        :total="search.hits.value.length"
+        @previous="search.select(search.current.value - 1)"
+        @next="search.select(search.current.value + 1)"
+        @show-results="searchOpen = true"
+        @close="search.close"
+      />
       <nav
+        v-if="!inputDelivered"
         class="epub-navigation epub-navigation-fixed"
         :class="{ 'epub-navigation-rtl': rtl }"
         :aria-label="t('reader.epubOriginal.navigation')"
@@ -99,6 +112,18 @@
     @close="tocOpen = false"
     @select-section="openTocEntry"
   />
+
+  <ReaderSearchDialog
+    v-model:query="search.query.value"
+    :open="searchOpen"
+    :theme="theme"
+    :sections="searchSections"
+    :hits="search.hits.value"
+    :current="search.current.value"
+    :searching="search.searching.value"
+    @close="closeSearchDialog"
+    @select="chooseSearchHit"
+  />
 </template>
 
 <script setup lang="ts">
@@ -107,12 +132,15 @@ import { useRouter } from 'vue-router';
 import ChapterModal from '@/features/reader/components/ChapterModal.vue';
 import EpubOriginalActions from '@/features/reader/components/EpubOriginalActions.vue';
 import ReaderProgressBar from '@/features/reader/components/ReaderProgressBar.vue';
+import ReaderSearchBar from '@/features/reader/components/ReaderSearchBar.vue';
+import ReaderSearchDialog from '@/features/reader/components/ReaderSearchDialog.vue';
 import ReaderShell from '@/features/reader/components/ReaderShell.vue';
 import { useEpubProgress } from '@/features/reader/composables/useEpubProgress';
+import { useEpubSearch } from '@/features/reader/composables/useEpubSearch';
 import { useMobileReaderPresentation } from '@/features/reader/composables/useReaderPresentation';
 import { useReaderSettings } from '@/features/reader/composables/useReaderSettings';
 import { openEpubViewer, type EpubTocEntry, type EpubViewer } from '@/features/reader/utils/epubViewer';
-import { isJumpHistoryKey, screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
+import { isFindShortcut, isJumpHistoryKey, screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
 import type { ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { useBookActions } from '@/composables/useBookActions';
 import { useScreenBackdrop } from '@/composables/useScreenBackdrop';
@@ -166,6 +194,14 @@ const progressStatus = computed(() => {
 const percentLabel = computed(() =>
   progress.percent.value === null ? '' : t('reader.progress', { percent: progress.percent.value })
 );
+const search = useEpubSearch({
+  viewer,
+  position: () => progress.position.value?.cfi,
+  jumpTo: (cfi) => progress.jumpTo(cfi, 'search'),
+  onClose: progress.endSearchJumps
+});
+const searchOpen = ref(false);
+const searchSections = computed(() => [{ title: '' }, ...toc.value]);
 let generation = 0;
 
 useScreenBackdrop(() => (theme.value === 'dark' ? 'dark' : 'light'));
@@ -174,6 +210,7 @@ useDocumentTitle(() => [title.value, 'PlainShelf']);
 
 function close(): void {
   generation += 1;
+  searchOpen.value = false;
   progress.reset();
   viewer.value?.destroy();
   viewer.value = null;
@@ -209,10 +246,11 @@ async function open(): Promise<void> {
         sectionFailed.value = false;
         currentHref.value = position.href;
         progress.relocated(position);
+        search.arrived();
         saveEpubPosition(bookId, sourceId, position.cfi);
       },
       onLink() {
-        if (isCurrent()) progress.startJump();
+        if (isCurrent()) progress.followLink();
       },
       onDirection(next) {
         if (isCurrent()) direction.value = next;
@@ -258,12 +296,23 @@ function fail(message: string): void {
 
 function openTocEntry(index: number): void {
   tocOpen.value = false;
-  progress.jumpToTarget(toc.value[index].target);
+  void progress.jumpTo(toc.value[index].target);
 }
 
 function jumpToOffset(offset: number, byKeyboard: boolean): void {
   progress.jumpToOffset(offset, byKeyboard);
   if (!byKeyboard && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+function closeSearchDialog(): void {
+  searchOpen.value = false;
+  if (search.current.value === null) search.close();
+}
+
+function chooseSearchHit(index: number): void {
+  searchOpen.value = false;
+  shell.value?.closeControls();
+  void search.select(index);
 }
 
 function openBookDetail(): void {
@@ -272,7 +321,7 @@ function openBookDetail(): void {
 
 function turn(direction: ScreenPageDirection): void {
   if (!canTurn.value) return;
-  progress.startTurn();
+  progress.cancelJump();
   void (direction === 'next' ? viewer.value?.next() : viewer.value?.previous());
 }
 
@@ -281,10 +330,17 @@ function turnToward(side: ScreenPageDirection): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.defaultPrevented || tocOpen.value) return;
+  if (event.defaultPrevented || tocOpen.value || searchOpen.value) return;
+  if (isFindShortcut(event) && canTurn.value) {
+    event.preventDefault();
+    searchOpen.value = true;
+    return;
+  }
   if (event.key === 'Escape') {
     event.preventDefault();
-    if (!shell.value?.closeControls()) goBack();
+    if (shell.value?.closeControls()) return;
+    if (search.current.value === null) goBack();
+    else search.close();
     return;
   }
   if (isJumpHistoryKey(event)) {

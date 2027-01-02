@@ -191,7 +191,8 @@ and pictures, including vertical and right-to-left books. **Read** still opens t
 It works like the text reader [one screen at a time](#turning-pages-instead-of-scrolling):
 
 - Click or tap the middle of the page to show or hide the controls: **Back**,
-  **Contents**, **Book details**, **Download original**, the progress bar, **Prev**
+  **Contents**, **Search in this book**, **Book details**, **Download original**, the
+  progress bar, **Prev**
   and **Next**.
 - Click or tap the left or right side, or swipe, to turn the page. The arrow
   keys, Page Up and Page Down, and Space and Shift+Space turn it too. In
@@ -201,6 +202,10 @@ It works like the text reader [one screen at a time](#turning-pages-instead-of-s
 - The [progress bar](#moving-around-in-a-book) works as it does for a text book. After a
   jump from the bar, the contents or a link, the arrow buttons beside the bar, or
   Alt+← and Alt+→, take you back and forward again.
+- Ctrl+F (⌘F on a Mac) or the magnifying glass [searches the book](#searching-inside-a-book)
+  with the same matching as a text book. Small readings printed over characters
+  (ruby) are left out, and so are parts of the book that cannot be read. Going
+  back after a search returns to where you were before it.
 
 The first time you open a book, its positions are worked out in the background.
 You can read meanwhile, and the bar appears when they are ready. They are kept on this browser
@@ -223,7 +228,7 @@ is always among the controls. In particular:
   some systems, the page does not respond to clicks, taps or links, and keys may
   stop working after you click it. **Prev**, **Reading controls** and **Next**
   then stay below the page; use **Contents** instead of links.
-- Annotations, search and read-along audio are not available.
+- Annotations and read-along audio are not available.
 
 The desktop app opens the original [in another
 program](#opening-a-file-in-another-program) unless you choose the built-in

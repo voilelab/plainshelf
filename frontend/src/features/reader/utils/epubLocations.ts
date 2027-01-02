@@ -122,7 +122,7 @@ function splitSection(doc: Document, section: number, cfiBase: string, step: num
   return { starts, end, anchors };
 }
 
-async function loadSectionDocument(book: Book, shown: Section): Promise<Document> {
+export async function loadSectionDocument(book: Book, shown: Section): Promise<Document> {
   const copy = new Section(shown as unknown as ConstructorParameters<typeof Section>[0]);
   const source = (await copy.load(book.load.bind(book))).ownerDocument;
   ensureHead(source);
@@ -137,7 +137,7 @@ function whenIdle(): Promise<void> {
   });
 }
 
-function decodeFragment(target: string): string {
+export function decodeFragment(target: string): string {
   const fragment = target.split('#')[1] ?? '';
   try {
     return decodeURIComponent(fragment);

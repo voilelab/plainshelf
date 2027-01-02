@@ -4,6 +4,9 @@
       <ReaderActionButton :label="t('reader.epubOriginal.contents')" :disabled="!hasContents" @click="emit('openContents')">
         <Icon name="menu" />
       </ReaderActionButton>
+      <ReaderActionButton :label="t('reader.search.open')" :disabled="!canSearch" @click="emit('openSearch')">
+        <Icon name="search" />
+      </ReaderActionButton>
       <ReaderActionButton :label="t('reader.showBookDetail')" @click="emit('openBookDetail')">
         <Icon name="info" />
       </ReaderActionButton>
@@ -24,9 +27,9 @@ import Icon from '@/components/Icon.vue';
 import ReaderActionButton from '@/features/reader/components/ReaderActionButton.vue';
 import { useI18n } from '@/i18n';
 
-defineProps<{ hasContents: boolean; downloading: boolean }>();
+defineProps<{ hasContents: boolean; canSearch: boolean; downloading: boolean }>();
 
-const emit = defineEmits<{ openContents: []; openBookDetail: []; download: [] }>();
+const emit = defineEmits<{ openContents: []; openSearch: []; openBookDetail: []; download: [] }>();
 
 const { t } = useI18n();
 </script>

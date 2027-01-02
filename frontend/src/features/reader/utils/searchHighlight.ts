@@ -49,3 +49,28 @@ export function paintSearchHighlights(el: HTMLElement, foldedQuery: string, curr
   highlight.priority = 1;
   CSS.highlights.set(CURRENT_HIT, highlight);
 }
+
+const PAGE_HIGHLIGHT_STYLE = `
+  ::highlight(${ALL_HITS}) { background-color: rgb(255 218 102 / 0.5); }
+  ::highlight(${CURRENT_HIT}) { background-color: #2b2620; color: #fff; }
+`;
+
+export function paintDocumentHighlights(page: Document, ranges: Range[], current: Range | null): void {
+  const view = page.defaultView as (Window & typeof globalThis) | null;
+  if (!view) return;
+  if (typeof view.Highlight === 'undefined' || !view.CSS?.highlights) {
+    const selection = view.getSelection();
+    selection?.removeAllRanges();
+    if (current) selection?.addRange(current);
+    return;
+  }
+  if (page.adoptedStyleSheets.length === 0) {
+    const sheet = new view.CSSStyleSheet();
+    sheet.replaceSync(PAGE_HIGHLIGHT_STYLE);
+    page.adoptedStyleSheets = [sheet];
+  }
+  view.CSS.highlights.set(ALL_HITS, new view.Highlight(...ranges));
+  const highlight = new view.Highlight(...(current ? [current] : []));
+  highlight.priority = 1;
+  view.CSS.highlights.set(CURRENT_HIT, highlight);
+}
