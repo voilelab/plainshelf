@@ -1219,7 +1219,8 @@ const zhHant = {
     viewMode: {
       list: '列表',
       card: '卡片',
-      title: '標題'
+      title: '標題',
+      spine: '書脊'
     },
     nsfwBadge: {
       label: '成人內容',

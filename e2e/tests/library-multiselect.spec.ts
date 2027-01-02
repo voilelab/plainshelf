@@ -11,7 +11,7 @@ async function expectNoHorizontalScroll(page: Page): Promise<void> {
   expect(overflow, 'page should not scroll horizontally').toBeLessThanOrEqual(0);
 }
 
-test('moves the selected books from the toolbar in card view and the right-click menu in list and title views', async ({ page }) => {
+test('moves the selected books from the toolbar in card view and the right-click menu in list, title and spine views', async ({ page }) => {
   const { baseUrl } = getServer();
 
   await page.goto(`${baseUrl}/books`);
@@ -22,6 +22,8 @@ test('moves the selected books from the toolbar in card view and the right-click
   await addFolder(page, 'ms-move-list');
   await selectAllBooks(page);
   await addFolder(page, 'ms-move-title');
+  await selectAllBooks(page);
+  await addFolder(page, 'ms-move-spine');
   await selectAllBooks(page);
 
   await page.getByLabel('Select ms-move-hello', { exact: true }).check({ force: true });
@@ -45,6 +47,7 @@ test('moves the selected books from the toolbar in card view and the right-click
 
   for (const { mode, row, target } of [
     { mode: 'List', row: '.book-list-row', target: 'ms-move-list' },
+    { mode: 'Spine', row: '.book-spine', target: 'ms-move-spine' },
     { mode: 'Title', row: '.book-title-row', target: 'ms-move-title' }
   ]) {
     await page.locator('.view-mode-trigger').click();

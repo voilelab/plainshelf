@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { createApp, defineComponent, h, nextTick, type App } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BookCollectionPage from './BookCollectionPage.vue';
 import type { Book } from '@/types/book';
 
+const { listBooks } = vi.hoisted(() => ({ listBooks: vi.fn() }));
+vi.mock('@/providers', () => ({ getBookshelfProvider: () => ({ listBooks }) }));
 
 function book(id: string, title: string): Book {
   return { id, title } as Book;
@@ -47,6 +49,7 @@ async function mountCollection(props: {
 
 beforeEach(() => {
   window.localStorage.clear();
+  listBooks.mockReset().mockResolvedValue({ items: [] });
 });
 
 afterEach(() => {
@@ -74,5 +77,21 @@ describe('BookCollectionPage pagination row', () => {
 
     expect(host.querySelector('.empty-state')).toBeNull();
     expect(host.querySelector('.pagination')).not.toBeNull();
+  });
+});
+
+describe('BookCollectionPage view mode', () => {
+  it.each([
+    ['list', 0],
+    ['card', 0],
+    ['title', 0],
+    ['spine', 1]
+  ])('restores %s and requests character counts only for spines', async (mode, requests) => {
+    window.localStorage.setItem('plainshelf.books.viewMode', mode);
+    const host = await mountCollection({ books: [book('b1', 'Solaris')], total: 1 });
+    await nextTick();
+
+    expect(host.querySelectorAll('.book-spine')).toHaveLength(mode === 'spine' ? 1 : 0);
+    expect(listBooks).toHaveBeenCalledTimes(requests);
   });
 });
