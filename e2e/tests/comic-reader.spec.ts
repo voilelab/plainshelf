@@ -4,6 +4,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { useServer } from './support/server';
 import { tinyPngBase64 } from './support/books';
+import { showPageControls } from './support/reader';
 
 const getServer = useServer();
 const sourceID = '20260402-090000';
@@ -102,9 +103,9 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
     await expect(image).toHaveAttribute('alt', 'Page 1');
     await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     const imageBox = await image.boundingBox();
-    expect(imageBox!.height).toBeLessThan(direction === 'ltr' ? 720 : 844);
+    expect(imageBox!.height).toBeLessThanOrEqual(direction === 'ltr' ? 720 : 844);
+    await toggleControlsWithoutReflow(page);
     if (direction === 'rtl') {
-      await toggleControlsWithoutReflow(page);
       const title = await page.locator('.comic-toolbar strong').boundingBox();
       expect(title!.width, 'room for the title on a phone').toBeGreaterThan(120);
     }
@@ -137,6 +138,7 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
     const spreadCounter = page.locator('.comic-count');
     const pageBox = async (index: number) => (await page.locator(`[data-page-index="${index}"]`).boundingBox())!;
     await expect(spreadCounter).toHaveText('1 / 5');
+    await showPageControls(page);
     await page.getByRole('button', { name: 'Two pages', exact: true }).click();
     await expect(spreadCounter).toHaveText('1 / 5');
 
@@ -169,6 +171,7 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
     await expect(spreadCounter).toHaveText('2 / 5');
     await expect(page.getByRole('button', { name: 'Two pages', exact: true })).toBeHidden();
     await page.setViewportSize({ width: 1280, height: 720 });
+    await showPageControls(page);
     await page.getByRole('button', { name: 'First page alone', exact: true }).click();
     await expect(spreadCounter).toHaveText('1–2 / 5');
     await page.getByRole('button', { name: 'Two pages', exact: true }).click();
@@ -193,6 +196,7 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
     expect((await box(4)).height).toBe(2400);
     expect(await page.locator('.comic-strip-page').count()).toBeLessThanOrEqual(6);
 
+    await showPageControls(page);
     await page.getByRole('slider', { name: 'Choose page' }).fill('120');
     await expect(counter).toHaveText('121 / 200');
     await strip.hover();
@@ -220,6 +224,7 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
     await expect(fitCounter).toHaveText(/^\d \/ 2$/);
     await expect.poll(() => fitImage.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     if (size.width === 1280) {
+      await showPageControls(page);
       await expect(page.getByRole('combobox', { name: 'Page size' })).toHaveValue('fit-height');
       expect((await scroll()).maxTop).toBe(0);
       await page.keyboard.press('+');
@@ -239,7 +244,9 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
     await expect.poll(async () => (await scroll()).top).toBe(start.maxTop);
     await expect(fitCounter).toHaveText(size.width === 1280 ? '1 / 2' : '2 / 2');
     if (size.width === 1280) {
-      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.comic-toolbar')).toBeHidden();
+      await page.keyboard.press('PageDown');
       await expect(fitCounter).toHaveText('2 / 2');
       await expect.poll(async () => (await scroll()).top).toBe(0);
     }
@@ -288,6 +295,7 @@ test('reads ltr and rtl comics, restores page progress, sizes pages, shows two p
   await expect(page.locator('.comic-count')).toHaveText(/\/ 3$/);
 
   const ltrBookDir = path.join(shelfDir, 'books', 'comicltr.bookpkg');
+  await showPageControls(page);
   await page.getByRole('slider', { name: 'Choose page' }).fill('0');
   await expect(page.locator('.comic-count')).toHaveText('1 / 3');
   await page.getByRole('button', { name: 'Set as cover', exact: true }).click();
