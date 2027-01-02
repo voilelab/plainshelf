@@ -1,7 +1,7 @@
 <template>
   <component :is="as" class="panel dialog-frame" :class="[`dialog-frame-${size}`, { 'is-scrolling': scrolling }]">
     <header class="dialog-frame-header">
-      <h2>{{ title }}</h2>
+      <slot name="title"><h2>{{ title }}</h2></slot>
       <button
         class="dialog-frame-close"
         type="button"
@@ -80,6 +80,7 @@ onBeforeUnmount(() => observer?.disconnect());
 }
 
 .dialog-frame-header h2 {
+  color: var(--reader-heading, inherit);
   font-family: var(--font-display);
   font-size: 19px;
   font-weight: 700;
@@ -119,6 +120,8 @@ onBeforeUnmount(() => observer?.disconnect());
   overscroll-behavior: contain;
   padding: 4px 20px 8px;
 }
+
+.dialog-frame-body:last-child { padding-bottom: 20px; }
 
 .dialog-frame-content {
   display: grid;
