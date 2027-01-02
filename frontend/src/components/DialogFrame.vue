@@ -15,7 +15,7 @@
     <div :id="bodyId" ref="body" class="dialog-frame-body" data-dialog-body>
       <div ref="content" class="dialog-frame-content"><slot /></div>
     </div>
-    <footer class="dialog-frame-footer"><slot name="footer" /></footer>
+    <footer v-if="$slots.footer" class="dialog-frame-footer"><slot name="footer" /></footer>
   </component>
 </template>
 
@@ -132,6 +132,7 @@ onBeforeUnmount(() => observer?.disconnect());
   border-top: 1px solid transparent;
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
   padding: 12px 20px 16px;

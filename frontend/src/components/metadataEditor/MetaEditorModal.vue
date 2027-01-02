@@ -5,54 +5,52 @@
     :busy="saving"
     @close="requestClose"
   >
-    <section class="panel metadata-editor-modal" :aria-busy="loading || saving">
-      <header class="metadata-editor-header">
-        <h2>{{ t('libraryForms.editBook.title') }}</h2>
-        <button
-          class="metadata-editor-close"
-          type="button"
-          :aria-label="t('libraryForms.editBook.closeLabel')"
-          :disabled="saving"
-          @click="requestClose"
-        >
-          ×
-        </button>
-      </header>
-
-      <div class="metadata-editor-body">
-        <div v-if="conflict" class="metadata-editor-conflict" role="alert">
-          <p>{{ t('libraryForms.editBook.conflict') }}</p>
-          <div class="metadata-editor-conflict-actions">
-            <button class="button metadata-editor-keep" type="button" :disabled="saving" @click="keepChanges">
-              {{ t('libraryForms.editBook.conflictKeep') }}
-            </button>
-            <button class="button metadata-editor-reload" type="button" :disabled="saving" @click="loadCurrentBook">
-              {{ t('libraryForms.editBook.conflictReload') }}
-            </button>
-          </div>
-        </div>
-        <div v-if="loading" class="metadata-editor-status" role="status">
-          {{ t('libraryForms.editBook.loading') }}
-        </div>
-        <div v-else-if="loadError" class="metadata-editor-status metadata-editor-load-error" role="alert">
-          <p>{{ loadError }}</p>
-          <button class="button" type="button" @click="loadCurrentBook">
-            {{ t('common.retry') }}
+    <DialogFrame
+      size="lg"
+      :title="t('libraryForms.editBook.title')"
+      :close-label="t('libraryForms.editBook.closeLabel')"
+      :close-disabled="saving"
+      :aria-busy="loading || saving"
+      @close="requestClose"
+    >
+      <div v-if="conflict" class="metadata-editor-conflict" role="alert">
+        <p>{{ t('libraryForms.editBook.conflict') }}</p>
+        <div class="metadata-editor-conflict-actions">
+          <button class="button metadata-editor-keep" type="button" :disabled="saving" @click="keepChanges">
+            {{ t('libraryForms.editBook.conflictKeep') }}
+          </button>
+          <button class="button metadata-editor-reload" type="button" :disabled="saving" @click="loadCurrentBook">
+            {{ t('libraryForms.editBook.conflictReload') }}
           </button>
         </div>
-        <EditBook
-          v-else-if="book"
-          ref="form"
-          :book="book"
-          :saving="saving"
-          :error="saveError"
-          embedded
-          @submit="saveBook"
-          @cancel="requestClose"
-          @dirty-change="setDirty"
-        />
       </div>
-    </section>
+      <div v-if="loading" class="metadata-editor-status" role="status">
+        {{ t('libraryForms.editBook.loading') }}
+      </div>
+      <div v-else-if="loadError" class="metadata-editor-status metadata-editor-load-error" role="alert">
+        <p>{{ loadError }}</p>
+        <button class="button" type="button" @click="loadCurrentBook">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+      <EditBook
+        v-else-if="book"
+        ref="form"
+        :book="book"
+        :saving="saving"
+        :error="saveError"
+        :form-id="formId"
+        @submit="saveBook"
+        @dirty-change="setDirty"
+      />
+
+      <template v-if="editable" #footer>
+        <button class="button" type="button" :disabled="saving" @click="requestClose">{{ t('common.cancel') }}</button>
+        <button class="button primary" type="submit" :form="formId" :disabled="saving">
+          {{ saving ? t('libraryForms.editBook.saving') : t('libraryForms.editBook.save') }}
+        </button>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 
   <ConfirmModal
@@ -94,8 +92,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import EditBook from '@/components/metadataEditor/EditBook.vue';
 import { ApiError } from '@/api/client';
@@ -137,6 +136,8 @@ const book = ref<Book | null>(null);
 const loading = ref(false);
 const saving = ref(false);
 const loadError = ref('');
+const editable = computed(() => book.value !== null && !loading.value && !loadError.value);
+const formId = `edit-book-form-${useId()}`;
 const saveError = ref('');
 const conflict = ref(false);
 const dirty = ref(false);
@@ -355,66 +356,8 @@ function fieldText(field: BookFormField, values: BookFormFields): string {
 </script>
 
 <style scoped>
-.metadata-editor-modal {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  width: min(860px, calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px));
-  max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 32px);
-  overflow: hidden;
-}
-
-.metadata-editor-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--border);
-}
-
-.metadata-editor-header h2,
 .metadata-editor-load-error p {
   margin: 0;
-}
-
-.metadata-editor-header h2 {
-  font-size: 20px;
-  line-height: 1.25;
-}
-
-.metadata-editor-header p {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.metadata-editor-close {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 21px;
-  line-height: 1;
-}
-
-.metadata-editor-close:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.metadata-editor-body {
-  min-height: 0;
-  padding: 16px 20px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .metadata-editor-status {
@@ -435,7 +378,6 @@ function fieldText(field: BookFormField, values: BookFormFields): string {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -454,9 +396,7 @@ function fieldText(field: BookFormField, values: BookFormFields): string {
 .metadata-overwrite-list {
   display: grid;
   gap: 10px;
-  max-height: calc(50vh / var(--app-zoom, 1));
   margin: 12px 0 0;
-  overflow-y: auto;
 }
 
 .metadata-overwrite-field dt {
@@ -471,20 +411,5 @@ function fieldText(field: BookFormField, values: BookFormFields): string {
 
 .metadata-editor-load-error .button {
   justify-self: center;
-}
-
-@media (max-width: 520px) {
-  .metadata-editor-modal {
-    width: calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 16px);
-    max-height: calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 16px);
-  }
-
-  .metadata-editor-header {
-    padding: 14px;
-  }
-
-  .metadata-editor-body {
-    padding: 12px 14px;
-  }
 }
 </style>

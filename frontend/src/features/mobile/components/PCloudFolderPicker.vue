@@ -5,19 +5,7 @@
     :described-by="descriptionId"
     @close="emit('close')"
   >
-    <section class="panel pcloud-picker">
-      <header class="pcloud-picker-header">
-        <h2>{{ t('mobileShelfForm.pcloud.picker.title') }}</h2>
-        <button
-          class="pcloud-picker-close"
-          type="button"
-          :aria-label="t('common.closeDialog')"
-          @click="emit('close')"
-        >
-          ×
-        </button>
-      </header>
-
+    <DialogFrame :title="t('mobileShelfForm.pcloud.picker.title')" @close="emit('close')">
       <nav class="pcloud-picker-crumbs" :aria-label="t('mobileShelfForm.pcloud.picker.breadcrumbLabel')">
         <button type="button" class="pcloud-picker-crumb" @click="goTo(-1)">
           {{ t('mobileShelfForm.pcloud.picker.rootLabel') }}
@@ -76,32 +64,32 @@
         </template>
       </div>
 
-      <footer class="pcloud-picker-footer">
-        <p :id="descriptionId" class="pcloud-picker-path">
-          {{ t('mobileShelfForm.pcloud.picker.currentPath', { path: currentPath }) }}
-        </p>
-        <p class="pcloud-picker-verdict" :class="{ 'is-shelf': isShelf }" role="status">
-          {{
-            isShelf
-              ? t('mobileShelfForm.pcloud.picker.isShelf')
-              : t('mobileShelfForm.pcloud.picker.notShelf')
-          }}
-        </p>
-        <div class="pcloud-picker-actions">
-          <button type="button" class="button" @click="emit('close')">
-            {{ t('mobileShelfForm.pcloud.picker.cancel') }}
-          </button>
-          <button
-            type="button"
-            class="button primary"
-            :disabled="!isShelf || loading"
-            @click="emit('select', currentPath)"
-          >
-            {{ t('mobileShelfForm.pcloud.picker.confirm') }}
-          </button>
+      <template #footer>
+        <div class="pcloud-picker-selection">
+          <p :id="descriptionId" class="pcloud-picker-path">
+            {{ t('mobileShelfForm.pcloud.picker.currentPath', { path: currentPath }) }}
+          </p>
+          <p class="pcloud-picker-verdict" :class="{ 'is-shelf': isShelf }" role="status">
+            {{
+              isShelf
+                ? t('mobileShelfForm.pcloud.picker.isShelf')
+                : t('mobileShelfForm.pcloud.picker.notShelf')
+            }}
+          </p>
         </div>
-      </footer>
-    </section>
+        <button type="button" class="button" @click="emit('close')">
+          {{ t('mobileShelfForm.pcloud.picker.cancel') }}
+        </button>
+        <button
+          type="button"
+          class="button primary"
+          :disabled="!isShelf || loading"
+          @click="emit('select', currentPath)"
+        >
+          {{ t('mobileShelfForm.pcloud.picker.confirm') }}
+        </button>
+      </template>
+    </DialogFrame>
   </BaseDialog>
 </template>
 
@@ -109,6 +97,7 @@
 import { onBeforeUnmount, useId, watch } from 'vue';
 
 import BaseDialog from '@/components/BaseDialog.vue';
+import DialogFrame from '@/components/DialogFrame.vue';
 import { useI18n } from '@/i18n';
 import { usePCloudFolderBrowser } from '@/features/mobile/composables/usePCloudFolderBrowser';
 import { pcloudFolderClient } from '@/features/mobile/utils/pcloudSetup';
@@ -160,61 +149,14 @@ onBeforeUnmount(close);
 </script>
 
 <style scoped>
-.pcloud-picker {
-  /* Flex, not a fixed grid template: the notice line is conditional, and a
-     template would have to name a row for it that shifts every other row when
-     it is absent. Here the list is simply the one part that may shrink. */
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  width: min(480px, calc(100vw / var(--app-zoom, 1) - var(--safe-area-inline) - 32px));
-  /* Capped rather than fixed: a folder with three children gets a short dialog,
-     while a long listing scrolls inside the list instead of pushing the confirm
-     button off the bottom of a phone screen. First line is the fallback for
-     engines without dvh. */
-  max-height: min(560px, calc(100vh / var(--app-zoom, 1) - var(--safe-area-block) - 64px));
-  max-height: min(560px, calc(100dvh / var(--app-zoom, 1) - var(--safe-area-block) - 64px));
-  box-sizing: border-box;
-}
-
-.pcloud-picker-header {
-  align-items: center;
-  display: flex;
-  flex: 0 0 auto;
-  gap: 12px;
-  justify-content: space-between;
-}
-
-.pcloud-picker-header h2 {
-  font-size: 18px;
-  line-height: 1.2;
-  margin: 0;
-}
-
-.pcloud-picker-close {
-  align-items: center;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--muted);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 20px;
-  height: 32px;
-  justify-content: center;
-  line-height: 1;
-  width: 32px;
-}
-
 .pcloud-picker-crumbs {
   align-items: center;
   display: flex;
-  flex: 0 0 auto;
+  background: var(--surface);
   gap: 4px;
-  /* Deep paths scroll sideways instead of wrapping into a growing block that
-     would eat the list's room. */
   overflow-x: auto;
+  position: sticky;
+  top: -4px;
   white-space: nowrap;
 }
 
@@ -240,24 +182,16 @@ onBeforeUnmount(close);
 
 .pcloud-picker-notice {
   color: var(--muted);
-  flex: 0 0 auto;
   font-size: 12px;
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .pcloud-picker-list {
   border: 1px solid var(--border);
   border-radius: 8px;
   display: flex;
-  /* The one part that gives way when the dialog hits its cap. */
-  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
-  /* So the box does not collapse to nothing while a level is loading or when a
-     folder turns out to be empty. */
   min-height: 96px;
-  overflow-y: auto;
   padding: 6px;
 }
 
@@ -309,10 +243,10 @@ onBeforeUnmount(close);
   padding: 8px 10px;
 }
 
-.pcloud-picker-footer {
+.pcloud-picker-selection {
   display: grid;
-  flex: 0 0 auto;
-  gap: 8px;
+  flex: 1 0 100%;
+  gap: 4px;
 }
 
 .pcloud-picker-path {
@@ -329,11 +263,5 @@ onBeforeUnmount(close);
 
 .pcloud-picker-verdict.is-shelf {
   color: var(--accent);
-}
-
-.pcloud-picker-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
 }
 </style>

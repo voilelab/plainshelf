@@ -63,12 +63,12 @@ function submitButton(host: HTMLElement): HTMLButtonElement | null {
 }
 
 async function submitForm(host: HTMLElement): Promise<void> {
-  host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
+  host.querySelector<HTMLFormElement>('form.import-modal')?.requestSubmit();
   await flush();
 }
 
 function actionLabels(host: HTMLElement): (string | undefined)[] {
-  return [...host.querySelectorAll('.actions button')].map((button) => button.textContent?.trim());
+  return [...host.querySelectorAll('.dialog-frame-footer button')].map((button) => button.textContent?.trim());
 }
 
 function readingOf(host: HTMLElement, format: string): string {
@@ -112,7 +112,7 @@ describe('ImportBookModal format groups', () => {
     await nextTick();
     expect(readingOf(host, 'epub')).toBe('Plain text');
 
-    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
+    host.querySelector<HTMLFormElement>('form.import-modal')?.requestSubmit();
     await flush();
 
     const epubCall = mocks.importBook.mock.calls.find(([payload]) => payload.file.name === 'Novel.epub');
@@ -123,7 +123,7 @@ describe('ImportBookModal format groups', () => {
 
   it('leaves an EPUB to the configured default when nothing is chosen', async () => {
     const host = await mount([file('Novel.epub')]);
-    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
+    host.querySelector<HTMLFormElement>('form.import-modal')?.requestSubmit();
     await flush();
     expect(mocks.importBook).toHaveBeenCalledWith(expect.objectContaining({ strategy: undefined }));
   });
@@ -221,7 +221,7 @@ describe('ImportBookModal start reading', () => {
     await submitForm(host);
     expect(actionLabels(host)).toEqual(['Done', 'Start reading']);
 
-    host.querySelector<HTMLButtonElement>('.actions .primary')?.click();
+    host.querySelector<HTMLButtonElement>('.dialog-frame-footer .primary')?.click();
     expect(onRead).toHaveBeenCalledExactlyOnceWith('solo');
   });
 
@@ -243,7 +243,7 @@ describe('ImportBookModal failure reasons', () => {
   async function failureText(name: string, err: unknown): Promise<string> {
     mocks.importBook.mockRejectedValue(err);
     const host = await mount([file(name)]);
-    host.querySelector<HTMLFormElement>('form.import-form')?.requestSubmit();
+    host.querySelector<HTMLFormElement>('form.import-modal')?.requestSubmit();
     await flush();
     expect(host.textContent).not.toContain('github.com');
     return host.querySelector('.file-error')?.textContent ?? '';
