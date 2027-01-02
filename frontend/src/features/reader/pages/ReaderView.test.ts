@@ -21,6 +21,8 @@ const reader = vi.hoisted(() => {
     markFinished: vi.fn(),
     comicTurn: vi.fn(),
     comicJumpTo: vi.fn(),
+    comicTurnScreen: vi.fn(),
+    comicCloseControls: vi.fn(() => false),
     textTurn: vi.fn(),
   closeControls: vi.fn(() => false)
   };
@@ -198,7 +200,7 @@ vi.mock('@/features/reader/components/ComicReaderView.vue', () => ({
   default: defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, expose, slots }) {
-      expose({ turn: reader.comicTurn, jumpTo: reader.comicJumpTo });
+      expose({ turn: reader.comicTurn, jumpTo: reader.comicJumpTo, turnScreen: reader.comicTurnScreen, closeControls: reader.comicCloseControls });
       return () => h('div', { class: 'comic-reader' }, [
         attrs['can-set-cover']
           ? h('button', { class: 'set-cover', onClick: () => (attrs.onSetCover as (index: number) => void)(1) })
@@ -312,6 +314,8 @@ beforeEach(() => {
   reader.markFinished.mockReset().mockResolvedValue(undefined);
   reader.comicTurn.mockReset();
   reader.comicJumpTo.mockReset();
+  reader.comicTurnScreen.mockReset().mockReturnValue(true);
+  reader.comicCloseControls.mockReset().mockReturnValue(false);
   reader.pdfOutline.value = 'loading';
   reader.textTurn.mockReset();
   reader.closeControls.mockReset().mockReturnValue(false);
@@ -567,6 +571,41 @@ describe('ReaderView pdf', () => {
     expect(reader.jumpBack).toHaveBeenCalledOnce();
     expect(reader.jumpForward).toHaveBeenCalledOnce();
     expect(reader.comicTurn).not.toHaveBeenCalled();
+  });
+
+  it('turns comic screens with the paging keys and leaves the vertical arrows to scroll', async () => {
+    reader.bookFormat.value = 'images';
+    reader.pageDirection.value = 'rtl';
+    mount();
+    await flush();
+    const pressKey = (init: KeyboardEventInit) => {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+      document.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    for (const init of [{ key: 'PageDown' }, { key: ' ' }]) expect(pressKey(init)).toBe(true);
+    for (const init of [{ key: 'PageUp' }, { key: ' ', shiftKey: true }]) expect(pressKey(init)).toBe(true);
+    expect(reader.comicTurnScreen.mock.calls).toEqual([[true], [true], [false], [false]]);
+    for (const key of ['ArrowUp', 'ArrowDown']) expect(pressKey({ key })).toBe(false);
+    expect(reader.comicTurn).not.toHaveBeenCalled();
+
+    reader.comicTurnScreen.mockReturnValue(false);
+    expect(pressKey({ key: 'PageDown' })).toBe(false);
+  });
+
+  it('closes the comic controls with Escape before leaving, the page slider focused or not', async () => {
+    reader.bookFormat.value = 'images';
+    mount();
+    await flush();
+    const slider = document.body.appendChild(document.createElement('input'));
+    slider.type = 'range';
+    slider.focus();
+    reader.comicCloseControls.mockReturnValueOnce(true);
+    press('Escape');
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+    press('Escape');
+    expect(router.back.mock.calls.length + router.push.mock.calls.length + router.replace.mock.calls.length).toBe(1);
   });
 
   it('marks the last bookmark at or before the page and jumps to the page of a chosen one', async () => {

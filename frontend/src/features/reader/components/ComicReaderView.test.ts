@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { h, nextTick, reactive } from 'vue';
+import { h, nextTick, reactive, ref } from 'vue';
 import { mount } from '#testing/mount';
 import ComicReaderView from './ComicReaderView.vue';
 import { setAnimatePageTurns } from '@/composables/usePageTurnPreference';
@@ -266,16 +266,17 @@ describe('ComicReaderView', () => {
   });
 });
 
-describe('ComicReaderView immersive layout', () => {
+describe('ComicReaderView floating controls', () => {
   function setupImmersive(overrides: Record<string, unknown> = {}) {
     const state = reactive<Record<string, unknown>>({
       bookId: 'comic', sourceId: 'pages', title: 'Comic', index: 2, direction: 'ltr', percent: 38,
       pages: Array.from({ length: 8 }, (_, index) => ({ name: `${index}.png`, missing: false })),
-      loading: false, error: '', saveError: '', coverStatus: '', showBackNavigation: true, immersive: true, ...overrides
+      loading: false, error: '', saveError: '', coverStatus: '', showBackNavigation: true, mobile: true, ...overrides
     });
     const next = vi.fn(() => { state.index = (state.index as number) + 1; });
     const previous = vi.fn(() => { state.index = (state.index as number) - 1; });
-    const { host } = mount(ComicReaderView, { props: () => ({ ...state, onNext: next, onPrevious: previous }) as never });
+    const view = ref<InstanceType<typeof ComicReaderView> | null>(null);
+    const { host } = mount(() => h(ComicReaderView, { ref: view, ...state, onNext: next, onPrevious: previous } as never));
     const viewport = host.querySelector<HTMLElement>('.comic-viewport')!;
     if (viewport) vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 400 } as DOMRect);
     const shown = () => ['.comic-toolbar', '.comic-navigation']
@@ -284,7 +285,7 @@ describe('ComicReaderView immersive layout', () => {
       viewport.dispatchEvent(new MouseEvent('click', { clientX }));
       await nextTick();
     };
-    return { host, viewport, state, next, previous, shown, click };
+    return { host, view, viewport, state, next, previous, shown, click };
   }
 
   afterEach(() => {
@@ -333,6 +334,52 @@ describe('ComicReaderView immersive layout', () => {
     state.index = 6;
     await nextTick();
     expect(shown()).toEqual([true, true]);
+  });
+
+  it('keeps desktop bars through an edge click, uses the text reader tap zones and closes with focus kept reachable', async () => {
+    const { host, view, shown, click, next, previous } = setupImmersive({ mobile: false });
+    await vi.waitFor(() => expect(shown()).toEqual([false, false]));
+    expect(view.value!.closeControls()).toBe(false);
+    await click(110);
+    expect(shown()).toEqual([true, true]);
+    expect(previous).not.toHaveBeenCalled();
+    await click(310);
+    expect(next).toHaveBeenCalledOnce();
+    expect(shown()).toEqual([true, true]);
+
+    const toggle = host.querySelector<HTMLButtonElement>('.comic-toggle')!;
+    host.querySelector<HTMLButtonElement>('.comic-back')!.focus();
+    expect(view.value!.closeControls()).toBe(true);
+    await vi.waitFor(() => expect(shown()).toEqual([false, false]));
+    expect(document.activeElement).toBe(toggle);
+    toggle.click();
+    await nextTick();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(shown()).toEqual([true, true]);
+  });
+
+  it.each([{ loading: true }, { error: 'Broken' }])('pins the desktop bars for %o', async (overrides) => {
+    const { view, shown } = setupImmersive({ mobile: false, ...overrides });
+    expect(shown()).toEqual([true, true]);
+    expect(view.value!.closeControls()).toBe(false);
+  });
+
+  it('scrolls an oversized page to its end before a screen key turns it', async () => {
+    const { view, viewport, next, previous } = setupImmersive({ mobile: false });
+    Object.defineProperties(viewport, { clientHeight: { value: 300 }, scrollHeight: { value: 500 } });
+    viewport.scrollTop = 0;
+    view.value!.turnScreen(true);
+    expect(viewport.scrollTop).toBe(270);
+    expect(next).not.toHaveBeenCalled();
+    viewport.scrollTop = 200;
+    view.value!.turnScreen(true);
+    expect(next).toHaveBeenCalledOnce();
+    viewport.scrollTop = 100;
+    view.value!.turnScreen(false);
+    expect(previous).not.toHaveBeenCalled();
+    viewport.scrollTop = 0;
+    view.value!.turnScreen(false);
+    expect(previous).toHaveBeenCalledOnce();
   });
 
   it('finds the center of the visible area while pinch-zoomed and does not turn pages', async () => {
@@ -642,7 +689,7 @@ describe('ComicReaderView with a pdf document', () => {
   });
 
   it('hides the bars over a pdf page until a center tap', async () => {
-    const { host } = setupPdf({ immersive: true });
+    const { host } = setupPdf({ mobile: true });
     await settle();
     const toolbar = host.querySelector<HTMLElement>('.comic-toolbar')!;
     expect(toolbar.style.display).toBe('none');

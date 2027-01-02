@@ -7,7 +7,7 @@
     :pages="pages" :index="currentSectionIndex" :direction="pageDirection"
     :percent="progress?.percent ?? 0" :loading="loading" :error="error" :save-error="saveError"
     :show-back-navigation="showBackNavigation"
-    :pdf-document="pdfDocument" :immersive="isMobileReader"
+    :pdf-document="pdfDocument" :mobile="isMobileReader"
     :can-set-cover="writesEnabled && isPagedFormat(bookFormat)" :setting-cover="settingCover" :cover-status="coverStatus"
     @back="goBack" @open-book-detail="openBookDetail" @retry="loadBookAndApplySectionDeepLink"
     @previous="goPrevSection" @next="goNextSection" @select="goToSection" @reach="reachPage"
@@ -480,9 +480,9 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     return;
   }
   const paged = isPagedFormat(bookFormat.value);
-  if (isTextEntryFocused() && !(paged && isJumpHistoryKey(event))) return;
+  if (isTextEntryFocused() && !(paged && (event.key === 'Escape' || isJumpHistoryKey(event)))) return;
   if (event.key === 'Escape') {
-    if (textView.value?.closeControls?.()) {
+    if (textView.value?.closeControls?.() || comicView.value?.closeControls()) {
       event.preventDefault();
       return;
     }
@@ -503,8 +503,18 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     void (event.key === 'ArrowLeft' ? jumpBack() : jumpForward());
     return;
   }
-  if (paged && event.altKey) return;
-  if (!paged && readingMode.value === 'pages') {
+  if (paged) {
+    const direction = event.key === 'ArrowUp' || event.key === 'ArrowDown'
+      ? null
+      : screenPageKeyDirection(event, pageDirection.value === 'rtl');
+    if (!direction || !comicView.value) return;
+    const next = direction === 'next';
+    const arrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+    if (arrow) comicView.value.turn(next);
+    if (arrow || comicView.value.turnScreen(next)) event.preventDefault();
+    return;
+  }
+  if (readingMode.value === 'pages') {
     const direction = screenPageKeyDirection(event);
     if (!direction) return;
     event.preventDefault();
@@ -518,14 +528,11 @@ function onDocumentKeydown(event: KeyboardEvent): void {
   // macOS WKWebView/AppKit beeps on unhandled arrow keys, including chapter boundaries (d0c64e0c).
   event.preventDefault();
 
-  const previousKey = paged && pageDirection.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-  if (paged) {
-    comicView.value?.turn(event.key !== previousKey);
-  } else if (event.key === previousKey && currentSectionIndex.value > 0) {
-    void goPrevSection();
-  } else if (event.key !== previousKey && currentSectionIndex.value < sections.value.length - 1) {
+  if (event.key === 'ArrowLeft') {
+    if (currentSectionIndex.value > 0) void goPrevSection();
+  } else if (currentSectionIndex.value < sections.value.length - 1) {
     void goNextSection();
-  } else if (event.key !== previousKey) {
+  } else {
     revealSeriesEnd(readerRef.value);
   }
 }

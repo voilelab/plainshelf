@@ -44,15 +44,23 @@ time unless you turn on [two pages](#two-pages) or the book is a
 the arrow keys, or swipe horizontally to turn pages. The bottom controls also let you
 choose a page.
 
-On the Android app and narrow browser screens the page fills the screen and the
-controls stay hidden. Tap the center of the page to show or hide them; showing
-them does not resize or move the page. Turning a page with a tap or swipe hides
-them again, while the page slider and the buttons keep them open. A reminder of
-these gestures appears the first time you open a comic, and the **?** button in
-the controls brings it back.
+The page fills the window and the controls stay hidden. Click or tap the center of
+the page to show or hide them; showing them does not resize or move the page. They
+always show while a comic is loading or could not be opened. A reminder appears the
+first time you open a comic.
+
+On the Android app and narrow browser screens, turning a page with a tap or swipe
+hides the controls again, while the page slider and the buttons keep them open. The
+**?** button in the controls brings the reminder back. On a computer they stay until
+you hide them. From the keyboard, Tab reaches a **Reading controls** button first;
+Enter shows or hides the controls. Esc hides open controls, and with the controls
+hidden it leaves the reader.
 
 For left-to-right books, tap right, press Right Arrow, or swipe left for the
 next page. For right-to-left books, tap left, press Left Arrow, or swipe right.
+Page Down and Space go forward in either direction, and Page Up and Shift+Space go
+back. When the page is taller than the window, these four keys scroll to its end
+before they turn it; ↑ and ↓ only scroll.
 
 The page size menu in the reader toolbar offers **Fit height** (the default,
 which shows the whole page), **Fit width**, and **Original size**. The zoom
@@ -121,8 +129,9 @@ larger window; the zoom buttons make it wider or narrower. The page size menu
 and **Two pages** do not apply and are hidden.
 
 The arrow keys → and ← and the **Prev** and **Next** buttons move almost one
-screen; **Home** and **End** go to the first and last page. On a phone, tap
-anywhere on the page to show or hide the controls; scrolling by touch hides them.
+screen, and Page Up, Page Down and Space scroll; **Home** and **End** go to the first
+and last page. Click or tap anywhere on the page to show or hide the controls;
+scrolling by touch hides them.
 
 Only the pages on screen and two on either side are loaded. A page that has not
 loaded yet holds its place with an estimated height, and a missing or unreadable

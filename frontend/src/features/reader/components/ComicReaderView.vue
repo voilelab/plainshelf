@@ -1,13 +1,21 @@
 <template>
-  <section class="comic-reader" :class="{ 'comic-reader-immersive': immersive }" data-reader-variant="comic" :data-page-direction="direction">
-    <div class="comic-chrome comic-chrome-top">
+  <section class="comic-reader" data-reader-variant="comic" :data-page-direction="direction">
+    <button
+      ref="toggle"
+      class="button comic-toggle"
+      type="button"
+      :aria-expanded="chromeVisible"
+      :aria-controls="`${chromeId}-top ${chromeId}-bottom`"
+      @click="toggleControls"
+    >{{ t('reader.controls') }}</button>
+    <div :id="`${chromeId}-top`" ref="topChrome" class="comic-chrome comic-chrome-top">
       <Transition name="comic-chrome">
         <header v-show="chromeVisible" class="comic-toolbar">
           <button v-if="showBackNavigation" class="button comic-back" type="button" @click="emit('back')">{{ t('common.back') }}</button>
           <button v-if="showBackNavigation" class="button" type="button" @click="emit('openBookDetail')">{{ t('reader.showBookDetail') }}</button>
           <strong>{{ title }}</strong>
-          <span class="comic-count" :aria-live="immersive ? undefined : 'polite'">{{ pageCount }}</span>
-          <button v-if="immersive" class="button comic-help" type="button" :aria-label="t('reader.mobile.showGestureHint')" @click="showHint">?</button>
+          <span class="comic-count">{{ pageCount }}</span>
+          <button v-if="mobile" class="button comic-help" type="button" :aria-label="t('reader.mobile.showGestureHint')" @click="showHint">?</button>
           <button
             v-if="contents"
             class="button comic-contents"
@@ -42,7 +50,7 @@
       <p v-if="saveError" class="comic-message" role="status">{{ t('reader.autosaveFailed') }}</p>
       <p v-if="coverStatus && !coverStatusExpired" class="comic-message comic-cover-status" role="status">{{ coverStatus }}</p>
     </div>
-    <p v-if="immersive" class="comic-live" aria-live="polite">{{ pageCount }}</p>
+    <p class="comic-live" aria-live="polite">{{ pageCount }}</p>
     <div v-if="loading" class="comic-status" role="status">{{ t('reader.loadingContent') }}</div>
     <div v-else-if="error" class="comic-status" role="alert">
       <p>{{ error }}</p>
@@ -105,9 +113,9 @@
         />
       </template>
     </div>
-    <div class="comic-chrome comic-chrome-bottom">
+    <div :id="`${chromeId}-bottom`" ref="bottomChrome" class="comic-chrome comic-chrome-bottom">
       <Transition name="comic-chrome">
-        <p v-if="showGestureHint" class="comic-message comic-gesture-hint" role="status">{{ t(strip ? 'reader.mobile.stripGestureHint' : 'reader.mobile.pagedGestureHint') }}</p>
+        <p v-if="showGestureHint" class="comic-message comic-gesture-hint" role="status">{{ t(gestureHintKey) }}</p>
       </Transition>
       <Transition name="comic-chrome">
         <footer v-show="chromeVisible" class="comic-navigation">
@@ -138,7 +146,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue';
 import Icon from '@/components/Icon.vue';
 import ComicPageImage from './ComicPageImage.vue';
 import ComicStrip from './ComicStrip.vue';
@@ -152,18 +160,21 @@ import { useGestureHint } from '@/features/reader/composables/useGestureHint';
 import { COMIC_ZOOM_MAX, COMIC_ZOOM_MIN } from '@/features/reader/utils/comicPageSize';
 import { playPageTurn } from '@/features/reader/utils/pageTurn';
 import { usePageTurnPreference } from '@/composables/usePageTurnPreference';
-import { browserZoomed, classifyReaderGesture, isReaderInteractiveTarget } from '@/features/reader/utils/mobileReaderGestures';
+import { browserZoomed, classifyReaderGesture, isReaderInteractiveTarget, readerTapZone, type ReaderTapPoint } from '@/features/reader/utils/mobileReaderGestures';
 import { useI18n } from '@/i18n';
 
 const GESTURE_HINT_STORAGE_KEY = 'reader-comic-gesture-hint-seen';
 const STRIP_GESTURE_HINT_STORAGE_KEY = 'reader-comic-strip-gesture-hint-seen';
+const DESKTOP_HINT_STORAGE_KEY = 'reader-comic-controls-hint-seen';
+const DESKTOP_STRIP_HINT_STORAGE_KEY = 'reader-comic-strip-controls-hint-seen';
 const COVER_STATUS_DURATION_MS = 4_000;
+const SCREEN_STEP = 0.9;
 
 const props = defineProps<{
   bookId: string; sourceId: string; title: string; pages: SourcePage[]; index: number;
   direction: PageDirection; percent: number; loading: boolean; error: string; saveError: string;
   showBackNavigation: boolean; canSetCover?: boolean; settingCover?: boolean; coverStatus?: string;
-  pdfDocument?: PDFDocumentProxy | null; immersive?: boolean;
+  pdfDocument?: PDFDocumentProxy | null; mobile?: boolean;
   contents?: 'loading' | 'ready' | 'none' | 'unreadable'; canJumpBack?: boolean; canJumpForward?: boolean;
 }>();
 const emit = defineEmits<{
@@ -216,20 +227,46 @@ function measureWindow(): void {
 }
 measureWindow();
 const { showGestureHint, showHint, clearHint, showHintOnce } = useGestureHint(
-  strip.value ? STRIP_GESTURE_HINT_STORAGE_KEY : GESTURE_HINT_STORAGE_KEY
+  props.mobile
+    ? (strip.value ? STRIP_GESTURE_HINT_STORAGE_KEY : GESTURE_HINT_STORAGE_KEY)
+    : (strip.value ? DESKTOP_STRIP_HINT_STORAGE_KEY : DESKTOP_HINT_STORAGE_KEY)
 );
+const gestureHintKey = computed(() => props.mobile
+  ? (strip.value ? 'reader.mobile.stripGestureHint' : 'reader.mobile.pagedGestureHint')
+  : (strip.value ? 'reader.controlsHint' : 'reader.pagedControlsHint'));
+const chromeId = useId();
+const toggle = ref<HTMLButtonElement | null>(null);
+const topChrome = ref<HTMLElement | null>(null);
+const bottomChrome = ref<HTMLElement | null>(null);
 const chromeOpened = ref(false);
 const hasReadablePage = computed(() => !props.loading && !props.error && props.pages.length > 0);
-const chromeVisible = computed(() => !props.immersive || !hasReadablePage.value || chromeOpened.value);
-watch(() => props.immersive && hasReadablePage.value, (reading) => {
-  if (reading) showHintOnce();
+const chromeVisible = computed(() => !hasReadablePage.value || chromeOpened.value);
+function controlsHoldFocus(): boolean {
+  const focused = document.activeElement;
+  return !!topChrome.value?.contains(focused) || !!bottomChrome.value?.contains(focused);
+}
+function toggleControls(): void {
+  if (!hasReadablePage.value) return;
+  clearHint();
+  chromeOpened.value = !chromeOpened.value;
+}
+function closeControls(): boolean {
+  if (!hasReadablePage.value || !chromeOpened.value) return false;
+  if (controlsHoldFocus()) toggle.value?.focus();
+  chromeOpened.value = false;
+  return true;
+}
+watch(hasReadablePage, (reading) => {
+  if (!reading) return;
+  if (controlsHoldFocus()) chromeOpened.value = true;
+  showHintOnce();
 }, { immediate: true });
 const coverStatusExpired = ref(false);
 let coverStatusTimer: ReturnType<typeof setTimeout> | undefined;
-watch(() => [props.coverStatus, props.immersive], () => {
+watch(() => props.coverStatus, () => {
   clearTimeout(coverStatusTimer);
   coverStatusExpired.value = false;
-  if (props.immersive && props.coverStatus) {
+  if (props.coverStatus) {
     coverStatusTimer = setTimeout(() => { coverStatusExpired.value = true; }, COVER_STATUS_DURATION_MS);
   }
 }, { immediate: true });
@@ -364,30 +401,40 @@ function endSlide(index: number): void {
   if (from === null || (slidingByPointer && spreadOf(from).includes(index))) return;
   emit('slid', from, index, !slidingByPointer);
 }
-defineExpose({ turn, jumpTo });
+function turnScreen(next: boolean): boolean {
+  if (strip.value) {
+    if (document.activeElement?.closest('.comic-strip')) return false;
+    turn(next);
+    return true;
+  }
+  const element = viewport.value;
+  const remaining = !element ? 0
+    : next ? element.scrollHeight - element.clientHeight - element.scrollTop : element.scrollTop;
+  if (element && remaining > 1) element.scrollTop += (next ? 1 : -1) * element.clientHeight * SCREEN_STEP;
+  else turn(next);
+  return true;
+}
+defineExpose({ turn, turnScreen, jumpTo, closeControls });
 function turnByGesture(next: boolean): void {
-  hideControls();
+  if (props.mobile) hideControls();
+  else clearHint();
   turn(next);
 }
-function visibleFraction(clientX: number, viewportElement: HTMLElement): number {
+function visibleBounds(viewportElement: HTMLElement) {
   const visual = window.visualViewport;
-  if (visual && browserZoomed()) return (clientX - visual.offsetLeft) / visual.width;
-  const bounds = viewportElement.getBoundingClientRect();
-  return (clientX - bounds.left) / bounds.width;
+  return visual && browserZoomed()
+    ? { left: visual.offsetLeft, top: visual.offsetTop, width: visual.width, height: visual.height }
+    : viewportElement.getBoundingClientRect();
 }
-function tapAt(clientX: number): void {
+function tapAt(point: ReaderTapPoint): void {
   if (!viewport.value) return;
-  const x = visibleFraction(clientX, viewport.value);
-  if (strip.value || (x >= 0.3 && x <= 0.7)) {
-    clearHint();
-    chromeOpened.value = props.immersive && !chromeOpened.value;
-  } else if (!browserZoomed()) {
-    turnByGesture((x < 0.3) === (props.direction === 'rtl'));
-  }
+  const zone = readerTapZone(point, visibleBounds(viewport.value));
+  if (strip.value || zone === 'center') toggleControls();
+  else if (zone !== 'none' && !browserZoomed()) turnByGesture((zone === 'previous') === (props.direction === 'rtl'));
 }
 function onClick(event: MouseEvent): void {
   if (performance.now() < ignoreClickUntil || isReaderInteractiveTarget(event.target)) return;
-  tapAt(event.clientX);
+  tapAt(event);
 }
 let touch: { id: number; x: number; y: number; time: number; maxMovement: number } | null = null;
 let ignoreClickUntil = 0;
@@ -426,25 +473,42 @@ function onTouchEnd(event: TouchEvent): void {
   } else if (gesture === 'next' || gesture === 'previous') {
     if (!browserZoomed() && !pansHorizontally()) turnByGesture((gesture === 'next') === (props.direction === 'ltr'));
   } else if (gesture === 'tap') {
-    tapAt(end.clientX);
+    tapAt(end);
   }
 }
 </script>
 
 <style scoped>
 .comic-reader {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--comic-bg);
   color: var(--comic-text);
 }
-.comic-toolbar, .comic-navigation { padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); }
-.comic-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
+.comic-toggle {
+  position: absolute;
+  z-index: 50;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.comic-toggle:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.comic-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .comic-toolbar strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .comic-count { white-space: nowrap; }
-.comic-cover-status { margin: 0; padding: 0 12px; font-size: 0.85rem; }
 .comic-viewport { flex: 1; min-height: 0; display: grid; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y pinch-zoom; }
 .comic-viewport-strip { display: block; overflow: hidden; }
 .comic-viewport-spread { grid-template-columns: 1fr 1fr; }
@@ -467,13 +531,7 @@ function onTouchEnd(event: TouchEvent): void {
 .comic-jump svg { width: 18px; height: 18px; }
 .comic-progress { flex: 1; text-align: center; font-size: 0.8rem; }
 .comic-progress input { display: block; width: 100%; }
-.comic-navigation { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-.comic-chrome { display: contents; }
-.comic-reader-immersive {
-  position: relative;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-}
-.comic-reader-immersive .comic-chrome {
+.comic-chrome {
   position: absolute;
   z-index: 40;
   left: max(10px, env(safe-area-inset-left));
@@ -484,18 +542,20 @@ function onTouchEnd(event: TouchEvent): void {
   gap: 8px;
   pointer-events: none;
 }
-.comic-reader-immersive .comic-chrome-top { top: calc(8px + env(safe-area-inset-top)); }
-.comic-reader-immersive .comic-chrome-bottom { bottom: calc(10px + env(safe-area-inset-bottom)); }
-.comic-reader-immersive .comic-toolbar,
-.comic-reader-immersive .comic-navigation {
-  align-self: stretch;
+.comic-chrome-top { top: calc(8px + env(safe-area-inset-top)); }
+.comic-chrome-bottom { bottom: calc(10px + env(safe-area-inset-bottom)); }
+.comic-toolbar,
+.comic-navigation {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
   padding: 8px 12px;
   border: 1px solid color-mix(in srgb, var(--comic-text) 18%, transparent);
   border-radius: 14px;
   background: color-mix(in srgb, var(--comic-bg) 94%, transparent);
   pointer-events: auto;
 }
-.comic-reader-immersive .comic-message {
+.comic-message {
   margin: 0;
   padding: 9px 13px;
   border-radius: 14px;
@@ -503,6 +563,7 @@ function onTouchEnd(event: TouchEvent): void {
   font-size: 0.85rem;
   text-align: center;
 }
+.comic-navigation { max-width: 960px; }
 .comic-help { min-width: 44px; }
 .comic-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .comic-chrome-enter-active, .comic-chrome-leave-active { transition: opacity var(--motion-medium) var(--ease-standard); }

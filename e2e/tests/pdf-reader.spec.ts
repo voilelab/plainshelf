@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { useServer } from './support/server';
-import { openReaderTab } from './support/reader';
+import { openReaderTab, showPageControls } from './support/reader';
 import { writePdfFixture, writeScannedPdfFixture } from './support/pdf';
 
 const getServer = useServer();
@@ -110,6 +110,7 @@ test('reads imported PDFs page by page, scanned pages included, reopens on the p
   await reader.keyboard.press('ArrowLeft');
   await expect(counter).toHaveText('2 / 3');
 
+  await showPageControls(reader);
   await reader.getByRole('button', { name: 'Contents', exact: true }).click();
   const contents = reader.getByRole('dialog', { name: 'Contents' });
   await expect(contents.getByRole('button', { name: /Website/ })).toBeDisabled();
@@ -143,6 +144,7 @@ test('reads imported PDFs page by page, scanned pages included, reopens on the p
   const scannedViolations = watchCspViolations(scanned);
   await expect(scanned.locator('canvas[aria-label="Page 1"]')).toBeVisible();
   await expect.poll(() => inkedPixels(scanned, 'Page 1')).toBeGreaterThan(1000);
+  await showPageControls(scanned);
   await expect(scanned.getByRole('button', { name: 'No contents', exact: true })).toBeDisabled();
   await scanned.keyboard.press('ArrowRight');
   await expect(scanned.locator('canvas[aria-label="Page 2"]')).toBeVisible();

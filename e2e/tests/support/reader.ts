@@ -12,6 +12,12 @@ export async function openReaderTab(
   return reader;
 }
 
+export async function showPageControls(reader: Page): Promise<void> {
+  const toggle = reader.getByRole('button', { name: 'Reading controls' });
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.press('Enter');
+  await expect(reader.locator('.comic-toolbar')).toBeVisible();
+}
+
 export async function showReaderControls(reader: Page): Promise<void> {
   await expect(reader.locator('.reader-content')).toBeVisible();
   const toggle = reader.getByRole('button', { name: 'Reading controls' });
