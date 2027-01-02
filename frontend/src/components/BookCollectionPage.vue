@@ -53,7 +53,7 @@
           <div v-else class="selection-toolbar" role="toolbar" :aria-label="t('bookCollection.selection.toolbarLabel')">
             <button type="button" class="button selection-close" :disabled="selectionBusy" @click="emit('clear-selection')">×</button>
             <strong>{{ t('bookCollection.selection.selectedCount', { count: selectedIds.size }) }}</strong>
-            <button type="button" class="button" :disabled="selectionBusy || allVisibleSelected" @click="emit('select-all')">
+            <button type="button" class="button" :disabled="selectionBusy || books.length === 0 || allVisibleSelected" @click="emit('select-all')">
               {{ t('bookCollection.selection.selectAll') }}
             </button>
             <template v-if="!mobileSelection">
@@ -73,7 +73,7 @@
 
       <slot name="filters" />
 
-      <EmptyState v-if="books.length === 0" :icon="emptyIcon" :title="emptyMessage" :description="emptyDescription">
+      <EmptyState v-if="books.length === 0 && !showsSpineOverview()" :icon="emptyIcon" :title="emptyMessage" :description="emptyDescription">
         <template v-if="$slots['empty-actions']" #actions>
           <slot name="empty-actions" />
         </template>
@@ -139,6 +139,8 @@
         @delete="emit('delete', $event)"
       />
 
+      <slot v-else-if="showsSpineOverview()" name="spine-overview" />
+
       <BookSpineView
         v-else
         :books="books"
@@ -171,7 +173,7 @@
       </div>
 
       <Pagination
-        v-if="total > 0"
+        v-if="total > 0 && !showsSpineOverview()"
         :page="page"
         :page-size="pageSize"
         :total="total"
@@ -272,6 +274,7 @@ const emit = defineEmits<{
   (event: 'delete', id: string): void;
   (event: 'update:page', page: number): void;
   (event: 'update:pageSize', size: number): void;
+  (event: 'view-mode-change', mode: BooksViewMode): void;
 }>();
 
 const { t } = useI18n();
@@ -293,6 +296,10 @@ const viewMode = ref<BooksViewMode>(DEFAULT_BOOKS_VIEW_MODE);
 const slots = useSlots();
 
 const hasMetaLine = computed(() => !!slots['title-meta']);
+
+function showsSpineOverview(): boolean {
+  return viewMode.value === 'spine' && !!slots['spine-overview'];
+}
 
 const resolvedTotalLabel = computed(() => {
   if (typeof props.count === 'number') {
@@ -317,6 +324,7 @@ function onViewModeSelect(value: AcceptableValue): void {
 
 watch(viewMode, (mode) => {
   setStoredBooksViewMode(mode, props.viewModeStorageKey);
+  emit('view-mode-change', mode);
 });
 
 onMounted(() => {

@@ -1,5 +1,5 @@
 <template>
-  <div class="book-spine-view">
+  <div class="book-spine-view" :class="{ 'is-row': row }">
     <BookContextMenu
       v-for="{ book, name, volume, thickness } in spines"
       :key="book.id"
@@ -51,21 +51,21 @@
         </button>
       </div>
     </BookContextMenu>
+    <slot name="end" />
   </div>
 </template>
 
 <script setup lang="ts">
 import type { Book } from '@/types/book';
 import type { BookActivation } from '@/types/bookSelection';
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from '@/i18n';
 import BookContextMenu from './BookContextMenu.vue';
 import BookDownloadBadge from './BookDownloadBadge.vue';
 import BookNsfwBadge from './BookNsfwBadge.vue';
 import BookSelectionCheckbox from './BookSelectionCheckbox.vue';
 import { useBookItemInteractions } from '@/composables/useBookItemInteractions';
-import { useCharCountIndex } from '@/composables/useCharCountIndex';
-import { useShelfCapabilities } from '@/composables/useShelfCapabilities';
+import { useSpineCharCounts } from '@/composables/useSpineCharCounts';
 import { jacketTone, spineHeightStep, spineThickness, splitTitleVolume } from '@/utils/bookJacket';
 
 const props = withDefaults(defineProps<{
@@ -75,12 +75,16 @@ const props = withDefaults(defineProps<{
   selectable?: boolean;
   mobileSelection?: boolean;
   selectedIds?: ReadonlySet<string>;
+  row?: boolean;
+  charCounts?: ReadonlyMap<string, number | undefined>;
 }>(), {
   canOpenBookFolder: false,
   readOnly: false,
   selectable: false,
   mobileSelection: false,
-  selectedIds: () => new Set<string>()
+  selectedIds: () => new Set<string>(),
+  row: false,
+  charCounts: undefined
 });
 
 const emit = defineEmits<{
@@ -105,8 +109,7 @@ const interactions = useBookItemInteractions({
   onLongPress: (id) => emit('long-press', id)
 });
 
-const charCounts = useCharCountIndex();
-const { charCount: charCountSupported } = useShelfCapabilities();
+const loadedCounts = useSpineCharCounts(() => (props.charCounts ? [] : props.books));
 
 const spines = computed(() => props.books.map((book) => {
   const { name, volume } = splitTitleVolume(book.title);
@@ -114,7 +117,7 @@ const spines = computed(() => props.books.map((book) => {
 }));
 
 function charCountOf(book: Book): number | undefined {
-  return book.char_count ?? charCounts.counts.value.get(book.id);
+  return book.char_count ?? (props.charCounts ?? loadedCounts.value).get(book.id);
 }
 
 function volumeLabel(book: Book, titleVolume: string): { text: string; numeric: boolean } | null {
@@ -123,15 +126,6 @@ function volumeLabel(book: Book, titleVolume: string): { text: string; numeric: 
   const number = /\d+(?:\.\d+)?/.exec(text)?.[0];
   return { text: number ?? text, numeric: number !== undefined };
 }
-
-watch(
-  () => charCountSupported.value
-    && props.books.some((book) => book.char_count === undefined && !charCounts.counts.value.has(book.id)),
-  (missing) => {
-    if (missing) void charCounts.refresh();
-  },
-  { immediate: true }
-);
 </script>
 
 <style scoped>
@@ -152,6 +146,17 @@ watch(
   flex-wrap: wrap;
   padding: 0 14px;
 }
+
+.book-spine-view.is-row {
+  --spine-gap: 24px;
+  background-position: 0 10px;
+  background-repeat: no-repeat;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-top: 10px;
+}
+
+.book-spine-view.is-row > :deep(*) { flex: none; }
 
 .book-spine-slot {
   align-items: flex-end;

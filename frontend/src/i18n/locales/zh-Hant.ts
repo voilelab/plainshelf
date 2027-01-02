@@ -855,6 +855,13 @@ const zhHant = {
   },
   library: {
     allBooks: '所有書籍',
+    spineTiers: {
+      collapseAll: '全部收合',
+      expandAll: '全部展開',
+      seeAll: '查看全部',
+      openFolder: '查看「{folder}」的所有書籍',
+      more: '還有 {count} 本'
+    },
     searchPlaceholder: '搜尋書籍...',
     clearSearch: '清除搜尋',
     sort: '排序',

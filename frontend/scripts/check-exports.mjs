@@ -95,7 +95,6 @@ const ALLOWED = new Set([
   'src/composables/bookFilters/registry.ts#seriesFilter',
   'src/composables/bookFilters/registry.ts#tagsFilter',
   'src/utils/charCountFilter.ts#parseCharCountBound',
-  'src/utils/folders.ts#flattenFolderTreePaths',
   'src/utils/safeHtml.ts#sanitizeColorStyle',
   'src/utils/sidebarMode.ts#SIDEBAR_EXPANDED_WIDTH_STORAGE_KEY',
   'src/utils/sidebarMode.ts#SIDEBAR_MODE_STORAGE_KEY',

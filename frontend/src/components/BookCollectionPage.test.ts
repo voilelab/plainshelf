@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createApp, defineComponent, h, nextTick, type App } from 'vue';
+import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BookCollectionPage from './BookCollectionPage.vue';
@@ -18,7 +18,7 @@ async function mountCollection(props: {
   books: Book[];
   total: number;
   emptyMessage?: string;
-}, slots: Record<string, () => unknown> = {}): Promise<HTMLElement> {
+}, slots: () => Record<string, () => unknown> = () => ({})): Promise<HTMLElement> {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/books', component: defineComponent({ render: () => null }) }]
@@ -37,7 +37,7 @@ async function mountCollection(props: {
           pageSize: 10,
           emptyMessage: props.emptyMessage ?? 'No books found.',
           ...props
-        }, slots)
+        }, slots())
     })
   );
   app.use(router);
@@ -93,5 +93,21 @@ describe('BookCollectionPage view mode', () => {
 
     expect(host.querySelectorAll('.book-spine')).toHaveLength(mode === 'spine' ? 1 : 0);
     expect(listBooks).toHaveBeenCalledTimes(requests);
+  });
+
+  it('swaps the paged spines for an overview that is offered later', async () => {
+    window.localStorage.setItem('plainshelf.books.viewMode', 'spine');
+    const offered = ref(false);
+    const host = await mountCollection({ books: [book('b1', 'Solaris')], total: 1 }, () =>
+      offered.value ? { 'spine-overview': () => h('div', { class: 'overview' }) } : ({} as Record<string, () => unknown>)
+    );
+    await nextTick();
+    expect(host.querySelector('.pagination')).not.toBeNull();
+
+    offered.value = true;
+    await nextTick();
+    expect(host.querySelector('.overview')).not.toBeNull();
+    expect(host.querySelector('.book-spine')).toBeNull();
+    expect(host.querySelector('.pagination')).toBeNull();
   });
 });
