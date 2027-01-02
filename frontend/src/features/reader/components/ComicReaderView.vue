@@ -8,6 +8,14 @@
           <strong>{{ title }}</strong>
           <span class="comic-count" :aria-live="immersive ? undefined : 'polite'">{{ pageCount }}</span>
           <button v-if="immersive" class="button comic-help" type="button" :aria-label="t('reader.mobile.showGestureHint')" @click="showHint">?</button>
+          <button
+            v-if="contents"
+            class="button comic-contents"
+            type="button"
+            :disabled="contents !== 'ready'"
+            :title="contentsHint"
+            @click="emit('openContents')"
+          >{{ contentsLabel }}</button>
           <div class="comic-size" role="group" :aria-label="t('reader.comic.pageSize')">
             <select v-if="!strip" class="input comic-fit" :value="fit" :aria-label="t('reader.comic.pageSize')" @change="setFit(($event.target as HTMLSelectElement).value)">
               <option v-for="option in fitOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
@@ -105,14 +113,21 @@
         <footer v-show="chromeVisible" class="comic-navigation">
           <div class="comic-buttons" :class="{ 'comic-buttons-rtl': direction === 'rtl' }">
             <button class="button" type="button" :disabled="loading || !!error || !pages.length || (!strip && firstShown <= 0 && !atEnd)" @click="turn(false)">{{ t('common.prev') }}</button>
-            <label class="comic-progress">
-              <span>{{ t('reader.progress', { percent }) }}</span>
-              <input
-                type="range" min="0" :max="Math.max(0, pages.length - 1)" :value="index"
-                :disabled="loading || !!error || pages.length < 2" :dir="direction === 'rtl' ? 'rtl' : 'ltr'" :aria-label="t('reader.comic.choosePage')"
-                @input="emit('select', Number(($event.target as HTMLInputElement).value))"
-              />
-            </label>
+            <div class="comic-seek">
+              <button class="button comic-jump" type="button" :disabled="!canJumpBack" :aria-label="t('reader.seek.back')" :title="t('reader.seek.back')" @click="emit('jumpBack')"><Icon name="jump-back" /></button>
+              <label class="comic-progress">
+                <span>{{ t('reader.progress', { percent }) }}</span>
+                <input
+                  type="range" min="0" :max="Math.max(0, pages.length - 1)" :value="index"
+                  :disabled="loading || !!error || pages.length < 2" :dir="direction === 'rtl' ? 'rtl' : 'ltr'" :aria-label="t('reader.comic.choosePage')"
+                  @pointerdown="beginSlide(true)"
+                  @keydown="beginSlide(false)"
+                  @input="slideTo(Number(($event.target as HTMLInputElement).value))"
+                  @change="endSlide(Number(($event.target as HTMLInputElement).value))"
+                />
+              </label>
+              <button class="button comic-jump" type="button" :disabled="!canJumpForward" :aria-label="t('reader.seek.forward')" :title="t('reader.seek.forward')" @click="emit('jumpForward')"><Icon name="jump-forward" /></button>
+            </div>
             <button class="button" type="button" :disabled="loading || !!error || !pages.length || (!strip && isLastPage && (atEnd || !$slots.end))" @click="turn(true)">{{ t('common.next') }}</button>
           </div>
           <span class="comic-hint">{{ t(hintKey) }}</span>
@@ -124,6 +139,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue';
+import Icon from '@/components/Icon.vue';
 import ComicPageImage from './ComicPageImage.vue';
 import ComicStrip from './ComicStrip.vue';
 import PdfPageCanvas from './PdfPageCanvas.vue';
@@ -148,9 +164,17 @@ const props = defineProps<{
   direction: PageDirection; percent: number; loading: boolean; error: string; saveError: string;
   showBackNavigation: boolean; canSetCover?: boolean; settingCover?: boolean; coverStatus?: string;
   pdfDocument?: PDFDocumentProxy | null; immersive?: boolean;
+  contents?: 'loading' | 'ready' | 'none' | 'unreadable'; canJumpBack?: boolean; canJumpForward?: boolean;
 }>();
-const emit = defineEmits<{ back: []; openBookDetail: []; retry: []; previous: []; next: []; select: [index: number]; reach: [index: number]; 'set-cover': [index: number] }>();
+const emit = defineEmits<{
+  back: []; openBookDetail: []; openContents: []; retry: []; previous: []; next: [];
+  select: [index: number]; reach: [index: number]; 'set-cover': [index: number];
+  jump: [index: number]; slid: [from: number, to: number, byKeyboard: boolean]; jumpBack: []; jumpForward: [];
+}>();
 const { t } = useI18n();
+const contentsLabel = computed(() => props.contents === 'none' ? t('reader.pdf.noContents')
+  : props.contents === 'unreadable' ? t('reader.pdf.contentsUnreadable') : t('reader.pdf.contents'));
+const contentsHint = computed(() => props.contents === 'none' ? t('reader.pdf.noContentsHint') : undefined);
 const strip = computed(() => props.direction === 'ttb');
 const stripView = ref<InstanceType<typeof ComicStrip> | null>(null);
 const hintKey = computed(() => ({
@@ -318,7 +342,29 @@ function turn(next: boolean): void {
     else emit('previous');
   }
 }
-defineExpose({ turn });
+function jumpTo(index: number): void {
+  const shown = !atEnd.value && spread.value.includes(index);
+  atEnd.value = false;
+  if (shown) emit('select', index);
+  else emit('jump', index);
+}
+let slidingByPointer = false;
+let slideStart: number | null = null;
+function beginSlide(byPointer: boolean): void {
+  slidingByPointer = byPointer;
+  slideStart = null;
+}
+function slideTo(index: number): void {
+  slideStart ??= props.index;
+  emit('select', index);
+}
+function endSlide(index: number): void {
+  const from = slideStart;
+  slideStart = null;
+  if (from === null || (slidingByPointer && spreadOf(from).includes(index))) return;
+  emit('slid', from, index, !slidingByPointer);
+}
+defineExpose({ turn, jumpTo });
 function turnByGesture(next: boolean): void {
   hideControls();
   turn(next);
@@ -416,7 +462,10 @@ function onTouchEnd(event: TouchEvent): void {
 .comic-buttons { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .comic-buttons-rtl { flex-direction: row-reverse; }
 .comic-buttons .button { min-height: 44px; }
-.comic-progress { flex: 1; max-width: 600px; text-align: center; font-size: 0.8rem; }
+.comic-seek { display: flex; flex: 1; align-items: center; gap: 12px; max-width: 712px; }
+.comic-jump { display: grid; place-items: center; width: 44px; padding: 0; }
+.comic-jump svg { width: 18px; height: 18px; }
+.comic-progress { flex: 1; text-align: center; font-size: 0.8rem; }
 .comic-progress input { display: block; width: 100%; }
 .comic-navigation { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 .comic-chrome { display: contents; }
@@ -464,5 +513,7 @@ function onTouchEnd(event: TouchEvent): void {
   .comic-toolbar strong { flex: 1 1 40%; order: -1; }
   .comic-count { order: -1; }
   .comic-size { order: 1; }
+  .comic-buttons { flex-wrap: wrap; justify-content: space-between; }
+  .comic-seek { order: -1; flex: 1 0 100%; }
 }
 </style>

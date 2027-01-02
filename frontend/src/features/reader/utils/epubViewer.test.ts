@@ -33,6 +33,7 @@ function fakeRendition(brokenSections: number[]) {
     }),
     next: async () => { show(shown + 1); },
     prev: async () => { show(shown - 1); },
+    getContents: () => [],
     destroy: vi.fn()
   };
 }
@@ -56,7 +57,7 @@ async function epub(options: { nav?: boolean; spine?: string } = {}): Promise<Ar
 
 const events = {
   onRelocated: vi.fn(), onDirection: vi.fn(), onSectionError: vi.fn(), onKeydown: vi.fn(),
-  onInputDelivery: vi.fn(), onTap: vi.fn(), onSwipe: vi.fn()
+  onInputDelivery: vi.fn(), onLink: vi.fn(), onTap: vi.fn(), onSwipe: vi.fn()
 };
 
 function useRendition(brokenSections: number[] = []) {
@@ -115,7 +116,7 @@ describe('openEpubViewer', () => {
     const rendition = useRendition();
     await open(await epub(), 'stale-cfi');
     expect(rendition.display.mock.calls.map(([target]) => target)).toEqual(['stale-cfi', undefined]);
-    expect(events.onRelocated).toHaveBeenLastCalledWith({ cfi: 'cfi-0', href: 'ch0' });
+    expect(events.onRelocated).toHaveBeenLastCalledWith({ cfi: 'cfi-0', href: 'ch0', atEnd: false, place: { section: 0, textBefore: 0 } });
     expect(events.onSectionError).not.toHaveBeenCalled();
   });
 
@@ -125,9 +126,9 @@ describe('openEpubViewer', () => {
     await viewer.next();
     expect(events.onSectionError).toHaveBeenCalledTimes(1);
     await viewer.next();
-    expect(events.onRelocated).toHaveBeenLastCalledWith({ cfi: 'cfi-2', href: 'ch2' });
+    expect(events.onRelocated).toHaveBeenLastCalledWith({ cfi: 'cfi-2', href: 'ch2', atEnd: false, place: { section: 2, textBefore: 0 } });
     await viewer.previous();
     await viewer.previous();
-    expect(events.onRelocated).toHaveBeenLastCalledWith({ cfi: 'cfi-0', href: 'ch0' });
+    expect(events.onRelocated).toHaveBeenLastCalledWith({ cfi: 'cfi-0', href: 'ch0', atEnd: false, place: { section: 0, textBefore: 0 } });
   });
 });

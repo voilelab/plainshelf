@@ -48,6 +48,7 @@ export const ICONS = {
   'view-list': IconListDetails,
   'view-card': IconLayoutGrid,
   'view-title': IconBaselineDensityMedium,
+  'view-spine': IconBooks,
   menu: IconMenu2,
   sidebar: IconLayoutSidebar,
   plus: IconPlus,

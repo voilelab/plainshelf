@@ -6,11 +6,14 @@ interface PdfPage {
   resources: string;
 }
 
-function pdfDocument(pages: PdfPage[], extraObjects: Buffer[] = []): Buffer {
+function pdfDocument(pages: PdfPage[], extraObjects: Buffer[] = [], outlinesID?: number): Buffer {
   const objects: Buffer[] = [];
   const firstPageID = 4 + extraObjects.length;
   const pageIDs = pages.map((_, index) => firstPageID + index * 2);
-  objects[1] = Buffer.from('<< /Type /Catalog /Pages 2 0 R >>', 'latin1');
+  objects[1] = Buffer.from(
+    `<< /Type /Catalog /Pages 2 0 R${outlinesID ? ` /Outlines ${outlinesID} 0 R` : ''} >>`,
+    'latin1'
+  );
   objects[2] = Buffer.from(
     `<< /Type /Pages /Kids [${pageIDs.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`,
     'latin1'
@@ -61,7 +64,13 @@ export const pdfFixturePages = ['First page', 'Second page', 'Third page'];
 
 export function writePdfFixture(dir: string, filename = 'field-notes.pdf'): string {
   const file = path.join(dir, filename);
-  fs.writeFileSync(file, pdfDocument(pdfFixturePages.map(textPage)));
+  const outline = [
+    '<< /Type /Outlines /First 5 0 R /Last 7 0 R /Count 3 >>',
+    '<< /Title (Opening) /Parent 4 0 R /Next 7 0 R /First 6 0 R /Last 6 0 R /Count 1 /Dest [0 /Fit] >>',
+    '<< /Title (Closing) /Parent 5 0 R /Dest [12 0 R /Fit] >>',
+    '<< /Title (Website) /Parent 4 0 R /Prev 5 0 R /A << /S /URI /URI (https://example.com/) >> >>'
+  ].map((object) => Buffer.from(object, 'latin1'));
+  fs.writeFileSync(file, pdfDocument(pdfFixturePages.map(textPage), outline, 4));
   return file;
 }
 

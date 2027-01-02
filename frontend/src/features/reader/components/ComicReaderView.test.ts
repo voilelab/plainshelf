@@ -230,7 +230,7 @@ describe('ComicReaderView', () => {
 
   describe('end page', () => {
     function buttons(host: Element) {
-      const [previous, next] = host.querySelectorAll<HTMLButtonElement>('.comic-buttons .button');
+      const [previous, next] = host.querySelectorAll<HTMLButtonElement>('.comic-buttons > .button');
       return { previous, next };
     }
 
@@ -326,7 +326,7 @@ describe('ComicReaderView immersive layout', () => {
   it('keeps the bars while their own buttons and slider change the page', async () => {
     const { host, state, shown, click, next } = setupImmersive();
     await click(200);
-    host.querySelectorAll<HTMLButtonElement>('.comic-buttons .button')[1].click();
+    host.querySelectorAll<HTMLButtonElement>('.comic-buttons > .button')[1].click();
     await nextTick();
     expect(next).toHaveBeenCalledOnce();
     expect(shown()).toEqual([true, true]);
@@ -429,12 +429,13 @@ describe('ComicReaderView two-page spreads', () => {
     resizeWindow(1200, 800);
     const state = reactive({ index });
     const select = vi.fn((page: number) => { state.index = page; });
+    const slid = vi.fn();
     const setCover = vi.fn();
     const pages = Array.from({ length: count }, (_, page) => ({ name: `${page}.png`, missing: page === missing }));
     const view = mount(ComicReaderView, { props: () => ({
       bookId: 'comic', sourceId: 'pages', title: 'Comic', pages, index: state.index, direction,
       percent: 0, loading: false, error: '', saveError: '', showBackNavigation: true,
-      canSetCover, onSelect: select, onSetCover: setCover
+      canSetCover, onSelect: select, onSlid: slid, onSetCover: setCover
     }) });
     const viewport = view.host.querySelector<HTMLElement>('.comic-viewport')!;
     Object.defineProperties(viewport, { clientWidth: { value: 400 }, clientHeight: { value: 300 } });
@@ -442,7 +443,7 @@ describe('ComicReaderView two-page spreads', () => {
     await settle();
     const { host } = view;
     return {
-      host, state, select, setCover,
+      host, state, select, slid, setCover,
       count: () => host.querySelector('.comic-count')!.textContent,
       shown: () => [...host.querySelectorAll<HTMLElement>('.comic-page-image')]
         .filter((el) => el.style.display !== 'none').map((el) => Number(el.dataset.pageIndex)),
@@ -489,7 +490,7 @@ describe('ComicReaderView two-page spreads', () => {
 
   it('turns whole spreads and leaves the first and last pages alone', async () => {
     const reader = await open();
-    const [previous, next] = reader.host.querySelectorAll<HTMLButtonElement>('.comic-buttons .button');
+    const [previous, next] = reader.host.querySelectorAll<HTMLButtonElement>('.comic-buttons > .button');
     await reader.loadAll();
     next.click();
     await reader.loadAll();
@@ -533,6 +534,32 @@ describe('ComicReaderView two-page spreads', () => {
     await reader.loadAll();
     expect(reader.shown()).toEqual([4, 5]);
     expect(reader.select).toHaveBeenCalledExactlyOnceWith(5);
+  });
+
+  it('reports one pointer slide from where it began and none within the same spread', async () => {
+    const reader = await open({ count: 12 });
+    const slider = reader.host.querySelector<HTMLInputElement>('.comic-progress input')!;
+    const slide = (...pages: number[]) => {
+      slider.dispatchEvent(new Event('pointerdown'));
+      for (const page of pages) {
+        slider.value = String(page);
+        slider.dispatchEvent(new Event('input'));
+      }
+      slider.dispatchEvent(new Event('change'));
+    };
+    slide(1);
+    await nextTick();
+    expect(reader.slid).not.toHaveBeenCalled();
+    slide(4, 6, 8);
+    expect(reader.select).toHaveBeenLastCalledWith(8);
+    expect(reader.slid).toHaveBeenCalledExactlyOnceWith(1, 8, false);
+    await nextTick();
+
+    slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    slider.value = '9';
+    slider.dispatchEvent(new Event('input'));
+    slider.dispatchEvent(new Event('change'));
+    expect(reader.slid).toHaveBeenLastCalledWith(8, 9, true);
   });
 
   it('keeps the old spread until both new pages have loaded', async () => {
@@ -593,6 +620,25 @@ describe('ComicReaderView with a pdf document', () => {
     expect(next).toHaveBeenCalledOnce();
     viewport.dispatchEvent(new MouseEvent('click', { clientX: 10 }));
     expect(previous).toHaveBeenCalledOnce();
+  });
+
+  it('offers the contents only for a pdf and says when there are none', async () => {
+    const openContents = vi.fn();
+    const state = reactive<{ contents?: 'ready' | 'none' }>({ contents: 'ready' });
+    const { host } = mount(ComicReaderView, { props: () => ({
+      bookId: 'paper', sourceId: 'original', title: 'Paper', pages: [], index: 0, direction: 'ltr', percent: 0,
+      loading: false, error: '', saveError: '', showBackNavigation: true, contents: state.contents, onOpenContents: openContents
+    }) });
+    const button = () => host.querySelector<HTMLButtonElement>('.comic-contents');
+    button()!.click();
+    expect(openContents).toHaveBeenCalledOnce();
+    state.contents = 'none';
+    await nextTick();
+    expect(button()!.disabled).toBe(true);
+    expect(button()!.title).toBe('This PDF has no table of contents.');
+    state.contents = undefined;
+    await nextTick();
+    expect(button()).toBeNull();
   });
 
   it('hides the bars over a pdf page until a center tap', async () => {

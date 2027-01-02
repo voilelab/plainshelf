@@ -1,9 +1,9 @@
 <template>
-  <BaseDialog :open="open" :title="t('reader.chapterDialog.title')" @close="emit('close')">
+  <BaseDialog :open="open" :title="title ?? t('reader.chapterDialog.title')" @close="emit('close')">
     <DialogFrame
       class="reading-surface"
       :data-reader-theme="theme"
-      :title="t('reader.chapterDialog.title')"
+      :title="title ?? t('reader.chapterDialog.title')"
       :close-label="t('reader.chapterDialog.closeLabel')"
       @close="emit('close')"
     >
@@ -21,18 +21,15 @@ import BaseDialog from '@/components/BaseDialog.vue';
 import DialogFrame from '@/components/DialogFrame.vue';
 import ChapterList from '@/features/reader/components/ChapterList.vue';
 import { useI18n } from '@/i18n';
+import type { ChapterListItem } from '@/features/reader/utils/chapterListItem';
 import type { ReaderTheme } from '@/features/reader/composables/useReaderSettings';
 
 const { t } = useI18n();
 
-type ReaderSection = {
-  index: number;
-  title: string;
-};
-
 defineProps<{
   open: boolean;
-  sections: ReaderSection[];
+  title?: string;
+  sections: ChapterListItem[];
   currentSectionIndex: number;
   theme: ReaderTheme;
 }>();

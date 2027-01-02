@@ -1219,7 +1219,8 @@ const zhHant = {
     viewMode: {
       list: '列表',
       card: '卡片',
-      title: '標題'
+      title: '標題',
+      spine: '書脊'
     },
     nsfwBadge: {
       label: '成人內容',
@@ -1438,13 +1439,21 @@ const zhHant = {
     pdf: {
       unreadable: '無法開啟這份 PDF，檔案可能已損毀。',
       passwordProtected: '這份 PDF 有密碼保護，無法在這裡開啟。',
-      downloadOriginal: '下載原檔'
+      downloadOriginal: '下載原檔',
+      contents: '目錄',
+      noContents: '沒有目錄',
+      noContentsHint: '這份 PDF 沒有目錄。',
+      contentsUnreadable: '目錄無法讀取',
+      entryUnavailable: '無法在這裡開啟',
+      untitledEntry: '未命名'
     },
     epubOriginal: {
       navigation: '翻頁',
       contents: '目錄',
       download: '下載原檔',
       notice: '顯示效果可能與原書不同。',
+      locating: '正在計算全書位置…',
+      locationUnavailable: '無法顯示全書位置。',
       loading: '正在載入 EPUB 原檔…',
       unreadable: '這個 EPUB 已損壞，或這裡不支援。仍然可以下載原檔。',
       sectionFailed: '書中的這個部分無法顯示。可以改看其他部分，或下載原檔。'

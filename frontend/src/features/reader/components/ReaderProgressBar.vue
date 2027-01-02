@@ -10,7 +10,9 @@
     >
       <Icon name="jump-back" />
     </button>
+    <p v-if="status" class="reader-seek-status" role="status">{{ status }}</p>
     <div
+      v-else
       ref="barRef"
       class="reader-seek-bar"
       role="slider"
@@ -78,6 +80,7 @@ const props = defineProps<{
   total: number;
   canJumpBack: boolean;
   canJumpForward: boolean;
+  status?: string;
 }>();
 
 const emit = defineEmits<{
@@ -193,6 +196,14 @@ function onBlur(): void {
 .reader-seek-button svg {
   width: 18px;
   height: 18px;
+}
+
+.reader-seek-status {
+  margin: 0;
+  color: var(--reader-muted);
+  font-size: 0.85rem;
+  line-height: 32px;
+  text-align: center;
 }
 
 .reader-seek-bar {

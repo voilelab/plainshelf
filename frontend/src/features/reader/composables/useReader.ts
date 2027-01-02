@@ -10,7 +10,7 @@ import { comicReadingPercent } from '@/utils/comicProgress';
 import { rememberPdfPageCount } from '@/utils/pdfPageCounts';
 import { useReadingJumps } from '@/features/reader/composables/useReadingJumps';
 import { findSectionIndexByOffset } from '@/features/reader/utils/readerSections';
-import { openPdfDocument, type PDFDocumentProxy } from '@/utils/pdfDocument';
+import { openPdfDocument, readPdfOutline, type PDFDocumentProxy, type PdfOutlineEntry } from '@/utils/pdfDocument';
 import {
   measureReadingBlocks,
   offsetAtScroll,
@@ -94,6 +94,8 @@ function pdfPages(count: number): SourcePage[] {
   return Array.from({ length: count }, (_, index) => ({ name: String(index + 1), missing: false }));
 }
 
+type PdfOutline = PdfOutlineEntry[] | 'loading' | 'unreadable';
+
 type ScrollAnchor = (el: HTMLElement) => number | null;
 
 export function useReader(bookID: () => string) {
@@ -105,6 +107,7 @@ export function useReader(bookID: () => string) {
   const pages = ref<SourcePage[]>([]);
   const pageDirection = ref<PageDirection>('ltr');
   const pdfDocument = shallowRef<PDFDocumentProxy | null>(null);
+  const pdfOutline = shallowRef<PdfOutline>('loading');
   const isPaged = computed(() => isPagedFormat(bookFormat.value));
   const totalOffset = computed(() => isPaged.value ? Math.max(0, pages.value.length - 1) : content.value.length);
   const percentAt = (offset: number) => isPaged.value
@@ -302,6 +305,7 @@ export function useReader(bookID: () => string) {
           return;
         }
         pdfDocument.value = doc;
+        void loadPdfOutline(doc);
         pages.value = pdfPages(doc.numPages);
         rememberPdfPageCount(requestedBookID, sourceID, doc.numPages);
       }
@@ -445,6 +449,10 @@ export function useReader(bookID: () => string) {
     await goToSection(index);
   }
 
+  function recordPageJump(from: number, to: number, byKeyboard: boolean): void {
+    jumps.record(from, to, byKeyboard ? 'keyboard' : null);
+  }
+
   async function jumpToSearchHit(hit: { sectionIndex: number; offset: number }, anchor: ScrollAnchor): Promise<void> {
     jumps.record(visibleOffset(), hit.offset, 'search');
     currentSectionIndex.value = hit.sectionIndex;
@@ -482,9 +490,15 @@ export function useReader(bookID: () => string) {
     if (!syncingScroll && !scrolledSinceSync) void syncCurrentScroll();
   });
 
+  async function loadPdfOutline(doc: PDFDocumentProxy): Promise<void> {
+    const outline = await readPdfOutline(doc).catch((): PdfOutline => 'unreadable');
+    if (pdfDocument.value === doc) pdfOutline.value = outline;
+  }
+
   function releasePdfDocument(): void {
     void pdfDocument.value?.loadingTask.destroy();
     pdfDocument.value = null;
+    pdfOutline.value = 'loading';
   }
 
   onScopeDispose(() => {
@@ -508,6 +522,7 @@ export function useReader(bookID: () => string) {
     content,
     pages,
     pdfDocument,
+    pdfOutline,
     pageDirection,
     sections,
     currentSectionIndex,
@@ -530,6 +545,7 @@ export function useReader(bookID: () => string) {
     reachPage,
     jumpToOffset,
     jumpToSection,
+    recordPageJump,
     jumpToSearchHit,
     endSearchJumps: jumps.endRun,
     jumpBack,

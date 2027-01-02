@@ -191,11 +191,13 @@
 
 .chapter-modal-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
 .chapter-modal-item {
-  width: 100%;
+  justify-self: stretch;
+  min-width: 0;
   border: 1px solid rgb(var(--reader-line-rgb) / 0.2);
   border-radius: 10px;
   background: rgb(var(--reader-surface-rgb) / 0.94);
@@ -207,7 +209,12 @@
   text-align: left;
 }
 
-.chapter-modal-item:hover {
+.chapter-modal-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.chapter-modal-item:hover:not(:disabled) {
   background: var(--reader-paper);
 }
 

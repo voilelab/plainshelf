@@ -17,6 +17,16 @@ The list narrows shortly after you stop typing; Enter applies the search at
 once. On the library page, `/` moves the cursor to the search box unless you are
 already typing in a field or a dialog is open.
 
+## Choosing a view
+
+The view menu above the books switches between **List**, **Card**, **Title** and **Spine**.
+The choice is saved on the device.
+
+**Spine** stands the books on a shelf with their titles running down. A thicker spine
+means a longer text. Comics, PDFs and other books without a character count share one
+default thickness. A spine has the same color as the cover PlainShelf draws for a book
+without one. Its height means nothing. Point at a spine to see the full title.
+
 ## The book page
 
 Select a book to open its page. It shows the book's details, your progress, and

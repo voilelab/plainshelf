@@ -83,6 +83,14 @@ download of an available page does not mark the book as downloaded. pCloud
 shelves remain read-only; their embedded Go backend downloads the whole book
 package. Both paths preserve page order and reading direction offline.
 
+### Returning from a jump
+
+After you move with the page slider, the arrow buttons beside it, or Alt+← and
+Alt+→, take you back to the page you left and forward again. One drag of the
+slider counts as one jump, however many pages it passes. Turning pages is not
+recorded, and the list of jumps is forgotten when you close the book. In a
+[vertical strip](#vertical-strips) you return to the top of the page you left.
+
 ### Two pages
 
 When the window is wider than it is tall, the reader toolbar offers **Two
