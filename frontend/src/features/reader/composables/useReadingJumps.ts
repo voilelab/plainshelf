@@ -1,15 +1,15 @@
-import { computed, ref } from 'vue';
+import { computed, shallowRef } from 'vue';
 
 const MAX_JUMPS = 100;
 
 type JumpRun = 'keyboard' | 'search';
 
-export function useReadingJumps() {
-  const behind = ref<number[]>([]);
-  const ahead = ref<number[]>([]);
-  let run: { kind: JumpRun; landing: number } | null = null;
+export function useReadingJumps<T = number>() {
+  const behind = shallowRef<T[]>([]);
+  const ahead = shallowRef<T[]>([]);
+  let run: { kind: JumpRun; landing: T } | null = null;
 
-  function record(from: number, to: number, kind: JumpRun | null = null): void {
+  function record(from: T, to: T, kind: JumpRun | null = null): void {
     if (from === to) return;
     const extending = run !== null && run.kind === kind && (kind === 'search' || run.landing === from);
     if (!extending) behind.value = [...behind.value, from].slice(-MAX_JUMPS);
@@ -17,7 +17,7 @@ export function useReadingJumps() {
     run = kind && { kind, landing: to };
   }
 
-  function back(from: number): number | null {
+  function back(from: T): T | null {
     const target = behind.value.at(-1);
     if (target === undefined) return null;
     behind.value = behind.value.slice(0, -1);
@@ -26,7 +26,7 @@ export function useReadingJumps() {
     return target;
   }
 
-  function forward(from: number): number | null {
+  function forward(from: T): T | null {
     const target = ahead.value.at(-1);
     if (target === undefined) return null;
     ahead.value = ahead.value.slice(0, -1);

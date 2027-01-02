@@ -190,12 +190,22 @@ and pictures, including vertical and right-to-left books. **Read** still opens t
 It works like the text reader [one screen at a time](#turning-pages-instead-of-scrolling):
 
 - Click or tap the middle of the page to show or hide the controls: **Back**,
-  **Contents**, **Book details**, **Download original**, **Prev** and **Next**.
+  **Contents**, **Book details**, **Download original**, the progress bar, **Prev**
+  and **Next**.
 - Click or tap the left or right side, or swipe, to turn the page. The arrow
   keys, Page Up and Page Down, and Space and Shift+Space turn it too. In
   vertical and right-to-left books, left and right are swapped.
 - Esc hides the controls, and leaves the book when they are already hidden.
 - Links inside the book jump to their target.
+- The [progress bar](#moving-around-in-a-book) works as it does for a text book. After a
+  jump from the bar, the contents or a link, the arrow buttons beside the bar, or
+  Alt+← and Alt+→, take you back and forward again.
+
+The first time you open a book, its positions are worked out in the background.
+You can read meanwhile, and the bar appears when they are ready. They are kept on this browser
+or computer, and worked out again only if the file changes. If part of the book
+cannot be read, the bar says that the position is not available; the pages,
+contents and links still work.
 
 The controls follow the [reader theme](#fonts-theme-and-layout); the page keeps the book's own colors.
 

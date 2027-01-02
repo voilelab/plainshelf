@@ -128,6 +128,21 @@ test('shows an original EPUB with its own layout, keeps its scripts and outside 
     await clickPage(page, 'right');
     await expect.poll(savedPosition).toBe(afterTurn);
   }
+  await showControls(page);
+  const slider = page.getByRole('slider', { name: 'Position in the book' });
+  const beforeJump = await savedPosition();
+  const bar = (await slider.boundingBox())!;
+  await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bar.x + bar.width, bar.y + bar.height / 2, { steps: 4 });
+  await expect(page.locator('.reader-seek-preview')).toContainText('100%');
+  await page.mouse.up();
+  await expect(slider).toHaveAttribute('aria-valuenow', '100');
+  await expect.poll(savedPosition).not.toBe(beforeJump);
+  await page.keyboard.press('Alt+ArrowLeft');
+  await expect.poll(savedPosition).toBe(beforeJump);
+  await expect(page.getByRole('button', { name: 'Forward again' })).toBeEnabled();
+
   const left = await scrollPosition();
   const cfi = await savedPosition();
   await page.reload();

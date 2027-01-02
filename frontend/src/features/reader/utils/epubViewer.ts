@@ -1,5 +1,6 @@
 import { Book, type Contents, type NavItem, type Packaging, type Section } from '@likecoin/epub-ts';
 import type { PageDirection } from '@/types/source';
+import { computeEpubLocations, type EpubLocations } from './epubLocations';
 import { cleanSectionHtml, deliversEventsToParent, disableUnhandledLinks, ensureHead } from './epubMarkup';
 import { listenToSectionInput, type EpubPageInput } from './epubPageInput';
 
@@ -8,8 +9,15 @@ export interface EpubTocEntry {
   target: string;
 }
 
+export interface EpubPosition {
+  cfi: string;
+  href: string;
+  atEnd: boolean;
+}
+
 interface EpubViewerEvents extends EpubPageInput {
-  onRelocated(position: { cfi: string; href: string }): void;
+  onRelocated(position: EpubPosition): void;
+  onLink(): void;
   onDirection(direction: PageDirection): void;
   onSectionError(): void;
   onKeydown(event: KeyboardEvent): void;
@@ -22,6 +30,7 @@ export interface EpubViewer {
   previous(): Promise<void>;
   goTo(target: string): Promise<void>;
   refit(): void;
+  locate(signal: AbortSignal): Promise<EpubLocations>;
   destroy(): void;
 }
 
@@ -87,15 +96,16 @@ export async function openEpubViewer(
     rendition.hooks.content.register((contents: Contents) => {
       disableUnhandledLinks(contents.document);
       events.onInputDelivery(deliversEventsToParent(contents.document));
+      contents.on('linkClicked', () => events.onLink());
       listenToSectionInput(contents.document, events);
       events.onDirection(contents.writingMode() === 'vertical-rl' ? 'rtl' : direction);
     });
     let shownIndex = 0;
     let failedIndex: number | null = null;
-    rendition.on('relocated', ({ start }) => {
+    rendition.on('relocated', ({ start, atEnd }) => {
       shownIndex = start.index;
       failedIndex = null;
-      events.onRelocated({ cfi: start.cfi, href: decodePath(start.href) });
+      events.onRelocated({ cfi: start.cfi, href: decodePath(start.href), atEnd: atEnd === true });
     });
     rendition.on('keydown', (event: KeyboardEvent) => events.onKeydown(event));
 
@@ -127,12 +137,14 @@ export async function openEpubViewer(
     if (!book.spine.first()) throw new Error('The EPUB has no readable section');
     if (!savedCfi || !(await rendition.display(savedCfi).catch(() => undefined))) await showSection();
 
+    const toc = flattenToc(book);
     return {
-      toc: flattenToc(book),
+      toc,
       next: () => turn(1),
       previous: () => turn(-1),
       goTo: showSection,
       refit: () => rendition.resize(),
+      locate: (signal) => computeEpubLocations(book, toc.map(({ target }) => target), signal),
       destroy: () => book.destroy()
     };
   } catch (err) {

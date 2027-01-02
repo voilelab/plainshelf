@@ -32,16 +32,31 @@
       </div>
     </template>
 
-    <template v-if="inputDelivered" #bottombar>
-      <div class="reader-bottombar">
+    <template #bottombar>
+      <div v-if="state === 'ready' || inputDelivered" class="reader-bottombar">
+        <ReaderProgressBar
+          v-if="state === 'ready'"
+          :sections="progress.sections.value"
+          :offset="progress.offset.value"
+          :total="progress.total.value"
+          :can-jump-back="progress.canJumpBack.value"
+          :can-jump-forward="progress.canJumpForward.value"
+          :status="progressStatus"
+          @jump="jumpToOffset"
+          @jump-back="progress.jumpBack"
+          @jump-forward="progress.jumpForward"
+        />
+        <span v-if="!inputDelivered" class="epub-percent">{{ percentLabel }}</span>
         <nav
+          v-else
           class="epub-navigation"
           :class="{ 'epub-navigation-rtl': rtl }"
           :aria-label="t('reader.epubOriginal.navigation')"
           :data-page-direction="direction"
         >
-          <button class="button" type="button" :disabled="!canTurn" @click="viewer?.previous()">{{ t('common.prev') }}</button>
-          <button class="button" type="button" :disabled="!canTurn" @click="viewer?.next()">{{ t('common.next') }}</button>
+          <button class="button" type="button" :disabled="!canTurn" @click="turn('previous')">{{ t('common.prev') }}</button>
+          <span class="epub-percent">{{ percentLabel }}</span>
+          <button class="button" type="button" :disabled="!canTurn" @click="turn('next')">{{ t('common.next') }}</button>
         </nav>
       </div>
     </template>
@@ -57,6 +72,7 @@
 
     <footer v-if="inputDelivered" class="reader-corner epub-corner">
       <span class="reader-corner-title">{{ toc[currentTocIndex]?.title }}</span>
+      <span class="reader-corner-progress">{{ percentLabel }}</span>
     </footer>
 
     <template v-if="!inputDelivered" #footer>
@@ -66,11 +82,11 @@
         :aria-label="t('reader.epubOriginal.navigation')"
         :data-page-direction="direction"
       >
-        <button class="button" type="button" :disabled="!canTurn" @click="viewer?.previous()">{{ t('common.prev') }}</button>
+        <button class="button" type="button" :disabled="!canTurn" @click="turn('previous')">{{ t('common.prev') }}</button>
         <button class="button" type="button" :aria-expanded="shell?.controlsVisible" @click="shell?.toggleControls()">
           {{ t('reader.controls') }}
         </button>
-        <button class="button" type="button" :disabled="!canTurn" @click="viewer?.next()">{{ t('common.next') }}</button>
+        <button class="button" type="button" :disabled="!canTurn" @click="turn('next')">{{ t('common.next') }}</button>
       </nav>
     </template>
   </ReaderShell>
@@ -90,11 +106,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { useRouter } from 'vue-router';
 import ChapterModal from '@/features/reader/components/ChapterModal.vue';
 import EpubOriginalActions from '@/features/reader/components/EpubOriginalActions.vue';
+import ReaderProgressBar from '@/features/reader/components/ReaderProgressBar.vue';
 import ReaderShell from '@/features/reader/components/ReaderShell.vue';
+import { useEpubProgress } from '@/features/reader/composables/useEpubProgress';
 import { useMobileReaderPresentation } from '@/features/reader/composables/useReaderPresentation';
 import { useReaderSettings } from '@/features/reader/composables/useReaderSettings';
 import { openEpubViewer, type EpubTocEntry, type EpubViewer } from '@/features/reader/utils/epubViewer';
-import { screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
+import { isJumpHistoryKey, screenPageKeyDirection } from '@/features/reader/utils/readerKeys';
 import type { ScreenPageDirection } from '@/features/reader/utils/screenPage';
 import { useBookActions } from '@/composables/useBookActions';
 import { useScreenBackdrop } from '@/composables/useScreenBackdrop';
@@ -140,6 +158,14 @@ const tocSections = computed(() => toc.value.map((entry, index) => ({ index, tit
 const currentTocIndex = computed(() =>
   toc.value.findIndex((entry) => entry.target.split('#')[0] === currentHref.value)
 );
+const progress = useEpubProgress();
+const progressStatus = computed(() => {
+  if (progress.percent.value !== null) return '';
+  return t(progress.failed.value ? 'reader.epubOriginal.locationUnavailable' : 'reader.epubOriginal.locating');
+});
+const percentLabel = computed(() =>
+  progress.percent.value === null ? '' : t('reader.progress', { percent: progress.percent.value })
+);
 let generation = 0;
 
 useScreenBackdrop(() => (theme.value === 'dark' ? 'dark' : 'light'));
@@ -148,6 +174,7 @@ useDocumentTitle(() => [title.value, 'PlainShelf']);
 
 function close(): void {
   generation += 1;
+  progress.reset();
   viewer.value?.destroy();
   viewer.value = null;
   toc.value = [];
@@ -177,17 +204,23 @@ async function open(): Promise<void> {
 
   try {
     const opened = await openEpubViewer(data, page.value!, getEpubPosition(bookId, sourceId), {
-      onRelocated({ cfi, href }) {
+      onRelocated(position) {
         if (!isCurrent()) return;
         sectionFailed.value = false;
-        currentHref.value = href;
-        saveEpubPosition(bookId, sourceId, cfi);
+        currentHref.value = position.href;
+        progress.relocated(position);
+        saveEpubPosition(bookId, sourceId, position.cfi);
+      },
+      onLink() {
+        if (isCurrent()) progress.startJump();
       },
       onDirection(next) {
         if (isCurrent()) direction.value = next;
       },
       onSectionError() {
-        if (isCurrent()) sectionFailed.value = true;
+        if (!isCurrent()) return;
+        sectionFailed.value = true;
+        progress.cancelJump();
       },
       onInputDelivery(delivered) {
         if (isCurrent()) inputDelivered.value = delivered;
@@ -211,6 +244,7 @@ async function open(): Promise<void> {
     if (!isCurrent()) return;
     if (!inputDelivered.value) opened.refit();
     state.value = 'ready';
+    void progress.locate(opened, data, bookId, sourceId);
   } catch {
     if (isCurrent()) fail(t('reader.epubOriginal.unreadable'));
   }
@@ -224,7 +258,12 @@ function fail(message: string): void {
 
 function openTocEntry(index: number): void {
   tocOpen.value = false;
-  void viewer.value?.goTo(toc.value[index].target);
+  progress.jumpToTarget(toc.value[index].target);
+}
+
+function jumpToOffset(offset: number, byKeyboard: boolean): void {
+  progress.jumpToOffset(offset, byKeyboard);
+  if (!byKeyboard && document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
 function openBookDetail(): void {
@@ -233,6 +272,7 @@ function openBookDetail(): void {
 
 function turn(direction: ScreenPageDirection): void {
   if (!canTurn.value) return;
+  progress.startTurn();
   void (direction === 'next' ? viewer.value?.next() : viewer.value?.previous());
 }
 
@@ -245,6 +285,11 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.preventDefault();
     if (!shell.value?.closeControls()) goBack();
+    return;
+  }
+  if (isJumpHistoryKey(event)) {
+    event.preventDefault();
+    (event.key === 'ArrowLeft' ? progress.jumpBack : progress.jumpForward)();
     return;
   }
   const direction = screenPageKeyDirection(event, rtl.value);
@@ -322,6 +367,13 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 12px;
+}
+
+.epub-percent {
+  min-width: 4em;
+  color: var(--reader-muted);
+  font-size: 0.88rem;
+  text-align: center;
 }
 
 .epub-navigation-rtl {

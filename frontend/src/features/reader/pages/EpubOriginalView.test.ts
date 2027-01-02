@@ -9,7 +9,10 @@ const mocks = vi.hoisted(() => ({
   file: vi.fn(),
   save: vi.fn(),
   leave: vi.fn(),
-  viewer: { toc: [{ title: 'One', target: 'ch1.xhtml' }], next: vi.fn(), previous: vi.fn(), goTo: vi.fn(), refit: vi.fn(), destroy: vi.fn() }
+  locations: { starts: ['epubcfi(/6/2!/4/2/1:0)', 'epubcfi(/6/2!/4/4/1:0)', 'epubcfi(/6/4!/4/2/1:0)', 'epubcfi(/6/4!/4/4/1:0)'], end: 'epubcfi(/6/4!/4/4/1:9)', tocOffsets: [0] },
+  stored: vi.fn(),
+  store: vi.fn(),
+  viewer: { toc: [{ title: 'One', target: 'ch1.xhtml' }], next: vi.fn(), previous: vi.fn(), goTo: vi.fn(), refit: vi.fn(), locate: vi.fn(), destroy: vi.fn() }
 }));
 vi.mock('vue-router', () => ({ useRoute: () => ({ fullPath: '/' }), useRouter: () => ({ replace: mocks.leave, push: vi.fn() }) }));
 vi.mock('@/features/reader/utils/epubViewer', () => ({ openEpubViewer: mocks.open }));
@@ -17,6 +20,9 @@ vi.mock('@/providers', () => ({
   getBookshelfProvider: () => ({ getBook: async () => ({ title: 'My book' }), downloadSource: mocks.file })
 }));
 vi.mock('@/storage/epubPositions', () => ({ getEpubPosition: () => 'saved-cfi', saveEpubPosition: mocks.save }));
+vi.mock('@/storage/epubLocations', () => ({
+  epubFingerprint: () => 'print', getEpubLocations: mocks.stored, saveEpubLocations: mocks.store
+}));
 vi.mock('@/composables/useBookActions', async () => {
   const { ref } = await import('vue');
   return { useBookActions: () => ({ downloading: ref(false), actionError: ref(''), downloadSource: mocks.download }) };
@@ -39,6 +45,9 @@ const controlsOpen = (host: HTMLElement) => host.querySelector('.reader-toggle')
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.open.mockResolvedValue(mocks.viewer);
+  mocks.viewer.locate.mockResolvedValue(mocks.locations);
+  mocks.stored.mockResolvedValue(null);
+  mocks.store.mockResolvedValue(undefined);
   mocks.file.mockResolvedValue({ blob: { arrayBuffer: async () => new ArrayBuffer(4) }, name: 'book.epub' });
 });
 
@@ -46,8 +55,8 @@ describe('EpubOriginalView', () => {
   it('reopens at the saved position and saves the next one', async () => {
     const { host } = await openPage();
     expect(mocks.open.mock.calls[0][2]).toBe('saved-cfi');
-    viewerEvents().onRelocated({ cfi: 'new-cfi', href: 'ch1.xhtml' });
-    expect(mocks.save).toHaveBeenCalledWith('book', 'epub', 'new-cfi');
+    viewerEvents().onRelocated({ cfi: 'epubcfi(/6/4!/4/2/1:0)', href: 'ch1.xhtml', atEnd: false });
+    expect(mocks.save).toHaveBeenCalledWith('book', 'epub', 'epubcfi(/6/4!/4/2/1:0)');
     expect(host.textContent).toContain('may look different');
   });
 
@@ -93,6 +102,104 @@ describe('EpubOriginalView', () => {
     expect(mocks.leave).not.toHaveBeenCalled();
     press('Escape');
     expect(mocks.leave).toHaveBeenCalledWith('/books/book');
+  });
+
+  describe('progress', () => {
+    const [first, second, third, fourth] = mocks.locations.starts;
+    const arrive = async (cfi: string, atEnd = false) => {
+      viewerEvents().onRelocated({ cfi, href: 'ch1.xhtml', atEnd });
+      await flushPromises();
+    };
+    const bar = (host: HTMLElement) => host.querySelector<HTMLElement>('[role="slider"]');
+    const shownPercent = (host: HTMLElement) => bar(host)?.getAttribute('aria-valuenow');
+    const seek = (host: HTMLElement, key: string) => {
+      bar(host)!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      bar(host)!.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+    };
+
+    it('returns from bar, contents and link jumps, but not from page turns', async () => {
+      const { host } = await openPage();
+      await arrive(first);
+      await arrive(second);
+      expect(shownPercent(host)).toBe('25');
+      expect(button(host, 'Return to where you were').disabled).toBe(true);
+
+      seek(host, 'End');
+      expect(mocks.viewer.goTo).toHaveBeenLastCalledWith(mocks.locations.end);
+      await arrive(fourth, true);
+      expect(shownPercent(host)).toBe('100');
+
+      button(host, 'Contents').click();
+      await flushPromises();
+      [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(({ textContent }) => textContent?.includes('One'))!.click();
+      expect(mocks.viewer.goTo).toHaveBeenLastCalledWith('ch1.xhtml');
+      await arrive(first);
+      viewerEvents().onLink();
+      await arrive(third);
+
+      press('ArrowLeft', { altKey: true });
+      expect(mocks.viewer.goTo).toHaveBeenLastCalledWith(first);
+      await arrive(first);
+      button(host, 'Return to where you were').click();
+      expect(mocks.viewer.goTo).toHaveBeenLastCalledWith(fourth);
+      await arrive(fourth, true);
+      press('ArrowLeft', { altKey: true });
+      expect(mocks.viewer.goTo).toHaveBeenLastCalledWith(second);
+      await arrive(second);
+      expect(button(host, 'Return to where you were').disabled).toBe(true);
+      press('ArrowRight', { altKey: true });
+      expect(mocks.viewer.goTo).toHaveBeenLastCalledWith(fourth);
+      expect(mocks.viewer.next).not.toHaveBeenCalled();
+    });
+
+    it('keeps the chosen percentage when the page shown did not change', async () => {
+      const { host } = await openPage();
+      await arrive(second);
+      seek(host, 'PageUp');
+      seek(host, 'PageUp');
+      await arrive(second);
+      expect(shownPercent(host)).toBe('25');
+      seek(host, 'PageUp');
+      seek(host, 'End');
+      await arrive(second);
+      expect(shownPercent(host)).toBe('100');
+      await arrive(third);
+      expect(shownPercent(host)).toBe('50');
+    });
+
+    it('reuses positions kept on this device', async () => {
+      mocks.stored.mockResolvedValue(mocks.locations);
+      const { host } = await openPage();
+      await arrive(third);
+      expect(shownPercent(host)).toBe('50');
+      expect(mocks.viewer.locate).not.toHaveBeenCalled();
+      expect(mocks.store).not.toHaveBeenCalled();
+    });
+
+    it('turns pages while positions are worked out, and shows no percentage if that fails', async () => {
+      let fail: (reason: Error) => void = () => {};
+      mocks.viewer.locate.mockReturnValue(new Promise((_, reject) => { fail = reject; }));
+      const { host } = await openPage();
+      await arrive(first);
+      expect(host.textContent).toContain('Working out positions');
+      press('ArrowRight');
+      expect(mocks.viewer.next).toHaveBeenCalledTimes(1);
+
+      fail(new Error('broken chapter'));
+      await flushPromises();
+      expect(host.textContent).toContain('Position in the book is not available');
+      expect(bar(host)).toBeNull();
+      expect(host.textContent).not.toMatch(/\d+%/);
+      expect(mocks.store).not.toHaveBeenCalled();
+    });
+
+    it('stops working out positions when the page is left', async () => {
+      mocks.viewer.locate.mockReturnValue(new Promise(() => {}));
+      const { app } = await openPage();
+      const [signal] = mocks.viewer.locate.mock.calls[0];
+      app.unmount();
+      expect(signal.aborted).toBe(true);
+    });
   });
 
   it('keeps buttons beside a page whose input never arrives', async () => {
